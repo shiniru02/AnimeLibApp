@@ -76,8 +76,19 @@ private struct LoginWebView: UIViewRepresentable {
         var parent: LoginWebView
         var handled = false
         var loadedURL: URL?
+        /// lib.social sometimes forgets which app asked for the sign-in after the
+        /// password step ("Не удалось определить приложение"). Starting the request
+        /// again then works, because the account is already signed in.
+        var retries = 0
 
         init(_ parent: LoginWebView) { self.parent = parent }
+
+        func start(_ web: WKWebView, _ url: URL) {
+            loadedURL = url
+            var req = URLRequest(url: url)
+            req.setValue(Config.authReferer, forHTTPHeaderField: "Referer")
+            web.load(req)
+        }
 
         /// True when the URL is the OAuth callback; it is then handled once.
         func catchCallback(_ url: URL?) -> Bool {
@@ -105,6 +116,19 @@ private struct LoginWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.loading = false
             log("Страница входа: \(webView.url?.host ?? "")\(webView.url?.path ?? "")")
+            checkLostApp(webView)
+        }
+
+        private func checkLostApp(_ web: WKWebView) {
+            guard !handled, retries < 2, let start = loadedURL else { return }
+            Task {
+                let result = try? await web.evaluateJavaScript("document.body ? String(document.body.innerText) : ''")
+                guard !handled, let text = result as? String,
+                      text.contains("Не удалось определить приложение") else { return }
+                retries += 1
+                log("lib.social не узнал приложение, повторяю запрос входа (\(retries))")
+                self.start(web, start)
+            }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -127,17 +151,16 @@ private struct LoginWebView: UIViewRepresentable {
         let web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         web.customUserAgent = Config.userAgent
         web.navigationDelegate = context.coordinator
-        context.coordinator.loadedURL = url
-        web.load(URLRequest(url: url))
+        context.coordinator.start(web, url)
         return web
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
         context.coordinator.parent = self
         if context.coordinator.loadedURL != url {
-            context.coordinator.loadedURL = url
             context.coordinator.handled = false
-            web.load(URLRequest(url: url))
+            context.coordinator.retries = 0
+            context.coordinator.start(web, url)
         }
     }
 }

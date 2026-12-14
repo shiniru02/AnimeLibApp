@@ -78,6 +78,8 @@ struct AnimeDetails {
         var paragraphs: [String] = []
         func walk(_ node: JSON, _ out: inout String) {
             if case .array(let a) = node { a.forEach { walk($0, &out) }; return }
+            // Only objects have children; anything else ends the walk.
+            guard node.isObject else { return }
             switch node["type"].string {
             case "text": out += node["text"].string ?? ""
             case "hardBreak": out += "\n"

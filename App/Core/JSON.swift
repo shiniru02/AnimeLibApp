@@ -59,6 +59,7 @@ enum JSON {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
             return t.isEmpty ? nil : t
         case .number(let n):
+            guard n.isFinite else { return nil }
             return n == n.rounded() && abs(n) < 1e15 ? String(Int64(n)) : String(n)
         default:
             return nil
@@ -67,17 +68,22 @@ enum JSON {
 
     var int: Int? {
         switch self {
-        case .number(let n): return Int(n)
-        case .string(let s): return Int(s) ?? Double(s).map { Int($0) }
+        case .number(let n): return Self.safeInt(n)
+        case .string(let s): return Int(s) ?? Double(s).flatMap(Self.safeInt)
         case .bool(let b): return b ? 1 : 0
         default: return nil
         }
     }
 
+    private static func safeInt(_ d: Double) -> Int? {
+        guard d.isFinite, abs(d) < 9e15 else { return nil }
+        return Int(d)
+    }
+
     var double: Double? {
         switch self {
-        case .number(let n): return n
-        case .string(let s): return Double(s)
+        case .number(let n): return n.isFinite ? n : nil
+        case .string(let s): return Double(s).flatMap { $0.isFinite ? $0 : nil }
         default: return nil
         }
     }

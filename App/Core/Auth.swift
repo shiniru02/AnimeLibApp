@@ -98,6 +98,7 @@ final class Auth {
             URLQueryItem(name: "state", value: state),
             URLQueryItem(name: "code_challenge", value: challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
+            URLQueryItem(name: "iframe", value: "false"),
         ]
         return Pending(verifier: verifier, state: state, url: c.url!)
     }

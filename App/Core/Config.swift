@@ -14,6 +14,8 @@ enum Config {
     /// the login screen catches the redirect before it loads.
     static let clientId = "1"
     static let redirectURI = "https://mangalib.org/ru/front/auth/oauth/callback"
+    /// The site that starts the sign-in; lib.social uses it to recognise the app.
+    static let authReferer = "https://mangalib.org/"
     static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
     /// Used when /constants does not answer.

@@ -88,12 +88,20 @@ struct SettingsView: View {
 
 struct LogView: View {
     private var logger: Log { Log.shared }
+    @State private var showPrevious = false
+
+    private var shown: [String] { showPrevious ? logger.previous : logger.lines }
+    private var shownText: String { showPrevious ? logger.previousText : logger.text }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(logger.lines.enumerated()), id: \.offset) { item in
+                    if shown.isEmpty {
+                        Text(showPrevious ? "Лога прошлого запуска нет." : "Пока пусто.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(shown.enumerated()), id: \.offset) { item in
                         Text(item.element)
                             .font(.system(size: 11, design: .monospaced))
                             .textSelection(.enabled)
@@ -103,22 +111,35 @@ struct LogView: View {
                 }
                 .padding(12)
             }
-            .onAppear { proxy.scrollTo(logger.lines.count - 1, anchor: .bottom) }
+            .onAppear { proxy.scrollTo(shown.count - 1, anchor: .bottom) }
+            .onChange(of: showPrevious) { _, _ in proxy.scrollTo(shown.count - 1, anchor: .bottom) }
+        }
+        .safeAreaInset(edge: .top) {
+            Picker("Лог", selection: $showPrevious) {
+                Text("Сейчас").tag(false)
+                Text("Прошлый запуск").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.bar)
         }
         .navigationTitle("Логи")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    UIPasteboard.general.string = logger.text
+                    UIPasteboard.general.string = shownText
                 } label: {
                     Image(systemName: "doc.on.doc")
                 }
-                ShareLink(item: logger.text)
-                Button(role: .destructive) {
-                    logger.clear()
-                } label: {
-                    Image(systemName: "trash")
+                ShareLink(item: shownText)
+                if !showPrevious {
+                    Button(role: .destructive) {
+                        logger.clear()
+                    } label: {
+                        Image(systemName: "trash")
+                    }
                 }
             }
         }
