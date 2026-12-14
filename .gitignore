@@ -1,0 +1,7 @@
+AnimeLib.xcodeproj/
+App/Info.plist
+build/
+out/
+*.ipa
+.DS_Store
+xcuserdata/

@@ -1,0 +1,97 @@
+import SwiftUI
+
+/// Watched titles grouped by day, as in Aidoku's history.
+struct HistoryView: View {
+    @Namespace private var ns
+    @State private var confirmClear = false
+
+    private var store: Store { Store.shared }
+
+    private struct DayGroup: Identifiable {
+        let day: Date
+        let entries: [HistoryEntry]
+        var id: Date { day }
+    }
+
+    private var groups: [DayGroup] {
+        let cal = Calendar.current
+        let grouped = Dictionary(grouping: store.history) { cal.startOfDay(for: $0.updated) }
+        return grouped.keys.sorted(by: >).map { day in
+            DayGroup(day: day, entries: (grouped[day] ?? []).sorted { $0.updated > $1.updated })
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if store.history.isEmpty {
+                    ContentUnavailableView("История пуста", systemImage: "clock",
+                                           description: Text("Здесь появятся аниме, которые вы смотрели."))
+                } else {
+                    List {
+                        ForEach(groups) { group in
+                            Section(dayTitle(group.day)) {
+                                ForEach(group.entries) { entry in
+                                    NavigationLink(value: entry.anime) {
+                                        HistoryRow(entry: entry)
+                                            .zoomSource(entry.slug, in: ns)
+                                    }
+                                    .swipeActions {
+                                        Button(role: .destructive) {
+                                            withAnimation { store.removeHistory(entry.slug) }
+                                        } label: {
+                                            Label("Удалить", systemImage: "trash")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("История")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !store.history.isEmpty {
+                        Button("Очистить") { confirmClear = true }
+                    }
+                }
+            }
+            .confirmationDialog("Очистить всю историю просмотра?", isPresented: $confirmClear, titleVisibility: .visible) {
+                Button("Очистить", role: .destructive) { withAnimation { store.clearHistory() } }
+            }
+            .animeDestinations(ns)
+        }
+    }
+
+    private func dayTitle(_ day: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(day) { return "Сегодня" }
+        if cal.isDateInYesterday(day) { return "Вчера" }
+        return day.formatted(.dateTime.day().month(.wide).year())
+    }
+}
+
+struct HistoryRow: View {
+    let entry: HistoryEntry
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CoverView(url: URL.lib(entry.cover))
+                .frame(width: 56)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.title)
+                    .font(.system(size: 15, weight: .medium))
+                    .lineLimit(2)
+                Text("\(entry.episodeLabel) · \(entry.updated.formatted(date: .omitted, time: .shortened))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                ProgressView(value: entry.fraction)
+                    .tint(.accentColor)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}

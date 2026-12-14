@@ -1,0 +1,91 @@
+import SwiftUI
+
+typealias PageLoader = (Int) async throws -> (items: [Anime], hasNext: Bool)
+
+/// Paged grid of covers.
+struct AnimeGrid: View {
+    let namespace: Namespace.ID
+    let load: PageLoader
+    var reloadKey: String = ""
+
+    @State private var items: [Anime] = []
+    @State private var page = 1
+    @State private var hasNext = true
+    @State private var loading = false
+    @State private var error: String?
+    @State private var loadedKey: String?
+
+    private let columns = [GridItem(.adaptive(minimum: 108, maximum: 160), spacing: 12)]
+
+    var body: some View {
+        ScrollView {
+            if items.isEmpty, let error {
+                ErrorView(message: error) { Task { await reload() } }
+                    .padding(.top, 80)
+            } else if items.isEmpty, !loading, !hasNext {
+                ContentUnavailableView("Ничего не нашлось", systemImage: "magnifyingglass")
+                    .padding(.top, 80)
+            } else {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(items) { anime in
+                        AnimeLink(anime: anime, namespace: namespace)
+                            .onAppear {
+                                if anime == items.last { Task { await loadMore() } }
+                            }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                if loading {
+                    ProgressView().padding(24)
+                }
+            }
+        }
+        .refreshable { await reload() }
+        .task(id: reloadKey) {
+            // Coming back from a title must not reset the scroll position.
+            guard loadedKey != reloadKey || (items.isEmpty && error == nil) else { return }
+            loadedKey = reloadKey
+            await reload()
+        }
+        .animation(.default, value: items.count)
+    }
+
+    private func reload() async {
+        page = 1
+        hasNext = true
+        error = nil
+        items = []
+        await loadMore()
+    }
+
+    private func loadMore() async {
+        guard !loading, hasNext else { return }
+        loading = true
+        defer { loading = false }
+        do {
+            let r = try await load(page)
+            let known = Set(items.map(\.slug))
+            items += r.items.filter { !known.contains($0.slug) }
+            hasNext = r.hasNext && !r.items.isEmpty
+            page += 1
+        } catch is CancellationError {
+        } catch {
+            if (error as? URLError)?.code == .cancelled { return }
+            self.error = error.localizedDescription
+            hasNext = false
+        }
+    }
+}
+
+struct AnimeGridScreen: View {
+    let title: String
+    let namespace: Namespace.ID
+    let load: PageLoader
+
+    var body: some View {
+        AnimeGrid(namespace: namespace, load: load)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}

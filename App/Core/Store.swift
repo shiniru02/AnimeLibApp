@@ -1,0 +1,125 @@
+import Foundation
+import Observation
+
+/// Last watched episode of a title, for History and "Продолжить".
+struct HistoryEntry: Codable, Identifiable, Hashable {
+    var slug: String
+    var title: String
+    var cover: String?
+    var episodeId: Int
+    var episodeLabel: String
+    var position: Double
+    var duration: Double
+    var updated: Date
+    var id: String { slug }
+
+    var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
+    var anime: Anime { Anime(slug: slug, title: title, cover: URL.lib(cover)) }
+}
+
+struct EpisodeProgress: Codable, Hashable {
+    var position: Double
+    var duration: Double
+    var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
+    var watched: Bool { fraction >= 0.85 }
+}
+
+/// Which team/translation type was picked for a title last time.
+struct TeamChoice: Codable, Hashable {
+    var teamId: Int?
+    var typeId: Int?
+    var player: String
+}
+
+@MainActor
+@Observable
+final class Store {
+    static let shared = Store()
+
+    private(set) var history: [HistoryEntry] = []
+    private(set) var progress: [Int: EpisodeProgress] = [:]
+    private(set) var teams: [String: TeamChoice] = [:]
+
+    private let defaults = UserDefaults.standard
+
+    private init() {
+        history = load("history") ?? []
+        progress = load("progress") ?? [:]
+        teams = load("teams") ?? [:]
+    }
+
+    func record(anime: Anime, episode: Episode, position: Double, duration: Double) {
+        guard duration > 0 else { return }
+        progress[episode.id] = EpisodeProgress(position: position, duration: duration)
+        let entry = HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString,
+                                 episodeId: episode.id, episodeLabel: episode.label,
+                                 position: position, duration: duration, updated: Date())
+        history.removeAll { $0.slug == anime.slug }
+        history.insert(entry, at: 0)
+        if history.count > 300 { history.removeLast(history.count - 300) }
+        if progress.count > 5000 { progress = progress.filter { !$0.value.watched } }
+    }
+
+    /// Writes to disk; called on pause, episode change and when the player closes.
+    func persist() {
+        save(history, "history")
+        save(progress, "progress")
+        save(teams, "teams")
+    }
+
+    func lastEntry(_ slug: String) -> HistoryEntry? {
+        history.first { $0.slug == slug }
+    }
+
+    func setTeam(_ t: Translation, for slug: String) {
+        teams[slug] = TeamChoice(teamId: t.teamId, typeId: t.typeId, player: t.player)
+        save(teams, "teams")
+    }
+
+    func removeHistory(_ slug: String) {
+        history.removeAll { $0.slug == slug }
+        save(history, "history")
+    }
+
+    func clearHistory() {
+        history = []
+        progress = [:]
+        persist()
+    }
+
+    private func load<T: Decodable>(_ key: String) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private func save<T: Encodable>(_ value: T, _ key: String) {
+        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+    }
+}
+
+/// Picks the translation to start with: the one used last time for this title,
+/// else the preferred type (voice-over/subtitles), AnimeLib player before Kodik, then by views.
+enum TranslationPicker {
+    static func sorted(_ list: [Translation]) -> [Translation] {
+        let preferred = Prefs.translationType
+        return list.filter(\.isSupported).sorted { a, b in
+            let ka = (a.isNative ? 0 : 1, preferred == 0 || a.typeId == preferred ? 0 : 1, -a.views)
+            let kb = (b.isNative ? 0 : 1, preferred == 0 || b.typeId == preferred ? 0 : 1, -b.views)
+            return ka < kb
+        }
+    }
+
+    @MainActor
+    static func choose(_ list: [Translation], slug: String) -> Translation? {
+        let candidates = sorted(list)
+        if let saved = Store.shared.teams[slug] {
+            let sameTeam = candidates.filter { $0.teamId == saved.teamId && $0.teamId != nil }
+            if let t = sameTeam.first(where: { $0.typeId == saved.typeId && $0.player == saved.player })
+                ?? sameTeam.first(where: { $0.typeId == saved.typeId })
+                ?? sameTeam.first {
+                return t
+            }
+        }
+        return candidates.first
+    }
+}

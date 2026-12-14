@@ -1,0 +1,309 @@
+import AVFoundation
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class PlayerModel {
+    enum Mode: Equatable {
+        case loading
+        case native
+        case kodik(URL)
+        case message(String)
+    }
+
+    let anime: Anime
+    let episodes: [Episode]
+    private(set) var episode: Episode
+    private(set) var translations: [Translation] = []
+    private(set) var current: Translation?
+    private(set) var quality: Int?
+    private(set) var mode: Mode = .loading
+    private(set) var subtitleText: String?
+    private(set) var inOpening = false
+    var subtitlesOn = Prefs.subtitles {
+        didSet {
+            UserDefaults.standard.set(subtitlesOn, forKey: Prefs.Key.subtitles)
+            if !subtitlesOn { subtitleText = nil }
+        }
+    }
+
+    let player = AVPlayer()
+
+    private var cues: [SubtitleCue] = []
+    private var timeObserver: Any?
+    private var statusObservation: NSKeyValueObservation?
+    private var endObserver: NSObjectProtocol?
+    private var candidates: [URL] = []
+    private var candidateIndex = 0
+    private var pendingSeek: Double?
+    private var animeId: Int?
+    private var markedViewed: Set<Int> = []
+    private var skippedOpening = false
+    private var loadToken = UUID()
+    private var lastRecord = Date.distantPast
+    private var started = false
+
+    init(anime: Anime, episodes: [Episode], episode: Episode) {
+        self.anime = anime
+        self.episodes = episodes
+        self.episode = episode
+    }
+
+    var index: Int? { episodes.firstIndex(of: episode) }
+    var previous: Episode? { index.flatMap { $0 > 0 ? episodes[$0 - 1] : nil } }
+    var next: Episode? { index.flatMap { $0 + 1 < episodes.count ? episodes[$0 + 1] : nil } }
+
+    var nativeTranslations: [Translation] { translations.filter(\.isNative) }
+    var kodikTranslations: [Translation] { translations.filter(\.isKodik) }
+
+    // MARK: Lifecycle
+
+    func start() async {
+        guard !started else { return }
+        started = true
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            log("Аудиосессия: \(error.localizedDescription)")
+        }
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
+        ) { [weak self] time in
+            MainActor.assumeIsolated { self?.tick(time.seconds) }
+        }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main
+        ) { [weak self] note in
+            let item = note.object as? AVPlayerItem
+            MainActor.assumeIsolated { self?.didEnd(item) }
+        }
+        await load(episode, resume: true)
+    }
+
+    func stop() {
+        record(force: true)
+        Store.shared.persist()
+        player.pause()
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = nil
+        statusObservation = nil
+        player.replaceCurrentItem(with: nil)
+    }
+
+    // MARK: Episodes
+
+    func load(_ ep: Episode, resume: Bool) async {
+        record(force: true)
+        Store.shared.persist()
+        episode = ep
+        mode = .loading
+        translations = []
+        current = nil
+        quality = nil
+        cues = []
+        subtitleText = nil
+        inOpening = false
+        skippedOpening = false
+        statusObservation = nil
+        player.replaceCurrentItem(with: nil)
+        let token = UUID()
+        loadToken = token
+
+        do {
+            let r = try await API.shared.episode(ep.id)
+            guard token == loadToken else { return }
+            animeId = r.animeId ?? (anime.id > 0 ? anime.id : nil)
+            translations = TranslationPicker.sorted(r.translations)
+            let names = Set(r.translations.map(\.player)).sorted().joined(separator: ", ")
+            log("Серия \(ep.number): вариантов \(r.translations.count) (\(names)), AnimeLib \(nativeTranslations.count), Kodik \(kodikTranslations.count)")
+            guard let t = TranslationPicker.choose(translations, slug: anime.slug) else {
+                mode = .message(Auth.shared.isLoggedIn
+                    ? "Для этой серии нет видео."
+                    : "Видео в плеере AnimeLib доступно после входа в аккаунт.")
+                return
+            }
+            var resumeAt: Double?
+            if resume, let p = Store.shared.progress[ep.id], !p.watched, p.position > 10 {
+                resumeAt = p.position
+            }
+            await play(t, at: resumeAt)
+        } catch {
+            guard token == loadToken else { return }
+            mode = .message(error.localizedDescription)
+        }
+    }
+
+    func goNext() async {
+        if let next { await load(next, resume: true) }
+    }
+
+    func goPrevious() async {
+        if let previous { await load(previous, resume: true) }
+    }
+
+    // MARK: Translations and quality
+
+    func select(_ t: Translation) async {
+        guard t != current else { return }
+        Store.shared.setTeam(t, for: anime.slug)
+        let position = currentTime
+        await play(t, at: position > 5 ? position : nil)
+    }
+
+    func setQuality(_ q: Int) async {
+        guard let t = current, q != quality else { return }
+        UserDefaults.standard.set(q, forKey: Prefs.Key.quality)
+        await play(t, at: currentTime, quality: q)
+    }
+
+    private func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil) async {
+        current = t
+        cues = []
+        subtitleText = nil
+        statusObservation = nil
+
+        if t.isKodik, let src = t.src, let url = URL.lib(src) {
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+            quality = nil
+            log("Kodik: \(t.team) · \(t.typeLabel)")
+            mode = .kodik(url)
+            return
+        }
+
+        let q = wanted.flatMap { w in t.qualities.first { $0.quality == w } } ?? t.pick(Prefs.quality)
+        guard let q else {
+            mode = .message("У этого варианта нет видео.")
+            return
+        }
+        quality = q.quality
+        let token = loadToken
+        candidates = await API.shared.videoURLs(t, q)
+        guard token == loadToken, current == t else { return }
+        candidateIndex = 0
+        pendingSeek = position
+        mode = .native
+        log("AnimeLib: \(t.team) · \(t.typeLabel) · \(q.quality)p")
+        startCandidate()
+        if !t.subtitles.isEmpty { Task { await loadSubtitles(t) } }
+    }
+
+    private func startCandidate() {
+        guard candidateIndex < candidates.count else {
+            mode = .message("Не удалось загрузить видео. Можно выбрать другую озвучку или качество, подробности в Настройки → Логи.")
+            return
+        }
+        let url = candidates[candidateIndex]
+        log("Открываю видео на \(url.host ?? "?") (\(candidateIndex + 1)/\(candidates.count))")
+        let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
+        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let item = AVPlayerItem(asset: asset)
+        item.preferredForwardBufferDuration = 30
+        statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            Task { @MainActor in self?.statusChanged(item) }
+        }
+        player.replaceCurrentItem(with: item)
+        player.play()
+    }
+
+    private func statusChanged(_ item: AVPlayerItem) {
+        guard item === player.currentItem else { return }
+        switch item.status {
+        case .readyToPlay:
+            if let seek = pendingSeek {
+                pendingSeek = nil
+                player.seek(to: CMTime(seconds: seek, preferredTimescale: 600))
+            }
+        case .failed:
+            log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")
+            candidateIndex += 1
+            startCandidate()
+        default:
+            break
+        }
+    }
+
+    private func loadSubtitles(_ t: Translation) async {
+        let sub = t.subtitles.first { $0.format == "vtt" } ?? t.subtitles.first { $0.format == "ass" } ?? t.subtitles.first
+        guard let sub, let url = URL.lib(sub.src) else { return }
+        var req = URLRequest(url: url)
+        req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
+        req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, _) = try await URLSession.shared.data(for: req)
+            let text = String(decoding: data, as: UTF8.self)
+            let parsed = SubtitleParser.parse(text, format: sub.format)
+            guard current == t else { return }
+            cues = parsed
+            log("Субтитры (\(sub.format)): \(parsed.count) строк")
+        } catch {
+            log("Субтитры не загрузились: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: Playback
+
+    var currentTime: Double {
+        let t = player.currentTime().seconds
+        return t.isFinite ? t : 0
+    }
+
+    var duration: Double {
+        let d = player.currentItem?.duration.seconds ?? 0
+        return d.isFinite ? d : 0
+    }
+
+    func seek(_ seconds: Double) {
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+    }
+
+    func skipOpening() {
+        if let op = current?.opening { seek(op.to) }
+    }
+
+    private func tick(_ t: Double) {
+        guard t.isFinite, mode == .native else { return }
+        let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
+        if text != subtitleText { subtitleText = text }
+
+        if let op = current?.opening, op.to > op.from {
+            let inside = t >= op.from && t < op.to - 1
+            if inside != inOpening { inOpening = inside }
+            if inside && Prefs.skipOpening && !skippedOpening {
+                skippedOpening = true
+                seek(op.to)
+            }
+        }
+
+        record(force: false)
+
+        let d = duration
+        if d > 0, t / d >= 0.85, !markedViewed.contains(episode.id) {
+            markedViewed.insert(episode.id)
+            if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
+                log("Отмечаю серию \(episode.number) просмотренной на сайте")
+                Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
+            }
+        }
+    }
+
+    private func record(force: Bool) {
+        guard mode == .native, duration > 0, currentTime > 0 else { return }
+        guard force || Date().timeIntervalSince(lastRecord) > 5 else { return }
+        lastRecord = Date()
+        Store.shared.record(anime: anime, episode: episode, position: currentTime, duration: duration)
+    }
+
+    private func didEnd(_ item: AVPlayerItem?) {
+        guard let item, item === player.currentItem else { return }
+        Store.shared.record(anime: anime, episode: episode, position: duration, duration: duration)
+        Store.shared.persist()
+        if Prefs.autoNext, let next {
+            Task { await load(next, resume: false) }
+        }
+    }
+}

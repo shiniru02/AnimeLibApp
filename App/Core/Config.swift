@@ -1,0 +1,67 @@
+import Foundation
+
+enum Config {
+    /// AnimeLib in the *LIB family of sites.
+    static let siteId = 5
+    static let apiHosts = [
+        "https://api.cdnlibs.org",
+        "https://api2.mangalib.me",
+        "https://api.imglib.info",
+        "https://hapi.hentaicdn.org",
+    ]
+    static let authHost = "https://auth.lib.social"
+    /// OAuth client of the website. The callback page is never opened:
+    /// the login screen catches the redirect before it loads.
+    static let clientId = "1"
+    static let redirectURI = "https://mangalib.org/ru/front/auth/oauth/callback"
+    static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
+    /// Used when /constants does not answer.
+    static let fallbackVideoServers: [VideoServer] = [
+        VideoServer(id: "main", url: "https://video1.cdnlibs.org/.%D0%B0s/"),
+        VideoServer(id: "secondary_1", url: "https://video2.cdnlibs.org/"),
+        VideoServer(id: "secondary_2", url: "https://video1.imglib.info/"),
+    ]
+}
+
+/// Settings. Views bind to the same keys with @AppStorage.
+enum Prefs {
+    enum Key {
+        static let apiHost = "apiHost"
+        static let site = "site"
+        static let quality = "quality"
+        static let translationType = "translationType"
+        static let skipOpening = "skipOpening"
+        static let markViewed = "markViewed"
+        static let subtitles = "subtitles"
+        static let autoNext = "autoNext"
+    }
+
+    static let defaultSite = "https://animelib.org"
+
+    static var apiHost: String {
+        let v = UserDefaults.standard.string(forKey: Key.apiHost) ?? ""
+        return v.isEmpty ? Config.apiHosts[0] : v
+    }
+
+    static var site: String {
+        var v = (UserDefaults.standard.string(forKey: Key.site) ?? "").trimmingCharacters(in: .whitespaces)
+        if v.isEmpty { v = defaultSite }
+        if !v.hasPrefix("http") { v = "https://" + v }
+        while v.hasSuffix("/") { v.removeLast() }
+        return v
+    }
+
+    /// Highest quality to pick, 0 = the best there is.
+    static var quality: Int { UserDefaults.standard.integer(forKey: Key.quality) }
+
+    /// 0 = any, 1 = subtitles, 2 = voice-over (ids used by the API).
+    static var translationType: Int {
+        UserDefaults.standard.object(forKey: Key.translationType) as? Int ?? 2
+    }
+
+    static var skipOpening: Bool { UserDefaults.standard.bool(forKey: Key.skipOpening) }
+    static var markViewed: Bool { UserDefaults.standard.object(forKey: Key.markViewed) as? Bool ?? true }
+    static var subtitles: Bool { UserDefaults.standard.object(forKey: Key.subtitles) as? Bool ?? true }
+    static var autoNext: Bool { UserDefaults.standard.object(forKey: Key.autoNext) as? Bool ?? true }
+}

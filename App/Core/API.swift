@@ -1,0 +1,218 @@
+import Foundation
+
+struct APIError: LocalizedError {
+    let status: Int
+    let message: String
+    var errorDescription: String? { status > 0 ? "\(message) (HTTP \(status))" : message }
+}
+
+/// Client for the API the website itself uses (`/api` on the *LIB hosts).
+final class API {
+    static let shared = API()
+
+    let session: URLSession
+
+    private init() {
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 30
+        cfg.httpAdditionalHeaders = ["User-Agent": Config.userAgent]
+        session = URLSession(configuration: cfg)
+    }
+
+    func url(_ path: String, _ query: [(String, String)] = []) -> URL {
+        var c = URLComponents(string: Prefs.apiHost + "/api" + path)!
+        if !query.isEmpty {
+            c.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) }
+            c.percentEncodedQuery = c.percentEncodedQuery?
+                .replacingOccurrences(of: "[", with: "%5B")
+                .replacingOccurrences(of: "]", with: "%5D")
+        }
+        return c.url!
+    }
+
+    func apiHeaders() -> [String: String] {
+        [
+            "Accept": "application/json",
+            "Site-Id": String(Config.siteId),
+            "Origin": Prefs.site,
+            "Referer": Prefs.site + "/",
+        ]
+    }
+
+    /// GET/POST with the token, one refresh on 401 and one wait on 429.
+    func call(_ path: String, query: [(String, String)] = [], method: String = "GET",
+              body: [String: Any]? = nil, auth: Bool = true) async throws -> JSON {
+        let target = url(path, query)
+        var token: String?
+        if auth { token = await Auth.shared.accessToken() }
+        var (data, status, response) = try await send(target, method: method, body: body, token: token)
+
+        if status == 401, token != nil {
+            if (try? await Auth.shared.refresh()) != nil {
+                token = await Auth.shared.accessToken()
+                (data, status, response) = try await send(target, method: method, body: body, token: token)
+            }
+        }
+        if status == 429 {
+            let wait = min(max(Int(response?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 5, 1), 15)
+            log("429, жду \(wait) с")
+            try await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000_000)
+            (data, status, response) = try await send(target, method: method, body: body, token: token)
+        }
+
+        let json = (try? JSON.parse(data)) ?? .null
+        if status >= 400 {
+            let message = json["message"].string ?? json["error"].string ?? HTTPURLResponse.localizedString(forStatusCode: status)
+            throw APIError(status: status, message: message)
+        }
+        return json
+    }
+
+    private func send(_ url: URL, method: String, body: [String: Any]?, token: String?) async throws -> (Data, Int, HTTPURLResponse?) {
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        for (k, v) in apiHeaders() { req.setValue(v, forHTTPHeaderField: k) }
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let started = Date()
+        do {
+            let (data, response) = try await session.data(for: req)
+            let http = response as? HTTPURLResponse
+            let status = http?.statusCode ?? 0
+            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            log("\(method) \(url.path)\(url.query.map { "?" + $0.prefix(80) } ?? "") → \(status) (\(ms) мс\(token != nil ? ", с входом" : ""))")
+            return (data, status, http)
+        } catch {
+            log("\(method) \(url.path) → ошибка: \(error.localizedDescription)")
+            throw error
+        }
+    }
+
+    // MARK: - Catalog
+
+    enum Sort: String, CaseIterable, Identifiable {
+        case views, rate_avg, last_episode_at, created_at
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .views: return "Популярные"
+            case .rate_avg: return "По рейтингу"
+            case .last_episode_at: return "Новые серии"
+            case .created_at: return "Новинки"
+            }
+        }
+    }
+
+    func catalog(page: Int, query: String?, sort: Sort?, genre: Int? = nil) async throws -> (items: [Anime], hasNext: Bool) {
+        var q: [(String, String)] = [("page", String(page))]
+        if let query, !query.isEmpty { q.append(("q", query)) }
+        if let sort { q += [("sort_by", sort.rawValue), ("sort_type", "desc")] }
+        if let genre { q.append(("genres[]", String(genre))) }
+        q += ["rate_avg", "rate", "releaseDate"].map { ("fields[]", $0) }
+        let json = try await call("/anime", query: q)
+        let items = json["data"].array.compactMap(Anime.init)
+        let links = json["links"]
+        let hasNext = links.isObject ? links["next"].string != nil : items.count >= 60
+        return (items, hasNext)
+    }
+
+    func details(_ slug: String) async throws -> AnimeDetails {
+        let fields = ["summary", "genres", "tags", "releaseDate", "background", "episodes_count", "otherNames", "teams"]
+        let json = try await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) })
+        guard let d = AnimeDetails(json.data) else { throw APIError(status: 0, message: "Не удалось прочитать тайтл") }
+        return d
+    }
+
+    func episodes(_ slug: String) async throws -> [Episode] {
+        let json = try await call("/episodes", query: [("anime_id", slug)])
+        return json.data.array.enumerated()
+            .compactMap { Episode($0.element, index: $0.offset) }
+            .sorted { $0.itemNumber < $1.itemNumber }
+    }
+
+    /// Episode with its translations; `animeId` is the numeric title id.
+    func episode(_ id: Int) async throws -> (animeId: Int?, translations: [Translation]) {
+        let json = try await call("/episodes/\(id)").data
+        return (json["anime_id"].int, json["players"].array.compactMap(Translation.init))
+    }
+
+    private var cachedServers: [VideoServer]?
+
+    func videoServers() async -> [VideoServer] {
+        if let cachedServers { return cachedServers }
+        do {
+            let json = try await call("/constants", query: [("fields[]", "videoServers")], auth: false)
+            let servers = json.data["videoServers"].array.compactMap { s -> VideoServer? in
+                guard let id = s["id"].string, let url = s["url"].string else { return nil }
+                let sites = s["site_ids"].array.compactMap { $0.int }
+                guard sites.isEmpty || sites.contains(Config.siteId) else { return nil }
+                return VideoServer(id: id, url: url)
+            }
+            if !servers.isEmpty {
+                cachedServers = servers
+                return servers
+            }
+        } catch {
+            log("Список видеосерверов: \(error.localizedDescription)")
+        }
+        return Config.fallbackVideoServers
+    }
+
+    /// Candidate file addresses for a quality: the translation's own server first.
+    func videoURLs(_ t: Translation, _ q: Translation.Quality) async -> [URL] {
+        var href = q.href
+        if href.hasPrefix("//") { href = "https:" + href }
+        if href.hasPrefix("http") { return URL.lib(href).map { [$0] } ?? [] }
+        let preferred = t.videoDomain ?? "main"
+        let servers = await videoServers().sorted { ($0.id == preferred ? 0 : 1) < ($1.id == preferred ? 0 : 1) }
+        var seen = Set<String>()
+        var urls: [URL] = []
+        for s in servers + Config.fallbackVideoServers {
+            var base = s.url
+            if base.hasSuffix("/") && href.hasPrefix("/") { base.removeLast() }
+            let full = base + href
+            guard !seen.contains(full), let u = URL.lib(full) else { continue }
+            seen.insert(full)
+            urls.append(u)
+        }
+        return urls
+    }
+
+    /// What the site sends once an episode is watched.
+    func markViewed(animeId: Int, translationId: Int) async {
+        do {
+            _ = try await call("/anime/\(animeId)/players/\(translationId)/view", method: "POST", body: [:])
+        } catch {
+            log("Отметка просмотра: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Account
+
+    func me() async throws -> (id: Int, name: String) {
+        let d = try await call("/auth/me").data
+        guard let id = d["id"].int else { throw APIError(status: 0, message: "Нет данных пользователя") }
+        return (id, d["username"].string ?? "")
+    }
+
+    func folders(userId: Int) async throws -> [BookmarkFolder] {
+        let d = try await call("/bookmarks/folder/\(userId)").data
+        return d.array.compactMap { f in
+            let sites = f["site_ids"].array.compactMap { $0.int }
+            guard sites.isEmpty || sites.contains(Config.siteId), let id = f["id"].int else { return nil }
+            return BookmarkFolder(id: id, name: f["name"].string ?? "Папка \(id)", count: f["meta"]["count"].int)
+        }
+    }
+
+    func bookmarks(userId: Int, folder: Int, page: Int) async throws -> (items: [Anime], hasNext: Bool) {
+        let json = try await call("/bookmarks", query: [
+            ("user_id", String(userId)), ("status", String(folder)), ("page", String(page)),
+            ("sort_by", "updated_at"), ("sort_type", "desc"),
+        ])
+        let items = json["data"].array.compactMap { Anime($0["media"]) }
+        return (items, json["links"]["next"].string != nil)
+    }
+}
