@@ -18,20 +18,28 @@ struct RootView: View {
 
     var body: some View {
         TabView {
-            LibraryView()
-                .tabItem { Label("Библиотека", systemImage: "books.vertical.fill") }
-            BrowseView()
-                .tabItem { Label("Каталог", systemImage: "square.grid.2x2.fill") }
-            HistoryView()
-                .tabItem { Label("История", systemImage: "clock.fill") }
-            SearchView()
-                .tabItem { Label("Поиск", systemImage: "magnifyingglass") }
-            SettingsView()
-                .tabItem { Label("Настройки", systemImage: "gear") }
+            Tab("Библиотека", systemImage: "books.vertical.fill") { LibraryView() }
+            Tab("Каталог", systemImage: "square.grid.2x2.fill") { BrowseView() }
+            Tab("История", systemImage: "clock.fill") { HistoryView() }
+            Tab("Настройки", systemImage: "gear") { SettingsView() }
+            // On iOS 26 the search tab sits apart from the others, as in system apps.
+            Tab("Поиск", systemImage: "magnifyingglass", role: .search) { SearchView() }
         }
+        .modifier(GlassTabBar())
         .task { await Auth.shared.ensureUser() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
+        }
+    }
+}
+
+/// iOS 26: the Liquid Glass tab bar shrinks while scrolling down, like in Aidoku.
+private struct GlassTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
         }
     }
 }
