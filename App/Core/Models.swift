@@ -85,6 +85,7 @@ struct AnimeDetails {
     let genres: [String]
     let background: URL?
     let otherNames: [String]
+    let shikimoriId: String?
 
     init?(_ j: JSON) {
         guard let anime = Anime(j) else { return nil }
@@ -93,6 +94,20 @@ struct AnimeDetails {
         genres = (j["genres"].array + j["tags"].array).compactMap { $0["name"].string }
         background = URL.lib(j["background"]["url"].string)
         otherNames = j["otherNames"].array.compactMap { $0.string }
+        shikimoriId = Self.extractShikimoriId(j["shikimori_href"].string)
+    }
+
+    static func extractShikimoriId(_ href: String?) -> String? {
+        guard let href, !href.isEmpty else { return nil }
+        if let range = href.range(of: #"/animes/[a-zA-Z]*(\d+)"#, options: .regularExpression) {
+            let match = String(href[range])
+            let digits = match.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
+            if !digits.isEmpty { return digits }
+        }
+        if let range = href.range(of: #"\d+"#, options: .regularExpression) {
+            return String(href[range])
+        }
+        return nil
     }
 
     /// The description is plain text or a ProseMirror document.

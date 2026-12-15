@@ -176,9 +176,13 @@ final class SiteSync {
     /// Saves the spot on the site. A finished episode moves the site on to the next one.
     func push(anime: Anime, episode: Episode, next: Episode?, position: Double, duration: Double,
               translation: Translation?, force: Bool) {
-        guard enabled, duration > 0 else { return }
+        guard duration > 0 else { return }
         let finished = WatchRule.isFinished(position: position, duration: duration,
                                             endingStart: translation?.ending?.from)
+        if finished {
+            KikuSync.shared.scrobble(anime: anime, episode: episode, manual: false)
+        }
+        guard enabled else { return }
         let target = finished ? (next ?? episode) : episode
         let seconds = finished ? (next == nil ? position : 0) : position
         guard finished || position >= 5 else { return }
@@ -214,6 +218,11 @@ final class SiteSync {
     /// site back on this episode, at the spot where it is now.
     func setWatched(_ watched: Bool, anime: Anime, episode: Episode, next: Episode?, position: Double,
                     duration: Double, translation: Translation?) {
+        if watched {
+            KikuSync.shared.scrobble(anime: anime, episode: episode, manual: true)
+        } else {
+            KikuSync.shared.noteUnwatched(anime: anime, episode: episode)
+        }
         guard Auth.shared.isLoggedIn else { return }
         let target: Episode = watched ? (next ?? episode) : episode
         let endSpot: Double = max(duration, position)
@@ -286,7 +295,10 @@ final class SiteSync {
                     let was = s.online
                     s.online = up
                     if up && !was { log("Интернет появился") }
-                    if up { s.flushQueue() }
+                    if up {
+                        s.flushQueue()
+                        KikuSync.shared.flushQueue()
+                    }
                 }
             }
         }

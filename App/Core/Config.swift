@@ -24,6 +24,15 @@ enum Config {
         VideoServer(id: "secondary_1", url: "https://video2.cdnlibs.org/"),
         VideoServer(id: "secondary_2", url: "https://video1.imglib.info/"),
     ]
+
+    static let kikuClientId = "kiku_app_o5d6fJm8xNdKNI_wSPuOVA"
+    static let kikuRedirectURI = "animelib://kiku-auth"
+    static let kikuCallbackScheme = "animelib"
+    static let kikuAuthorizeURL = "https://kiku.moe/oauth/authorize"
+    static let kikuTokenURL = "https://kiku.moe/api/v1/oauth/token"
+    static let kikuRevokeURL = "https://kiku.moe/api/v1/oauth/revoke"
+    static let kikuAPIBase = "https://kiku.moe/api/v1"
+    static let kikuScope = "profile:read list:read list:write"
 }
 
 /// Settings. Views bind to the same keys with @AppStorage.
@@ -42,6 +51,7 @@ enum Prefs {
         static let detectSkips = "detectSkips"
         static let detectSkipsCellular = "detectSkipsCellular"
         static let startTab = "startTab"
+        static let kikuScrobble = "kikuScrobble"
     }
 
     static let defaultSite = "https://animelib.org"
@@ -84,4 +94,6 @@ enum Prefs {
         let raw = UserDefaults.standard.string(forKey: Key.startTab) ?? ""
         return AppTab.startChoices.first { $0.rawValue == raw } ?? .feed
     }
+    /// Automatically mark watched episodes in Kiku when connected (on by default).
+    static var kikuScrobble: Bool { UserDefaults.standard.object(forKey: Key.kikuScrobble) as? Bool ?? true }
 }

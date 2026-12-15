@@ -12,12 +12,19 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
     @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
     @AppStorage(Prefs.Key.startTab) private var startTab = AppTab.feed.rawValue
+    @AppStorage(Prefs.Key.kikuScrobble) private var kikuScrobble = true
 
     @Namespace private var ns
     @State private var showLogin = false
     @State private var confirmLogout = false
+    @State private var confirmKikuLogout = false
+    @State private var showKikuPAT = false
+    @State private var kikuPAT = ""
+    @State private var kikuConnectingPAT = false
+    @State private var kikuError: String?
 
     private var auth: Auth { Auth.shared }
+    private var kiku: KikuSync { KikuSync.shared }
 
     var body: some View {
         NavigationStack {
@@ -38,6 +45,51 @@ struct SettingsView: View {
                     } else {
                         Button("Войти в аккаунт AnimeLib") { showLogin = true }
                     }
+                }
+
+                Section {
+                    if kiku.isConnected {
+                        HStack {
+                            Text(kiku.handle.map { "Подключён @\($0)" } ?? "Подключён (\(kiku.accountLabel))")
+                            Spacer()
+                            if let name = kiku.displayName, !name.isEmpty, kiku.handle != nil {
+                                Text(name)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Toggle("Отмечать просмотренные серии в Kiku", isOn: $kikuScrobble)
+                        Button("Отключить", role: .destructive) { confirmKikuLogout = true }
+                    } else {
+                        Button {
+                            Task {
+                                do {
+                                    try await kiku.connectWithOAuth()
+                                } catch {
+                                    kikuError = error.localizedDescription
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                Text("Подключить Kiku")
+                                if kiku.isAuthorizing {
+                                    Spacer()
+                                    ProgressView()
+                                }
+                            }
+                        }
+                        .disabled(kiku.isAuthorizing || kikuConnectingPAT)
+
+                        Button("Подключить по личному ключу (PAT)") {
+                            kikuPAT = ""
+                            showKikuPAT = true
+                        }
+                        .disabled(kiku.isAuthorizing || kikuConnectingPAT)
+                    }
+                } header: {
+                    Text("Kiku")
+                } footer: {
+                    Text("Автоматическая отметка досмотренных серий в трекере Kiku (kiku.moe).")
                 }
 
                 Section {
@@ -117,6 +169,37 @@ struct SettingsView: View {
             .sheet(isPresented: $showLogin) { LoginView() }
             .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("Выйти", role: .destructive) { auth.logout() }
+            }
+            .confirmationDialog("Отключить Kiku?", isPresented: $confirmKikuLogout, titleVisibility: .visible) {
+                Button("Отключить", role: .destructive) {
+                    Task { await kiku.disconnect() }
+                }
+            }
+            .alert("Личный ключ Kiku", isPresented: $showKikuPAT) {
+                TextField("kiku_pat_...", text: $kikuPAT)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Отмена", role: .cancel) { kikuPAT = "" }
+                Button("Подключить") {
+                    let raw = kikuPAT
+                    kikuPAT = ""
+                    kikuConnectingPAT = true
+                    Task {
+                        defer { kikuConnectingPAT = false }
+                        do {
+                            try await kiku.connectWithPAT(raw)
+                        } catch {
+                            kikuError = error.localizedDescription
+                        }
+                    }
+                }
+            } message: {
+                Text("Создайте токен вида kiku_pat_... в настройках аккаунта на kiku.moe.")
+            }
+            .alert("Kiku", isPresented: Binding(get: { kikuError != nil }, set: { if !$0 { kikuError = nil } })) {
+                Button("ОК", role: .cancel) { kikuError = nil }
+            } message: {
+                Text(kikuError ?? "")
             }
         }
     }

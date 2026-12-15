@@ -68,6 +68,8 @@ struct RootView: View {
             MainWatchdog.shared.start()
             SiteSync.shared.startQueue()
             await Auth.shared.ensureUser()
+            await KikuSync.shared.ensureProfile()
+            KikuSync.shared.flushQueue()
             // The last watched episode is made ready right away, so
             // «Продолжить» on its page starts at once.
             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -78,6 +80,7 @@ struct RootView: View {
             if phase == .active {
                 PiPManager.shared.endOnReturn()
                 SiteSync.shared.flushQueue()
+                KikuSync.shared.flushQueue()
             }
             if phase == .background { SystemNowPlaying.shared.setBackground(true) }
             if phase == .active { SystemNowPlaying.shared.setBackground(false) }

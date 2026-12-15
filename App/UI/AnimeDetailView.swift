@@ -27,6 +27,7 @@ struct AnimeDetailView: View {
     /// Width of the «13 серий» row, for the short sort label on small screens.
     @State private var headerWidth: CGFloat = 400
     @State private var loadedDubsFor: String?
+    @State private var showKikuLink = false
 
     private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .oldest }
     private var dm: DownloadManager { DownloadManager.shared }
@@ -63,10 +64,25 @@ struct AnimeDetailView: View {
                     } label: {
                         Label("Порядок серий", systemImage: "arrow.up.arrow.down")
                     }
+                    if KikuSync.shared.isConnected {
+                        Divider()
+                        Button {
+                            showKikuLink = true
+                        } label: {
+                            if let mapped = KikuSync.shared.mappedTitle(for: anime.slug) {
+                                Label("Kiku: \(mapped.title)", systemImage: "link")
+                            } else {
+                                Label("Привязать тайтл в Kiku", systemImage: "link.badge.plus")
+                            }
+                        }
+                    }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
             }
+        }
+        .sheet(isPresented: $showKikuLink) {
+            KikuLinkSheet(anime: shown)
         }
         .task {
             if details == nil { await load() }
@@ -606,6 +622,7 @@ struct AnimeDetailView: View {
         _ = await site
         do {
             let (dd, ee) = try await (d, e)
+            KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             withAnimation { details = dd }
             // A long list appears at once, without animating every row.
             if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
@@ -624,6 +641,107 @@ struct AnimeDetailView: View {
         } catch {
             if details == nil { self.error = error.localizedDescription }
             log("Тайтл \(anime.slug): \(error.localizedDescription)")
+        }
+        loading = false
+    }
+}
+
+private struct KikuLinkSheet: View {
+    let anime: Anime
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var results: [KikuTitleMatch] = []
+    @State private var loading = false
+    @State private var error: String?
+
+    private var kiku: KikuSync { KikuSync.shared }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let mapped = kiku.mappedTitle(for: anime.slug) {
+                    Section("Текущая привязка") {
+                        HStack {
+                            Text(mapped.title)
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text("#\(mapped.id)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Button("Сбросить привязку", role: .destructive) {
+                            kiku.unlinkTitle(slug: anime.slug)
+                        }
+                    }
+                }
+
+                Section("Поиск в Kiku") {
+                    if loading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    } else if let error {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else if results.isEmpty {
+                        Text("Ничего не найдено")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(results) { item in
+                            Button {
+                                kiku.linkTitle(slug: anime.slug, id: item.id, title: item.title)
+                                dismiss()
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.title)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(.primary)
+                                    let meta = [item.subtitle, item.year.map(String.init), item.format?.uppercased()]
+                                        .compactMap { $0 }
+                                        .joined(separator: " · ")
+                                    if !meta.isEmpty {
+                                        Text(meta)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Привязать к Kiku")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: "Название тайтла")
+            .onSubmit(of: .search) { Task { await runSearch() } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Закрыть") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Найти") { Task { await runSearch() } }
+                        .disabled(loading || query.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .task {
+                if query.isEmpty {
+                    query = anime.title
+                    await runSearch()
+                }
+            }
+        }
+    }
+
+    private func runSearch() async {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        loading = true
+        error = nil
+        do {
+            results = try await kiku.searchTitles(query: q)
+        } catch {
+            self.error = error.localizedDescription
         }
         loading = false
     }

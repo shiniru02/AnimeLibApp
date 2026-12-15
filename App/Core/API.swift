@@ -142,10 +142,21 @@ final class API {
     }
 
     func details(_ slug: String) async throws -> AnimeDetails {
-        let fields = ["summary", "genres", "tags", "releaseDate", "background", "episodes_count", "otherNames", "teams"]
+        let fields = ["summary", "genres", "tags", "releaseDate", "background", "episodes_count", "otherNames", "teams", "shikimori_href"]
         let json = try await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) })
         guard let d = AnimeDetails(json.data) else { throw APIError(status: 0, message: "Не удалось прочитать тайтл") }
         return d
+    }
+
+    func kikuTitleMeta(_ slug: String) async -> KikuTitleMeta? {
+        let fields = ["otherNames", "shikimori_href"]
+        guard let json = try? await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) }) else { return nil }
+        let d = json.data
+        guard d.isObject else { return nil }
+        return KikuTitleMeta(
+            otherNames: d["otherNames"].array.compactMap(\.string),
+            shikimoriId: AnimeDetails.extractShikimoriId(d["shikimori_href"].string)
+        )
     }
 
     func episodes(_ slug: String) async throws -> [Episode] {
