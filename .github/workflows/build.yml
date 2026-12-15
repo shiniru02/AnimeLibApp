@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   build:
-    # iOS 26 SDK, so the system bars get the Liquid Glass look.
-    runs-on: macos-26
+    # The newest Xcode on the image (iOS 26 SDK) gives the Liquid Glass look; macos-15 has more free runners than macos-26.
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +27,7 @@ jobs:
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
+          xcodebuild -showsdks | grep -q "iphoneos2[6-9]" || { echo "::error::No iOS 26 SDK on this runner"; exit 1; }
 
       - name: Generate project
         run: |
