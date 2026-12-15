@@ -583,6 +583,15 @@ final class PlayerModel {
         return out
     }
 
+    /// What was found by sound, for the parts the site doesn't mark.
+    private func applySkips(_ found: [SkipSegment], site: [SkipSegment], token: UUID, translation t: Translation) {
+        guard token == loadToken, current?.id == t.id else { return }
+        let hasStart = site.contains { $0.atStart }
+        let hasEnd = site.contains { !$0.atStart }
+        let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
+        if !extra.isEmpty { skips = (site + extra).sorted { $0.from < $1.from } }
+    }
+
     /// The site's marks at once; what the site doesn't mark is looked for
     /// by sound (see SkipDetector), after the video has started, so it
     /// never slows the start down.
@@ -597,20 +606,15 @@ final class PlayerModel {
         let slug = anime.slug
         let list = episodes
         let nextEp = next
-        Task(priority: .utility) {
-            func apply(_ found: [SkipSegment]) {
-                guard token == self.loadToken, self.current?.id == t.id else { return }
-                let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
-                if !extra.isEmpty { self.skips = (site + extra).sorted { $0.from < $1.from } }
-            }
+        Task(priority: .utility) { @MainActor in
             if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
-                apply(known)
+                self.applySkips(known, site: site, token: token, translation: t)
             } else {
                 // The video first.
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
                 guard token == self.loadToken, self.current?.id == t.id else { return }
                 let found = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: ep, translation: t)
-                apply(found ?? [])
+                self.applySkips(found ?? [], site: site, token: token, translation: t)
             }
             // The next episode in the same dub, ahead of time: its sound is
             // mostly read already, as a neighbour of this one.
