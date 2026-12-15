@@ -42,6 +42,16 @@ final class MainWatchdog: @unchecked Sendable {
             let recent = steps
             if gap > 3 { frozen = true }
             lock.unlock()
+            // This thread wakes every second; a gap far longer than that at
+            // the first look means the whole app was paused by iOS (in the
+            // background), not that the screen hung.
+            if gap > 6, !wasFrozen {
+                lock.lock()
+                lastAnswer = Date()
+                frozen = false
+                lock.unlock()
+                continue
+            }
             if gap > 3, !wasFrozen {
                 log("ЗАВИСАНИЕ: приложение не отвечает уже \(Int(gap)) с. Последние шаги: " + recent.joined(separator: " → "))
             }

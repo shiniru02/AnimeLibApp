@@ -57,6 +57,7 @@ actor SkipDetector {
     // MARK: State
 
     private var running: [String: Task<Outcome?, Never>] = [:]
+    private var problems: [String: String] = [:]
 
     struct Outcome {
         let segments: [SkipSegment]
@@ -118,17 +119,36 @@ actor SkipDetector {
 
     // MARK: Detection
 
+    /// Why the last search for this episode and dub found nothing, for the player.
+    func problem(episode: Int, translation t: Translation) -> String? {
+        problems["\(episode)-\(Self.teamKey(t))"]
+    }
+
     private func detect(slug: String, episodes: [Episode], episode: Episode, translation t: Translation) async -> Outcome? {
         let started = Date()
+        let key = "\(episode.id)-\(Self.teamKey(t))"
+        problems[key] = nil
         let titleKey = "\(slug)-\(Self.teamKey(t))"
         var info = meta[titleKey] ?? TitleMeta()
         var found: [SkipSegment] = []
         var complete = true
+        var traffic: Int64 = 0
+        log("Пропуски: ищу в серии \(episode.number) (\(t.team))")
         for part in [Part.head, .tail] {
+            let name = part == .head ? "начало" : "конец"
             let empty = part == .head ? info.headEmpty : info.tailEmpty
             let patterns = loadPatterns(titleKey, part)
-            if patterns.isEmpty && empty >= 3 { continue }
-            guard let target = await features(episode: episode, translation: t, part: part) else { return nil }
+            if patterns.isEmpty && empty >= 3 {
+                log("Пропуски: \(name) не ищу, в трёх сериях подряд там ничего не нашлось")
+                continue
+            }
+            let read = await features(episode: episode, translation: t, part: part)
+            traffic += read.traffic
+            guard let target = read.features else {
+                problems[key] = read.problem ?? "звук не прочитался"
+                log("Пропуски: серия \(episode.number), \(name): \(read.problem ?? "звук не прочитался"), бросаю")
+                return nil
+            }
 
             // 1. What earlier episodes of this dub found.
             // A new opening (or ending) mid-season: compared again.
@@ -137,17 +157,30 @@ actor SkipDetector {
                 let hits = Self.matchPatterns(patterns, in: target)
                 let mainFound = hits.contains { $0.kind == main } || !patterns.contains { $0.kind == main }
                 if !hits.isEmpty && mainFound {
+                    log("Пропуски: \(name) узнал по прошлым сериям: \(Self.describe(hits))")
                     found += hits
                     continue
                 }
+                log("Пропуски: \(name) не похоже на прошлые серии, сравниваю с соседними")
             }
             // 2. Compare with the neighbours.
-            let (refs, failed) = await references(episodes: episodes, episode: episode, translation: t, part: part)
-            if failed { complete = false }
-            if refs.isEmpty { continue }
-            let segs = Self.compare(target, refs, part: part)
+            let near = await references(episodes: episodes, episode: episode, translation: t, part: part)
+            traffic += near.traffic
+            if near.failed { complete = false }
+            if near.refs.isEmpty {
+                let why = near.failed ? "соседние серии не прочитались" : "у соседних серий нет этой озвучки"
+                log("Пропуски: \(name): \(why)")
+                if problems[key] == nil { problems[key] = why }
+                continue
+            }
+            var notes: [String] = []
+            let segs = Self.compare(target, near.refs.map(\.features), part: part, notes: &notes)
+            for (i, note) in notes.enumerated() where i < near.refs.count {
+                log("Пропуски: \(name), с серией \(near.refs[i].number): \(note)")
+            }
             if segs.isEmpty {
                 if part == .head { info.headEmpty += 1 } else { info.tailEmpty += 1 }
+                log("Пропуски: \(name): общего звука с соседними сериями нет")
             } else {
                 if part == .head { info.headEmpty = 0 } else { info.tailEmpty = 0 }
                 savePatterns(titleKey, part, segs, from: target)
@@ -156,18 +189,38 @@ actor SkipDetector {
         }
         meta[titleKey] = info
         Self.saveJSON(meta, "skipmeta.json")
-        let list = found.map { "\($0.kind.rawValue) \(Timecode.display($0.from))–\(Timecode.display($0.to))" }
-        log("Пропуски по звуку, серия \(episode.number) (\(t.team)): \(list.isEmpty ? "ничего" : list.joined(separator: ", ")) за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+        if found.isEmpty, problems[key] == nil { problems[key] = "общего звука с соседними сериями нет" }
+        let mb = String(format: "%.1f", Double(traffic) / 1_048_576)
+        log("Пропуски по звуку, серия \(episode.number) (\(t.team)): \(found.isEmpty ? "ничего" : Self.describe(found)); \(String(format: "%.1f", Date().timeIntervalSince(started))) с, скачано \(mb) МБ")
         return Outcome(segments: found.sorted { $0.from < $1.from }, complete: complete)
     }
 
+    nonisolated static func describe(_ list: [SkipSegment]) -> String {
+        list.sorted { $0.from < $1.from }.map { s in
+            let name: String
+            switch s.kind {
+            case .intro: name = "заставка"
+            case .opening: name = "опенинг"
+            case .ending: name = "эндинг"
+            case .outro: name = "заставка в конце"
+            }
+            return "\(name) \(Timecode.display(s.from))–\(Timecode.display(s.to))"
+        }.joined(separator: ", ")
+    }
+
+    struct Reference {
+        let number: String
+        let features: Features
+    }
+
     /// Up to two neighbouring episodes in the same dub.
-    private func references(episodes: [Episode], episode: Episode, translation t: Translation, part: Part) async -> (refs: [Features], failed: Bool) {
-        guard let i = episodes.firstIndex(where: { $0.id == episode.id }) else { return ([], false) }
+    private func references(episodes: [Episode], episode: Episode, translation t: Translation, part: Part) async -> (refs: [Reference], failed: Bool, traffic: Int64) {
+        guard let i = episodes.firstIndex(where: { $0.id == episode.id }) else { return ([], false, 0) }
         var order: [Int] = []
         for d in [-1, 1, -2, 2, -3, 3] where i + d >= 0 && i + d < episodes.count { order.append(i + d) }
-        var refs: [Features] = []
+        var refs: [Reference] = []
         var failed = false
+        var traffic: Int64 = 0
         for j in order {
             if refs.count >= 2 || Task.isCancelled { break }
             let ep = episodes[j]
@@ -178,40 +231,79 @@ actor SkipDetector {
             guard let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
                     ?? r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && t.teamId != nil })
             else { continue }
-            if let f = await features(episode: ep, translation: same, part: part) { refs.append(f) } else { failed = true }
+            let read = await features(episode: ep, translation: same, part: part)
+            traffic += read.traffic
+            if let f = read.features { refs.append(Reference(number: ep.number, features: f)) } else { failed = true }
         }
-        return (refs, failed && refs.count < 2)
+        return (refs, failed && refs.count < 2, traffic)
     }
 
     // MARK: Audio
 
+    struct Read {
+        var features: Features?
+        var problem: String?
+        var traffic: Int64 = 0
+    }
+
+    /// File indexes of the last episodes read (the start and the end of one
+    /// episode share it).
+    private var indexes: [URL: Mp4Audio.Index] = [:]
+
     /// Sound features of the first or last minutes of an episode, from the
-    /// cache, the downloaded file or the lowest quality on the server.
-    private func features(episode: Episode, translation t: Translation, part: Part) async -> Features? {
+    /// cache, the downloaded file or the server (sound only, no video).
+    private func features(episode: Episode, translation t: Translation, part: Part) async -> Read {
+        let name = part == .head ? "начало" : "конец"
         let cacheName = "\(episode.id)-\(Self.teamKey(t))-\(part.rawValue).bin"
-        if let f = Features.load(Self.cacheFolder.appendingPathComponent(cacheName)) { return f }
+        if let f = Features.load(Self.cacheFolder.appendingPathComponent(cacheName)) { return Read(features: f) }
 
         let local: URL? = await MainActor.run {
             guard let d = DownloadManager.shared.local(episode.id),
                   d.translation.teamId == t.teamId, d.translation.typeId == t.typeId else { return nil }
             return DownloadManager.shared.fileURL(d)
         }
+        let started = Date()
         do {
             let f: Features
+            var traffic: Int64 = 0
             if let local {
                 f = try await Self.readLocal(local, part: part)
+                log("Пропуски: серия \(episode.number), \(name): звук из скачанного файла за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             } else {
-                if expensive && !Prefs.detectSkipsCellular { return nil }
-                guard let q = t.qualities.last else { return nil }
+                if expensive && !Prefs.detectSkipsCellular {
+                    return Read(problem: "мобильный интернет: поиск по нему выключен в настройках")
+                }
+                guard let q = t.qualities.last else { return Read(problem: "у серии нет видео") }
                 let urls = await API.shared.videoURLs(t, q)
-                guard let url = await VideoWarmup.shared.preferred(urls) else { return nil }
-                f = try await Self.readRemote(url, part: part)
+                guard let url = await VideoWarmup.shared.preferred(urls) else { return Read(problem: "нет адреса видео") }
+                let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
+                var index = indexes[url]
+                if index == nil {
+                    let made = try await Mp4Audio.index(url, headers: headers)
+                    traffic += made.fetched
+                    if indexes.count > 4 { indexes.removeAll() }
+                    indexes[url] = made
+                    index = made
+                }
+                guard let index else { return Read(problem: "оглавление файла не прочиталось") }
+                guard let r = Self.range(duration: index.duration, part: part) else {
+                    return Read(problem: "серия слишком короткая", traffic: traffic)
+                }
+                let piece = try await Mp4Audio.piece(index, from: r.start.seconds, to: r.end.seconds, headers: headers)
+                defer { try? FileManager.default.removeItem(at: piece.file) }
+                traffic += piece.fetched
+                let samples = try await Self.pcm(AVURLAsset(url: piece.file), range: r)
+                f = Self.makeFeatures(samples, start: r.start.seconds, fileLength: index.duration)
+                let mb = String(format: "%.1f", Double(traffic) / 1_048_576)
+                log("Пропуски: серия \(episode.number), \(name): звук с \(url.host ?? "сервера") (\(q.quality)p), \(mb) МБ, \(piece.ranges) частей, \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             }
+            guard f.count > 40 else { return Read(problem: "звука слишком мало", traffic: traffic) }
             f.save(Self.cacheFolder.appendingPathComponent(cacheName))
-            return f
+            return Read(features: f, traffic: traffic)
         } catch {
-            log("Пропуски по звуку: серия \(episode.number) не прочиталась (\(error.localizedDescription))")
-            return nil
+            let why = error.localizedDescription
+            log("Пропуски: серия \(episode.number), \(name) не прочитался: \(why)")
+            return Read(problem: "звук не прочитался: \(why)")
         }
     }
 
@@ -232,32 +324,6 @@ actor SkipDetector {
         let d = try await asset.load(.duration).seconds
         guard let r = range(duration: d, part: part) else { throw ReadError(errorDescription: "серия слишком короткая") }
         let samples = try await pcm(asset, range: r)
-        return makeFeatures(samples, start: r.start.seconds, fileLength: d)
-    }
-
-    /// Only the needed minutes of sound are taken from the server: the
-    /// export reads that time range and writes a small audio file.
-    nonisolated static func readRemote(_ url: URL, part: Part) async throws -> Features {
-        let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
-        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
-        let d = try await asset.load(.duration).seconds
-        guard let r = range(duration: d, part: part) else { throw ReadError(errorDescription: "серия слишком короткая") }
-        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
-            throw ReadError(errorDescription: "звук не извлекается")
-        }
-        session.timeRange = r
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
-        defer { try? FileManager.default.removeItem(at: out) }
-        let exported: Bool? = await withTimeout(180) {
-            do {
-                try await session.export(to: out, as: .m4a)
-                return true
-            } catch {
-                return false
-            }
-        }
-        guard exported == true else { throw ReadError(errorDescription: exported == nil ? "не успел за 3 минуты" : "сервер не отдал звук") }
-        let samples = try await pcm(AVURLAsset(url: out), range: nil)
         return makeFeatures(samples, start: r.start.seconds, fileLength: d)
     }
 
@@ -538,7 +604,7 @@ actor SkipDetector {
 
     /// Head or tail of one episode compared with the same part of its
     /// neighbours: the opening (or ending) and the studio's splash.
-    nonisolated static func compare(_ target: Features, _ refs: [Features], part: Part) -> [SkipSegment] {
+    nonisolated static func compare(_ target: Features, _ refs: [Features], part: Part, notes: inout [String]) -> [SkipSegment] {
         let step = frameStep
         let minShort = Int(2.5 / step)
         var long: [[SkipSegment]] = []
@@ -550,8 +616,13 @@ actor SkipDetector {
             let mainKind: SkipSegment.Kind = part == .head ? .opening : .ending
             if let best = longRuns.max(by: { $0.length < $1.length }) {
                 long.append([SkipSegment(kind: mainKind, from: target.time(best.aFrom), to: target.time(best.aTo))])
+                notes.append("общий звук \(Timecode.display(target.time(best.aFrom)))–\(Timecode.display(target.time(best.aTo))), сходство \(String(format: "%.2f", best.score))")
+            } else if let longest = all.max(by: { $0.length < $1.length }) {
+                long.append([])
+                notes.append("самый длинный общий кусок \(Int(Double(longest.length) * step)) с у \(Timecode.display(target.time(longest.aFrom))), мало для опенинга")
             } else {
                 long.append([])
+                notes.append("общих кусков нет")
             }
             // Short: the studio's splash at the very start or end of both files.
             let edge = all.filter { r in

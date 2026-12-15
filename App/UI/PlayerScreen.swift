@@ -118,6 +118,14 @@ struct PlayerScreen: View {
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
+        // A thin line on the video's lower edge, as in YouTube: what was
+        // watched, and the parts to skip in colour.
+        .overlay(alignment: .bottom) {
+            if isNative, !landscape, nowPlaying.expanded, model.length > 0 {
+                SkipStrip(model: model)
+                    .transition(.opacity)
+            }
+        }
         .overlay(alignment: .top) {
             if let notice = model.notice, nowPlaying.expanded {
                 Text(notice)
@@ -199,6 +207,7 @@ struct PlayerScreen: View {
                     .layoutPriority(1)
                 Spacer(minLength: 0)
             }
+
 
             if !auth.isLoggedIn {
                 Button { showLogin = true } label: {
@@ -663,6 +672,27 @@ struct SystemPlayer: UIViewControllerRepresentable {
             label?.text = text
             label?.isHidden = text == nil
         }
+
+        // The system full screen can't show the app's own views, so its skip
+        // button lives in the same layer as the subtitles.
+        vc.delegate = context.coordinator
+        if let overlay = vc.contentOverlayView {
+            let button = UIButton(configuration: SystemPlayerCoordinator.skipLook(""))
+            button.isHidden = true
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.addAction(UIAction { [weak coordinator = context.coordinator] _ in
+                coordinator?.skipTapped()
+            }, for: .touchUpInside)
+            overlay.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.trailingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.trailingAnchor, constant: -20),
+                button.bottomAnchor.constraint(equalTo: overlay.bottomAnchor, constant: -96),
+            ])
+            context.coordinator.skipButton = button
+        }
+        model.skipSink = { [weak coordinator = context.coordinator] _ in
+            coordinator?.refreshSkip()
+        }
         return vc
     }
 
@@ -674,12 +704,74 @@ struct SystemPlayer: UIViewControllerRepresentable {
 }
 
 /// Catches the swipe down on the system player.
-final class SystemPlayerCoordinator: NSObject, UIGestureRecognizerDelegate {
+final class SystemPlayerCoordinator: NSObject, UIGestureRecognizerDelegate, AVPlayerViewControllerDelegate {
     let model: PlayerModel
     var controller: AVPlayerViewController?
     var canCollapse = true
+    var skipButton: UIButton?
+    private var inFullScreen = false
 
     init(model: PlayerModel) { self.model = model }
+
+    static func skipLook(_ title: String) -> UIButton.Configuration {
+        var c = UIButton.Configuration.filled()
+        c.baseBackgroundColor = UIColor(white: 0.18, alpha: 0.78)
+        c.baseForegroundColor = .white
+        c.cornerStyle = .capsule
+        c.image = UIImage(systemName: "forward.fill")
+        c.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        c.imagePadding = 6
+        c.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
+        var t = AttributedString(title)
+        t[AttributeScopes.UIKitAttributes.FontAttribute.self] = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        c.attributedTitle = t
+        return c
+    }
+
+    /// Shows the skip button only in the system full screen; elsewhere the
+    /// app's own button is on the video.
+    func refreshSkip() {
+        MainActor.assumeIsolated {
+            guard let button = skipButton else { return }
+            let part = model.activeSkip
+            let show = inFullScreen && model.mode == .native && part.map { !model.skipsByItself($0) } == true
+            if let part { button.configuration = Self.skipLook(part.title) }
+            guard button.isHidden == show else { return }
+            if show {
+                button.alpha = 0
+                button.isHidden = false
+                UIView.animate(withDuration: 0.25) { button.alpha = 1 }
+            } else {
+                UIView.animate(withDuration: 0.25, animations: { button.alpha = 0 }) { _ in
+                    button.isHidden = true
+                }
+            }
+        }
+    }
+
+    func skipTapped() {
+        MainActor.assumeIsolated {
+            guard let part = model.activeSkip else { return }
+            log("Пропуск кнопкой в полном экране: \(part.kind.rawValue)")
+            model.skip(part)
+        }
+    }
+
+    func playerViewController(_ playerViewController: AVPlayerViewController, willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator) {
+        coordinator.animate(alongsideTransition: nil) { [weak self] context in
+            guard let self, !context.isCancelled else { return }
+            self.inFullScreen = true
+            self.refreshSkip()
+        }
+    }
+
+    func playerViewController(_ playerViewController: AVPlayerViewController, willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator) {
+        coordinator.animate(alongsideTransition: nil) { [weak self] context in
+            guard let self, !context.isCancelled else { return }
+            self.inFullScreen = false
+            self.refreshSkip()
+        }
+    }
 
     @objc func pan(_ g: UIPanGestureRecognizer) {
         let dy = g.translation(in: g.view?.window).y
@@ -724,6 +816,7 @@ struct EpisodeStrip: View {
     let showAll: () -> Void
 
     private var sync: SiteSync { SiteSync.shared }
+    private var watchLine: Int? { sync.watchedLine(slug: model.anime.slug, episodes: model.episodes) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -743,7 +836,7 @@ struct EpisodeStrip: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(model.episodes) { ep in
+                        ForEach(around) { ep in
                             Button {
                                 guard ep != model.episode else { return }
                                 Task { await model.load(ep, resume: true) }
@@ -765,9 +858,20 @@ struct EpisodeStrip: View {
         }
     }
 
+    /// The episodes near the current one (all of them for a short series):
+    /// a row of a thousand cards took long to scroll to the current one.
+    /// «Все» opens the whole list.
+    private var around: [Episode] {
+        let all = model.episodes
+        guard all.count > 60, let i = model.index else { return all }
+        let hi = min(all.count, max(i + 40, 50))
+        let lo = max(0, hi - 50)
+        return Array(all[lo..<hi])
+    }
+
     private func card(_ ep: Episode) -> some View {
         let isCurrent = ep == model.episode
-        let watched = sync.isWatched(ep, slug: model.anime.slug, episodes: model.episodes)
+        let watched = sync.isWatched(ep, line: watchLine)
         let fraction: Double? = isCurrent
             ? (model.length > 0 ? model.position / model.length : nil)
             : Store.shared.progress[ep.id].flatMap { $0.watched ? nil : $0.fraction }
@@ -1319,5 +1423,45 @@ final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
     init(_ target: WKScriptMessageHandler) { self.target = target }
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(c, didReceive: message)
+    }
+}
+
+// MARK: - Opening and ending map
+
+/// Under the player: what was found to skip (or why nothing), and where it
+/// is in the episode: the opening, the ending and the dub studio's splash
+/// as coloured parts of a thin line, with the current spot on it.
+struct SkipStrip: View {
+    let model: PlayerModel
+
+    static func color(_ kind: SkipSegment.Kind) -> Color {
+        switch kind {
+        case .intro, .outro: return .teal
+        case .opening: return .accentColor
+        case .ending: return .orange
+        }
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let length = max(model.length, 1)
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Color.white.opacity(0.22))
+                Rectangle()
+                    .fill(Color.white.opacity(0.6))
+                    .frame(width: w * CGFloat(min(1, max(0, model.position / length))))
+                ForEach(model.skips, id: \.self) { s in
+                    Rectangle()
+                        .fill(Self.color(s.kind))
+                        .frame(width: max(2, w * CGFloat((s.to - s.from) / length)))
+                        .offset(x: w * CGFloat(max(0, s.from) / length))
+                }
+            }
+        }
+        .frame(height: 3)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .animation(.easeInOut(duration: 0.25), value: model.skips)
     }
 }

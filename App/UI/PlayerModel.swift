@@ -25,10 +25,28 @@ final class PlayerModel {
     private(set) var skips: [SkipSegment] = []
     /// The part being played now, for the skip button.
     private(set) var activeSkip: SkipSegment?
+
+    enum SkipStatus: Equatable {
+        case none
+        case site
+        case off
+        case single
+        case searching
+        case found
+        case nothing(String)
+        case failed(String)
+    }
+
+    /// Where the search for openings stands (the details go to the log).
+    private(set) var skipStatus: SkipStatus = .none
+
     /// Subtitles show by themselves when the picked version has them (Settings can turn them off).
     var subtitlesOn: Bool { Prefs.subtitles }
     /// Draws subtitles inside the system player, so they show in full screen too.
     @ObservationIgnored var subtitleSink: ((String?) -> Void)?
+    /// Tells the system full screen, which the app's own views can't reach,
+    /// that the skip button should show or hide.
+    @ObservationIgnored var skipSink: ((SkipSegment?) -> Void)?
     /// Where this episode started from, for the line under the title.
     private(set) var resumedAt: Double?
     private(set) var resumedFromSite = false
@@ -164,7 +182,16 @@ final class PlayerModel {
         waitingFirstFrame = true
         lastTickTime = currentTime
         // Still opening or seeking: it starts by itself once that is done.
-        if wasReady || (pendingSeek == nil && !seeking) { player.play() }
+        // Ready: at once, with what is buffered, without waiting for a long
+        // buffer first (it waited 5 s that way); normal buffering after.
+        if wasReady, let item = player.currentItem {
+            item.preferredForwardBufferDuration = 8
+            player.automaticallyWaitsToMinimizeStalling = false
+            player.playImmediately(atRate: 1)
+            afterStart(item)
+        } else if pendingSeek == nil && !seeking {
+            player.play()
+        }
     }
 
     private func reloadFresh(_ why: String) {
@@ -235,8 +262,9 @@ final class PlayerModel {
         resumedAt = nil
         resumedFromSite = false
         skips = []
-        activeSkip = nil
+        setActiveSkip(nil)
         autoSkipped = []
+        skipStatus = .none
         statusObservation = nil
         position = 0
         length = 0
@@ -344,7 +372,8 @@ final class PlayerModel {
     private func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil) async {
         current = t
         skips = []
-        activeSkip = nil
+        setActiveSkip(nil)
+        skipStatus = .none
         cues = []
         setSubtitle(nil)
         statusObservation = nil
@@ -566,6 +595,12 @@ final class PlayerModel {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
     }
 
+    private func setActiveSkip(_ s: SkipSegment?) {
+        guard s != activeSkip else { return }
+        activeSkip = s
+        skipSink?(s)
+    }
+
     func skip(_ s: SkipSegment) {
         let d = duration
         seek(d > 0 ? min(s.to, d - 0.5) : s.to)
@@ -584,23 +619,33 @@ final class PlayerModel {
     }
 
     /// What was found by sound, for the parts the site doesn't mark.
-    private func applySkips(_ found: [SkipSegment], site: [SkipSegment], token: UUID, translation t: Translation) {
+    /// Nil: the search couldn't run now (the reason comes with it).
+    private func applySkips(_ found: [SkipSegment]?, problem: String?, site: [SkipSegment], token: UUID, translation t: Translation) {
         guard token == loadToken, current?.id == t.id else { return }
+        guard let found else {
+            skipStatus = .failed(problem ?? "звук не прочитался")
+            return
+        }
         let hasStart = site.contains { $0.atStart }
         let hasEnd = site.contains { !$0.atStart }
         let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
         if !extra.isEmpty { skips = (site + extra).sorted { $0.from < $1.from } }
+        skipStatus = extra.isEmpty && site.isEmpty ? .nothing(problem ?? "общего звука с соседними сериями нет") : .found
     }
 
     /// The site's marks at once; what the site doesn't mark is looked for
-    /// by sound (see SkipDetector), after the video has started, so it
-    /// never slows the start down.
+    /// by sound (see SkipDetector), a few seconds after the video has
+    /// started, so it never slows the start down.
     private func findSkips(_ t: Translation) {
         let site = Self.siteSkips(t)
         skips = site
         let hasStart = site.contains { $0.atStart }
         let hasEnd = site.contains { !$0.atStart }
-        guard Prefs.detectSkips, t.isNative, !(hasStart && hasEnd), episodes.count > 1 else { return }
+        guard t.isNative else { skipStatus = .none; return }
+        if hasStart && hasEnd { skipStatus = .site; return }
+        guard Prefs.detectSkips else { skipStatus = .off; return }
+        guard episodes.count > 1 else { skipStatus = .single; return }
+        skipStatus = .searching
         let token = loadToken
         let ep = episode
         let slug = anime.slug
@@ -608,13 +653,15 @@ final class PlayerModel {
         let nextEp = next
         Task(priority: .utility) { @MainActor in
             if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
-                self.applySkips(known, site: site, token: token, translation: t)
+                let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
+                self.applySkips(known, problem: why, site: site, token: token, translation: t)
             } else {
                 // The video first.
-                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
                 guard token == self.loadToken, self.current?.id == t.id else { return }
                 let found = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: ep, translation: t)
-                self.applySkips(found ?? [], site: site, token: token, translation: t)
+                let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
+                self.applySkips(found, problem: why, site: site, token: token, translation: t)
             }
             // The next episode in the same dub, ahead of time: its sound is
             // mostly read already, as a neighbour of this one.
@@ -644,7 +691,7 @@ final class PlayerModel {
         if text != subtitleText { setSubtitle(text) }
 
         let inside = skips.first { t >= $0.from && t < $0.to - 1 }
-        if inside != activeSkip { activeSkip = inside }
+        setActiveSkip(inside)
         if let s = inside, skipsByItself(s), !autoSkipped.contains(s.kind) {
             autoSkipped.insert(s.kind)
             log("Пропускаю \(s.kind.rawValue): \(Timecode.display(s.from))–\(Timecode.display(s.to))")
@@ -800,4 +847,9 @@ final class PlayerModel {
             Task { await load(next, resume: false) }
         }
     }
+}
+
+extension String {
+    /// «опенинг 1:02–2:32» → «Опенинг 1:02–2:32».
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
