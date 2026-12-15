@@ -3,7 +3,8 @@ import UIKit
 
 private let imageCache: NSCache<NSURL, UIImage> = {
     let c = NSCache<NSURL, UIImage>()
-    c.countLimit = 800
+    // By size, not count: full covers are ~1.3 MB each once decoded.
+    c.totalCostLimit = 160 * 1024 * 1024
     return c
 }()
 
@@ -58,7 +59,10 @@ actor ImageLoader {
         running[url] = task
         let img = await task.value
         running[url] = nil
-        if let img { cache.setObject(img, forKey: url as NSURL) }
+        if let img {
+            let cost = Int(img.size.width * img.scale * img.size.height * img.scale * 4)
+            cache.setObject(img, forKey: url as NSURL, cost: cost)
+        }
         return img
     }
 }

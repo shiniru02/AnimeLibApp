@@ -96,6 +96,8 @@ struct RootView: View {
 
     private func select(_ t: AppTab) {
         if t == .catalog { SearchState.shared.open() }
+        // Tapping the tab you are on takes it back to its first page.
+        if t == tab, t != .catalog { TabRouter.shared.popToRoot(t) }
         visited.insert(t)
         tab = t
     }

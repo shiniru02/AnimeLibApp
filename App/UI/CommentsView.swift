@@ -102,8 +102,11 @@ struct CommentsSheet: View {
     @State private var episodeModel: CommentsModel
     @State private var animeModel: CommentsModel?
     @Environment(\.dismiss) private var dismiss
+    /// Set when it is shown in the iPad's column instead of a sheet.
+    var onClose: (() -> Void)?
 
-    init(episode: Episode, animeId: Int?, title: String) {
+    init(episode: Episode, animeId: Int?, title: String, onClose: (() -> Void)? = nil) {
+        self.onClose = onClose
         self.episode = episode
         self.animeId = animeId
         self.title = title
@@ -151,7 +154,12 @@ struct CommentsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }
+                    if let onClose {
+                        Button(action: onClose) { Image(systemName: "xmark") }
+                            .accessibilityLabel("Закрыть")
+                    } else {
+                        Button("Готово") { dismiss() }
+                    }
                 }
             }
             .task(id: scope) {

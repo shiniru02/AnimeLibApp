@@ -67,6 +67,7 @@ final class PlayerModel {
     private(set) var notice: String?
 
     @ObservationIgnored private var rateObservation: NSKeyValueObservation?
+    @ObservationIgnored private var externalObservation: NSKeyValueObservation?
     /// Where Kodik should start, sent once its player reports a duration.
     @ObservationIgnored var kodikResume: Double?
     @ObservationIgnored private var kodikPosition: Double = 0
@@ -145,6 +146,10 @@ final class PlayerModel {
                 self.isWaiting = status == .waitingToPlayAtSpecifiedRate
                 SystemNowPlaying.shared.refresh()
             }
+        }
+        externalObservation = player.observe(\.isExternalPlaybackActive, options: [.new]) { p, _ in
+            let on = p.isExternalPlaybackActive
+            log(on ? "AirPlay: видео идёт на другом устройстве" : "AirPlay: видео снова на этом устройстве")
         }
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main
@@ -250,6 +255,7 @@ final class PlayerModel {
         endObserver = nil
         statusObservation = nil
         rateObservation = nil
+        externalObservation = nil
         player.replaceCurrentItem(with: nil)
         subtitleText = nil
     }
@@ -379,7 +385,8 @@ final class PlayerModel {
         await play(t, at: currentTime, quality: q)
     }
 
-    private func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil) async {
+    private func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil,
+                      tried: Set<Translation> = []) async {
         current = t
         skips = []
         setActiveSkip(nil)
@@ -398,10 +405,12 @@ final class PlayerModel {
             if !(await Self.kodikPageWorks(url)) {
                 guard token == loadToken, current == t else { return }
                 log("Kodik не открыл \(t.team), беру другую озвучку")
-                if let other = translations.first(where: { $0 != t && $0.isNative })
-                    ?? translations.first(where: { $0 != t }) {
+                // Each translation is tried once, so two broken ones never take turns forever.
+                let tried = tried.union([t])
+                if let other = translations.first(where: { !tried.contains($0) && $0.isNative })
+                    ?? translations.first(where: { !tried.contains($0) }) {
                     notice = "Kodik не открыл «\(t.team)», включил «\(other.team)»"
-                    await play(other, at: position)
+                    await play(other, at: position, tried: tried)
                 } else {
                     mode = .message("Kodik не открыл эту серию. Попробуйте позже.")
                 }
@@ -727,9 +736,24 @@ final class PlayerModel {
         }
     }
 
+    /// Playing or about to: over AirPlay the rate can read 0 while the
+    /// video plays on the other device, so the status counts too.
+    var playsOrWaits: Bool {
+        player.rate != 0 || player.timeControlStatus != .paused
+    }
+
+    func pause() {
+        player.pause()
+        // Some AirPlay receivers keep going after pause(); a zero rate stops them.
+        if player.isExternalPlaybackActive, player.rate != 0 { player.rate = 0 }
+    }
+
     func togglePlay() {
-        if player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
-            player.pause()
+        if player.isExternalPlaybackActive {
+            log("Пауза/пуск по AirPlay: rate \(player.rate), статус \(player.timeControlStatus.rawValue)")
+        }
+        if playsOrWaits {
+            pause()
         } else {
             activateAudio()
             if duration > 0, currentTime >= duration - 0.5 { seek(0) }
@@ -1024,7 +1048,9 @@ final class PlayerModel {
         let (data, response) = result
         let status = (response as? HTTPURLResponse)?.statusCode ?? 200
         let text = String(decoding: data.prefix(200_000), as: UTF8.self)
-        if status == 404 || text.contains("страницы не существует") {
+        // Working pages carry the phrase too, in a script shown only outside a frame;
+        // a missing page has an error status and no player data (vInfo.hash).
+        if status >= 400 || (text.contains("страницы не существует") && !text.contains("vInfo.hash")) {
             log("Kodik ответил: страница не найдена (HTTP \(status))")
             return false
         }

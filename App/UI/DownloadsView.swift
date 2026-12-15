@@ -29,7 +29,7 @@ struct DownloadsView: View {
 
     var body: some View {
         let hasItems = !dm.items.isEmpty
-        NavigationStack {
+        NavigationStack(path: TabRouter.shared.path(.downloads)) {
             VStack(alignment: .leading, spacing: 0) {
                 FeedPageHeader("Скачанное") {
                     if hasItems {

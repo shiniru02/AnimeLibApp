@@ -23,11 +23,12 @@ struct SettingsView: View {
     @State private var kikuConnectingPAT = false
     @State private var kikuError: String?
 
+    @State private var width: CGFloat = 0
     private var auth: Auth { Auth.shared }
     private var kiku: KikuSync { KikuSync.shared }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: TabRouter.shared.path(.settings)) {
             VStack(alignment: .leading, spacing: 0) {
                 FeedPageHeader("Настройки")
                     .padding(.bottom, 6)
@@ -93,14 +94,10 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        HistoryList(ns: ns)
-                    } label: {
+                    NavigationLink(value: SettingsRoute.history) {
                         Label("История просмотра", systemImage: "clock")
                     }
-                    NavigationLink {
-                        BackupView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.backups) {
                         Label("Резервные копии", systemImage: "externaldrive.badge.timemachine")
                     }
                 }
@@ -148,7 +145,7 @@ struct SettingsView: View {
                 }
 
                 Section("Отладка") {
-                    NavigationLink("Логи") { LogView() }
+                    NavigationLink("Логи", value: SettingsRoute.logs)
                 }
 
                 Section {
@@ -159,6 +156,9 @@ struct SettingsView: View {
             }
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 84, for: .scrollContent)
+            // A readable width on an iPad, in the middle, like the system's settings.
+            .contentMargins(.horizontal, max((width - 720) / 2, 0), for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay(alignment: .top) {
                 TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
             }
@@ -166,6 +166,13 @@ struct SettingsView: View {
             .background(Color(uiColor: .systemGroupedBackground))
             .toolbar(.hidden, for: .navigationBar)
             .animeDestinations(ns)
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .history: HistoryList(ns: ns)
+                case .backups: BackupView()
+                case .logs: LogView()
+                }
+            }
             .sheet(isPresented: $showLogin) { LoginView() }
             .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("Выйти", role: .destructive) { auth.logout() }

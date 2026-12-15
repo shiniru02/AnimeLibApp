@@ -71,10 +71,10 @@ struct FeedCollection: Identifiable, Hashable {
         self.name = name
         count = j["items_count"].int ?? j["count"].int ?? j["titles_count"].int
         let previewCovers = j["previews"].array.prefix(3).compactMap {
-            URL.lib($0["thumbnail"].string ?? $0["default"].string ?? $0["md"].string)
+            URL.lib($0["default"].string ?? $0["md"].string ?? $0["thumbnail"].string)
         }
         covers = previewCovers.isEmpty
-            ? JSON.findAnime(j, limit: 3).compactMap { $0.thumb ?? $0.cover }
+            ? JSON.findAnime(j, limit: 3).compactMap { $0.cover ?? $0.thumb }
             : previewCovers
     }
 }

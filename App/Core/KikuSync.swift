@@ -386,8 +386,11 @@ final class KikuSync {
             if let yearStr = item.anime.year, let year = Int(yearStr.prefix(4)) {
                 body["year"] = year
             }
-            if let season = Int(item.episode.season.trimmingCharacters(in: .whitespaces)) {
-                body["season"] = season
+            // Kiku takes 1...50. "0" (specials) is refused, and "1" is what every
+            // separate-title season has on AnimeLib, so it could steer the name
+            // search to the first season: only 2 and up are sent.
+            if let season = Int(item.episode.season.trimmingCharacters(in: .whitespaces)), season >= 2 {
+                body["season"] = min(season, 50)
             }
         }
 

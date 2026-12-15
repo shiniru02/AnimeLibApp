@@ -243,3 +243,27 @@ struct TabBarSlide: ViewModifier, Animatable {
             .allowsHitTesting(shown > 0.95)
     }
 }
+
+/// Where each tab's navigation stands, so tapping its button again can
+/// take it back to the first page.
+@MainActor
+@Observable
+final class TabRouter {
+    static let shared = TabRouter()
+    private var paths: [AppTab: NavigationPath] = [:]
+
+    func path(_ tab: AppTab) -> Binding<NavigationPath> {
+        Binding(get: { self.paths[tab] ?? NavigationPath() },
+                set: { self.paths[tab] = $0 })
+    }
+
+    func popToRoot(_ tab: AppTab) {
+        guard let p = paths[tab], !p.isEmpty else { return }
+        paths[tab] = NavigationPath()
+    }
+}
+
+/// Pages under Settings, opened by value so the stack can be reset.
+enum SettingsRoute: Hashable {
+    case history, backups, logs
+}

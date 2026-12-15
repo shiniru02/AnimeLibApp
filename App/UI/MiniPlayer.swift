@@ -38,6 +38,11 @@ final class NowPlaying {
     /// one just closed. Opening the same episode again reuses it at once.
     @ObservationIgnored private var spare: (model: PlayerModel, at: Date)?
 
+    /// iPad: the video fills the screen (an iPhone turns sideways instead).
+    var padFullScreen = false
+    /// iPad: the column beside the video (episodes, seasons, comments); 0 without it.
+    var railWidth: CGFloat = 0
+
     static let miniWidth: CGFloat = 208
     static let margin: CGFloat = 12
 
@@ -68,7 +73,8 @@ final class NowPlaying {
 
     /// Where the video lies on the open screen, in the window's points.
     var videoRest: CGRect {
-        CGRect(x: 0, y: safeTop, width: screen.width, height: screen.width * 9 / 16)
+        let w: CGFloat = max(screen.width - railWidth, 1)
+        return CGRect(x: 0, y: safeTop, width: w, height: w * 9 / 16)
     }
 
     func base(_ c: Corner) -> CGPoint {
@@ -207,6 +213,7 @@ final class NowPlaying {
             : Self.spring(from: progress, to: 1, speed: speed, bounce: 0, duration: 0.45)
         withAnimation(animation) {
             expanded = false
+            padFullScreen = false
             progress = 1
             shift = .zero
         }
@@ -586,7 +593,7 @@ struct MiniControls: View {
             HStack {
                 if isNative {
                     Button {
-                        if model.isPlaying { model.player.pause() } else { model.player.play() }
+                        model.togglePlay()
                     } label: {
                         Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 17, weight: .semibold))

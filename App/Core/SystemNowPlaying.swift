@@ -81,9 +81,9 @@ final class SystemNowPlaying {
             cmd.isEnabled = true
         }
         c.playCommand.addTarget { _ in Self.onMain { $0.player.play() } }
-        c.pauseCommand.addTarget { _ in Self.onMain { $0.player.pause() } }
+        c.pauseCommand.addTarget { _ in Self.onMain { $0.pause() } }
         c.togglePlayPauseCommand.addTarget { _ in
-            Self.onMain { m in m.isPlaying ? m.player.pause() : m.player.play() }
+            Self.onMain { $0.togglePlay() }
         }
         c.skipForwardCommand.addTarget { _ in Self.onMain { $0.seek($0.currentTime + 10) } }
         c.skipBackwardCommand.addTarget { _ in Self.onMain { $0.seek(max($0.currentTime - 10, 0)) } }

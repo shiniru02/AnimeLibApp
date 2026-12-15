@@ -136,19 +136,8 @@ struct AnimeDetailView: View {
             if let summary = details?.summary, !summary.isEmpty {
                 ExpandableText(text: summary, expanded: $descriptionExpanded)
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 16)
                     .transition(.opacity)
-            }
-
-            if let genres = details?.genres, !genres.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(Array(Set(genres)).sorted(), id: \.self) { TagView(text: $0) }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.bottom, 16)
-                .transition(.opacity)
             }
 
             Button {

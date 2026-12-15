@@ -10,7 +10,7 @@ struct BrowseView: View {
     private var search: SearchState { SearchState.shared }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: TabRouter.shared.path(.catalog)) {
             VStack(alignment: .leading, spacing: 0) {
                 FeedPageHeader("Поиск")
                     .padding(.bottom, 6)

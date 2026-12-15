@@ -15,7 +15,13 @@ enum ScreenTurn {
     /// Sideways (full screen) or upright. The screen stays that way until
     /// the phone itself is turned the same way; after that turning the phone
     /// works as usual again.
+    @MainActor
     static func fullScreen(_ on: Bool) {
+        // An iPad is not turned: the video grows to fill the screen as it is.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            withAnimation(.spring(duration: 0.4, bounce: 0)) { NowPlaying.shared.padFullScreen = on }
+            return
+        }
         watchDevice()
         mask = on ? .landscape : .portrait
         guard let scene else { return }

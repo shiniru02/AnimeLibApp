@@ -16,28 +16,35 @@ struct PlayerScreen: View {
     @State private var showDownload = false
     @State private var controlsShown = false
     @Environment(\.verticalSizeClass) private var vSize
+    @Environment(\.horizontalSizeClass) private var hSize
+    @State private var width: CGFloat = 0
+    @State private var height: CGFloat = 0
+    /// iPad: comments open in the column beside the video, as in YouTube.
+    @State private var railComments = false
 
     private var auth: Auth { Auth.shared }
     private var nowPlaying: NowPlaying { NowPlaying.shared }
     /// The shrunk player always keeps the upright layout.
-    private var landscape: Bool { vSize == .compact && nowPlaying.expanded }
+    private var landscape: Bool { nowPlaying.expanded && (vSize == .compact || nowPlaying.padFullScreen) }
+    /// A wide iPad screen gets a column on the right, as YouTube does.
+    private var railWidth: CGFloat {
+        hSize == .regular && !landscape && width >= 900 && width > height ? min(420, (width * 0.34).rounded()) : 0
+    }
+    private var wide: Bool { railWidth > 0 }
 
     var body: some View {
-        VStack(spacing: 0) {
-            video
-                // Shrinks into the small window as the screen is swiped down;
-                // the small window's buttons ride on it the whole way.
-                .modifier(PlayerCardReader(model: model))
-                .zIndex(2)
-            if !landscape {
-                ScrollView {
-                    info
-                }
-                .scrollIndicators(.hidden)
-                // Everything under the video fades away on the way down.
-                .modifier(PlayerGeometryReader(part: .info))
+        HStack(alignment: .top, spacing: 0) {
+            main
+            if wide {
+                rail
+                    .frame(width: railWidth)
+                    .modifier(PlayerGeometryReader(part: .info))
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { width = $0.width; height = $0.height }
+        .onChange(of: railWidth, initial: true) { _, w in nowPlaying.railWidth = w }
+        .onChange(of: model.episode.id) { _, _ in railComments = false }
         .background {
             (landscape ? Color.black : Color(uiColor: .systemBackground))
                 .modifier(PlayerGeometryReader(part: .backdrop))
@@ -61,6 +68,64 @@ struct PlayerScreen: View {
         }
         .sheet(item: $openRelated) { r in
             RelatedTitleSheet(anime: r.anime)
+        }
+    }
+
+    /// The column on the right on a wide iPad: episodes and seasons, or the comments.
+    private var rail: some View {
+        ZStack {
+            if railComments {
+                CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title) {
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railComments = false }
+                }
+                .id(model.episode.id)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            if model.episodes.count > 1 {
+                                EpisodeStrip(model: model, vertical: true) { showEpisodes = true }
+                            }
+                            if !related.isEmpty {
+                                RelatedRow(items: related, vertical: true) { r in
+                                    model.player.pause()
+                                    openRelated = r
+                                }
+                            }
+                        }
+                        .padding(.vertical, 16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .task(id: model.episode.id) {
+                        try? await Task.sleep(nanoseconds: 120_000_000)
+                        withAnimation { proxy.scrollTo(model.episode.id, anchor: UnitPoint(x: 0.5, y: 0.25)) }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .background(Color(uiColor: .systemBackground))
+    }
+
+    private var main: some View {
+        VStack(spacing: 0) {
+            video
+                // Beside the column it would share the height with the list
+                // under it and come out narrower than its side of the screen.
+                .frame(height: wide ? ((width - railWidth) * 9 / 16).rounded() : nil)
+                // Shrinks into the small window as the screen is swiped down;
+                // the small window's buttons ride on it the whole way.
+                .modifier(PlayerCardReader(model: model))
+                .zIndex(2)
+            if !landscape {
+                ScrollView {
+                    info
+                }
+                .scrollIndicators(.hidden)
+                // Everything under the video fades away on the way down.
+                .modifier(PlayerGeometryReader(part: .info))
+            }
         }
     }
 
@@ -252,14 +317,21 @@ struct PlayerScreen: View {
                 .buttonStyle(.plain)
             }
 
-            CommentsPreview(episode: model.episode) { showComments = true }
+            CommentsPreview(episode: model.episode) {
+                if wide {
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railComments = true }
+                } else {
+                    showComments = true
+                }
+            }
 
-            if model.episodes.count > 1 {
+            // On a wide iPad these two live in the column on the right.
+            if !wide, model.episodes.count > 1 {
                 EpisodeStrip(model: model) { showEpisodes = true }
                     .padding(.horizontal, -16)
             }
 
-            if !related.isEmpty {
+            if !wide, !related.isEmpty {
                 RelatedRow(items: related) { r in
                     model.player.pause()
                     openRelated = r
@@ -638,12 +710,53 @@ struct QualityList: View {
 /// YouTube-style row of episodes with frames, scrolled to the one playing.
 struct EpisodeStrip: View {
     let model: PlayerModel
+    /// A list down the iPad's right column instead of a row.
+    var vertical = false
     let showAll: () -> Void
 
     private var sync: SiteSync { SiteSync.shared }
     private var watchLine: Int? { sync.watchedLine(slug: model.anime.slug, episodes: model.episodes) }
 
     var body: some View {
+        if vertical { column } else { row }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Серии")
+                .font(.headline)
+            Spacer()
+            Button(action: showAll) {
+                Text("\(model.episode.number) из \(model.episodes.count) · Все")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// Scrolled by the column itself, which brings the current one into view.
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            LazyVStack(alignment: .leading, spacing: 12) {
+                ForEach(around) { ep in
+                    Button {
+                        guard ep != model.episode else { return }
+                        Task { await model.load(ep, resume: true) }
+                    } label: {
+                        line(ep)
+                    }
+                    .buttonStyle(.plain)
+                    .id(ep.id)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var row: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Серии")
@@ -697,43 +810,8 @@ struct EpisodeStrip: View {
     private func card(_ ep: Episode) -> some View {
         let isCurrent = ep == model.episode
         let watched = sync.isWatched(ep, line: watchLine)
-        let fraction: Double? = isCurrent
-            ? (model.length > 0 ? model.position / model.length : nil)
-            : Store.shared.progress[ep.id].flatMap { $0.watched ? nil : $0.fraction }
         return VStack(alignment: .leading, spacing: 6) {
-            EpisodeThumb(episodeId: ep.id, fallback: model.anime.cover)
-                .frame(width: 252, height: 142)
-                .overlay(alignment: .topLeading) {
-                    if isCurrent {
-                        Text("СЕЙЧАС")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.black)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 4))
-                            .padding(6)
-                    }
-                }
-                .overlay(alignment: .bottom) {
-                    if watched && !isCurrent {
-                        Rectangle().fill(Color.accentColor).frame(height: 3)
-                    } else if let fraction, fraction > 0.01 {
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(.white.opacity(0.3))
-                                Rectangle().fill(Color.accentColor).frame(width: g.size.width * min(fraction, 1))
-                            }
-                        }
-                        .frame(height: 3)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay {
-                    if isCurrent {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Color.accentColor, lineWidth: 2)
-                    }
-                }
+            thumb(ep, isCurrent: isCurrent, watched: watched, width: 252)
             Text(ep.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
@@ -744,6 +822,65 @@ struct EpisodeStrip: View {
         }
         .frame(width: 252)
         .contentShape(Rectangle())
+    }
+
+    /// One episode in the iPad's column: the frame on the left, the words beside it.
+    private func line(_ ep: Episode) -> some View {
+        let isCurrent = ep == model.episode
+        let watched = sync.isWatched(ep, line: watchLine)
+        return HStack(alignment: .top, spacing: 12) {
+            thumb(ep, isCurrent: isCurrent, watched: watched, width: 168)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(ep.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                Text(status(ep, isCurrent: isCurrent, watched: watched))
+                    .font(.caption)
+                    .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func thumb(_ ep: Episode, isCurrent: Bool, watched: Bool, width: CGFloat) -> some View {
+        let fraction: Double? = isCurrent
+            ? (model.length > 0 ? model.position / model.length : nil)
+            : Store.shared.progress[ep.id].flatMap { $0.watched ? nil : $0.fraction }
+        return EpisodeThumb(episodeId: ep.id, fallback: model.anime.cover)
+            .frame(width: width, height: (width * 142 / 252).rounded())
+            .overlay(alignment: .topLeading) {
+                if isCurrent {
+                    Text("СЕЙЧАС")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 4))
+                        .padding(6)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if watched && !isCurrent {
+                    Rectangle().fill(Color.accentColor).frame(height: 3)
+                } else if let fraction, fraction > 0.01 {
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Rectangle().fill(.white.opacity(0.3))
+                            Rectangle().fill(Color.accentColor).frame(width: g.size.width * min(fraction, 1))
+                        }
+                    }
+                    .frame(height: 3)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                if isCurrent {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                }
+            }
     }
 
     private func status(_ ep: Episode, isCurrent: Bool, watched: Bool) -> String {
@@ -780,8 +917,14 @@ extension API {
     /// Sequels, prequels and the like: GET /anime/{slug}/relations.
     fileprivate func relationLinks(_ slug: String) async throws -> [RelationLink] {
         let d = try await call("/anime/\(slug)/relations").data
+        // A title also marked "Одна вселенная" is another series in the same world
+        // (Soul Eater is marked as the sequel of Fire Force), not the next season.
+        let sameWorld = Set(d.array.compactMap { r -> String? in
+            r["related_type"]["id"].int == 12 || r["related_type"]["label"].string == "Одна вселенная"
+                ? Anime(r["media"])?.slug : nil
+        })
         var seen = Set<String>()
-        return d.array.compactMap { r -> RelationLink? in
+        let links = d.array.compactMap { r -> RelationLink? in
             let m = r["media"]
             let isAnime = m["model"].string == "anime" || m["site"].int == Config.siteId
             guard isAnime, let anime = Anime(m), anime.slug != slug else { return nil }
@@ -789,10 +932,15 @@ extension API {
             let id = r["related_type"]["id"].int
             // The site sends some links twice.
             guard seen.insert("\(label)|\(anime.slug)").inserted else { return nil }
-            let kind: RelationLink.Kind = id == 3 || label == "Предыстория" ? .prequel
+            var kind: RelationLink.Kind = id == 3 || label == "Предыстория" ? .prequel
                 : id == 4 || label == "Продолжение" ? .sequel : .other
+            if sameWorld.contains(anime.slug) { kind = .other }
             return RelationLink(kind: kind, label: label, anime: anime)
         }
+        // One card per title: the site may link the same one several ways.
+        var shown = Set<String>()
+        return links.sorted { ($0.label == "Одна вселенная" ? 0 : 1) < ($1.label == "Одна вселенная" ? 0 : 1) }
+            .filter { $0.kind != .other || shown.insert($0.anime.slug).inserted }
     }
 
     /// Every season of the franchise in order, with this title among them,
@@ -889,7 +1037,7 @@ private actor FranchiseCache {
     private var tasks: [String: Task<[RelatedTitle], Error>] = [:]
 
     private static var file: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("franchise.json")
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("franchise-2.json")
     }
 
     init() {
@@ -913,6 +1061,8 @@ private actor FranchiseCache {
 
 struct RelatedRow: View {
     let items: [RelatedTitle]
+    /// A list down the iPad's right column instead of a row.
+    var vertical = false
     let open: (RelatedTitle) -> Void
 
     private var hasSeasons: Bool { items.contains(where: \.isCurrent) }
@@ -922,6 +1072,23 @@ struct RelatedRow: View {
             Text(hasSeasons ? "Все сезоны" : "Связанное")
                 .font(.headline)
                 .padding(.horizontal, 16)
+            if vertical {
+                VStack(spacing: 8) {
+                    ForEach(items) { r in
+                        Button { open(r) } label: { card(r) }
+                            .buttonStyle(.plain)
+                            .disabled(r.isCurrent)
+                    }
+                }
+                .padding(.horizontal, 16)
+            } else {
+                strip
+            }
+        }
+    }
+
+    private var strip: some View {
+        Group {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 12) {
@@ -946,7 +1113,7 @@ struct RelatedRow: View {
 
     private func card(_ r: RelatedTitle) -> some View {
         HStack(spacing: 10) {
-            CoverView(url: r.anime.thumb ?? r.anime.cover, cornerRadius: 6)
+            CoverView(url: r.anime.cover ?? r.anime.thumb, cornerRadius: 6)
                 .frame(width: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.anime.title)
@@ -958,7 +1125,7 @@ struct RelatedRow: View {
                     .foregroundStyle(r.isCurrent ? Color.accentColor : .secondary)
                     .lineLimit(1)
             }
-            .frame(width: 130, alignment: .leading)
+            .frame(minWidth: vertical ? nil : 130, maxWidth: vertical ? .infinity : 130, alignment: .leading)
         }
         .padding(10)
         .background(Color(uiColor: .secondarySystemBackground),

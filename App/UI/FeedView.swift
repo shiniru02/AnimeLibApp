@@ -12,7 +12,7 @@ struct FeedView: View {
     private static let sorts: [API.Sort] = [.last_episode_at, .views, .rate_avg, .created_at]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: TabRouter.shared.path(.feed)) {
             VStack(alignment: .leading, spacing: 0) {
                 FeedPageHeader("Лента")
                     .padding(.bottom, 6)

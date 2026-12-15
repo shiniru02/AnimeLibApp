@@ -11,7 +11,7 @@ struct LibraryView: View {
     private var auth: Auth { Auth.shared }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: TabRouter.shared.path(.library)) {
             VStack(alignment: .leading, spacing: 0) {
                 FeedPageHeader("Библиотека")
                     .padding(.bottom, 6)

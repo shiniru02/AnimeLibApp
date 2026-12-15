@@ -25,7 +25,8 @@ struct AnimeGridCell: View {
     var badge: String?
 
     var body: some View {
-        CoverView(url: anime.thumb ?? anime.cover)
+        // The thumbnail is 230 px wide: blurry on a 3x screen, so the full cover first.
+        CoverView(url: anime.cover ?? anime.thumb)
             .overlay(alignment: .bottomLeading) {
                 ZStack(alignment: .bottomLeading) {
                     LinearGradient(
