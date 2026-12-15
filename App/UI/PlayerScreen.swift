@@ -445,7 +445,10 @@ struct DubList: View {
             .padding(.vertical, 6)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: 250, height: height)
+        // Up to the rows' height, but the popover may make it shorter (a phone on
+        // its side): then the list scrolls from its top instead of being cut off.
+        .frame(width: 250)
+        .frame(idealHeight: height, maxHeight: height)
     }
 
     @ViewBuilder
