@@ -110,6 +110,15 @@ final class Store {
         persist()
     }
 
+    func restore(history: [HistoryEntry], progress: [Int: EpisodeProgress], teams: [String: TeamChoice], favoriteTeams: [Int]) {
+        self.history = history
+        self.progress = progress
+        self.teams = teams
+        self.favoriteTeams = favoriteTeams
+        persist()
+        save(favoriteTeams, "favoriteTeams")
+    }
+
     private func load<T: Decodable>(_ key: String) -> T? {
         guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)

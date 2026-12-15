@@ -2,9 +2,9 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
-    @AppStorage(Prefs.Key.skipOpening) private var skipOpening = false
+    @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
     @AppStorage(Prefs.Key.skipEnding) private var skipEnding = false
-    @AppStorage(Prefs.Key.detectSkips) private var detectSkips = true
+    @AppStorage(Prefs.Key.detectSkips) private var detectSkips = false
     @AppStorage(Prefs.Key.detectSkipsCellular) private var detectSkipsCellular = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
     @AppStorage(Prefs.Key.markViewed) private var markViewed = true
@@ -43,6 +43,11 @@ struct SettingsView: View {
                     } label: {
                         Label("История просмотра", systemImage: "clock")
                     }
+                    NavigationLink {
+                        BackupView()
+                    } label: {
+                        Label("Резервные копии", systemImage: "externaldrive.badge.timemachine")
+                    }
                 }
 
                 Section {
@@ -70,7 +75,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Опенинги и эндинги")
                 } footer: {
-                    Text("Где на сайте нет отметок, приложение сравнивает звук начала и конца серии с соседними сериями той же озвучки и находит опенинг, эндинг и заставку студии. Скачивается только звук: для первой серии около 30 МБ, дальше около 10 МБ на серию, скачанные серии бесплатно. Если автопропуск выключен, в плеере появится кнопка.")
+                    Text("Сначала берутся отметки с сайта и из открытых баз (AniSkip, AniLibria, Anime-Skip). Если включён поиск по звуку, недостающие отметки дополнительно ищутся по аудио соседних серий.")
                 }
 
                 Section {

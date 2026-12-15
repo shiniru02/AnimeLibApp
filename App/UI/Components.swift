@@ -247,12 +247,14 @@ extension View {
         self
             .navigationDestination(for: Anime.self) { anime in
                 AnimeDetailView(anime: anime, namespace: ns)
+                    .toolbar(.visible, for: .navigationBar)
                     .zoomDestination(anime.slug, in: ns)
             }
             .navigationDestination(for: CatalogRoute.self) { route in
                 AnimeGridScreen(title: route.sort.title, namespace: ns) { page in
                     try await API.shared.catalog(page: page, query: nil, sort: route.sort)
                 }
+                .toolbar(.visible, for: .navigationBar)
             }
     }
 }

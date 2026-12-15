@@ -15,7 +15,6 @@ struct PlayerScreen: View {
     @State private var showQualities = false
     @State private var showDownload = false
     @State private var controlsShown = false
-    @State private var scrubbing: Double?
     @Environment(\.verticalSizeClass) private var vSize
 
     private var auth: Auth { Auth.shared }
@@ -29,7 +28,7 @@ struct PlayerScreen: View {
                 // Shrinks into the small window as the screen is swiped down;
                 // the small window's buttons ride on it the whole way.
                 .modifier(PlayerCardReader(model: model))
-                .zIndex(1)
+                .zIndex(2)
             if !landscape {
                 ScrollView {
                     info
@@ -102,7 +101,7 @@ struct PlayerScreen: View {
         // couldn't show the parts to skip).
         .overlay {
             if isNative, nowPlaying.expanded {
-                PlayerControls(model: model, landscape: landscape, shown: $controlsShown, scrubbing: $scrubbing) {
+                PlayerControls(model: model, landscape: landscape, shown: $controlsShown) {
                     nowPlaying.collapse()
                 }
             }
@@ -144,7 +143,7 @@ struct PlayerScreen: View {
         // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
             if isNative, nowPlaying.expanded, model.length > 0 {
-                PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown, scrubbing: $scrubbing)
+                PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown)
                     .padding(.horizontal, landscape ? 44 : 0)
                     .padding(.bottom, landscape ? 26 : 0)
                     .transition(.opacity)
@@ -172,7 +171,7 @@ struct PlayerScreen: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: landscape ? .infinity : nil)
         .ignoresSafeArea(edges: landscape ? .all : [])
-        .simultaneousGesture(landscape ? nil : collapseDrag)
+        .simultaneousGesture((landscape || model.isScrubbing) ? nil : collapseDrag)
         // Full screen: a swipe down leaves it.
         .simultaneousGesture(landscape ? leaveFullScreenDrag : nil)
     }
@@ -190,10 +189,12 @@ struct PlayerScreen: View {
     private var collapseDrag: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { v in
+                guard !model.isScrubbing else { return }
                 guard v.translation.height > abs(v.translation.width) else { return }
                 nowPlaying.dragChanged(v.translation.height)
             }
             .onEnded { v in
+                guard !model.isScrubbing else { return }
                 nowPlaying.dragEnded(v.translation.height, velocity: v.velocity.height)
             }
     }

@@ -55,6 +55,9 @@ final class PlayerModel {
     // Playback state, for the episode row.
     private(set) var position: Double = 0
     private(set) var length: Double = 0
+    /// Finger position on the scrubber while seeking; isolated here so scrubbing doesn't re-render the whole screen.
+    var scrubbing: Double?
+    var isScrubbing: Bool { scrubbing != nil }
     private(set) var isPlaying = false
     /// Playing, but waiting for the video to load (the spinner on the video).
     private(set) var isWaiting = false
@@ -86,7 +89,7 @@ final class PlayerModel {
     private(set) var animeId: Int?
     private var markedViewed: Set<Int> = []
     /// Skipped by itself once per episode; seeking back in plays it.
-    private var autoSkipped: Set<SkipSegment.Kind> = []
+    private var autoSkipped: Set<SkipSegment> = []
     private var loadToken = UUID()
     private var lastRecord = Date.distantPast
     private var lastSave = Date.distantPast
@@ -232,6 +235,7 @@ final class PlayerModel {
     var isScreenClosed: Bool { screenClosed }
 
     func stop() {
+        Task { await EpisodeThumbnails.shared.setPaused(false) }
         record(force: true)
         Store.shared.persist()
         player.pause()
@@ -431,6 +435,7 @@ final class PlayerModel {
         pendingSeek = position
         settledAt = nil
         mode = .native
+        if autoplay { Task { await EpisodeThumbnails.shared.setPaused(true) } }
         log("AnimeLib: \(t.team) · \(t.typeLabel) · \(q.quality)p")
         startCandidate()
         if !t.subtitles.isEmpty { Task { await loadSubtitles(t) } }
@@ -439,6 +444,22 @@ final class PlayerModel {
 
     private func startCandidate() {
         guard candidateIndex < candidates.count else {
+            // If high quality failed on all servers, fall back once to a lighter quality.
+            if let t = current, t.isNative, let curQ = quality,
+               let lower = t.qualities.first(where: { $0.quality < curQ && $0.quality >= 480 }) {
+                log("Не удалось открыть \(curQ)p, пробую \(lower.quality)p")
+                quality = lower.quality
+                let token = loadToken
+                Task {
+                    let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, lower))
+                    guard token == self.loadToken, self.current == t else { return }
+                    self.candidates = urls
+                    self.candidateIndex = 0
+                    self.startCandidate()
+                }
+                return
+            }
+            Task { await EpisodeThumbnails.shared.setPaused(false) }
             mode = .message(SiteSync.shared.online
                 ? "Не удалось загрузить видео. Можно выбрать другую озвучку или качество, подробности в Настройки → Логи."
                 : "Нет интернета. Без сети открываются только скачанные серии.")
@@ -456,9 +477,8 @@ final class PlayerModel {
         item.allowedAudioSpatializationFormats = []
         waitingFirstFrame = autoplay
         lastTickTime = -1
-        // A short buffer and no waiting at the start: the video shows as soon
-        // as there is a picture; both go back to normal once it runs.
-        item.preferredForwardBufferDuration = 8
+        // A short initial buffer for fast first frame; restored once running.
+        item.preferredForwardBufferDuration = 4
         player.automaticallyWaitsToMinimizeStalling = false
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             Task { @MainActor in self?.statusChanged(item) }
@@ -470,14 +490,14 @@ final class PlayerModel {
         if pendingSeek == nil, autoplay { player.play() }
     }
 
-    /// A server that hasn't given the file's start in 8 seconds is skipped
+    /// A server that hasn't given the file's start in 5 seconds is skipped
     /// for the next one, so one slow server never holds the episode up.
     private func watchCandidate(_ item: AVPlayerItem, index: Int) {
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard let self, item === self.player.currentItem, item.status == .unknown,
                   self.candidateIndex == index, index + 1 < self.candidates.count else { return }
-            log("Сервер \(self.candidates[index].host ?? "?") не отдал видео за 8 с, пробую следующий")
+            log("Сервер \(self.candidates[index].host ?? "?") не отдал видео за 5 с, пробую следующий")
             VideoWarmup.shared.forget(self.candidates[index].host)
             self.candidateIndex += 1
             self.startCandidate()
@@ -486,11 +506,15 @@ final class PlayerModel {
 
     /// Once the video runs, buffering goes back to the careful defaults.
     private func afterStart(_ item: AVPlayerItem) {
+        Task { await EpisodeThumbnails.shared.setPaused(false) }
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard let self, item === self.player.currentItem else { return }
             item.preferredForwardBufferDuration = 30
             self.player.automaticallyWaitsToMinimizeStalling = true
+            if let nextEp = self.next {
+                VideoWarmup.shared.warm(slug: self.anime.slug, episode: nextEp)
+            }
         }
     }
 
@@ -530,7 +554,9 @@ final class PlayerModel {
                 afterStart(item)
             }
         case .failed:
-            log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")
+            let errDetail = (item.error as NSError?).map { "\($0.localizedDescription) [\($0.domain):\($0.code)]" } ?? "неизвестная ошибка"
+            let eventDetail = item.errorLog()?.events.last?.errorComment.map { " (\($0))" } ?? ""
+            log("Видео не открылось: \(errDetail)\(eventDetail)")
             if candidates[safe: candidateIndex]?.isFileURL == true, let t = current,
                let q = t.qualities.first(where: { $0.quality == quality }) {
                 log("Скачанный файл не открылся, беру видео с сервера")
@@ -595,15 +621,24 @@ final class PlayerModel {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
     }
 
-    /// Seeks from the line under the video: the picture follows the finger
-    /// without waiting for each frame.
+    /// Seeks from the line under the video: during dragging only updates the
+    /// scrubber preview (zero lag); performs one exact seek when released.
     func scrub(to seconds: Double, final: Bool) {
-        let t = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        let clamped = max(0, length > 0 ? min(seconds, length - 0.5) : seconds)
         if final {
-            player.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
-            position = max(0, seconds)
+            scrubbing = nil
+            position = clamped
+            seeking = true
+            let t = CMTime(seconds: clamped, preferredTimescale: 600)
+            let token = loadToken
+            player.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.loadToken == token else { return }
+                    self.seeking = false
+                }
+            }
         } else {
-            player.seek(to: t, toleranceBefore: .positiveInfinity, toleranceAfter: .positiveInfinity)
+            scrubbing = clamped
         }
     }
 
@@ -637,9 +672,20 @@ final class PlayerModel {
         activeSkip = s
     }
 
-    func skip(_ s: SkipSegment) {
+    func skip(_ s: SkipSegment, auto: Bool = false) {
         let d = duration
-        seek(d > 0 ? min(s.to, d - 0.5) : s.to)
+        let seconds = d > 0 ? min(s.to, d - 0.5) : s.to
+        let target = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        // Never jump backwards into the opening on a keyframe before s.to.
+        let after = CMTime(seconds: 1, preferredTimescale: 600)
+        let token = loadToken
+        player.seek(to: target, toleranceBefore: .zero, toleranceAfter: after) { [weak self] done in
+            guard !done, auto else { return }
+            Task { @MainActor in
+                guard let self, self.loadToken == token else { return }
+                self.autoSkipped.remove(s)
+            }
+        }
     }
 
     /// Skipped without asking, by the settings.
@@ -669,9 +715,24 @@ final class PlayerModel {
         skipStatus = extra.isEmpty && site.isEmpty ? .nothing(problem ?? "общего звука с соседними сериями нет") : .found
     }
 
-    /// The site's marks at once; what the site doesn't mark is looked for
-    /// by sound (see SkipDetector), a few seconds after the video has
-    /// started, so it never slows the start down.
+    private func otherSiteSkips(excluding currentId: Int) -> [SkipSegment] {
+        // Prefer subtitles first (usually original Japanese timing), then other native dubs.
+        let others = translations
+            .filter { $0.id != currentId && (!$0.timecodes.isEmpty) }
+            .sorted { ($0.isSubs ? 0 : 1, -$0.views) < ($1.isSubs ? 0 : 1, -$1.views) }
+        var out: [SkipSegment] = []
+        for tr in others {
+            for s in Self.siteSkips(tr) where !out.contains(where: { $0.atStart == s.atStart }) {
+                out.append(s)
+            }
+            if out.contains(where: { $0.atStart }) && out.contains(where: { !$0.atStart }) { break }
+        }
+        return out
+    }
+
+    /// Site's marks at once; missing OP/ED are fetched immediately from open APIs
+    /// (AniSkip, AniLibria, Anime-Skip) and other translations' site marks.
+    /// Audio comparison runs only if the user explicitly turns it on in Settings.
     private func findSkips(_ t: Translation) {
         let site = Self.siteSkips(t)
         skips = site
@@ -679,41 +740,74 @@ final class PlayerModel {
         let hasEnd = site.contains { !$0.atStart }
         guard t.isNative else { skipStatus = .none; return }
         if hasStart && hasEnd { skipStatus = .site; return }
-        guard Prefs.detectSkips else { skipStatus = .off; return }
-        guard episodes.count > 1 else { skipStatus = .single; return }
         skipStatus = .searching
         let token = loadToken
         let ep = episode
+        let titleAnime = anime
         let slug = anime.slug
         let list = episodes
         let nextEp = next
-        Task(priority: .utility) { @MainActor in
+        let otherMarks = otherSiteSkips(excluding: t.id)
+        Task(priority: .userInitiated) { @MainActor in
+            // Briefly wait for file duration so AniSkip/AniLibria can account for studio splash offset.
+            for _ in 0..<10 {
+                if token != self.loadToken || self.duration > 0 { break }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+            guard token == self.loadToken, self.current?.id == t.id else { return }
+            let durHint = self.duration
+
+            var apiMarks = await OpenSkips.shared.segments(anime: titleAnime, episode: ep, duration: durHint)
+            guard token == self.loadToken, self.current?.id == t.id else { return }
+
+            // Fill any still-missing parts from other translations' site timecodes (subs first).
+            for s in otherMarks {
+                let hasKind = apiMarks.contains { $0.atStart == s.atStart }
+                if !hasKind { apiMarks.append(s) }
+            }
+            if !apiMarks.isEmpty {
+                self.applySkips(apiMarks, problem: nil, site: site, token: token, translation: t)
+            }
+
+            let curHasStart = self.skips.contains { $0.atStart }
+            let curHasEnd = self.skips.contains { !$0.atStart }
+            if curHasStart && curHasEnd { return }
+
+            guard Prefs.detectSkips else {
+                if self.skips.isEmpty {
+                    self.skipStatus = .nothing("меток в базах нет")
+                }
+                return
+            }
+
             if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(known, problem: why, site: site, token: token, translation: t)
+                self.applySkips(known + apiMarks, problem: why, site: site, token: token, translation: t)
             } else {
-                // The video first: the search starts only once this episode
-                // really plays (not while it is made ready ahead of time or
-                // still opening), so its downloads never slow the start.
                 var waited = 0
-                while token == self.loadToken, !(self.autoplay && !self.waitingFirstFrame && self.isPlaying) {
+                while token == self.loadToken, !(self.autoplay && !self.waitingFirstFrame && self.isPlaying && !self.isWaiting) {
                     try? await Task.sleep(nanoseconds: 500_000_000)
                     waited += 1
                     if waited > 3600 { return }
                 }
-                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
                 guard token == self.loadToken, self.current?.id == t.id else { return }
-                let found = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: ep, translation: t)
+                let found = await SkipDetector.shared.segments(
+                    slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
+                ) { partial in
+                    Task { @MainActor in
+                        self.applySkips(partial + apiMarks, problem: nil, site: site, token: token, translation: t)
+                    }
+                }
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(found, problem: why, site: site, token: token, translation: t)
+                let combined = (found ?? []) + apiMarks
+                self.applySkips(combined.isEmpty ? found : combined, problem: why, site: site, token: token, translation: t)
             }
-            // The next episode in the same dub, ahead of time: its sound is
-            // mostly read already, as a neighbour of this one.
             guard token == self.loadToken, let nextEp,
                   let r = try? await API.shared.episode(nextEp.id),
                   let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
             else { return }
-            _ = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: nextEp, translation: same)
+            _ = await SkipDetector.shared.segments(slug: slug, anime: titleAnime, episodes: list, episode: nextEp, translation: same)
         }
     }
 
@@ -728,7 +822,7 @@ final class PlayerModel {
             }
             lastTickTime = t
         }
-        position = t
+        if !seeking { position = t }
         let d = duration
         if d != length { length = d }
         let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
@@ -736,10 +830,10 @@ final class PlayerModel {
 
         let inside = skips.first { t >= $0.from && t < $0.to - 1 }
         setActiveSkip(inside)
-        if let s = inside, skipsByItself(s), !autoSkipped.contains(s.kind) {
-            autoSkipped.insert(s.kind)
+        if let s = inside, skipsByItself(s), !autoSkipped.contains(s) {
+            autoSkipped.insert(s)
             log("Пропускаю \(s.kind.rawValue): \(Timecode.display(s.from))–\(Timecode.display(s.to))")
-            skip(s)
+            skip(s, auto: true)
         }
 
         record(force: false)

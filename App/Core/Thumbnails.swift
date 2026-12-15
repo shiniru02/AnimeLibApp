@@ -24,8 +24,19 @@ actor EpisodeThumbnails {
     private var noVideo: Set<Int> = []
     private var active = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
-    private let slots = 8
+    private let slots = 2
+    private var paused = false
+    private var pauseWaiters: [CheckedContinuation<Void, Never>] = []
     private var prefetching: [Int: Task<UIImage?, Never>] = [:]
+
+    func setPaused(_ value: Bool) {
+        paused = value
+        if !value {
+            let waiters = pauseWaiters
+            pauseWaiters.removeAll()
+            waiters.forEach { $0.resume() }
+        }
+    }
 
     nonisolated func cached(_ id: Int) -> UIImage? { thumbCache.object(forKey: id as NSNumber) }
 
@@ -67,11 +78,13 @@ actor EpisodeThumbnails {
                     return nil
                 }
                 if Task.isCancelled { return nil }
-                // The server that answers fastest, the same one the player uses.
+                // The server that answers fastest, with fallback to others.
                 let urls = await API.shared.videoURLs(t, q)
-                guard let url = await VideoWarmup.shared.preferred(urls) else { return nil }
+                let preferred = await VideoWarmup.shared.preferred(urls)
+                let ordered = preferred.map { p in [p] + urls.filter { $0 != p } } ?? urls
+                guard let first = ordered.first else { return nil }
                 let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
-                asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+                asset = AVURLAsset(url: first, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
             }
             let length = try await asset.load(.duration).seconds
             if length.isFinite, length > 0 {
@@ -117,8 +130,14 @@ actor EpisodeThumbnails {
     // request goes first: that is the row on screen now, while older ones
     // have usually scrolled away (and give up as soon as they get a turn).
     private func acquire() async {
+        while paused {
+            await withCheckedContinuation { pauseWaiters.append($0) }
+        }
         if active < slots { active += 1; return }
         await withCheckedContinuation { waiting.append($0) }
+        while paused {
+            await withCheckedContinuation { pauseWaiters.append($0) }
+        }
     }
 
     private func release() {

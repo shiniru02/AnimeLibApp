@@ -1,0 +1,396 @@
+import Foundation
+
+/// Fetches OP/ED/recap timestamps purely from open APIs (0 MB video traffic):
+/// 1. AniSkip (via MAL id from AniList or AniLibria)
+/// 2. AniLibria API v1 (Russian dub releases with OP/ED marks)
+/// 3. Anime-Skip GraphQL API
+actor OpenSkips {
+    static let shared = OpenSkips()
+
+    struct CachedEpisodeSkips: Codable {
+        var opening: ClosedRange<Double>?
+        var ending: ClosedRange<Double>?
+        var intro: ClosedRange<Double>?
+        var sourceDuration: Double?
+    }
+
+    private var malCache: [String: Int]
+    private var missMal: Set<String> = []
+    private var anilibriaEpisodes: [String: [Int: (op: (Double, Double)?, ed: (Double, Double)?, dur: Double?)]] = [:]
+    private var anilibriaMiss: Set<String> = []
+    private var animeSkipEpisodes: [String: [Int: [SkipSegment]]] = [:]
+    private var animeSkipMiss: Set<String> = []
+    private var episodeCache: [String: [SkipSegment]] = [:]
+
+    private init() {
+        malCache = SkipDetector.loadJSON("malids.json") ?? [:]
+    }
+
+    /// Returns opening/ending/recap segments adjusted for `duration` of the played video.
+    func segments(anime: Anime, episode: Episode, duration: Double, introEnd: Double? = nil) async -> [SkipSegment] {
+        guard let epNum = Self.episodeNumber(episode.number) else { return [] }
+        let cacheKey = "\(anime.slug)-\(epNum)-\(Int(duration.rounded()))"
+        if let hit = episodeCache[cacheKey] { return hit }
+
+        // Resolve MAL id (AniList first, with AniLibria shikimori id as bonus).
+        let malId = await resolveMalId(anime: anime)
+
+        // Run API sources: AniSkip (if we have malId), AniLibria, Anime-Skip.
+        async let aniSkipTask: [SkipSegment] = malId != nil
+            ? fetchAniSkip(malId: malId!, epNum: epNum, epLabel: episode.number, duration: duration, introEnd: introEnd)
+            : []
+        async let libriaTask: [SkipSegment] = fetchAniLibria(anime: anime, malId: malId, epNum: epNum, duration: duration, introEnd: introEnd)
+        async let animeSkipTask: [SkipSegment] = fetchAnimeSkip(anime: anime, epNum: epNum, duration: duration, introEnd: introEnd)
+
+        let fromAniSkip = await aniSkipTask
+        let fromLibria = await libriaTask
+        let fromAnimeSkip = await animeSkipTask
+
+        // Merge in priority order: AniSkip -> AniLibria -> Anime-Skip (filling missing kind).
+        var combined: [SkipSegment] = fromAniSkip
+        for list in [fromLibria, fromAnimeSkip] {
+            for seg in list {
+                let hasKind = combined.contains { $0.kind == seg.kind }
+                let overlaps = combined.contains { min($0.to, seg.to) - max($0.from, seg.from) > 5 }
+                if !hasKind && !overlaps {
+                    combined.append(seg)
+                }
+            }
+        }
+        let merged = SkipDetector.merge(combined)
+        episodeCache[cacheKey] = merged
+        return merged
+    }
+
+    // MARK: - 1. AniSkip
+
+    private func fetchAniSkip(malId: Int, epNum: Int, epLabel: String, duration: Double, introEnd: Double?) async -> [SkipSegment] {
+        let url = URL(string: "https://api.aniskip.com/v2/skip-times/\(malId)/\(epNum)?types=op&types=ed&types=recap&types=mixed-op&episodeLength=0")!
+        var req = URLRequest(url: url, timeoutInterval: 6)
+        req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
+
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              let json = try? JSON.parse(data),
+              json["found"].bool == true else {
+            return []
+        }
+
+        let results = json["results"].array
+        guard !results.isEmpty else { return [] }
+
+        let origLen = results.compactMap { $0["episodeLength"].double }.first { $0 > 60 }
+        let offset = Self.computeOffset(duration: duration, origLength: origLen, introEnd: introEnd)
+
+        var out: [SkipSegment] = []
+        for item in results {
+            let type = item["skipType"].string ?? ""
+            let from = item["interval"]["startTime"].double
+            let to = item["interval"]["endTime"].double
+            guard let from, let to, to > from + 5 else { continue }
+            let kind: SkipSegment.Kind
+            switch type {
+            case "op", "mixed-op": kind = .opening
+            case "recap": kind = .intro
+            case "ed": kind = .ending
+            default: continue
+            }
+            let adjFrom = max(0, from + offset)
+            let adjTo = duration > 0 ? min(duration, to + offset) : (to + offset)
+            guard adjTo > adjFrom + 5 else { continue }
+            let seg = SkipSegment(kind: kind, from: adjFrom, to: adjTo)
+            let overlaps = out.contains { min($0.to, seg.to) - max($0.from, seg.from) > 5 }
+            if !overlaps { out.append(seg) }
+        }
+        let merged = SkipDetector.merge(out)
+        if !merged.isEmpty {
+            let shiftNote = offset > 0.5 ? String(format: " (сдвиг +%.0f с)", offset) : ""
+            log("AniSkip: серия \(epLabel)\(shiftNote) → \(SkipDetector.describe(merged))")
+        }
+        return merged
+    }
+
+    // MARK: - 2. AniLibria API v1
+
+    private func fetchAniLibria(anime: Anime, malId: Int?, epNum: Int, duration: Double, introEnd: Double?) async -> [SkipSegment] {
+        if anilibriaEpisodes[anime.slug] == nil && !anilibriaMiss.contains(anime.slug) {
+            await loadAniLibriaRelease(anime: anime, malId: malId)
+        }
+        guard let ep = anilibriaEpisodes[anime.slug]?[epNum] else { return [] }
+        let offset = Self.computeOffset(duration: duration, origLength: ep.dur, introEnd: introEnd)
+        var out: [SkipSegment] = []
+        if let op = ep.op, op.1 > op.0 + 5 {
+            let from = max(0, op.0 + offset)
+            let to = duration > 0 ? min(duration, op.1 + offset) : (op.1 + offset)
+            if to > from + 5 { out.append(SkipSegment(kind: .opening, from: from, to: to)) }
+        }
+        if let ed = ep.ed, ed.1 > ed.0 + 5 {
+            let from = max(0, ed.0 + offset)
+            let to = duration > 0 ? min(duration, ed.1 + offset) : (ed.1 + offset)
+            if to > from + 5 { out.append(SkipSegment(kind: .ending, from: from, to: to)) }
+        }
+        if !out.isEmpty {
+            log("AniLibria API: серия \(epNum) → \(SkipDetector.describe(out))")
+        }
+        return out
+    }
+
+    private func loadAniLibriaRelease(anime: Anime, malId: Int?) async {
+        let queries = Self.titleCandidates(anime)
+        var matchedReleaseId: Int?
+        for q in queries {
+            guard let encoded = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                  let url = URL(string: "https://anilibria.top/api/v1/app/search/releases?query=\(encoded)") else { continue }
+            var req = URLRequest(url: url, timeoutInterval: 6)
+            req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
+            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                  let http = resp as? HTTPURLResponse, http.statusCode == 200,
+                  let json = try? JSON.parse(data) else { continue }
+            let list = json.array
+            if list.isEmpty { continue }
+
+            // Prefer exact shikimori/mal id match, otherwise strong title match.
+            if let malId, let byId = list.first(where: { $0["shikimori"]["id"].int == malId }) {
+                matchedReleaseId = byId["id"].int
+                break
+            }
+            let normalizedQuery = Self.normalize(q)
+            if let byName = list.first(where: { item in
+                let names = [item["name"]["main"].string, item["name"]["english"].string, item["name"]["alternative"].string]
+                    .compactMap { $0.map(Self.normalize) }
+                return names.contains { $0 == normalizedQuery || $0.contains(normalizedQuery) || normalizedQuery.contains($0) }
+            }) {
+                matchedReleaseId = byName["id"].int
+                if let sid = byName["shikimori"]["id"].int, malCache[anime.slug] == nil {
+                    malCache[anime.slug] = sid
+                    SkipDetector.saveJSON(malCache, "malids.json")
+                }
+                break
+            }
+        }
+
+        guard let rid = matchedReleaseId,
+              let detURL = URL(string: "https://anilibria.top/api/v1/anime/releases/\(rid)") else {
+            anilibriaMiss.insert(anime.slug)
+            return
+        }
+        var req = URLRequest(url: detURL, timeoutInterval: 6)
+        req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              let json = try? JSON.parse(data) else {
+            anilibriaMiss.insert(anime.slug)
+            return
+        }
+
+        var map: [Int: (op: (Double, Double)?, ed: (Double, Double)?, dur: Double?)] = [:]
+        for e in json["episodes"].array {
+            guard let ord = e["ordinal"].int ?? e["sort_order"].int else { continue }
+            let dur = e["duration"].double
+            let op: (Double, Double)? = {
+                guard let a = e["opening"]["start"].double, let b = e["opening"]["stop"].double, b > a else { return nil }
+                return (a, b)
+            }()
+            let ed: (Double, Double)? = {
+                guard let a = e["ending"]["start"].double, let b = e["ending"]["stop"].double, b > a else { return nil }
+                return (a, b)
+            }()
+            if op != nil || ed != nil {
+                map[ord] = (op, ed, dur)
+            }
+        }
+        if map.isEmpty {
+            anilibriaMiss.insert(anime.slug)
+        } else {
+            anilibriaEpisodes[anime.slug] = map
+        }
+    }
+
+    // MARK: - 3. Anime-Skip GraphQL
+
+    private func fetchAnimeSkip(anime: Anime, epNum: Int, duration: Double, introEnd: Double?) async -> [SkipSegment] {
+        if animeSkipEpisodes[anime.slug] == nil && !animeSkipMiss.contains(anime.slug) {
+            await loadAnimeSkipShow(anime: anime)
+        }
+        guard let list = animeSkipEpisodes[anime.slug]?[epNum], !list.isEmpty else { return [] }
+        let offset = (introEnd ?? 0) > 0.5 && (introEnd ?? 0) <= 45 ? (introEnd ?? 0) : 0
+        let adjusted = list.compactMap { s -> SkipSegment? in
+            let from = max(0, s.from + offset)
+            let to = duration > 0 ? min(duration, s.to + offset) : (s.to + offset)
+            return to > from + 5 ? SkipSegment(kind: s.kind, from: from, to: to) : nil
+        }
+        if !adjusted.isEmpty {
+            log("Anime-Skip: серия \(epNum) → \(SkipDetector.describe(adjusted))")
+        }
+        return adjusted
+    }
+
+    private func loadAnimeSkipShow(anime: Anime) async {
+        let queries = [anime.engName, anime.name, Self.slugTitle(anime.slug)]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        var showId: String?
+        for q in queries {
+            let searchQ = "query($s:String!){searchShows(search:$s){id name}}"
+            guard let json = await postAnimeSkip(query: searchQ, variables: ["s": q]) else { continue }
+            let shows = json["data"]["searchShows"].array
+            if let first = shows.first, let id = first["id"].string {
+                showId = id
+                break
+            }
+        }
+        guard let showId else {
+            animeSkipMiss.insert(anime.slug)
+            return
+        }
+        let epQ = "query($id:ID!){findEpisodesByShowId(showId:$id){number timestamps{at type{name}}}}"
+        guard let json = await postAnimeSkip(query: epQ, variables: ["id": showId]) else {
+            animeSkipMiss.insert(anime.slug)
+            return
+        }
+        var map: [Int: [SkipSegment]] = [:]
+        for ep in json["data"]["findEpisodesByShowId"].array {
+            guard let numStr = ep["number"].string, let num = Self.episodeNumber(numStr) else { continue }
+            let ts = ep["timestamps"].array.compactMap { item -> (at: Double, name: String)? in
+                guard let at = item["at"].double, let name = item["type"]["name"].string else { return nil }
+                return (at, name)
+            }.sorted { $0.at < $1.at }
+            guard !ts.isEmpty else { continue }
+            var segs: [SkipSegment] = []
+            for i in 0..<ts.count {
+                let cur = ts[i]
+                let nextAt = i + 1 < ts.count ? ts[i + 1].at : (cur.at + 90)
+                guard nextAt > cur.at + 5 else { continue }
+                let lower = cur.name.lowercased()
+                let kind: SkipSegment.Kind?
+                if lower.contains("intro") {
+                    kind = .opening
+                } else if lower.contains("credits") || lower.contains("outro") {
+                    kind = .ending
+                } else if lower.contains("recap") {
+                    kind = .intro
+                } else {
+                    kind = nil
+                }
+                if let kind {
+                    segs.append(SkipSegment(kind: kind, from: cur.at, to: nextAt))
+                }
+            }
+            if !segs.isEmpty { map[num] = SkipDetector.merge(segs) }
+        }
+        if map.isEmpty {
+            animeSkipMiss.insert(anime.slug)
+        } else {
+            animeSkipEpisodes[anime.slug] = map
+        }
+    }
+
+    private func postAnimeSkip(query: String, variables: [String: Any]) async -> JSON? {
+        let body: [String: Any] = ["query": query, "variables": variables]
+        guard let payload = try? JSONSerialization.data(withJSONObject: body) else { return nil }
+        var req = URLRequest(url: URL(string: "https://api.anime-skip.com/graphql")!, timeoutInterval: 6)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("th2oogUKrgOf1J8wMSIUPV0IpBMsLOZL", forHTTPHeaderField: "X-Client-ID")
+        req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
+        req.httpBody = payload
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200 else { return nil }
+        return try? JSON.parse(data)
+    }
+
+    // MARK: - MAL id resolution
+
+    private func resolveMalId(anime: Anime) async -> Int? {
+        if let cached = malCache[anime.slug] {
+            return cached > 0 ? cached : nil
+        }
+        if missMal.contains(anime.slug) { return nil }
+
+        for query in Self.titleCandidates(anime) {
+            if let id = await queryAniList(search: query) {
+                malCache[anime.slug] = id
+                SkipDetector.saveJSON(malCache, "malids.json")
+                log("AniSkip: MAL id \(id) для «\(query)»")
+                return id
+            }
+        }
+        missMal.insert(anime.slug)
+        return nil
+    }
+
+    private func queryAniList(search: String) async -> Int? {
+        let query = """
+        query ($search: String) {
+          Media(search: $search, type: ANIME) {
+            idMal
+          }
+        }
+        """
+        let body: [String: Any] = ["query": query, "variables": ["search": search]]
+        guard let payload = try? JSONSerialization.data(withJSONObject: body) else { return nil }
+        var req = URLRequest(url: URL(string: "https://graphql.anilist.co")!, timeoutInterval: 6)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
+        req.httpBody = payload
+
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              let json = try? JSON.parse(data) else {
+            return nil
+        }
+        return json["data"]["Media"]["idMal"].int
+    }
+
+    // MARK: - Helpers
+
+    private static func computeOffset(duration: Double, origLength: Double?, introEnd: Double?) -> Double {
+        if let introEnd, introEnd > 0.5, introEnd <= 45 {
+            return introEnd
+        }
+        if let origLength, origLength > 60, duration > 60 {
+            let delta = duration - origLength
+            if delta > 0.5 && delta <= 45 {
+                return delta
+            }
+        }
+        return 0
+    }
+
+    private static func titleCandidates(_ anime: Anime) -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for raw in [anime.name, anime.engName, anime.rusName, slugTitle(anime.slug)] {
+            guard let s = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { continue }
+            if seen.insert(s.lowercased()).inserted { out.append(s) }
+        }
+        return out
+    }
+
+    private static func normalize(_ s: String) -> String {
+        s.lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    private static func episodeNumber(_ raw: String) -> Int? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let exact = Int(trimmed), exact > 0 { return exact }
+        let digits = trimmed.prefix { $0.isNumber }
+        if let n = Int(digits), n > 0 { return n }
+        return nil
+    }
+
+    private static func slugTitle(_ slug: String) -> String {
+        var s = slug
+        if let range = s.range(of: "--") {
+            s = String(s[range.upperBound...])
+        }
+        if s.hasSuffix("-anime") {
+            s = String(s.dropLast(6))
+        }
+        return s.replacingOccurrences(of: "-", with: " ")
+    }
+}

@@ -10,7 +10,11 @@ import Foundation
 enum Mp4Audio {
     struct Failure: LocalizedError {
         let errorDescription: String?
-        init(_ s: String) { errorDescription = s }
+        let retryable: Bool
+        init(_ s: String, retryable: Bool = false) {
+            errorDescription = s
+            self.retryable = retryable
+        }
     }
 
     struct TopBox {
@@ -56,7 +60,10 @@ enum Mp4Audio {
             do {
                 return try await fetchOnce(url, from, to, headers: headers)
             } catch let e as Failure {
-                throw e
+                if !e.retryable { throw e }
+                attempt += 1
+                if attempt > 2 || Task.isCancelled { throw e }
+                try await Task.sleep(nanoseconds: UInt64(attempt) * 1_500_000_000)
             } catch {
                 attempt += 1
                 if attempt > 2 || Task.isCancelled { throw error }
@@ -66,7 +73,7 @@ enum Mp4Audio {
     }
 
     private static func fetchOnce(_ url: URL, _ from: Int64, _ to: Int64, headers: [String: String]) async throws -> (bytes: [UInt8], total: Int64?) {
-        var req = URLRequest(url: url, timeoutInterval: 12)
+        var req = URLRequest(url: url, timeoutInterval: 20)
         req.setValue("bytes=\(from)-\(to - 1)", forHTTPHeaderField: "Range")
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         let (stream, resp) = try await URLSession.shared.bytes(for: req)
@@ -76,7 +83,8 @@ enum Mp4Audio {
         }
         guard http.statusCode == 206 else {
             stream.task.cancel()
-            throw Failure(http.statusCode == 200 ? "сервер не отдаёт части файла" : "сервер ответил \(http.statusCode)")
+            let retryable = http.statusCode == 429 || http.statusCode == 503 || http.statusCode == 502
+            throw Failure(http.statusCode == 200 ? "сервер не отдаёт части файла" : "сервер ответил \(http.statusCode)", retryable: retryable)
         }
         var total: Int64?
         if let cr = http.value(forHTTPHeaderField: "Content-Range"), let slash = cr.lastIndex(of: "/") {
@@ -251,8 +259,8 @@ enum Mp4Audio {
             var sample = 0
             for (r, run) in runs.enumerated() {
                 let lastChunk = r + 1 < runs.count ? runs[r + 1].first - 1 : chunks.count
-                guard run.first >= 1 else { continue }
-                for c in run.first...max(run.first, lastChunk) where c <= chunks.count {
+                guard run.first >= 1, lastChunk >= run.first else { continue }
+                for c in run.first...lastChunk where c <= chunks.count {
                     var o = chunks[c - 1]
                     for _ in 0..<run.perChunk where sample < sampleCount {
                         offsets.append(o)
@@ -291,9 +299,9 @@ enum Mp4Audio {
         }
         guard !exact.isEmpty else { throw Failure("в этом месте файла нет звука") }
         // Too many small requests take long: the closest ones are joined
-        // until at most 400 remain.
+        // until at most 260 remain.
         var ranges = exact
-        let limit = 400
+        let limit = 260
         if exact.count > limit {
             var gaps: [Int64] = []
             for i in 1..<exact.count { gaps.append(max(0, exact[i].0 - exact[i - 1].1)) }
@@ -319,7 +327,7 @@ enum Mp4Audio {
                 next += 1
                 group.addTask { (r.0, try await fetch(url, r.0, r.1, headers: headers).bytes) }
             }
-            while next < ranges.count && next < 10 { add() }
+            while next < ranges.count && next < 4 { add() }
             while let done = try await group.next() {
                 parts.append(done)
                 fetched += Int64(done.1.count)

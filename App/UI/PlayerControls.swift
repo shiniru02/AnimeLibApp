@@ -47,8 +47,6 @@ struct PlayerControls: View {
     let model: PlayerModel
     let landscape: Bool
     @Binding var shown: Bool
-    /// Where the finger is on the line, while seeking.
-    @Binding var scrubbing: Double?
     let collapse: () -> Void
 
     @State private var hideTask: Task<Void, Never>?
@@ -64,11 +62,15 @@ struct PlayerControls: View {
                 .contentShape(Rectangle())
                 .onTapGesture { toggle() }
 
-            if shown {
+            if shown && !model.isScrubbing {
                 Color.black.opacity(0.32)
                     .allowsHitTesting(false)
                     .transition(.opacity)
                 buttons
+                    .transition(.opacity)
+            } else if model.isScrubbing {
+                Color.black.opacity(0.24)
+                    .allowsHitTesting(false)
                     .transition(.opacity)
             } else if model.isWaiting {
                 ProgressView()
@@ -78,11 +80,12 @@ struct PlayerControls: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: shown)
+        .animation(.easeInOut(duration: 0.15), value: model.isScrubbing)
         .onChange(of: model.isPlaying) { _, playing in
             if playing { hideLater() } else { show() }
         }
-        .onChange(of: scrubbing) { _, value in
-            if value != nil { hideTask?.cancel() } else { hideLater() }
+        .onChange(of: model.isScrubbing) { _, active in
+            if active { hideTask?.cancel() } else { hideLater() }
         }
         .onAppear { if !model.isPlaying { shown = true } }
     }
@@ -140,7 +143,7 @@ struct PlayerControls: View {
     }
 
     private var timeLabel: some View {
-        let now = scrubbing ?? model.position
+        let now = model.position
         let text = model.length > 0
             ? "\(Timecode.display(now)) / \(Timecode.display(model.length))"
             : Timecode.display(now)
@@ -192,7 +195,7 @@ struct PlayerControls: View {
         guard shown else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, model.isPlaying, scrubbing == nil else { return }
+            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing else { return }
             shown = false
         }
     }
@@ -218,7 +221,6 @@ struct PlayerScrubber: View {
     let landscape: Bool
     /// The buttons are on screen: the knob shows.
     let controlsShown: Bool
-    @Binding var scrubbing: Double?
 
     static func color(_ kind: SkipSegment.Kind) -> Color {
         switch kind {
@@ -228,15 +230,24 @@ struct PlayerScrubber: View {
         }
     }
 
-    private var thick: Bool { scrubbing != nil }
+    private var thick: Bool { model.isScrubbing }
     /// Where the finger can catch the line: higher than the line itself.
     private let touch: CGFloat = 26
+
+    private func chapterLabel(at t: Double) -> String? {
+        guard let seg = model.skips.first(where: { t >= $0.from && t <= $0.to }) else { return nil }
+        switch seg.kind {
+        case .intro, .outro: return "Заставка"
+        case .opening: return "Опенинг"
+        case .ending: return "Эндинг"
+        }
+    }
 
     var body: some View {
         GeometryReader { g in
             let w = g.size.width
             let length = max(model.length, 1)
-            let now = scrubbing ?? model.position
+            let now = model.scrubbing ?? model.position
             let lineHeight: CGFloat = thick ? 7 : (landscape ? 4 : 3)
             ZStack(alignment: .bottomLeading) {
                 ZStack(alignment: .leading) {
@@ -264,16 +275,23 @@ struct PlayerScrubber: View {
                         .transition(.opacity)
                 }
 
-                if let t = scrubbing {
-                    Text("\(Timecode.display(t)) / \(Timecode.display(model.length))")
-                        .font(.subheadline.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Color.black.opacity(0.6), in: Capsule())
-                        .fixedSize()
-                        .position(x: min(max(w * CGFloat(t / length), 60), w - 60), y: -14)
+                if let t = model.scrubbing {
+                    HStack(spacing: 6) {
+                        Text(Timecode.display(t))
+                            .monospacedDigit()
+                            .fontWeight(.bold)
+                        if let chapter = chapterLabel(at: t) {
+                            Text(chapter)
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Color.black.opacity(0.65), in: Capsule())
+                    .fixedSize()
+                    .position(x: w / 2, y: -18)
                 }
             }
             .frame(width: w, height: touch, alignment: .bottomLeading)
@@ -283,15 +301,13 @@ struct PlayerScrubber: View {
                     .onChanged { v in
                         guard model.length > 0 else { return }
                         let t = Double(min(max(0, v.location.x / w), 1)) * model.length
-                        if scrubbing == nil { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-                        scrubbing = t
+                        if !model.isScrubbing { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
                         model.scrub(to: t, final: false)
                     }
                     .onEnded { v in
-                        guard model.length > 0 else { scrubbing = nil; return }
+                        guard model.length > 0 else { model.scrubbing = nil; return }
                         let t = Double(min(max(0, v.location.x / w), 1)) * model.length
-                        model.scrub(to: min(t, model.length - 1), final: true)
-                        scrubbing = nil
+                        model.scrub(to: min(t, model.length - 0.5), final: true)
                     }
             )
             .animation(.easeOut(duration: 0.15), value: thick)

@@ -145,6 +145,21 @@ final class Auth {
         UserDefaults.standard.removeObject(forKey: "username")
     }
 
+    func restoreSession(token: Token?, userId: Int?, username: String?) {
+        if let token {
+            self.token = token
+            Keychain.save(token)
+        }
+        if let userId {
+            self.userId = userId
+            UserDefaults.standard.set(userId, forKey: "userId")
+        }
+        if let username {
+            self.username = username
+            UserDefaults.standard.set(username, forKey: "username")
+        }
+    }
+
     private func save(_ t: Token) {
         var t = t
         if t.refreshToken == nil { t.refreshToken = token?.refreshToken }

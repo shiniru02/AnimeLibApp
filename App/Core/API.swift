@@ -208,8 +208,10 @@ final class API {
             var base = s.url
             if base.hasSuffix("/") && href.hasPrefix("/") { base.removeLast() }
             let full = base + href
-            guard !seen.contains(full), let u = URL.lib(full) else { continue }
-            seen.insert(full)
+            guard let u = URL.lib(full) else { continue }
+            let hostKey = u.host ?? full
+            guard !seen.contains(hostKey) else { continue }
+            seen.insert(hostKey)
             urls.append(u)
         }
         return urls

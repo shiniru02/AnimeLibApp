@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.7"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.8"
+    CURRENT_PROJECT_VERSION: "6"
     DEVELOPMENT_TEAM: ""
 targets:
   AnimeLib:
@@ -59,6 +59,8 @@ targets:
         # Animations at 120 Hz on ProMotion iPhones (iOS keeps apps at 60 without it).
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:

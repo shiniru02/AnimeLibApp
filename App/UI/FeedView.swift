@@ -13,30 +13,54 @@ struct FeedView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
-                    ForEach(Array(Self.sorts.enumerated()), id: \.element) { i, sort in
-                        row(sort)
-                        // The collections come after the first two rows.
-                        if i == 1, let collections, !collections.isEmpty {
-                            collectionsRow(collections)
+            GeometryReader { geo in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 24) {
+                        Text("Лента")
+                            .font(.largeTitle.bold())
+                            .padding(.horizontal, 16)
+                            .padding(.top, 2)
+                            .padding(.bottom, -10)
+                        ForEach(Array(Self.sorts.enumerated()), id: \.element) { i, sort in
+                            row(sort)
+                            // The collections come after the first two rows.
+                            if i == 1, let collections, !collections.isEmpty {
+                                collectionsRow(collections)
+                            }
                         }
                     }
+                    .padding(.top, 4)
+                    .padding(.bottom, 84)
                 }
-                .padding(.vertical, 8)
+                .refreshable {
+                    rows = [:]
+                    collections = nil
+                    await loadAll()
+                }
+                .overlay(alignment: .top) {
+                    let top = geo.safeAreaInsets.top
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color(uiColor: .systemBackground), location: 0),
+                            .init(color: Color(uiColor: .systemBackground), location: 0.78),
+                            .init(color: Color(uiColor: .systemBackground).opacity(0), location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: top + 12)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                }
             }
-            .refreshable {
-                rows = [:]
-                collections = nil
-                await loadAll()
-            }
-            .navigationTitle("Лента")
+            .toolbar(.hidden, for: .navigationBar)
             .animeDestinations(ns)
             .navigationDestination(for: FeedCollection.self) { c in
                 AnimeGridScreen(title: c.name, namespace: ns) { page in
                     guard page == 1 else { return ([], false) }
                     return (try await API.shared.collection(c.id), false)
                 }
+                .toolbar(.visible, for: .navigationBar)
             }
         }
         .task { await loadAll() }

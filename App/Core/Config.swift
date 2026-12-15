@@ -67,10 +67,10 @@ enum Prefs {
     /// the team picked for the title decides. (The setting was removed.)
     static var translationType: Int { 2 }
 
-    static var skipOpening: Bool { UserDefaults.standard.bool(forKey: Key.skipOpening) }
+    static var skipOpening: Bool { UserDefaults.standard.object(forKey: Key.skipOpening) as? Bool ?? true }
     static var skipEnding: Bool { UserDefaults.standard.bool(forKey: Key.skipEnding) }
-    /// Openings and endings found by sound where the site has no marks.
-    static var detectSkips: Bool { UserDefaults.standard.object(forKey: Key.detectSkips) as? Bool ?? true }
+    /// Openings and endings found by sound (optional fallback, off by default in favour of fast API timestamps).
+    static var detectSkips: Bool { UserDefaults.standard.bool(forKey: Key.detectSkips) }
     /// The same over mobile data (it reads a few minutes of sound per episode).
     static var detectSkipsCellular: Bool { UserDefaults.standard.bool(forKey: Key.detectSkipsCellular) }
     static var markViewed: Bool { UserDefaults.standard.object(forKey: Key.markViewed) as? Bool ?? true }

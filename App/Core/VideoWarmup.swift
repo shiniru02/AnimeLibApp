@@ -36,7 +36,7 @@ final class VideoWarmup {
     /// The file opened ahead for this address, if any. Each one is used once.
     func take(_ url: URL) -> AVURLAsset? {
         guard let a = assets.removeValue(forKey: url) else { return nil }
-        return Date().timeIntervalSince(a.at) < 600 ? a.asset : nil
+        return Date().timeIntervalSince(a.at) < 120 ? a.asset : nil
     }
 
     /// Opens the video that «Продолжить» would play for this episode.
@@ -96,23 +96,14 @@ final class VideoWarmup {
         lastURLs = urls
         let key = urls.map(\.absoluteString).joined(separator: " ")
         let headers = Self.headers
-        // The remembered best server, unless another one clearly answers
-        // first in a short race (at most 0.6 s): a server can slow down
-        // between starts.
+        // Use the known fastest host at once (0 ms wait), and recheck in the background.
         if let best = bestHost, let url = urls.first(where: { $0.host == best }) {
-            let raced: Probe?? = await withTimeout(0.6) { await Self.race(urls, headers: headers) }
-            if let w = raced ?? nil, w.url.host != best {
-                log("Сервер \(w.url.host ?? "?") ответил первым (\(w.ms) мс), открываю на нём, а не на \(best)")
-                recheck(force: true)
-                return [w.url] + urls.filter { $0 != w.url }
-            }
-            log("Сервер видео \(best) пока самый быстрый, открываю\(raced == nil ? " (гонка не успела)" : "")")
             recheck(force: false)
             return [url] + urls.filter { $0 != url }
         }
         if let c = order[key], Date().timeIntervalSince(c.at) < 300 { return c.urls }
-        // At most a second and a half on asking: then the list as it is.
-        let raced: Probe?? = await withTimeout(1.5) { await Self.race(urls, headers: headers) }
+        // At most 0.8 s on asking when no best host is known yet.
+        let raced: Probe?? = await withTimeout(0.8) { await Self.race(urls, headers: headers) }
         guard let winner = raced ?? nil else {
             log("Ни один сервер видео не ответил на проверку быстро, беру по порядку")
             return urls

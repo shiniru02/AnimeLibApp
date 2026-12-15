@@ -536,10 +536,29 @@ struct PlayerCard: ViewModifier, Animatable {
                     .opacity(controlsOpacity)
                     .allowsHitTesting(interactive)
             }
-            .clipShape(RoundedRectangle(cornerRadius: radius / s, style: .continuous))
+            .clipShape(PlayerCardClip(active: p > 0.001, radius: radius / s))
             .scaleEffect(s, anchor: .topLeading)
             .offset(x: dx, y: dy)
             .opacity(1 - d)
+    }
+}
+
+/// Leaves the expanded scrubber knob unclipped across the bottom video edge,
+/// and clips cleanly to rounded corners while shrinking into the mini player.
+private struct PlayerCardClip: Shape {
+    var active: Bool
+    var radius: CGFloat
+
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        if active {
+            return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
+        }
+        return Path(rect.insetBy(dx: -24, dy: -24))
     }
 }
 
