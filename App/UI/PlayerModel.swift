@@ -553,9 +553,10 @@ final class PlayerModel {
                                     duration: length, force: true)
             }
         }
+        let finishedNow: Bool = WatchRule.isFinished(position: pos, duration: length)
+        let sitePosition: Double = watched ? length : (finishedNow ? 0 : pos)
         SiteSync.shared.setWatched(watched, anime: anime, episode: episode, next: next,
-                                   position: watched ? length : (WatchRule.isFinished(position: pos, duration: length) ? 0 : pos),
-                                   duration: length, translation: current)
+                                   position: sitePosition, duration: length, translation: current)
     }
 
     private func setSubtitle(_ text: String?) {

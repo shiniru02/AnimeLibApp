@@ -53,10 +53,13 @@ final class NowPlaying {
     /// given as a share of the distance left per second, as SwiftUI wants it.
     static func spring(from value: CGFloat, to target: CGFloat, speed: CGFloat, bounce: Double,
                        duration: Double = 0.5) -> Animation {
-        let left = abs(target - value)
+        let gap: CGFloat = target - value
+        let left: CGFloat = abs(gap)
         guard left > 0.01, speed != 0 else { return .spring(duration: duration, bounce: bounce) }
-        let toward = (target - value).sign == speed.sign ? abs(speed) : -abs(speed)
-        let v = min(max(toward / left, -4), 8)
+        let sameWay: Bool = gap.sign == speed.sign
+        let toward: CGFloat = sameWay ? abs(speed) : -abs(speed)
+        let ratio: CGFloat = toward / left
+        let v: CGFloat = min(max(ratio, -4), 8)
         return .interpolatingSpring(duration: duration, bounce: bounce, initialVelocity: Double(v))
     }
 
@@ -68,15 +71,14 @@ final class NowPlaying {
     }
 
     func base(_ c: Corner) -> CGPoint {
-        let m = miniSize
-        let left = Self.margin
-        let right = screen.width - Self.margin - m.width
-        let top = safeTop + 52
+        let m: CGSize = miniSize
+        let left: CGFloat = Self.margin
+        let right: CGFloat = screen.width - Self.margin - m.width
+        let top: CGFloat = safeTop + 52
         // Under the tab bar its lower part goes behind the bar, as in
         // YouTube; over it, it keeps clear of the bar.
-        let bottom = underTabBar
-            ? screen.height - max(safeBottom - 8, 14) - m.height
-            : screen.height - safeBottom - 76 - m.height
+        let gapBelow: CGFloat = underTabBar ? max(safeBottom - 8, 14) : safeBottom + 76
+        let bottom: CGFloat = screen.height - gapBelow - m.height
         switch c {
         case .topLeading: return CGPoint(x: left, y: top)
         case .topTrailing: return CGPoint(x: right, y: top)
@@ -186,7 +188,9 @@ final class NowPlaying {
 
     func collapse(speed: CGFloat = 0) {
         guard model != nil else { return }
-        let animation = speed == 0 ? Self.shrink : Self.spring(from: progress, to: 1, speed: speed, bounce: 0.08)
+        let animation: Animation = speed == 0
+            ? Self.shrink
+            : Self.spring(from: progress, to: 1, speed: speed, bounce: 0.08)
         withAnimation(animation) {
             expanded = false
             progress = 1
@@ -207,7 +211,8 @@ final class NowPlaying {
         withAnimation(animation, completionCriteria: .logicallyComplete) {
             dismiss = 1
             if kind == .down {
-                shift.height = screen.height + 24 - base(corner).y
+                let below: CGFloat = screen.height + 24
+                shift.height = below - base(corner).y
             }
         } completion: {
             MainActor.assumeIsolated {
@@ -250,7 +255,8 @@ final class NowPlaying {
             }
             shift = .zero
         }
-        let p = min(max(dy / travel, 0), 1)
+        let raw: CGFloat = dy / travel
+        let p: CGFloat = min(max(raw, 0), 1)
         withoutAnimation { progress = p }
         TabBarBridge.shared.follow(p)
     }
@@ -258,9 +264,11 @@ final class NowPlaying {
     func dragEnded(_ dy: CGFloat, velocity: CGFloat) {
         guard expanded, model != nil else { return }
         // The finger's speed in progress per second.
-        let speed = velocity / travel
+        let speed: CGFloat = velocity / travel
+        let farEnough: Bool = progress > 0.3
+        let flicked: Bool = progress > 0.05 && velocity > 500
         // A cancelled swipe (dy 0) goes back up.
-        if dy > 0, progress > 0.3 || (progress > 0.05 && velocity > 500) {
+        if dy > 0, farEnough || flicked {
             collapse(speed: speed)
         } else {
             withAnimation(Self.spring(from: progress, to: 0, speed: speed, bounce: 0.1)) { progress = 0 }
@@ -277,27 +285,31 @@ final class NowPlaying {
 
     func miniDragEnded(_ t: CGSize, predicted: CGSize, velocity: CGSize) {
         guard !expanded, dismissal == .none else { return }
-        let m = miniSize
-        let b = base(corner)
-        let bottomNow = b.y + t.height + m.height
-        let flickDown = velocity.height > 300
+        let m: CGSize = miniSize
+        let b: CGPoint = base(corner)
+        let topNow: CGFloat = b.y + t.height
+        let bottomNow: CGFloat = topNow + m.height
+        let flickDown: Bool = velocity.height > 300
+        let farPast: Bool = bottomNow > screen.height + m.height * 0.3
+        let pastWithFlick: Bool = bottomNow > screen.height && flickDown
         // Only pushed past the bottom edge of the screen does it close. It
         // keeps going down at the finger's speed while it fades.
-        if bottomNow > screen.height + m.height * 0.3 || (bottomNow > screen.height && flickDown) {
+        if farPast || pastWithFlick {
             withoutAnimation { shift = t }
-            let left = max(screen.height + 24 - (b.y + t.height), 1)
-            let speed = max(velocity.height, 0) / left
+            let left: CGFloat = max(screen.height + 24 - topNow, 1)
+            let speed: CGFloat = max(velocity.height, 0) / left
+            let start: Double = Double(min(speed, 8))
             let animation: Animation = speed > 0
-                ? .interpolatingSpring(duration: 0.32, bounce: 0, initialVelocity: Double(min(speed, 8)))
+                ? .interpolatingSpring(duration: 0.32, bounce: 0, initialVelocity: start)
                 : .easeOut(duration: 0.25)
             finish(.down, animation: animation)
             return
         }
         // Anything else moves it: it settles in the corner it is thrown toward.
-        let cx = b.x + predicted.width + m.width / 2
-        let cy = b.y + predicted.height + m.height / 2
-        let left = cx < screen.width / 2
-        let top = cy < screen.height / 2
+        let cx: CGFloat = b.x + predicted.width + m.width / 2
+        let cy: CGFloat = b.y + predicted.height + m.height / 2
+        let left: Bool = cx < screen.width / 2
+        let top: Bool = cy < screen.height / 2
         let target: Corner = top ? (left ? .topLeading : .topTrailing) : (left ? .bottomLeading : .bottomTrailing)
         // The new corner and the finger's spot are set together, so the
         // window starts from exactly where it was let go.
@@ -359,16 +371,19 @@ struct PlayerFade: ViewModifier, Animatable {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        let p = min(max(progress, 0), 1)
+        let p: CGFloat = min(max(progress, 0), 1)
+        let infoOpacity: CGFloat = min(max(1 - 2.5 * p, 0), 1)
+        let backdropOpacity: CGFloat = min(max(1 - 1.6 * p, 0), 1)
+        let sink: CGFloat = 60 * p
         switch part {
         case .info:
             content
-                .opacity(min(max(1 - 2.5 * p, 0), 1))
-                .offset(y: 60 * p)
+                .opacity(infoOpacity)
+                .offset(y: sink)
                 .allowsHitTesting(p < 0.01)
         case .backdrop:
             content
-                .opacity(min(max(1 - 1.6 * p, 0), 1))
+                .opacity(backdropOpacity)
                 .allowsHitTesting(false)
         }
     }
@@ -380,16 +395,20 @@ struct PlayerCardReader: ViewModifier {
 
     func body(content: Content) -> some View {
         let now = NowPlaying.shared
-        let origin = now.miniOrigin
-        let rest = now.videoRest
+        let origin: CGPoint = now.miniOrigin
+        let rest: CGRect = now.videoRest
+        let fades: Bool = now.dismissal == .fade
+        let interactive: Bool = !now.expanded && now.dismissal == .none
+        let miniX: CGFloat = origin.x - rest.minX
+        let miniY: CGFloat = origin.y - rest.minY
         content.modifier(PlayerCard(
             model: model,
             progress: now.progress,
-            miniX: origin.x - rest.minX,
-            miniY: origin.y - rest.minY,
+            miniX: miniX,
+            miniY: miniY,
             dismiss: now.dismiss,
-            fades: now.dismissal == .fade,
-            interactive: !now.expanded && now.dismissal == .none,
+            fades: fades,
+            interactive: interactive,
             width: rest.width,
             miniWidth: NowPlaying.miniWidth
         ))
@@ -426,15 +445,22 @@ struct PlayerCard: ViewModifier, Animatable {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        let p = Self.clamp(progress)
-        let d = Self.clamp(dismiss)
+        let p: CGFloat = Self.clamp(progress)
+        let d: CGFloat = Self.clamp(dismiss)
         // The X makes the window shrink a little around its middle.
-        let k = fades ? 1 - 0.12 * d : 1
-        let miniH = miniWidth * 9 / 16
-        let inset = CGSize(width: miniWidth * (1 - k) / 2, height: miniH * (1 - k) / 2)
-        let s = max((1 + (miniWidth / max(width, 1) - 1) * p) * (1 + (k - 1) * p), 0.05)
-        let radius = 12 * p
-        let w = width * s
+        let k: CGFloat = fades ? 1 - 0.12 * d : 1
+        let miniH: CGFloat = miniWidth * 9 / 16
+        let shrink: CGFloat = 1 - k
+        let inset = CGSize(width: miniWidth * shrink / 2, height: miniH * shrink / 2)
+        let ratio: CGFloat = miniWidth / max(width, 1)
+        let toMini: CGFloat = 1 + (ratio - 1) * p
+        let toClose: CGFloat = 1 - shrink * p
+        let s: CGFloat = max(toMini * toClose, 0.05)
+        let radius: CGFloat = 12 * p
+        let w: CGFloat = width * s
+        let controlsOpacity: CGFloat = Self.clamp((p - 0.1) / 0.6)
+        let dx: CGFloat = (miniX + inset.width) * p
+        let dy: CGFloat = (miniY + inset.height) * p
         content
             // The video's own controls only on the open screen; the small
             // window's buttons take the touches once it shrinks.
@@ -446,12 +472,12 @@ struct PlayerCard: ViewModifier, Animatable {
                 MiniControls(model: model)
                     .frame(width: w, height: w * 9 / 16)
                     .scaleEffect(1 / s, anchor: .topLeading)
-                    .opacity(Self.clamp((p - 0.1) / 0.6))
+                    .opacity(controlsOpacity)
                     .allowsHitTesting(interactive)
             }
             .clipShape(RoundedRectangle(cornerRadius: radius / s, style: .continuous))
             .scaleEffect(s, anchor: .topLeading)
-            .offset(x: (miniX + inset.width) * p, y: (miniY + inset.height) * p)
+            .offset(x: dx, y: dy)
             .opacity(1 - d)
     }
 }
@@ -665,22 +691,25 @@ final class TabBarBridge {
     weak var bar: UITabBar?
 
     private func hiddenShift(_ bar: UITabBar) -> CGFloat {
-        bar.bounds.height + (bar.window?.safeAreaInsets.bottom ?? 34) + 16
+        let inset: CGFloat = bar.window?.safeAreaInsets.bottom ?? 34
+        return bar.bounds.height + inset + 16
     }
 
     /// Follows a finger: 0 hidden (screen open), 1 shown (small window).
     func follow(_ p: CGFloat) {
         guard let bar else { return }
-        let p = min(max(p, 0), 1)
-        bar.transform = CGAffineTransform(translationX: 0, y: hiddenShift(bar) * (1 - p))
-        bar.alpha = p
+        let shown: CGFloat = min(max(p, 0), 1)
+        let y: CGFloat = hiddenShift(bar) * (1 - shown)
+        bar.transform = CGAffineTransform(translationX: 0, y: y)
+        bar.alpha = shown
     }
 
     func setVisible(_ visible: Bool, speed: CGFloat = 0) {
         guard let bar else { return }
         PlayerMount.shared.keepUnderTabBar()
         let target: CGFloat = visible ? 1 : 0
-        UIView.animate(springDuration: 0.45, bounce: 0.08, initialSpringVelocity: min(max(speed, 0), 8),
+        let velocity: CGFloat = min(max(speed, 0), 8)
+        UIView.animate(springDuration: 0.45, bounce: 0.08, initialSpringVelocity: velocity,
                        delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
             bar.transform = visible ? .identity : CGAffineTransform(translationX: 0, y: self.hiddenShift(bar))
             bar.alpha = target

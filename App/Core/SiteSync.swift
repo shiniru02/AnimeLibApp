@@ -202,8 +202,9 @@ final class SiteSync {
     func setWatched(_ watched: Bool, anime: Anime, episode: Episode, next: Episode?, position: Double,
                     duration: Double, translation: Translation?) {
         guard Auth.shared.isLoggedIn else { return }
-        let target = watched ? (next ?? episode) : episode
-        let seconds = watched ? (next == nil ? max(duration, position) : 0) : position
+        let target: Episode = watched ? (next ?? episode) : episode
+        let endSpot: Double = max(duration, position)
+        let seconds: Double = watched ? (next == nil ? endSpot : 0) : position
         let slug = anime.slug
         lastPush[slug] = (target.id, seconds, Date())
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
