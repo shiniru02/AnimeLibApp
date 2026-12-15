@@ -83,6 +83,13 @@ final class VideoWarmup {
 
     private var lastURLs: [URL] = []
 
+    /// The address on the fastest server known, without checking again
+    /// (for episode frames, which don't need a fresh check each time).
+    func preferred(_ urls: [URL]) -> URL? {
+        if let best = bestHost, let url = urls.first(where: { $0.host == best }) { return url }
+        return urls.first
+    }
+
     /// The same addresses, the fastest server put first.
     func fastestFirst(_ urls: [URL]) async -> [URL] {
         guard urls.count > 1 else { return urls }

@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.2"
+    MARKETING_VERSION: "1.3"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
 targets:
@@ -28,6 +28,23 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: NO
+        # The signing script below writes into the built app.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # The build is unsigned; this signs it ad hoc with the app group, so the
+    # tool that installs it (AltStore, SideStore, Sideloadly) sees the group
+    # and grants it. The widget reads the island's covers from that group.
+    postBuildScripts:
+      - name: Ad hoc signature with the app group
+        basedOnDependencyAnalysis: false
+        script: |
+          APP="$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          EXT="$APP/PlugIns/AnimeLibWidgets.appex"
+          if [ -d "$EXT" ]; then
+            codesign --force --sign - --entitlements "$SRCROOT/AnimeLibWidgets/AnimeLibWidgets.entitlements" "$EXT" \
+              || echo "warning: the widget was left without the app group"
+          fi
+          codesign --force --sign - --entitlements "$SRCROOT/App/AnimeLib.entitlements" "$APP" \
+            || echo "warning: the app was left without the app group"
     info:
       path: App/Info.plist
       properties:

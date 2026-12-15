@@ -25,7 +25,7 @@ struct DownloadLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 12) {
-                        Cover(data: s.cover, width: 36, height: 51, radius: 7)
+                        Cover(state: s, width: 36, height: 51, radius: 7)
                         Names(state: s)
                         Spacer(minLength: 4)
                         PercentRing(state: s, size: 46, line: 4, font: 13)
@@ -33,8 +33,8 @@ struct DownloadLiveActivity: Widget {
                     .padding(.horizontal, 8)
                 }
             } compactLeading: {
-                if s.cover != nil {
-                    Cover(data: s.cover, width: 18, height: 24, radius: 4)
+                if s.cover != nil || s.coverFile != nil {
+                    Cover(state: s, width: 18, height: 24, radius: 4)
                         .padding(.leading, 2)
                 } else {
                     Image(systemName: s.finished ? (s.done > 0 ? "checkmark" : "exclamationmark") : "arrow.down")
@@ -54,13 +54,20 @@ struct DownloadLiveActivity: Widget {
 
 /// The title's cover; nothing at all when the app couldn't send one.
 private struct Cover: View {
-    let data: Data?
+    let state: DownloadActivityAttributes.ContentState
     let width: CGFloat
     let height: CGFloat
     let radius: CGFloat
 
+    /// The full cover from the shared folder; the small one sent with the
+    /// activity when the folder can't be read.
+    private var image: UIImage? {
+        if let name = state.coverFile, let img = SharedCovers.image(named: name) { return img }
+        return state.cover.flatMap { UIImage(data: $0) }
+    }
+
     var body: some View {
-        if let data, let img = UIImage(data: data) {
+        if let img = image {
             Image(uiImage: img)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
@@ -136,7 +143,7 @@ private struct LockScreenView: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            Cover(data: state.cover, width: 38, height: 54, radius: 8)
+            Cover(state: state, width: 38, height: 54, radius: 8)
             Names(state: state)
             Spacer(minLength: 4)
             PercentRing(state: state, size: 48, line: 4.5, font: 13)

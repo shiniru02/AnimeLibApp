@@ -1,6 +1,8 @@
 import ActivityKit
 import Foundation
+import ImageIO
 import UIKit
+import UniformTypeIdentifiers
 
 /// Download progress in the Dynamic Island and on the lock screen. It shows
 /// only while the app is in the background: it starts as the app is left
@@ -25,8 +27,10 @@ final class LiveDownloads {
     private var lastSample: (bytes: Int64, at: Date)?
     private var observers: [NSObjectProtocol] = []
     private var pending: Task<Void, Never>?
-    /// Tiny cover JPEGs for the island, by title slug.
+    /// Small inline covers for the island, by title slug.
     private var covers: [String: Data] = [:]
+    /// Full covers saved in the shared folder, by title slug.
+    private var coverFiles: [String: String] = [:]
     private var loadingCovers: Set<String> = []
 
     func watchBackground() {
@@ -171,8 +175,10 @@ final class LiveDownloads {
         }
         let shownAnime = current?.anime ?? items.first?.anime
         let cover = shownAnime.flatMap { coverData($0) }
+        let file = shownAnime.flatMap { coverFiles[$0.slug] }
         return .init(anime: anime, line: line, fraction: min(max(fraction, 0), 1), done: done, total: total,
-                     etaStart: start, etaEnd: end, finished: finished, failed: failed, cover: cover)
+                     etaStart: start, etaEnd: end, finished: finished, failed: failed, cover: cover,
+                     coverFile: file)
     }
 
     /// Makes the island's cover ready ahead of time (called as a download
@@ -185,9 +191,11 @@ final class LiveDownloads {
     /// island is updated once it arrives.
     private func coverData(_ anime: Anime) -> Data? {
         if let d = covers[anime.slug] { return d }
-        guard let url = anime.thumb ?? anime.cover else { return nil }
+        // The full cover, not the site's small thumbnail: it is shrunk here anyway.
+        guard let url = anime.cover ?? anime.thumb else { return nil }
         if let img = ImageLoader.shared.cached(url), let d = Self.tiny(img) {
             covers[anime.slug] = d
+            coverFiles[anime.slug] = Self.saveShared(img, slug: anime.slug)
             return d
         }
         guard !loadingCovers.contains(anime.slug) else { return nil }
@@ -196,30 +204,63 @@ final class LiveDownloads {
         Task {
             let img = await ImageLoader.shared.image(url)
             let data = img.flatMap { Self.tiny($0) }
-            LiveDownloads.shared.coverArrived(slug, data)
+            let file = img.flatMap { Self.saveShared($0, slug: slug) }
+            LiveDownloads.shared.coverArrived(slug, data, file)
         }
         return nil
     }
 
-    private func coverArrived(_ slug: String, _ data: Data?) {
+    private func coverArrived(_ slug: String, _ data: Data?, _ file: String?) {
         loadingCovers.remove(slug)
         guard let data else { return }
         covers[slug] = data
+        coverFiles[slug] = file
         refresh(force: true)
     }
 
-    /// The cover shrunk and squeezed until it is under 1.8 KB.
+    /// The cover at the size the lock screen shows it (3× its points),
+    /// saved where the widget reads it. A bigger picture can stop the
+    /// activity from showing at all.
+    nonisolated private static func saveShared(_ image: UIImage, slug: String) -> String? {
+        guard let folder = SharedCovers.folder else { return nil }
+        let name = SharedCovers.fileName(slug)
+        let small = crop(image, to: CGSize(width: 120, height: 170))
+        guard let data = small.jpegData(compressionQuality: 0.85) else { return nil }
+        do {
+            try data.write(to: folder.appendingPathComponent(name), options: .atomic)
+            return name
+        } catch {
+            return nil
+        }
+    }
+
+    /// The cover shrunk and squeezed until it is under 1.7 KB. HEIC keeps
+    /// about twice the detail of JPEG at this size; JPEG if HEIC fails.
     nonisolated static func tiny(_ image: UIImage) -> Data? {
-        let sizes: [CGSize] = [CGSize(width: 72, height: 102), CGSize(width: 60, height: 85),
-                               CGSize(width: 48, height: 68)]
-        let qualities: [CGFloat] = [0.6, 0.45, 0.3]
+        let sizes: [CGSize] = [CGSize(width: 96, height: 136), CGSize(width: 84, height: 119),
+                               CGSize(width: 72, height: 102), CGSize(width: 60, height: 85)]
+        let qualities: [CGFloat] = [0.55, 0.4, 0.28]
+        let limit = 1700
         for size in sizes {
-            let small = crop(image, to: size)
+            guard let cg = crop(image, to: size).cgImage else { continue }
             for q in qualities {
-                if let d = small.jpegData(compressionQuality: q), d.count <= 1800 { return d }
+                if let d = encode(cg, type: .heic, quality: q), d.count <= limit { return d }
+            }
+            for q in qualities {
+                if let d = encode(cg, type: .jpeg, quality: q), d.count <= limit { return d }
             }
         }
         return nil
+    }
+
+    nonisolated private static func encode(_ image: CGImage, type: UTType, quality: CGFloat) -> Data? {
+        let data = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(data as CFMutableData, type.identifier as CFString, 1, nil)
+        else { return nil }
+        let options = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+        CGImageDestinationAddImage(dest, image, options)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return data as Data
     }
 
     /// Fills `size` (in pixels) with the picture, cutting what sticks out.

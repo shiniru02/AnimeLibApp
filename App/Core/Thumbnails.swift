@@ -24,7 +24,8 @@ actor EpisodeThumbnails {
     private var noVideo: Set<Int> = []
     private var active = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
-    private let slots = 4
+    private let slots = 8
+    private var prefetching: [Int: Task<UIImage?, Never>] = [:]
 
     nonisolated func cached(_ id: Int) -> UIImage? { thumbCache.object(forKey: id as NSNumber) }
 
@@ -34,6 +35,13 @@ actor EpisodeThumbnails {
     func image(for id: Int) async -> UIImage? {
         if let img = cached(id) { return img }
         if noVideo.contains(id) { return nil }
+        // Already on its way from the title page's head start.
+        if let early = prefetching[id] { return await early.value }
+        return await load(id)
+    }
+
+    private func load(_ id: Int) async -> UIImage? {
+        if let img = cached(id) { return img }
         let file = folder.appendingPathComponent("\(id).jpg")
         if let img = UIImage(contentsOfFile: file.path) {
             thumbCache.setObject(img, forKey: id as NSNumber)
@@ -59,7 +67,9 @@ actor EpisodeThumbnails {
                     return nil
                 }
                 if Task.isCancelled { return nil }
-                guard let url = await API.shared.videoURLs(t, q).first else { return nil }
+                // The server that answers fastest, the same one the player uses.
+                let urls = await API.shared.videoURLs(t, q)
+                guard let url = await VideoWarmup.shared.preferred(urls) else { return nil }
                 let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
                 asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
             }
@@ -70,7 +80,7 @@ actor EpisodeThumbnails {
             }
             let gen = AVAssetImageGenerator(asset: asset)
             gen.appliesPreferredTrackTransform = true
-            gen.maximumSize = CGSize(width: 640, height: 360)
+            gen.maximumSize = CGSize(width: 512, height: 288)
             // A wide window lets it take the nearest keyframe as is, without
             // downloading and decoding the frames that follow it.
             gen.requestedTimeToleranceBefore = CMTime(seconds: 40, preferredTimescale: 600)
@@ -79,7 +89,7 @@ actor EpisodeThumbnails {
             let at = length.isFinite && length > 0 ? length * 0.25 : 300
             let (cg, _) = try await gen.image(at: CMTime(seconds: at, preferredTimescale: 600))
             let img = UIImage(cgImage: cg)
-            if let jpg = img.jpegData(compressionQuality: 0.75) { try? jpg.write(to: file) }
+            if let jpg = img.jpegData(compressionQuality: 0.8) { try? jpg.write(to: file) }
             thumbCache.setObject(img, forKey: id as NSNumber)
             return img
         } catch {
@@ -87,6 +97,21 @@ actor EpisodeThumbnails {
             return nil
         }
     }
+
+    /// Starts the frames of the first episodes as soon as a title page has
+    /// its list, before the rows ask: by the time they show, most are ready.
+    /// Rows on screen still go first (the newest request is served first).
+    func prefetch(_ ids: [Int]) {
+        for id in ids where cached(id) == nil && prefetching[id] == nil && !noVideo.contains(id) {
+            prefetching[id] = Task(priority: .utility) {
+                let img = await self.load(id)
+                self.donePrefetch(id)
+                return img
+            }
+        }
+    }
+
+    private func donePrefetch(_ id: Int) { prefetching[id] = nil }
 
     // A few at a time, so a long list doesn't flood the site. The newest
     // request goes first: that is the row on screen now, while older ones
@@ -117,8 +142,11 @@ struct EpisodeThumb: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .transition(.opacity)
-            } else if noFrame, let fallback {
+            } else if let fallback {
+                // The title's cover right away while the frame is on its way
+                // (and for good when the episode has none).
                 RemoteImage(url: fallback)
+                    .opacity(noFrame ? 1 : 0.55)
             } else {
                 Image(systemName: "play.rectangle")
                     .font(.title3)
@@ -131,7 +159,7 @@ struct EpisodeThumb: View {
                 image = c
             } else {
                 // Skip rows that only fly past while scrolling.
-                try? await Task.sleep(nanoseconds: 200_000_000)
+                try? await Task.sleep(nanoseconds: 60_000_000)
                 if Task.isCancelled { return }
                 let img = await EpisodeThumbnails.shared.image(for: episodeId)
                 if Task.isCancelled { return }

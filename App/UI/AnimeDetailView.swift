@@ -20,10 +20,10 @@ struct AnimeDetailView: View {
     @State private var dubs: [DubChoice] = []
     @State private var dub: DubChoice?
     @State private var rowFrames: [Int: CGRect] = [:]
-    @State private var drag: DragPick = .idle
+    /// While a finger slides down the marks column: pick or unpick.
+    @State private var pickMode: Bool?
+    @GestureState private var pickTouch = false
     @State private var showOrder = false
-
-    private enum DragPick: Equatable { case idle, ignored, picking(Bool) }
 
     private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .oldest }
     private var dm: DownloadManager { DownloadManager.shared }
@@ -45,7 +45,6 @@ struct AnimeDetailView: View {
                 }
             }
             .coordinateSpace(.named(Self.listSpace))
-            .simultaneousGesture(dragPick, including: selecting ? .all : .subviews)
             .padding(.top, 10)
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -74,7 +73,8 @@ struct AnimeDetailView: View {
             NowPlaying.shared.titleClosed(slug: anime.slug)
             if selecting { endSelecting() }
         }
-        .scrollDisabled(isDragPicking)
+        .scrollDisabled(pickTouch)
+        .onChange(of: pickTouch) { _, on in if !on { pickMode = nil } }
         .overlay(alignment: .bottom) {
             if selecting {
                 SelectionBar(toDownload: toDownload.count, toDelete: toDelete.count, dubs: dubs,
@@ -372,19 +372,28 @@ struct AnimeDetailView: View {
     @ViewBuilder
     private func episodeButton(_ ep: Episode) -> some View {
         let item = dm.item(ep.id)
-        Button {
+        let isOn = selecting && selected.contains(ep.id)
+        HStack(spacing: 0) {
             if selecting {
-                withAnimation(.snappy(duration: 0.18)) { toggle(ep.id) }
-            } else {
-                play(ep)
+                // The marks column: a tap picks the episode, a slide up or
+                // down picks every episode it passes. The rest of the row
+                // scrolls the list as usual.
+                SelectMark(selected: isOn, item: item)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 2)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture { withAnimation(.snappy(duration: 0.18)) { toggle(ep.id) } }
+                    .gesture(dragPick)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
             }
-        } label: {
-            HStack(spacing: 0) {
+            Button {
                 if selecting {
-                    SelectMark(selected: selected.contains(ep.id), item: item)
-                        .padding(.leading, 16)
-                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    withAnimation(.snappy(duration: 0.18)) { toggle(ep.id) }
+                } else {
+                    play(ep)
                 }
+            } label: {
                 EpisodeRow(episode: ep, season: multiSeason ? ep.season : nil,
                            progress: store.progress[ep.id],
                            watched: sync.isWatched(ep, slug: anime.slug, episodes: episodes),
@@ -399,9 +408,11 @@ struct AnimeDetailView: View {
                         }
                     }
             }
-            .background(selecting && selected.contains(ep.id) ? Color.accentColor.opacity(0.12) : Color.clear)
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        // The marks column as tall as the row, so it is easy to hit.
+        .fixedSize(horizontal: false, vertical: true)
+        .background(isOn ? Color.accentColor.opacity(0.12) : Color.clear)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { f in
             // Kept all the time: a row's place in the list doesn't move
             // while scrolling, and picking needs it from the first touch.
@@ -412,11 +423,6 @@ struct AnimeDetailView: View {
     // MARK: Picking episodes
 
     private static let listSpace = "episodeList"
-
-    private var isDragPicking: Bool {
-        if case .picking = drag { return true }
-        return false
-    }
 
     /// Not on the phone yet (and not downloading): these get downloaded.
     private var toDownload: [Episode] {
@@ -451,7 +457,7 @@ struct AnimeDetailView: View {
             selected = []
             EpisodeSelection.shared.active = false
         }
-        drag = .idle
+        pickMode = nil
     }
 
     /// The dubs of the AnimeLib player for this title, from its first
@@ -497,29 +503,20 @@ struct AnimeDetailView: View {
         }
     }
 
-    /// Swipe right on a mark, then up or down: every episode passed over is
-    /// picked (or unpicked, if the first one was picked), as in Photos.
+    /// A slide along the marks column, as in Photos: every episode passed
+    /// over is picked (or unpicked, if the first one was picked). The list
+    /// stands still meanwhile.
     private var dragPick: some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.listSpace))
+        DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.listSpace))
+            .updating($pickTouch) { _, touching, _ in touching = true }
             .onChanged { v in
-                switch drag {
-                case .idle:
-                    let onMarks = v.startLocation.x < 64
-                    let sideways = abs(v.translation.width) >= abs(v.translation.height)
-                    guard onMarks, sideways, let id = row(at: v.startLocation.y) else {
-                        drag = .ignored
-                        return
-                    }
-                    let pick = !selected.contains(id)
-                    drag = .picking(pick)
-                    apply(pick, from: v.startLocation.y, to: v.location.y)
-                case .picking(let pick):
-                    apply(pick, from: v.startLocation.y, to: v.location.y)
-                case .ignored:
-                    break
+                if pickMode == nil {
+                    guard let id = row(at: v.startLocation.y) else { return }
+                    pickMode = !selected.contains(id)
                 }
+                if let pick = pickMode { apply(pick, from: v.startLocation.y, to: v.location.y) }
             }
-            .onEnded { _ in drag = .idle }
+            .onEnded { _ in pickMode = nil }
     }
 
     private func row(at y: CGFloat) -> Int? {
@@ -571,6 +568,9 @@ struct AnimeDetailView: View {
                 episodes = ee
             }
             prepareNext()
+            // Frames of the episodes the list opens on, started right away.
+            let first = (order == .newest ? Array(ee.reversed()) : ee).prefix(12).map(\.id)
+            Task { await EpisodeThumbnails.shared.prefetch(first) }
         } catch {
             if details == nil { self.error = error.localizedDescription }
             log("Тайтл \(anime.slug): \(error.localizedDescription)")

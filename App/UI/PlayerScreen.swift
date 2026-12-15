@@ -183,15 +183,22 @@ struct PlayerScreen: View {
                 Spacer(minLength: 0)
             }
 
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    dubMenu
-                    qualityMenu
-                    downloadButton
-                    watchedButton
-                }
+            // All four fit on the screen: the dub name gives way (cut with
+            // «…») and the rest keep their size.
+            HStack(spacing: 8) {
+                dubMenu
+                    .layoutPriority(0)
+                qualityMenu
+                    .fixedSize()
+                    .layoutPriority(1)
+                downloadButton
+                    .fixedSize()
+                    .layoutPriority(1)
+                watchedButton
+                    .fixedSize()
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
             }
-            .scrollIndicators(.hidden)
 
             if !auth.isLoggedIn {
                 Button { showLogin = true } label: {
@@ -1027,6 +1034,7 @@ struct PickerChip: View {
             Text(title)
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
+                .truncationMode(.tail)
             if showsChevron {
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
