@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import SwiftUI
 
 /// The one watch screen of the app. It lives above the tabs, so a swipe down
@@ -229,7 +230,7 @@ struct PlayerLayerView: UIViewRepresentable {
         if v.playerLayer.player !== player { v.playerLayer.player = player }
     }
 
-    static func dismantleUIView(_ v: LayerView, coordinator: ()) {
+    static func dismantleUIView(_ v: LayerView, coordinator: Coordinator) {
         MainActor.assumeIsolated { PiPManager.shared.unregister(v.playerLayer) }
     }
 }
