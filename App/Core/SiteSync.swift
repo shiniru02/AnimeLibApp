@@ -156,10 +156,20 @@ final class SiteSync {
 
     /// Watched by the app's own record, or because the site has moved past it.
     func isWatched(_ ep: Episode, slug: String, episodes: [Episode]) -> Bool {
+        isWatched(ep, line: watchedLine(slug: slug, episodes: episodes))
+    }
+
+    /// Where the site's spot is in the list, looked up once for a whole
+    /// list: looking it up for every episode made long series (1000+
+    /// episodes) freeze the title page.
+    func watchedLine(slug: String, episodes: [Episode]) -> Int? {
+        guard let b = bookmarks[slug] else { return nil }
+        return episodes.first(where: { $0.id == b.episodeId })?.itemNumber
+    }
+
+    func isWatched(_ ep: Episode, line: Int?) -> Bool {
         if Store.shared.progress[ep.id]?.watched == true { return true }
-        if let b = bookmarks[slug], let cur = episodes.first(where: { $0.id == b.episodeId }) {
-            return ep.itemNumber < cur.itemNumber
-        }
+        if let line { return ep.itemNumber < line }
         return false
     }
 

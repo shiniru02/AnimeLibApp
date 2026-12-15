@@ -38,6 +38,9 @@ enum Prefs {
         static let subtitles = "subtitles"
         static let autoNext = "autoNext"
         static let pip = "pip"
+        static let skipEnding = "skipEnding"
+        static let detectSkips = "detectSkips"
+        static let detectSkipsCellular = "detectSkipsCellular"
     }
 
     static let defaultSite = "https://animelib.org"
@@ -64,6 +67,11 @@ enum Prefs {
     static var translationType: Int { 2 }
 
     static var skipOpening: Bool { UserDefaults.standard.bool(forKey: Key.skipOpening) }
+    static var skipEnding: Bool { UserDefaults.standard.bool(forKey: Key.skipEnding) }
+    /// Openings and endings found by sound where the site has no marks.
+    static var detectSkips: Bool { UserDefaults.standard.object(forKey: Key.detectSkips) as? Bool ?? true }
+    /// The same over mobile data (it reads a few minutes of sound per episode).
+    static var detectSkipsCellular: Bool { UserDefaults.standard.bool(forKey: Key.detectSkipsCellular) }
     static var markViewed: Bool { UserDefaults.standard.object(forKey: Key.markViewed) as? Bool ?? true }
     /// Site subtitle files are always drawn when a version has them.
     static var subtitles: Bool { true }

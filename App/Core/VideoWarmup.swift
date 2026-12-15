@@ -95,15 +95,22 @@ final class VideoWarmup {
         guard urls.count > 1 else { return urls }
         lastURLs = urls
         let key = urls.map(\.absoluteString).joined(separator: " ")
-        // The remembered best server goes first at once; whether it still is
-        // the best is checked afterwards, without holding the start up.
+        let headers = Self.headers
+        // The remembered best server, unless another one clearly answers
+        // first in a short race (at most 0.6 s): a server can slow down
+        // between starts.
         if let best = bestHost, let url = urls.first(where: { $0.host == best }) {
-            log("Сервер видео \(best) пока самый быстрый, открываю сразу")
+            let raced: Probe?? = await withTimeout(0.6) { await Self.race(urls, headers: headers) }
+            if let w = raced ?? nil, w.url.host != best {
+                log("Сервер \(w.url.host ?? "?") ответил первым (\(w.ms) мс), открываю на нём, а не на \(best)")
+                recheck(force: true)
+                return [w.url] + urls.filter { $0 != w.url }
+            }
+            log("Сервер видео \(best) пока самый быстрый, открываю\(raced == nil ? " (гонка не успела)" : "")")
             recheck(force: false)
             return [url] + urls.filter { $0 != url }
         }
         if let c = order[key], Date().timeIntervalSince(c.at) < 300 { return c.urls }
-        let headers = Self.headers
         // At most a second and a half on asking: then the list as it is.
         let raced: Probe?? = await withTimeout(1.5) { await Self.race(urls, headers: headers) }
         guard let winner = raced ?? nil else {

@@ -3,6 +3,9 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = false
+    @AppStorage(Prefs.Key.skipEnding) private var skipEnding = false
+    @AppStorage(Prefs.Key.detectSkips) private var detectSkips = true
+    @AppStorage(Prefs.Key.detectSkipsCellular) private var detectSkipsCellular = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
     @AppStorage(Prefs.Key.markViewed) private var markViewed = true
     @AppStorage(Prefs.Key.pip) private var pip = true
@@ -40,7 +43,6 @@ struct SettingsView: View {
                         Text("Лучшее").tag(0)
                         ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text(verbatim: "\($0)p").tag($0) }
                     }
-                    Toggle("Пропускать опенинг", isOn: $skipOpening)
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
                     Toggle("Картинка в картинке", isOn: $pip)
                         .onChange(of: pip) { _, _ in PiPManager.shared.updateSource() }
@@ -49,6 +51,19 @@ struct SettingsView: View {
                     Text("Плеер")
                 } footer: {
                     Text("Выбранная озвучка запоминается для каждого тайтла.")
+                }
+
+                Section {
+                    Toggle("Сразу пропускать опенинг", isOn: $skipOpening)
+                    Toggle("Сразу пропускать эндинг", isOn: $skipEnding)
+                    Toggle("Искать опенинги по звуку", isOn: $detectSkips)
+                    if detectSkips {
+                        Toggle("И через мобильный интернет", isOn: $detectSkipsCellular)
+                    }
+                } header: {
+                    Text("Опенинги и эндинги")
+                } footer: {
+                    Text("Где на сайте нет отметок, приложение сравнивает звук начала и конца серии с соседними сериями той же озвучки и находит опенинг, эндинг и заставку студии. Для первой серии сезона это около 50–80 МБ, дальше 20–30 МБ на серию, скачанные серии бесплатно. Если автопропуск выключен, в плеере появится кнопка.")
                 }
 
                 Section {

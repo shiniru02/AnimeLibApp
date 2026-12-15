@@ -17,11 +17,15 @@ struct AnimeDetailView: View {
     // Picking several episodes to download or delete.
     @State private var selecting = false
     @State private var selected: Set<Int> = []
-    @State private var rowFrames: [Int: CGRect] = [:]
+    /// Where each row is, for picking by sliding. Not observed: a row
+    /// coming on screen must not redraw the whole page.
+    @State private var rowFrames = RowFrames()
     /// While a finger slides down the marks column: pick or unpick.
     @State private var pickMode: Bool?
     @GestureState private var pickTouch = false
     @State private var showOrder = false
+    /// Width of the «13 серий» row, for the short sort label on small screens.
+    @State private var headerWidth: CGFloat = 400
     @State private var loadedDubsFor: String?
 
     private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .oldest }
@@ -222,11 +226,14 @@ struct AnimeDetailView: View {
 
     private var siteLine: String? {
         guard sync.bookmarks[anime.slug] != nil, !episodes.isEmpty else { return nil }
-        let done = episodes.filter { sync.isWatched($0, slug: anime.slug, episodes: episodes) }.count
+        let l = watchLine
+        let done = episodes.filter { sync.isWatched($0, line: l) }.count
         return "Как на сайте: просмотрено \(done) из \(episodes.count)"
     }
 
     private var multiSeason: Bool { Set(episodes.map(\.season)).count > 1 }
+
+    private var watchLine: Int? { sync.watchedLine(slug: anime.slug, episodes: episodes) }
 
     // A Group, not a VStack: each row becomes its own item of the lazy stack,
     // so frames load only for the rows on screen, not for the whole list.
@@ -254,9 +261,13 @@ struct AnimeDetailView: View {
                     .padding(30)
             }
 
+            let line = watchLine
+            let seasons = multiSeason
             ForEach(visible) { ep in
-                episodeButton(ep)
-                Divider().padding(.leading, 20)
+                VStack(spacing: 0) {
+                    episodeButton(ep, line: line, seasons: seasons)
+                    Divider().padding(.leading, 20)
+                }
             }
             // Room for the picking bar under the last episode.
             if selecting { Color.clear.frame(height: sel.barHeight + 20) }
@@ -264,7 +275,10 @@ struct AnimeDetailView: View {
     }
 
     private var orderBinding: Binding<EpisodeOrder> {
-        Binding(get: { order }, set: { o in withAnimation { orderRaw = o.rawValue } })
+        // A long list changes at once: animating a thousand rows froze the page.
+        Binding(get: { order }, set: { o in
+            if episodes.count > 150 { orderRaw = o.rawValue } else { withAnimation { orderRaw = o.rawValue } }
+        })
     }
 
     /// The episodes in the order picked, or only some of them.
@@ -272,8 +286,10 @@ struct AnimeDetailView: View {
         switch order {
         case .oldest: return episodes
         case .newest: return episodes.reversed()
-        case .downloaded: return episodes.filter { dm.local($0.id) != nil }
-        case .unwatched: return episodes.filter { !sync.isWatched($0, slug: anime.slug, episodes: episodes) }
+        case .downloaded: return episodes.filter { dm.item($0.id)?.state == .done && dm.local($0.id) != nil }
+        case .unwatched:
+            let l = watchLine
+            return episodes.filter { !sync.isWatched($0, line: l) }
         }
     }
 
@@ -283,12 +299,14 @@ struct AnimeDetailView: View {
             Text(episodes.isEmpty ? (loading ? "" : "Нет серий") : "\(episodes.count) \(plural(episodes.count))")
                 .font(.headline)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
             Spacer(minLength: 4)
             if !episodes.isEmpty {
                 Button { showOrder = true } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "arrow.up.arrow.down")
-                        Text(order.short)
+                        Text(order.short(narrow: headerWidth < 390))
+                            .lineLimit(1)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .bold))
                     }
@@ -298,8 +316,10 @@ struct AnimeDetailView: View {
                     .frame(height: 34)
                     .background(Color(uiColor: .secondarySystemFill), in: Capsule())
                     .contentShape(Capsule())
+                    .fixedSize()
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 // The same small popover with an arrow as the dub list in the player.
                 .popover(isPresented: $showOrder, arrowEdge: .top) {
                     OrderList(order: order) { o in
@@ -312,16 +332,20 @@ struct AnimeDetailView: View {
                 Button(action: beginSelecting) {
                     Label("Скачать", systemImage: "arrow.down.to.line")
                         .font(.system(size: 14, weight: .semibold))
+                        .lineLimit(1)
                         .foregroundStyle(Color.accentColor)
                         .padding(.horizontal, 12)
                         .frame(height: 34)
                         .background(Color(uiColor: .secondarySystemFill), in: Capsule())
                         .contentShape(Capsule())
+                        .fixedSize()
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityLabel("Выбрать серии для скачивания")
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
     }
 
     /// While picking: how many, and quick picks.
@@ -333,8 +357,9 @@ struct AnimeDetailView: View {
                 .contentTransition(.numericText())
             Spacer(minLength: 4)
             quickPick("Непросмотренные") {
+                let l = watchLine
                 let ids = episodes.filter { ep in
-                    !sync.isWatched(ep, slug: anime.slug, episodes: episodes) && dm.local(ep.id) == nil
+                    !sync.isWatched(ep, line: l) && dm.item(ep.id)?.state != .done
                 }.map(\.id)
                 selected.formUnion(ids)
             }
@@ -361,7 +386,7 @@ struct AnimeDetailView: View {
     }
 
     @ViewBuilder
-    private func episodeButton(_ ep: Episode) -> some View {
+    private func episodeButton(_ ep: Episode, line: Int?, seasons: Bool) -> some View {
         let item = dm.item(ep.id)
         let isOn = selecting && selected.contains(ep.id)
         HStack(spacing: 0) {
@@ -385,9 +410,9 @@ struct AnimeDetailView: View {
                     play(ep)
                 }
             } label: {
-                EpisodeRow(episode: ep, season: multiSeason ? ep.season : nil,
+                EpisodeRow(episode: ep, season: seasons ? ep.season : nil,
                            progress: store.progress[ep.id],
-                           watched: sync.isWatched(ep, slug: anime.slug, episodes: episodes),
+                           watched: sync.isWatched(ep, line: line),
                            resumeAt: resume?.episode == ep ? resume?.position : nil,
                            isLast: resume?.episode == ep,
                            fallback: details?.background ?? shown.cover)
@@ -405,7 +430,7 @@ struct AnimeDetailView: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { f in
             // Kept all the time: a row's place in the list doesn't move
             // while scrolling, and picking needs it from the first touch.
-            if rowFrames[ep.id] != f { rowFrames[ep.id] = f }
+            rowFrames.frames[ep.id] = f
         }
     }
 
@@ -553,12 +578,12 @@ struct AnimeDetailView: View {
     }
 
     private func row(at y: CGFloat) -> Int? {
-        rowFrames.first { $0.value.minY <= y && y < $0.value.maxY }?.key
+        rowFrames.frames.first { $0.value.minY <= y && y < $0.value.maxY }?.key
     }
 
     private func apply(_ pick: Bool, from a: CGFloat, to b: CGFloat) {
         let lo = min(a, b), hi = max(a, b)
-        let ids = rowFrames.filter { $0.value.maxY > lo && $0.value.minY < hi }.map(\.key)
+        let ids = rowFrames.frames.filter { $0.value.maxY > lo && $0.value.minY < hi }.map(\.key)
         withAnimation(.snappy(duration: 0.15)) {
             if pick { selected.formUnion(ids) } else { selected.subtract(ids) }
         }
@@ -596,14 +621,22 @@ struct AnimeDetailView: View {
         _ = await site
         do {
             let (dd, ee) = try await (d, e)
-            withAnimation {
-                details = dd
-                episodes = ee
-            }
+            withAnimation { details = dd }
+            // A long list appears at once, without animating every row.
+            if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
             prepareNext()
+            // The seasons for the player, found while the page is read.
+            Task {
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                API.shared.warmFranchise(dd.anime)
+            }
             // Frames of the episodes the list opens on, started right away.
             let first = (order == .newest ? Array(ee.reversed()) : ee).prefix(12).map(\.id)
-            Task { await EpisodeThumbnails.shared.prefetch(first) }
+            // A moment later: the video for «Продолжить» opens first.
+            Task {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                await EpisodeThumbnails.shared.prefetch(first)
+            }
         } catch {
             if details == nil { self.error = error.localizedDescription }
             log("Тайтл \(anime.slug): \(error.localizedDescription)")
@@ -695,4 +728,9 @@ struct EpisodeRow: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
     }
+}
+
+/// Row places for picking by sliding, kept outside SwiftUI's state.
+final class RowFrames {
+    var frames: [Int: CGRect] = [:]
 }

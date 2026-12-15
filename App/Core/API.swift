@@ -147,10 +147,15 @@ final class API {
     /// the one to continue ahead of the tap, and frames reuse it too.
     private let episodeCache = EpisodeCache()
 
-    private var cachedServers: [VideoServer]?
+    private let serverList = ServerList()
 
+    /// Asked once per launch (several callers at once share the one
+    /// request); the last answer is kept between launches and used at once.
     func videoServers() async -> [VideoServer] {
-        if let cachedServers { return cachedServers }
+        await serverList.get { await self.fetchServers() }
+    }
+
+    private func fetchServers() async -> [VideoServer] {
         do {
             let json = try await call("/constants", query: [("fields[]", "videoServers")], auth: false)
             let servers = json.data["videoServers"].array.compactMap { s -> VideoServer? in
@@ -160,7 +165,7 @@ final class API {
                 return VideoServer(id: id, url: url)
             }
             if !servers.isEmpty {
-                cachedServers = servers
+                UserDefaults.standard.set(servers.map { [$0.id, $0.url] }, forKey: "videoServers")
                 return servers
             }
         } catch {
@@ -259,5 +264,31 @@ private final class EpisodeCache: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         if items.count > 300 { items.removeAll() }
         items[id] = (Date(), value)
+    }
+}
+
+/// The video servers, kept for the whole launch and between launches.
+private actor ServerList {
+    private var cached: [VideoServer]?
+    private var task: Task<[VideoServer], Never>?
+
+    func get(_ fetch: @escaping @Sendable () async -> [VideoServer]) async -> [VideoServer] {
+        if let cached { return cached }
+        if let saved = UserDefaults.standard.array(forKey: "videoServers") as? [[String]] {
+            let list = saved.compactMap { $0.count == 2 ? VideoServer(id: $0[0], url: $0[1]) : nil }
+            if !list.isEmpty {
+                cached = list
+                // Asked again in the background, for the next launch.
+                Task(priority: .utility) { _ = await fetch() }
+                return list
+            }
+        }
+        if let task { return await task.value }
+        let t = Task { await fetch() }
+        task = t
+        let list = await t.value
+        task = nil
+        if list != Config.fallbackVideoServers { cached = list }
+        return list
     }
 }

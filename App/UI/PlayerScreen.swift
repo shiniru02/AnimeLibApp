@@ -101,11 +101,11 @@ struct PlayerScreen: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if model.inOpening && !Prefs.skipOpening && isNative && nowPlaying.expanded {
+            if let part = model.activeSkip, !model.skipsByItself(part), isNative, nowPlaying.expanded {
                 Button {
-                    model.skipOpening()
+                    model.skip(part)
                 } label: {
-                    Label("Пропустить опенинг", systemImage: "forward.fill")
+                    Label(part.title, systemImage: "forward.fill")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
@@ -135,7 +135,7 @@ struct PlayerScreen: View {
             }
         }
         .environment(\.colorScheme, .dark)
-        .animation(.easeInOut(duration: 0.25), value: model.inOpening)
+        .animation(.easeInOut(duration: 0.25), value: model.activeSkip)
         .animation(.easeInOut(duration: 0.25), value: model.notice)
         .aspectRatio(16 / 9, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: landscape ? .infinity : nil)
@@ -833,7 +833,7 @@ struct EpisodeStrip: View {
 
 // MARK: - Other seasons
 
-struct RelatedTitle: Identifiable, Hashable {
+struct RelatedTitle: Identifiable, Hashable, Codable {
     let label: String
     let anime: Anime
     var isCurrent = false
@@ -872,6 +872,20 @@ extension API {
     /// walked step by step through those links.
     func franchise(of anime: Anime) async throws -> [RelatedTitle] {
         if let cached = await FranchiseCache.shared.get(anime.slug) { return cached }
+        // The title page starts it already; the player waits for that one.
+        if let running = await FranchiseCache.shared.running(anime.slug) { return try await running.value }
+        let task = Task { try await self.walkFranchise(anime) }
+        await FranchiseCache.shared.setRunning(anime.slug, task)
+        defer { Task { await FranchiseCache.shared.setRunning(anime.slug, nil) } }
+        return try await task.value
+    }
+
+    /// Starts finding the seasons in the background, for the player.
+    func warmFranchise(_ anime: Anime) {
+        Task(priority: .utility) { _ = try? await self.franchise(of: anime) }
+    }
+
+    private func walkFranchise(_ anime: Anime) async throws -> [RelatedTitle] {
         var place: [String: Int] = [anime.slug: 0]
         var titles: [String: Anime] = [anime.slug: anime]
         var others: [RelatedTitle] = []
@@ -932,11 +946,40 @@ extension API {
     }
 }
 
+/// Seasons per title, kept on disk for three days: the site answers
+/// /relations slowly (several seconds for long series).
 private actor FranchiseCache {
     static let shared = FranchiseCache()
-    private var items: [String: [RelatedTitle]] = [:]
-    func get(_ slug: String) -> [RelatedTitle]? { items[slug] }
-    func set(_ slug: String, _ value: [RelatedTitle]) { items[slug] = value }
+
+    private struct Entry: Codable {
+        let titles: [RelatedTitle]
+        let at: Date
+    }
+
+    private var items: [String: Entry]
+    private var tasks: [String: Task<[RelatedTitle], Error>] = [:]
+
+    private static var file: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("franchise.json")
+    }
+
+    init() {
+        let data = try? Data(contentsOf: Self.file)
+        items = data.flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
+    }
+
+    func get(_ slug: String) -> [RelatedTitle]? {
+        guard let e = items[slug], Date().timeIntervalSince(e.at) < 3 * 86400 else { return nil }
+        return e.titles
+    }
+
+    func set(_ slug: String, _ value: [RelatedTitle]) {
+        items[slug] = Entry(titles: value, at: Date())
+        if let data = try? JSONEncoder().encode(items) { try? data.write(to: Self.file, options: .atomic) }
+    }
+
+    func running(_ slug: String) -> Task<[RelatedTitle], Error>? { tasks[slug] }
+    func setRunning(_ slug: String, _ task: Task<[RelatedTitle], Error>?) { tasks[slug] = task }
 }
 
 struct RelatedRow: View {

@@ -1,0 +1,703 @@
+import Accelerate
+import AVFoundation
+import Foundation
+import Network
+
+/// A part of an episode that can be skipped.
+struct SkipSegment: Codable, Hashable {
+    enum Kind: String, Codable {
+        /// The dub studio's short splash at the start of the file.
+        case intro
+        case opening
+        case ending
+        /// The dub studio's short splash at the very end.
+        case outro
+    }
+
+    let kind: Kind
+    let from: Double
+    let to: Double
+
+    var title: String {
+        switch kind {
+        case .intro, .outro: return "Пропустить заставку"
+        case .opening: return "Пропустить опенинг"
+        case .ending: return "Пропустить эндинг"
+        }
+    }
+
+    var atStart: Bool { kind == .intro || kind == .opening }
+}
+
+/// Finds openings, endings and the dub studios' splashes by sound: the same
+/// audio repeats in neighbouring episodes of one dub. Only the first and
+/// last few minutes of each file are read, in the lowest quality; what was
+/// found is kept for the title and dub, so later episodes only look for it.
+actor SkipDetector {
+    static let shared = SkipDetector()
+
+    // MARK: Tuning
+
+    /// 8 kHz mono is plenty for comparing music.
+    nonisolated static let sampleRate: Double = 8000
+    /// 0.5 s windows every 0.25 s.
+    nonisolated static let window = 4000
+    nonisolated static let hop = 2000
+    nonisolated static let fftLog2: vDSP_Length = 12
+    nonisolated static let fftSize = 4096
+    nonisolated static let bands = 32
+    nonisolated static let dims = 64
+    nonisolated static var frameStep: Double { Double(hop) / sampleRate }
+
+    nonisolated static let headLength: Double = 240
+    nonisolated static let tailLength: Double = 210
+
+    enum Part: String { case head, tail }
+
+    // MARK: State
+
+    private var running: [String: Task<Outcome?, Never>] = [:]
+
+    struct Outcome {
+        let segments: [SkipSegment]
+        /// False when a neighbour couldn't be read (no network): the result
+        /// is used but not kept, so it's looked for again later.
+        let complete: Bool
+    }
+    private var results: [String: [SkipSegment]]
+    private var meta: [String: TitleMeta]
+    private let network = NWPathMonitor()
+    private var expensive = false
+
+    struct TitleMeta: Codable {
+        /// How many episodes in a row found nothing in that part; after three
+        /// the part isn't compared any more for this title and dub.
+        var headEmpty = 0
+        var tailEmpty = 0
+    }
+
+    private init() {
+        results = Self.loadJSON("skips.json") ?? [:]
+        meta = Self.loadJSON("skipmeta.json") ?? [:]
+        network.pathUpdateHandler = { path in
+            Task { await SkipDetector.shared.setExpensive(path.isExpensive) }
+        }
+        network.start(queue: DispatchQueue(label: "skip.network"))
+    }
+
+    private func setExpensive(_ v: Bool) { expensive = v }
+
+    nonisolated static func teamKey(_ t: Translation) -> String {
+        "\(t.teamId ?? 0)-\(t.typeId ?? 0)"
+    }
+
+    /// Already found, without any work.
+    func cached(episode: Int, translation t: Translation) -> [SkipSegment]? {
+        results["\(episode)-\(Self.teamKey(t))"]
+    }
+
+    /// Finds the parts to skip for one episode in one dub. Nil when it
+    /// couldn't be checked now (no network, mobile data turned off, an error).
+    func segments(slug: String, episodes: [Episode], episode: Episode, translation t: Translation) async -> [SkipSegment]? {
+        let key = "\(episode.id)-\(Self.teamKey(t))"
+        if let done = results[key] { return done }
+        guard t.isNative, episodes.count > 1 else { return nil }
+        if let task = running[key] { return await task.value?.segments }
+        let task = Task<Outcome?, Never> {
+            await self.detect(slug: slug, episodes: episodes, episode: episode, translation: t)
+        }
+        running[key] = task
+        let found = await task.value
+        running[key] = nil
+        if let found, found.complete {
+            results[key] = found.segments
+            Self.saveJSON(results, "skips.json")
+        }
+        return found?.segments
+    }
+
+    // MARK: Detection
+
+    private func detect(slug: String, episodes: [Episode], episode: Episode, translation t: Translation) async -> Outcome? {
+        let started = Date()
+        let titleKey = "\(slug)-\(Self.teamKey(t))"
+        var info = meta[titleKey] ?? TitleMeta()
+        var found: [SkipSegment] = []
+        var complete = true
+        for part in [Part.head, .tail] {
+            let empty = part == .head ? info.headEmpty : info.tailEmpty
+            let patterns = loadPatterns(titleKey, part)
+            if patterns.isEmpty && empty >= 3 { continue }
+            guard let target = await features(episode: episode, translation: t, part: part) else { return nil }
+
+            // 1. What earlier episodes of this dub found.
+            // A new opening (or ending) mid-season: compared again.
+            let main: SkipSegment.Kind = part == .head ? .opening : .ending
+            if !patterns.isEmpty {
+                let hits = Self.matchPatterns(patterns, in: target)
+                let mainFound = hits.contains { $0.kind == main } || !patterns.contains { $0.kind == main }
+                if !hits.isEmpty && mainFound {
+                    found += hits
+                    continue
+                }
+            }
+            // 2. Compare with the neighbours.
+            let (refs, failed) = await references(episodes: episodes, episode: episode, translation: t, part: part)
+            if failed { complete = false }
+            if refs.isEmpty { continue }
+            let segs = Self.compare(target, refs, part: part)
+            if segs.isEmpty {
+                if part == .head { info.headEmpty += 1 } else { info.tailEmpty += 1 }
+            } else {
+                if part == .head { info.headEmpty = 0 } else { info.tailEmpty = 0 }
+                savePatterns(titleKey, part, segs, from: target)
+                found += segs
+            }
+        }
+        meta[titleKey] = info
+        Self.saveJSON(meta, "skipmeta.json")
+        let list = found.map { "\($0.kind.rawValue) \(Timecode.display($0.from))–\(Timecode.display($0.to))" }
+        log("Пропуски по звуку, серия \(episode.number) (\(t.team)): \(list.isEmpty ? "ничего" : list.joined(separator: ", ")) за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+        return Outcome(segments: found.sorted { $0.from < $1.from }, complete: complete)
+    }
+
+    /// Up to two neighbouring episodes in the same dub.
+    private func references(episodes: [Episode], episode: Episode, translation t: Translation, part: Part) async -> (refs: [Features], failed: Bool) {
+        guard let i = episodes.firstIndex(where: { $0.id == episode.id }) else { return ([], false) }
+        var order: [Int] = []
+        for d in [-1, 1, -2, 2, -3, 3] where i + d >= 0 && i + d < episodes.count { order.append(i + d) }
+        var refs: [Features] = []
+        var failed = false
+        for j in order {
+            if refs.count >= 2 || Task.isCancelled { break }
+            let ep = episodes[j]
+            guard let r = try? await API.shared.episode(ep.id) else {
+                failed = true
+                continue
+            }
+            guard let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
+                    ?? r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && t.teamId != nil })
+            else { continue }
+            if let f = await features(episode: ep, translation: same, part: part) { refs.append(f) } else { failed = true }
+        }
+        return (refs, failed && refs.count < 2)
+    }
+
+    // MARK: Audio
+
+    /// Sound features of the first or last minutes of an episode, from the
+    /// cache, the downloaded file or the lowest quality on the server.
+    private func features(episode: Episode, translation t: Translation, part: Part) async -> Features? {
+        let cacheName = "\(episode.id)-\(Self.teamKey(t))-\(part.rawValue).bin"
+        if let f = Features.load(Self.cacheFolder.appendingPathComponent(cacheName)) { return f }
+
+        let local: URL? = await MainActor.run {
+            guard let d = DownloadManager.shared.local(episode.id),
+                  d.translation.teamId == t.teamId, d.translation.typeId == t.typeId else { return nil }
+            return DownloadManager.shared.fileURL(d)
+        }
+        do {
+            let f: Features
+            if let local {
+                f = try await Self.readLocal(local, part: part)
+            } else {
+                if expensive && !Prefs.detectSkipsCellular { return nil }
+                guard let q = t.qualities.last else { return nil }
+                let urls = await API.shared.videoURLs(t, q)
+                guard let url = await VideoWarmup.shared.preferred(urls) else { return nil }
+                f = try await Self.readRemote(url, part: part)
+            }
+            f.save(Self.cacheFolder.appendingPathComponent(cacheName))
+            return f
+        } catch {
+            log("Пропуски по звуку: серия \(episode.number) не прочиталась (\(error.localizedDescription))")
+            return nil
+        }
+    }
+
+    struct ReadError: LocalizedError {
+        let errorDescription: String?
+    }
+
+    nonisolated static func range(duration d: Double, part: Part) -> CMTimeRange? {
+        guard d > 240 else { return nil }
+        let length = part == .head ? min(headLength, d * 0.4) : min(tailLength, d * 0.35)
+        let start = part == .head ? 0 : d - length
+        return CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600),
+                           duration: CMTime(seconds: length, preferredTimescale: 600))
+    }
+
+    nonisolated static func readLocal(_ file: URL, part: Part) async throws -> Features {
+        let asset = AVURLAsset(url: file)
+        let d = try await asset.load(.duration).seconds
+        guard let r = range(duration: d, part: part) else { throw ReadError(errorDescription: "серия слишком короткая") }
+        let samples = try await pcm(asset, range: r)
+        return makeFeatures(samples, start: r.start.seconds, fileLength: d)
+    }
+
+    /// Only the needed minutes of sound are taken from the server: the
+    /// export reads that time range and writes a small audio file.
+    nonisolated static func readRemote(_ url: URL, part: Part) async throws -> Features {
+        let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
+        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let d = try await asset.load(.duration).seconds
+        guard let r = range(duration: d, part: part) else { throw ReadError(errorDescription: "серия слишком короткая") }
+        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+            throw ReadError(errorDescription: "звук не извлекается")
+        }
+        session.timeRange = r
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
+        defer { try? FileManager.default.removeItem(at: out) }
+        let exported: Bool? = await withTimeout(180) {
+            do {
+                try await session.export(to: out, as: .m4a)
+                return true
+            } catch {
+                return false
+            }
+        }
+        guard exported == true else { throw ReadError(errorDescription: exported == nil ? "не успел за 3 минуты" : "сервер не отдал звук") }
+        let samples = try await pcm(AVURLAsset(url: out), range: nil)
+        return makeFeatures(samples, start: r.start.seconds, fileLength: d)
+    }
+
+    /// The sound as 8 kHz mono floats.
+    nonisolated static func pcm(_ asset: AVURLAsset, range: CMTimeRange?) async throws -> [Float] {
+        guard let track = try await asset.loadTracks(withMediaType: .audio).first else {
+            throw ReadError(errorDescription: "нет звуковой дорожки")
+        }
+        let reader = try AVAssetReader(asset: asset)
+        if let range { reader.timeRange = range }
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 32,
+            AVLinearPCMIsFloatKey: true,
+            AVLinearPCMIsBigEndianKey: false,
+            AVLinearPCMIsNonInterleaved: false,
+        ]
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+        output.alwaysCopiesSampleData = false
+        reader.add(output)
+        guard reader.startReading() else {
+            throw ReadError(errorDescription: reader.error?.localizedDescription ?? "звук не читается")
+        }
+        var samples: [Float] = []
+        samples.reserveCapacity(Int(sampleRate * headLength))
+        while let buffer = output.copyNextSampleBuffer() {
+            guard let block = CMSampleBufferGetDataBuffer(buffer) else { continue }
+            let bytes = CMBlockBufferGetDataLength(block)
+            let count = bytes / MemoryLayout<Float>.size
+            guard count > 0 else { continue }
+            var chunk = [Float](repeating: 0, count: count)
+            let status = chunk.withUnsafeMutableBytes { raw -> OSStatus in
+                guard let base = raw.baseAddress else { return -1 }
+                return CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: count * MemoryLayout<Float>.size, destination: base)
+            }
+            if status == noErr { samples.append(contentsOf: chunk) }
+        }
+        if reader.status == .failed {
+            throw ReadError(errorDescription: reader.error?.localizedDescription ?? "звук не читается")
+        }
+        return samples
+    }
+
+    // MARK: Features
+
+    /// One row per 0.25 s: the shape of the spectrum (32 bands from 80 to
+    /// 3400 Hz, loudness removed) and how it changes. Quiet rows are zero,
+    /// so silence never counts as a match.
+    struct Features {
+        /// Time of row 0 in the file.
+        let start: Double
+        /// Length of the whole file.
+        let fileLength: Double
+        let count: Int
+        /// count × dims, row after row.
+        let data: [Float]
+
+        func time(_ row: Int) -> Double { start + Double(row) * SkipDetector.frameStep + SkipDetector.frameStep }
+
+        func rows(_ from: Int, _ to: Int) -> Features {
+            let a = max(0, from)
+            let b = min(count, to)
+            let d = SkipDetector.dims
+            return Features(start: time(a) - SkipDetector.frameStep, fileLength: fileLength, count: max(0, b - a),
+                            data: b > a ? Array(data[(a * d)..<(b * d)]) : [])
+        }
+
+        func save(_ url: URL) {
+            var out = Data()
+            var s = start
+            var l = fileLength
+            var c = Int64(count)
+            withUnsafeBytes(of: &s) { out.append(contentsOf: $0) }
+            withUnsafeBytes(of: &l) { out.append(contentsOf: $0) }
+            withUnsafeBytes(of: &c) { out.append(contentsOf: $0) }
+            data.withUnsafeBytes { out.append(contentsOf: $0) }
+            try? out.write(to: url, options: .atomic)
+        }
+
+        static func load(_ url: URL) -> Features? {
+            guard let raw = try? Data(contentsOf: url), raw.count >= 24 else { return nil }
+            let s = raw.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 0, as: Double.self) }
+            let l = raw.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 8, as: Double.self) }
+            let c = Int(raw.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 16, as: Int64.self) })
+            let floats = (raw.count - 24) / MemoryLayout<Float>.size
+            guard c >= 0, floats == c * SkipDetector.dims else { return nil }
+            var data = [Float](repeating: 0, count: floats)
+            _ = data.withUnsafeMutableBytes { raw.copyBytes(to: $0, from: 24..<raw.count) }
+            return Features(start: s, fileLength: l, count: c, data: data)
+        }
+    }
+
+    /// Triangular mel filters, bands × fftSize/2.
+    nonisolated static let melFilters: [Float] = {
+        let half = fftSize / 2
+        func mel(_ f: Double) -> Double { 2595 * log10(1 + f / 700) }
+        func hz(_ m: Double) -> Double { 700 * (pow(10, m / 2595) - 1) }
+        let lo = mel(80)
+        let hi = mel(3400)
+        var edges: [Double] = []
+        for i in 0...(bands + 1) { edges.append(hz(lo + (hi - lo) * Double(i) / Double(bands + 1))) }
+        let binHz = sampleRate / Double(fftSize)
+        var w = [Float](repeating: 0, count: bands * half)
+        for b in 0..<bands {
+            let left = edges[b]
+            let center = edges[b + 1]
+            let right = edges[b + 2]
+            for k in 1..<half {
+                let f = Double(k) * binHz
+                var v = 0.0
+                if f > left && f <= center { v = (f - left) / (center - left) }
+                else if f > center && f < right { v = (right - f) / (right - center) }
+                if v > 0 { w[b * half + k] = Float(v) }
+            }
+        }
+        return w
+    }()
+
+    nonisolated static func makeFeatures(_ samples: [Float], start: Double, fileLength: Double) -> Features {
+        let n = fftSize
+        let half = n / 2
+        let frames = samples.count >= window ? (samples.count - window) / hop + 1 : 0
+        guard frames > 8, let setup = vDSP_create_fftsetup(fftLog2, FFTRadix(kFFTRadix2)) else {
+            return Features(start: start, fileLength: fileLength, count: 0, data: [])
+        }
+        defer { vDSP_destroy_fftsetup(setup) }
+
+        var hann = [Float](repeating: 0, count: window)
+        vDSP_hann_window(&hann, vDSP_Length(window), Int32(vDSP_HANN_NORM))
+
+        var logMel = [Float](repeating: 0, count: frames * bands)
+        var energy = [Float](repeating: 0, count: frames)
+        var buf = [Float](repeating: 0, count: n)
+        var real = [Float](repeating: 0, count: half)
+        var imag = [Float](repeating: 0, count: half)
+        var power = [Float](repeating: 0, count: half)
+        var melRow = [Float](repeating: 0, count: bands)
+        let filters = melFilters
+
+        for f in 0..<frames {
+            let offset = f * hop
+            samples.withUnsafeBufferPointer { sp in
+                vDSP_vmul(sp.baseAddress! + offset, 1, hann, 1, &buf, 1, vDSP_Length(window))
+            }
+            real.withUnsafeMutableBufferPointer { rp in
+                imag.withUnsafeMutableBufferPointer { ip in
+                    var split = DSPSplitComplex(realp: rp.baseAddress!, imagp: ip.baseAddress!)
+                    buf.withUnsafeBufferPointer { bp in
+                        bp.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: half) { cp in
+                            vDSP_ctoz(cp, 2, &split, 1, vDSP_Length(half))
+                        }
+                    }
+                    vDSP_fft_zrip(setup, &split, 1, fftLog2, FFTDirection(FFT_FORWARD))
+                    vDSP_zvmags(&split, 1, &power, 1, vDSP_Length(half))
+                }
+            }
+            power[0] = 0
+            // melRow (bands × 1) = filters (bands × half) · power (half × 1)
+            vDSP_mmul(filters, 1, power, 1, &melRow, 1, vDSP_Length(bands), 1, vDSP_Length(half))
+            var total: Float = 0
+            vDSP_sve(melRow, 1, &total, vDSP_Length(bands))
+            energy[f] = log10(total + 1e-6)
+            for b in 0..<bands { logMel[f * bands + b] = log10(melRow[b] + 1e-6) }
+        }
+
+        // Quiet rows: far below the loud part of this clip.
+        let sorted = energy.sorted()
+        let loud = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.9))]
+        let quiet = energy.map { $0 < loud - 4 }
+
+        // Loudness out: each row minus its own mean.
+        for f in 0..<frames {
+            var mean: Float = 0
+            vDSP_meanv(Array(logMel[(f * bands)..<((f + 1) * bands)]), 1, &mean, vDSP_Length(bands))
+            for b in 0..<bands { logMel[f * bands + b] -= mean }
+        }
+        // Each band centred and scaled over the clip (quiet rows left out).
+        for b in 0..<bands {
+            var sum: Float = 0
+            var sq: Float = 0
+            var used: Float = 0
+            for f in 0..<frames where !quiet[f] {
+                let v = logMel[f * bands + b]
+                sum += v
+                sq += v * v
+                used += 1
+            }
+            guard used > 1 else { continue }
+            let mean = sum / used
+            let sd = max(0.05, max(0, sq / used - mean * mean).squareRoot())
+            for f in 0..<frames { logMel[f * bands + b] = (logMel[f * bands + b] - mean) / sd }
+        }
+
+        var data = [Float](repeating: 0, count: frames * dims)
+        for f in 0..<frames where !quiet[f] {
+            let prev = max(0, f - 1)
+            let next = min(frames - 1, f + 1)
+            var row = [Float](repeating: 0, count: dims)
+            for b in 0..<bands {
+                row[b] = logMel[f * bands + b]
+                row[bands + b] = 0.5 * (logMel[next * bands + b] - logMel[prev * bands + b])
+            }
+            var norm: Float = 0
+            vDSP_svesq(row, 1, &norm, vDSP_Length(dims))
+            norm = norm.squareRoot()
+            guard norm > 1e-4 else { continue }
+            for d in 0..<dims { data[f * dims + d] = row[d] / norm }
+        }
+        return Features(start: start, fileLength: fileLength, count: frames, data: data)
+    }
+
+    // MARK: Matching
+
+    struct Run {
+        /// Rows in the first clip, inclusive.
+        let aFrom: Int
+        let aTo: Int
+        /// The same in the second clip.
+        let bFrom: Int
+        let bTo: Int
+        let score: Float
+        var length: Int { aTo - aFrom + 1 }
+    }
+
+    /// Stretches where both clips sound the same, as diagonal lines in the
+    /// similarity of every row of `a` to every row of `b`.
+    nonisolated static func runs(_ a: Features, _ b: Features, minRows: Int, threshold: Float = 0.7) -> [Run] {
+        let na = a.count
+        let nb = b.count
+        guard na > 0, nb > 0 else { return [] }
+        // sim (na × nb) = a (na × dims) · bᵀ (dims × nb)
+        var bt = [Float](repeating: 0, count: dims * nb)
+        vDSP_mtrans(b.data, 1, &bt, 1, vDSP_Length(dims), vDSP_Length(nb))
+        var sim = [Float](repeating: 0, count: na * nb)
+        vDSP_mmul(a.data, 1, bt, 1, &sim, 1, vDSP_Length(na), vDSP_Length(nb), vDSP_Length(dims))
+
+        let gapAllowed = 4
+        var found: [Run] = []
+        for k in -(na - 1)...(nb - 1) {
+            let i0 = max(0, -k)
+            let i1 = min(na - 1, nb - 1 - k)
+            guard i1 - i0 + 1 >= minRows else { continue }
+            var runStart = -1
+            var lastGood = -1
+            var sum: Float = 0
+            var good = 0
+            func close() {
+                if runStart >= 0, lastGood - runStart + 1 >= minRows {
+                    found.append(Run(aFrom: runStart, aTo: lastGood, bFrom: runStart + k, bTo: lastGood + k,
+                                     score: sum / Float(max(1, good))))
+                }
+                runStart = -1
+                sum = 0
+                good = 0
+            }
+            for i in i0...i1 {
+                // Smoothed along the line over three rows.
+                var v = sim[i * nb + i + k]
+                var parts: Float = 1
+                if i > i0 { v += sim[(i - 1) * nb + i - 1 + k]; parts += 1 }
+                if i < i1 { v += sim[(i + 1) * nb + i + 1 + k]; parts += 1 }
+                v /= parts
+                if v >= threshold {
+                    if runStart < 0 { runStart = i }
+                    lastGood = i
+                    sum += v
+                    good += 1
+                } else if runStart >= 0 && i - lastGood > gapAllowed {
+                    close()
+                }
+            }
+            close()
+        }
+        return found
+    }
+
+    /// Head or tail of one episode compared with the same part of its
+    /// neighbours: the opening (or ending) and the studio's splash.
+    nonisolated static func compare(_ target: Features, _ refs: [Features], part: Part) -> [SkipSegment] {
+        let step = frameStep
+        let minShort = Int(2.5 / step)
+        var long: [[SkipSegment]] = []
+        var short: [[SkipSegment]] = []
+        for ref in refs {
+            let all = runs(target, ref, minRows: minShort)
+            // Long: 20 s to 170 s, anywhere in the part.
+            let longRuns = all.filter { Double($0.length) * step >= 20 && Double($0.length) * step <= 170 }
+            let mainKind: SkipSegment.Kind = part == .head ? .opening : .ending
+            if let best = longRuns.max(by: { $0.length < $1.length }) {
+                long.append([SkipSegment(kind: mainKind, from: target.time(best.aFrom), to: target.time(best.aTo))])
+            } else {
+                long.append([])
+            }
+            // Short: the studio's splash at the very start or end of both files.
+            let edge = all.filter { r in
+                let seconds = Double(r.length) * step
+                guard seconds < 20, r.score >= 0.8 else { return false }
+                if part == .head {
+                    return target.time(r.aFrom) <= 3.5 && ref.time(r.bFrom) <= 3.5
+                } else {
+                    return target.fileLength - target.time(r.aTo) <= 3.5 && ref.fileLength - ref.time(r.bTo) <= 3.5
+                }
+            }
+            if let best = edge.max(by: { $0.length < $1.length }) {
+                let kind: SkipSegment.Kind = part == .head ? .intro : .outro
+                let from = part == .head ? 0 : target.time(best.aFrom)
+                let to = part == .head ? target.time(best.aTo) : target.fileLength
+                short.append([SkipSegment(kind: kind, from: from, to: to)])
+            } else {
+                short.append([])
+            }
+        }
+        var out: [SkipSegment] = []
+        if let main = agree(long) { out.append(main) }
+        if let splash = agree(short) { out.append(splash) }
+        return merge(out)
+    }
+
+    /// What the neighbours agree on: with three or more, at least two;
+    /// boundaries averaged over those that found it.
+    nonisolated static func agree(_ perRef: [[SkipSegment]]) -> SkipSegment? {
+        let all = perRef.compactMap(\.first)
+        guard let first = all.first else { return nil }
+        let need = perRef.count >= 3 ? 2 : 1
+        // Group with the longest one found.
+        let anchor = all.max { ($0.to - $0.from) < ($1.to - $1.from) } ?? first
+        let group = all.filter { s in
+            let overlap = min(s.to, anchor.to) - max(s.from, anchor.from)
+            return overlap >= 0.5 * min(s.to - s.from, anchor.to - anchor.from)
+        }
+        guard group.count >= need else { return nil }
+        let from = group.map(\.from).reduce(0, +) / Double(group.count)
+        let to = group.map(\.to).reduce(0, +) / Double(group.count)
+        return SkipSegment(kind: anchor.kind, from: from, to: to)
+    }
+
+    /// A splash right next to the opening (or ending) becomes one skip.
+    nonisolated static func merge(_ list: [SkipSegment]) -> [SkipSegment] {
+        let sorted = list.sorted { $0.from < $1.from }
+        var out: [SkipSegment] = []
+        for s in sorted {
+            if let last = out.last, s.from - last.to <= 3 {
+                let kind: SkipSegment.Kind
+                if last.kind == .opening || s.kind == .opening { kind = .opening }
+                else if last.kind == .ending || s.kind == .ending { kind = .ending }
+                else { kind = last.kind }
+                out[out.count - 1] = SkipSegment(kind: kind, from: last.from, to: max(last.to, s.to))
+            } else {
+                out.append(s)
+            }
+        }
+        return out
+    }
+
+    // MARK: Patterns per title and dub
+
+    struct Pattern {
+        let kind: SkipSegment.Kind
+        let features: Features
+    }
+
+    /// Finds each remembered piece in this episode's head or tail.
+    nonisolated static func matchPatterns(_ patterns: [Pattern], in target: Features) -> [SkipSegment] {
+        var out: [SkipSegment] = []
+        for p in patterns {
+            let need = max(Int(2.5 / frameStep), Int(Double(p.features.count) * 0.8))
+            let threshold: Float = p.kind == .intro || p.kind == .outro ? 0.8 : 0.7
+            guard let best = runs(target, p.features, minRows: need, threshold: threshold).max(by: { $0.length < $1.length }) else { continue }
+            var from = target.time(best.aFrom)
+            var to = target.time(best.aTo)
+            if p.kind == .intro && from <= 3.5 { from = 0 }
+            if p.kind == .outro && target.fileLength - to <= 3.5 { to = target.fileLength }
+            if p.kind == .intro && from > 3.5 { continue }
+            if p.kind == .outro && target.fileLength - to > 3.5 { continue }
+            out.append(SkipSegment(kind: p.kind, from: from, to: to))
+        }
+        return merge(out)
+    }
+
+    private func patternURL(_ titleKey: String, _ part: Part, _ index: Int) -> URL {
+        let safe = titleKey.replacingOccurrences(of: "/", with: "_")
+        return Self.patternFolder.appendingPathComponent("\(safe)-\(part.rawValue)-\(index).bin")
+    }
+
+    private func loadPatterns(_ titleKey: String, _ part: Part) -> [Pattern] {
+        let kinds: [String: SkipSegment.Kind] = (Self.loadJSON("patterns-\(titleKey.replacingOccurrences(of: "/", with: "_"))-\(part.rawValue).json") as [String: String]?)?
+            .compactMapValues { SkipSegment.Kind(rawValue: $0) } ?? [:]
+        return kinds.keys.sorted().compactMap { k in
+            guard let i = Int(k), let kind = kinds[k], let f = Features.load(patternURL(titleKey, part, i)) else { return nil }
+            return Pattern(kind: kind, features: f)
+        }
+    }
+
+    /// Keeps the pieces found in this episode, so the next ones only look for them.
+    private func savePatterns(_ titleKey: String, _ part: Part, _ segs: [SkipSegment], from target: Features) {
+        var kinds: [String: String] = [:]
+        for (i, s) in segs.enumerated() {
+            let step = Self.frameStep
+            let a = Int(((s.from - target.start) / step).rounded(.down)) - 1
+            let b = Int(((s.to - target.start) / step).rounded(.up))
+            let piece = target.rows(a, b)
+            guard piece.count >= Int(2.5 / step) else { continue }
+            piece.save(patternURL(titleKey, part, i))
+            kinds[String(i)] = s.kind.rawValue
+        }
+        Self.saveJSON(kinds, "patterns-\(titleKey.replacingOccurrences(of: "/", with: "_"))-\(part.rawValue).json")
+    }
+
+    // MARK: Files
+
+    /// Sound features: can be thrown away by the system.
+    nonisolated static var cacheFolder: URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("SkipFeatures", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Results and remembered pieces: kept.
+    nonisolated static var patternFolder: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        var dir = base.appendingPathComponent("Skips", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? dir.setResourceValues(values)
+        }
+        return dir
+    }
+
+    nonisolated static func loadJSON<T: Decodable>(_ name: String) -> T? {
+        guard let data = try? Data(contentsOf: patternFolder.appendingPathComponent(name)) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    nonisolated static func saveJSON<T: Encodable>(_ value: T, _ name: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        try? data.write(to: patternFolder.appendingPathComponent(name), options: .atomic)
+    }
+}

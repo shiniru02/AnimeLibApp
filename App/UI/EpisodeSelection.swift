@@ -18,13 +18,14 @@ enum EpisodeOrder: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Shorter, for the button.
-    var short: String {
+    /// Shorter, for the button; always one line. `narrow` is for small
+    /// screens, where the long word would push the row apart.
+    func short(narrow: Bool) -> String {
         switch self {
         case .oldest: return "Старые"
         case .newest: return "Новые"
         case .downloaded: return "Скачанные"
-        case .unwatched: return "Непросмотр."
+        case .unwatched: return narrow ? "Не смотрел" : "Непросмотренные"
         }
     }
 

@@ -21,7 +21,10 @@ final class PlayerModel {
     private(set) var quality: Int?
     private(set) var mode: Mode = .loading
     private(set) var subtitleText: String?
-    private(set) var inOpening = false
+    /// Parts to skip: the site's marks, else what was found by sound.
+    private(set) var skips: [SkipSegment] = []
+    /// The part being played now, for the skip button.
+    private(set) var activeSkip: SkipSegment?
     /// Subtitles show by themselves when the picked version has them (Settings can turn them off).
     var subtitlesOn: Bool { Prefs.subtitles }
     /// Draws subtitles inside the system player, so they show in full screen too.
@@ -65,7 +68,8 @@ final class PlayerModel {
     @ObservationIgnored private var waitingFirstFrame = false
     private(set) var animeId: Int?
     private var markedViewed: Set<Int> = []
-    private var skippedOpening = false
+    /// Skipped by itself once per episode; seeking back in plays it.
+    private var autoSkipped: Set<SkipSegment.Kind> = []
     private var loadToken = UUID()
     private var lastRecord = Date.distantPast
     private var lastSave = Date.distantPast
@@ -230,8 +234,9 @@ final class PlayerModel {
         setSubtitle(nil)
         resumedAt = nil
         resumedFromSite = false
-        inOpening = false
-        skippedOpening = false
+        skips = []
+        activeSkip = nil
+        autoSkipped = []
         statusObservation = nil
         position = 0
         length = 0
@@ -338,6 +343,8 @@ final class PlayerModel {
 
     private func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil) async {
         current = t
+        skips = []
+        activeSkip = nil
         cues = []
         setSubtitle(nil)
         statusObservation = nil
@@ -398,6 +405,7 @@ final class PlayerModel {
         log("AnimeLib: \(t.team) · \(t.typeLabel) · \(q.quality)p")
         startCandidate()
         if !t.subtitles.isEmpty { Task { await loadSubtitles(t) } }
+        findSkips(t)
     }
 
     private func startCandidate() {
@@ -558,8 +566,60 @@ final class PlayerModel {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
     }
 
-    func skipOpening() {
-        if let op = current?.opening { seek(op.to) }
+    func skip(_ s: SkipSegment) {
+        let d = duration
+        seek(d > 0 ? min(s.to, d - 0.5) : s.to)
+    }
+
+    /// Skipped without asking, by the settings.
+    func skipsByItself(_ s: SkipSegment) -> Bool {
+        s.atStart ? Prefs.skipOpening : Prefs.skipEnding
+    }
+
+    private static func siteSkips(_ t: Translation) -> [SkipSegment] {
+        var out: [SkipSegment] = []
+        if let op = t.opening, op.to > op.from { out.append(SkipSegment(kind: .opening, from: op.from, to: op.to)) }
+        if let ed = t.ending, ed.to > ed.from { out.append(SkipSegment(kind: .ending, from: ed.from, to: ed.to)) }
+        return out
+    }
+
+    /// The site's marks at once; what the site doesn't mark is looked for
+    /// by sound (see SkipDetector), after the video has started, so it
+    /// never slows the start down.
+    private func findSkips(_ t: Translation) {
+        let site = Self.siteSkips(t)
+        skips = site
+        let hasStart = site.contains { $0.atStart }
+        let hasEnd = site.contains { !$0.atStart }
+        guard Prefs.detectSkips, t.isNative, !(hasStart && hasEnd), episodes.count > 1 else { return }
+        let token = loadToken
+        let ep = episode
+        let slug = anime.slug
+        let list = episodes
+        let nextEp = next
+        Task(priority: .utility) {
+            func apply(_ found: [SkipSegment]) {
+                guard token == self.loadToken, self.current?.id == t.id else { return }
+                let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
+                if !extra.isEmpty { self.skips = (site + extra).sorted { $0.from < $1.from } }
+            }
+            if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
+                apply(known)
+            } else {
+                // The video first.
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+                guard token == self.loadToken, self.current?.id == t.id else { return }
+                let found = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: ep, translation: t)
+                apply(found ?? [])
+            }
+            // The next episode in the same dub, ahead of time: its sound is
+            // mostly read already, as a neighbour of this one.
+            guard token == self.loadToken, let nextEp,
+                  let r = try? await API.shared.episode(nextEp.id),
+                  let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
+            else { return }
+            _ = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: nextEp, translation: same)
+        }
     }
 
     private func tick(_ t: Double) {
@@ -579,13 +639,12 @@ final class PlayerModel {
         let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
         if text != subtitleText { setSubtitle(text) }
 
-        if let op = current?.opening, op.to > op.from {
-            let inside = t >= op.from && t < op.to - 1
-            if inside != inOpening { inOpening = inside }
-            if inside && Prefs.skipOpening && !skippedOpening {
-                skippedOpening = true
-                seek(op.to)
-            }
+        let inside = skips.first { t >= $0.from && t < $0.to - 1 }
+        if inside != activeSkip { activeSkip = inside }
+        if let s = inside, skipsByItself(s), !autoSkipped.contains(s.kind) {
+            autoSkipped.insert(s.kind)
+            log("Пропускаю \(s.kind.rawValue): \(Timecode.display(s.from))–\(Timecode.display(s.to))")
+            skip(s)
         }
 
         record(force: false)
@@ -593,7 +652,7 @@ final class PlayerModel {
         // Only after a few seconds of real playback at the new spot, so a
         // resume or a seek doesn't count as watching.
         let settled = settledAt.map { Date().timeIntervalSince($0) > 8 } ?? false
-        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: current?.ending?.from),
+        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: skips.first(where: { $0.kind == .ending })?.from),
            !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if manualWatched == false { manualWatched = nil }
