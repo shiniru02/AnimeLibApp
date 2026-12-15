@@ -21,21 +21,32 @@ actor OpenSkips {
     private var animeSkipEpisodes: [String: [Int: [SkipSegment]]] = [:]
     private var animeSkipMiss: Set<String> = []
     private var episodeCache: [String: [SkipSegment]] = [:]
+    private var kodikCache: [String: [SkipSegment]] = [:]
 
     private init() {
         malCache = SkipDetector.loadJSON("malids.json") ?? [:]
     }
 
-    /// Returns opening/ending/recap segments adjusted for `duration` of the played video.
-    func segments(anime: Anime, episode: Episode, duration: Double, introEnd: Double? = nil) async -> [SkipSegment] {
+    /// Returns opening/ending/recap segments immediately from Kodik players of the episode
+    /// and/or open APIs (AniSkip, AniLibria, Anime-Skip).
+    func segments(anime: Anime, episode: Episode, target: Translation? = nil,
+                  kodikCandidates: [Translation] = [], duration: Double = 0, introEnd: Double? = nil) async -> [SkipSegment] {
         guard let epNum = Self.episodeNumber(episode.number) else { return [] }
-        let cacheKey = "\(anime.slug)-\(epNum)-\(Int(duration.rounded()))"
+        let cacheKey = "\(anime.slug)-\(episode.id)-\(target?.teamId ?? 0)-\(Int(duration.rounded()))"
         if let hit = episodeCache[cacheKey] { return hit }
 
-        // Resolve MAL id (AniList first, with AniLibria shikimori id as bonus).
+        // 1. Kodik embed pages (fastest & exact for Russian dubs and fresh ongoings).
+        if !kodikCandidates.isEmpty {
+            let fromKodik = await fetchKodik(episodeId: episode.id, target: target, candidates: kodikCandidates, duration: duration)
+            if !fromKodik.isEmpty {
+                episodeCache[cacheKey] = fromKodik
+                return fromKodik
+            }
+        }
+
+        // 2. Open APIs (AniSkip via MAL id, AniLibria, Anime-Skip).
         let malId = await resolveMalId(anime: anime)
 
-        // Run API sources: AniSkip (if we have malId), AniLibria, Anime-Skip.
         async let aniSkipTask: [SkipSegment] = malId != nil
             ? fetchAniSkip(malId: malId!, epNum: epNum, epLabel: episode.number, duration: duration, introEnd: introEnd)
             : []
@@ -46,7 +57,6 @@ actor OpenSkips {
         let fromLibria = await libriaTask
         let fromAnimeSkip = await animeSkipTask
 
-        // Merge in priority order: AniSkip -> AniLibria -> Anime-Skip (filling missing kind).
         var combined: [SkipSegment] = fromAniSkip
         for list in [fromLibria, fromAnimeSkip] {
             for seg in list {
@@ -60,6 +70,80 @@ actor OpenSkips {
         let merged = SkipDetector.merge(combined)
         episodeCache[cacheKey] = merged
         return merged
+    }
+
+    // MARK: - 0. Kodik page timestamps
+
+    private func fetchKodik(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double) async -> [SkipSegment] {
+        let key = "\(episodeId)-\(target?.teamId ?? 0)"
+        if let hit = kodikCache[key] { return hit }
+
+        let ordered = Self.orderKodik(candidates, for: target)
+        // Check up to 4 candidates sequentially (usually the 1st or 2nd succeeds in ~150 ms).
+        for k in ordered.prefix(4) {
+            guard let src = k.src, let url = URL.lib(src) else { continue }
+            var req = URLRequest(url: url, timeoutInterval: 5)
+            req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
+            req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
+            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                  let http = resp as? HTTPURLResponse, http.statusCode == 200 else { continue }
+            let html = String(decoding: data, as: UTF8.self)
+            let segs = Self.parseKodikHTML(html, duration: duration)
+            if !segs.isEmpty {
+                kodikCache[key] = segs
+                log("Kodik метки (\(k.team)): \(SkipDetector.describe(segs))")
+                return segs
+            }
+        }
+        return []
+    }
+
+    private static func orderKodik(_ list: [Translation], for target: Translation?) -> [Translation] {
+        let kodiks = list.filter { $0.isKodik && $0.src != nil }
+        guard let target else {
+            return kodiks.sorted { ($0.isSubs ? 0 : 1, -$0.views) < ($1.isSubs ? 0 : 1, -$1.views) }
+        }
+        let targetTeam = target.team.lowercased()
+        let hasDeep = targetTeam.contains("deep")
+        func rank(_ k: Translation) -> (Int, Int, Int) {
+            if target.teamId != nil && k.teamId == target.teamId { return (0, 0, -k.views) }
+            if k.team.lowercased() == targetTeam { return (0, 1, -k.views) }
+            if hasDeep && k.team.lowercased().contains("deep") { return (1, 0, -k.views) }
+            if k.isSubs { return (2, 0, -k.views) }
+            return (3, 0, -k.views)
+        }
+        return kodiks.sorted { rank($0) < rank($1) }
+    }
+
+    static func parseKodikHTML(_ html: String, duration: Double) -> [SkipSegment] {
+        guard let range = html.range(of: "parseSkipButton(\"") else { return [] }
+        let rest = html[range.upperBound...]
+        guard let endQuote = rest.firstIndex(of: "\"") else { return [] }
+        let raw = String(rest[..<endQuote]).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return [] }
+
+        let refDur = duration > 120 ? duration : 1400
+        var out: [SkipSegment] = []
+        for part in raw.split(separator: ",") {
+            let bounds = part.split(separator: "-")
+            guard bounds.count == 2,
+                  let from = parseClock(String(bounds[0])),
+                  let to = parseClock(String(bounds[1])),
+                  to > from + 5 else { continue }
+            let kind: SkipSegment.Kind = from >= refDur * 0.45 ? .ending : .opening
+            out.append(SkipSegment(kind: kind, from: from, to: to))
+        }
+        return SkipDetector.merge(out)
+    }
+
+    private static func parseClock(_ s: String) -> Double? {
+        let parts = s.trimmingCharacters(in: .whitespaces).split(separator: ":").compactMap { Double($0) }
+        switch parts.count {
+        case 1: return parts[0]
+        case 2: return parts[0] * 60 + parts[1]
+        case 3: return parts[0] * 3600 + parts[1] * 60 + parts[2]
+        default: return nil
+        }
     }
 
     // MARK: - 1. AniSkip

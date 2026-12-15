@@ -514,6 +514,14 @@ final class PlayerModel {
             self.player.automaticallyWaitsToMinimizeStalling = true
             if let nextEp = self.next {
                 VideoWarmup.shared.warm(slug: self.anime.slug, episode: nextEp)
+                let nextAnime = self.anime
+                let curTeam = self.current
+                Task(priority: .utility) {
+                    if let r = try? await API.shared.episode(nextEp.id) {
+                        let kodiks = r.translations.filter(\.isKodik)
+                        _ = await OpenSkips.shared.segments(anime: nextAnime, episode: nextEp, target: curTeam, kodikCandidates: kodiks)
+                    }
+                }
             }
         }
     }
@@ -747,17 +755,13 @@ final class PlayerModel {
         let slug = anime.slug
         let list = episodes
         let nextEp = next
+        let kodiks = kodikTranslations
         let otherMarks = otherSiteSkips(excluding: t.id)
         Task(priority: .userInitiated) { @MainActor in
-            // Briefly wait for file duration so AniSkip/AniLibria can account for studio splash offset.
-            for _ in 0..<10 {
-                if token != self.loadToken || self.duration > 0 { break }
-                try? await Task.sleep(nanoseconds: 250_000_000)
-            }
-            guard token == self.loadToken, self.current?.id == t.id else { return }
-            let durHint = self.duration
-
-            var apiMarks = await OpenSkips.shared.segments(anime: titleAnime, episode: ep, duration: durHint)
+            // Query Kodik & open APIs immediately alongside video loading (no artificial wait).
+            var apiMarks = await OpenSkips.shared.segments(
+                anime: titleAnime, episode: ep, target: t, kodikCandidates: kodiks, duration: self.duration
+            )
             guard token == self.loadToken, self.current?.id == t.id else { return }
 
             // Fill any still-missing parts from other translations' site timecodes (subs first).
