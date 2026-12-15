@@ -141,16 +141,21 @@ final class LiveDownloads {
         let fraction: Double = bytesTotal > 0 && active.allSatisfy({ $0.total > 0 })
             ? Double(bytesDone) / Double(bytesTotal) : byCount
         let finished = active.isEmpty
-        var title: String
-        if finished {
-            title = failed > 0 ? "Скачано \(done) из \(total)" : (done == 1 ? "Серия скачана" : "Скачано \(done) серий")
-        } else {
-            title = total > 1 ? "Скачивание · \(done + 1) из \(total)" : "Скачивание"
-        }
-        if finished && failed > 0 && done == 0 { title = "Не скачалось" }
         let current = active.first
-        let detail = current.map { "\($0.anime.title) · \($0.episode.title)" }
-            ?? items.first.map { $0.anime.title } ?? ""
+        let anime = current?.anime.title ?? items.first?.anime.title ?? "AnimeLib"
+        var line: String
+        if finished {
+            if done == 0 {
+                line = "Не скачалось"
+            } else if failed > 0 {
+                line = "Скачано \(done) из \(total)"
+            } else {
+                line = done == 1 ? "Серия на телефоне" : "\(done) \(Self.episodes(done)) на телефоне"
+            }
+        } else {
+            line = current?.episode.title ?? "Скачивание"
+            if total > 1 { line += " · \(done + 1) из \(total)" }
+        }
         var start: Date?
         var end: Date?
         let left = Double(max(bytesTotal - bytesDone, 0))
@@ -161,7 +166,16 @@ final class LiveDownloads {
             end = now.addingTimeInterval(r)
             start = now.addingTimeInterval(r - length)
         }
-        return .init(title: title, detail: detail, fraction: min(max(fraction, 0), 1), done: done, total: total,
+        return .init(anime: anime, line: line, fraction: min(max(fraction, 0), 1), done: done, total: total,
                      etaStart: start, etaEnd: end, finished: finished, failed: failed)
+    }
+
+    /// «серия», «серии», «серий» for a count.
+    static func episodes(_ n: Int) -> String {
+        let a = n % 100, b = n % 10
+        if (11...14).contains(a) { return "серий" }
+        if b == 1 { return "серия" }
+        if (2...4).contains(b) { return "серии" }
+        return "серий"
     }
 }

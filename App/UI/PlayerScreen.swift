@@ -404,10 +404,10 @@ struct DownloadIcon: View {
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 0.5), value: f)
                 Image(systemName: "stop.fill")
-                    .font(.system(size: 7, weight: .bold))
+                    .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(Color.accentColor)
             }
-            .frame(width: 19, height: 19)
+            .frame(width: 22, height: 22)
         case .done?:
             Image(systemName: "arrow.down.circle.fill")
                 .font(.system(size: 17, weight: .semibold))
@@ -496,7 +496,22 @@ struct DownloadPopover: View {
             row("Повторить", icon: "arrow.clockwise") { dm.retry(item.id) }
         }
         if item.isActive {
-            row("Отменить", icon: "xmark", role: .destructive) { dm.cancel(item.id) }
+            // One big button, the whole width of the window.
+            Button {
+                done()
+                dm.cancel(item.id)
+            } label: {
+                Label("Остановить загрузку", systemImage: "stop.fill")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(Color.red, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .accessibilityLabel("Остановить загрузку и убрать серию")
         } else {
             row(item.state == .done ? "Удалить с телефона" : "Убрать", icon: "trash", role: .destructive) {
                 dm.delete(item.id)

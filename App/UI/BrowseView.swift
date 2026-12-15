@@ -1,19 +1,17 @@
 import SwiftUI
 
-/// Catalog with search: a row per listing, each opens the full grid; typing
-/// in the search field shows the results instead.
+/// Catalog with search. The search field is in the tab bar (it slides out
+/// of the round button); here the results come in place of the catalog
+/// rows, with recent searches over the rows while the field is empty.
 struct BrowseView: View {
-    /// Goes up each time the tab bar's round button is pressed with the
-    /// catalog already open: the search field gets the keyboard.
-    var focusRequest = 0
-    @FocusState private var searchFocused: Bool
     @Namespace private var ns
     @State private var rows: [API.Sort: [Anime]] = [:]
     @State private var errors: [API.Sort: String] = [:]
-    @State private var text = ""
     @State private var query = ""
 
     private static let sorts: [API.Sort] = [.views, .last_episode_at, .rate_avg, .created_at]
+
+    private var search: SearchState { SearchState.shared }
 
     var body: some View {
         NavigationStack {
@@ -21,6 +19,9 @@ struct BrowseView: View {
                 if query.isEmpty {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
+                            if search.active && !search.recent.isEmpty {
+                                recent
+                            }
                             ForEach(Self.sorts) { sort in
                                 row(sort)
                             }
@@ -35,21 +36,58 @@ struct BrowseView: View {
                     .id(query)
                 }
             }
-            .navigationTitle("Каталог")
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Поиск по названию")
-            .searchFocused($searchFocused)
-            .onChange(of: focusRequest) { _, _ in searchFocused = true }
-            .onSubmit(of: .search) { query = text.trimmingCharacters(in: .whitespaces) }
-            .task(id: text) {
+            // Scrolling the results puts the keyboard away; the field
+            // stays in the bar.
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle("Поиск")
+            .task(id: search.text) {
                 // Search while typing, after a short pause.
-                try? await Task.sleep(nanoseconds: 450_000_000)
+                try? await Task.sleep(nanoseconds: 400_000_000)
                 guard !Task.isCancelled else { return }
-                let q = text.trimmingCharacters(in: .whitespaces)
+                let q = search.text.trimmingCharacters(in: .whitespaces)
                 if q.count >= 2 || q.isEmpty { query = q }
             }
             .animeDestinations(ns)
         }
         .task { if rows.count < Self.sorts.count { await loadAll() } }
+    }
+
+    /// Searches sent before, newest first; a tap searches again.
+    private var recent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Недавние")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 4)
+            ForEach(search.recent, id: \.self) { q in
+                HStack(spacing: 10) {
+                    Button { SearchState.shared.text = q } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .foregroundStyle(.secondary)
+                            Text(q)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Button { withAnimation { SearchState.shared.forget(q) } } label: {
+                        Image(systemName: "xmark")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .frame(width: 36, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Убрать «\(q)» из недавних")
+                }
+                Divider()
+            }
+        }
+        .padding(.horizontal, 16)
     }
 
     private func row(_ sort: API.Sort) -> some View {

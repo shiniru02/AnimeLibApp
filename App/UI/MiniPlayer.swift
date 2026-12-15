@@ -43,8 +43,11 @@ final class NowPlaying {
 
     // Springs, as Apple asks for moves that follow a finger: they pick up
     // the finger's speed and can be caught and turned back at any moment.
-    static let open = Animation.spring(duration: 0.45, bounce: 0.1)
-    static let shrink = Animation.spring(duration: 0.5, bounce: 0.08)
+    // No bounce on the big move: the card's size is held between open and
+    // small, so an overshoot past either end would stop dead for a few
+    // frames and read as a jerk at the start or the end.
+    static let open = Animation.spring(duration: 0.42, bounce: 0)
+    static let shrink = Animation.spring(duration: 0.45, bounce: 0)
     static let snap = Animation.spring(duration: 0.45, bounce: 0.15)
 
     /// A spring that starts at the speed the finger let go with. Speed is
@@ -73,10 +76,9 @@ final class NowPlaying {
         let left: CGFloat = Self.margin
         let right: CGFloat = screen.width - Self.margin - m.width
         let top: CGFloat = safeTop + 52
-        // Its lower part goes behind the app's tab bar, which lies over
-        // it, as in YouTube.
+        // It rests just above the app's tab bar, never under it.
         let barTop: CGFloat = screen.height - AppTabBar.bottomGap(safeBottom) - AppTabBar.height
-        let bottom: CGFloat = barTop + AppTabBar.height * 0.55 - m.height
+        let bottom: CGFloat = barTop - 10 - m.height
         switch c {
         case .topLeading: return CGPoint(x: left, y: top)
         case .topTrailing: return CGPoint(x: right, y: top)
@@ -184,12 +186,13 @@ final class NowPlaying {
     func expand() {
         guard model != nil, dismissal == .none else { return }
         trace("разворачиваю плеер")
+        dragOrigin = nil
         FrameRate.shared.boost()
         withAnimation(Self.open) {
             expanded = true
             progress = 0
         }
-        PiPManager.shared.updateSource()
+        updateSourceLater()
     }
 
     func collapse(speed: CGFloat = 0) {
@@ -198,13 +201,21 @@ final class NowPlaying {
         FrameRate.shared.boost()
         let animation: Animation = speed == 0
             ? Self.shrink
-            : Self.spring(from: progress, to: 1, speed: speed, bounce: 0.08)
+            : Self.spring(from: progress, to: 1, speed: speed, bounce: 0, duration: 0.45)
         withAnimation(animation) {
             expanded = false
             progress = 1
             shift = .zero
         }
-        PiPManager.shared.updateSource()
+        updateSourceLater()
+    }
+
+    /// Picture in picture is set up after the move, not during its first
+    /// frames, where making its controller cost a visible hitch.
+    private func updateSourceLater() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+            PiPManager.shared.updateSource()
+        }
     }
 
     /// The X on the small window: it fades and shrinks a little in place.
@@ -275,10 +286,17 @@ final class NowPlaying {
 
     private var travel: CGFloat { max(base(corner).y - videoRest.minY, 1) }
 
+    /// Where the finger was when the swipe was recognised. A gesture only
+    /// starts after the finger has moved a little, and without this the
+    /// video would jump by that much on its first frame.
+    @ObservationIgnored private var dragOrigin: CGFloat?
+
     /// Follows the finger exactly, with no animation of its own: the top of
     /// the video stays under the finger on its way to the corner.
     func dragChanged(_ dy: CGFloat) {
         guard expanded, model != nil else { return }
+        if dragOrigin == nil { dragOrigin = dy }
+        let moved: CGFloat = dy - (dragOrigin ?? dy)
         if progress == 0 {
             // A swipe down always lands in a bottom corner.
             switch corner {
@@ -288,13 +306,15 @@ final class NowPlaying {
             }
             shift = .zero
         }
-        let raw: CGFloat = dy / travel
+        let raw: CGFloat = moved / travel
         let p: CGFloat = min(max(raw, 0), 1)
         FrameRate.shared.boost()
         withoutAnimation { progress = p }
     }
 
     func dragEnded(_ dy: CGFloat, velocity: CGFloat) {
+        let origin: CGFloat = dragOrigin ?? 0
+        dragOrigin = nil
         guard expanded, model != nil else { return }
         FrameRate.shared.boost()
         // The finger's speed in progress per second.
@@ -302,10 +322,10 @@ final class NowPlaying {
         let farEnough: Bool = progress > 0.3
         let flicked: Bool = progress > 0.05 && velocity > 500
         // A cancelled swipe (dy 0) goes back up.
-        if dy > 0, farEnough || flicked {
+        if dy - origin > 0, farEnough || flicked {
             collapse(speed: speed)
         } else {
-            withAnimation(Self.spring(from: progress, to: 0, speed: speed, bounce: 0.1)) { progress = 0 }
+            withAnimation(Self.spring(from: progress, to: 0, speed: speed, bounce: 0, duration: 0.42)) { progress = 0 }
         }
     }
 

@@ -5,18 +5,22 @@ enum AppTab: Hashable {
 }
 
 /// The app's own tab bar: taller than the system one, with a label under
-/// each icon, and the catalog with search in a round button on its own.
+/// each icon, and search in a round button on its own. Pressed, the round
+/// button stretches into the search field, the tabs slide away and a close
+/// button comes in on the right.
 /// Being the app's own view, it lies over the mini player (the system tab
 /// bar can't do that without breaking the app), and it slides away while
 /// the player is open, following the swipe.
 struct AppTabBar: View {
     static let height: CGFloat = 64
+    static let fieldHeight: CGFloat = 54
     /// Space under the bar, measured from the screen's edge.
     static func bottomGap(_ safeBottom: CGFloat) -> CGFloat { max(safeBottom - 12, 10) }
 
     let selection: AppTab
     let select: (AppTab) -> Void
     @Namespace private var ns
+    @FocusState private var fieldFocused: Bool
 
     private struct Item: Identifiable {
         let tab: AppTab
@@ -33,28 +37,87 @@ struct AppTabBar: View {
     ]
 
     var body: some View {
+        let searching: Bool = SearchState.shared.active
         HStack(spacing: 10) {
-            HStack(spacing: 0) {
-                ForEach(Self.tabs) { t in
-                    item(t.tab, title: t.title, icon: t.icon)
+            if !searching {
+                HStack(spacing: 0) {
+                    ForEach(Self.tabs) { t in
+                        item(t.tab, title: t.title, icon: t.icon)
+                    }
                 }
+                .padding(.horizontal, 5)
+                .frame(height: Self.height)
+                .glass(Capsule())
+                .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            .padding(.horizontal, 5)
-            .frame(height: Self.height)
-            .glass(Capsule())
-
-            Button { select(.catalog) } label: {
-                label(title: "Каталог", icon: "magnifyingglass", on: selection == .catalog)
-                    .frame(width: Self.height, height: Self.height)
-                    .contentShape(Circle())
+            searchButton(searching)
+            if searching {
+                Button { SearchState.shared.close() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color.primary)
+                        .frame(width: Self.fieldHeight, height: Self.fieldHeight)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glass(Circle())
+                .accessibilityLabel("Закрыть поиск")
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
-            .buttonStyle(.plain)
-            .glass(Circle())
-            .accessibilityLabel("Каталог и поиск")
         }
         .padding(.horizontal, 14)
+        .animation(.spring(duration: 0.42, bounce: 0), value: searching)
         .modifier(TabBarHiding())
         .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    /// The round button, or the field it turns into.
+    private func searchButton(_ searching: Bool) -> some View {
+        ZStack {
+            if searching {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("Название тайтла", text: Bindable(SearchState.shared).text)
+                        .font(.system(size: 17))
+                        .focused($fieldFocused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .onSubmit { SearchState.shared.remember(SearchState.shared.text) }
+                        .onAppear {
+                            // Once it is in the window, so the keyboard comes up.
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { fieldFocused = true }
+                        }
+                    if !SearchState.shared.text.isEmpty {
+                        Button { SearchState.shared.text = "" } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 17))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 30, height: 30)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Стереть")
+                    }
+                }
+                .padding(.leading, 18)
+                .padding(.trailing, 10)
+                .transition(.opacity)
+            } else {
+                Button { select(.catalog) } label: {
+                    label(title: "Поиск", icon: "magnifyingglass", on: selection == .catalog)
+                        .frame(width: Self.height, height: Self.height)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Поиск")
+                .transition(.opacity)
+            }
+        }
+        .frame(width: searching ? nil : Self.height, height: searching ? Self.fieldHeight : Self.height)
+        .frame(maxWidth: searching ? .infinity : Self.height)
+        .glass(Capsule())
     }
 
     private func item(_ tab: AppTab, title: String, icon: String) -> some View {
@@ -132,10 +195,10 @@ private struct TabBarSlide: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         let hidden: CGFloat = 1 - shown
         let drop: CGFloat = hidden * (AppTabBar.height + 60)
-        let fade: CGFloat = min(shown * 1.4, 1)
+        // Only slides: fading glass makes the GPU draw it off screen on
+        // every frame of the player's move.
         content
             .offset(y: drop)
-            .opacity(fade)
             .allowsHitTesting(shown > 0.95)
     }
 }

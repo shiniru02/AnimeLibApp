@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct AnimeLibApp: App {
@@ -20,7 +21,8 @@ struct RootView: View {
     @State private var tab: AppTab = .library
     /// Tabs opened at least once; they stay alive, like system tabs.
     @State private var visited: Set<AppTab> = [.library]
-    @State private var searchRequest = 0
+    /// The keyboard is up (while the search field is out, the bar rides on it).
+    @State private var keyboard = false
     @State private var safeBottom: CGFloat = 34
 
     var body: some View {
@@ -28,10 +30,17 @@ struct RootView: View {
             pages
             PlayerHost()
             AppTabBar(selection: tab, select: select)
-                .padding(.bottom, AppTabBar.bottomGap(safeBottom))
+                .padding(.bottom, searching && keyboard ? 8 : AppTabBar.bottomGap(safeBottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                // Stays at the bottom, also behind the keyboard.
-                .ignoresSafeArea(.all, edges: .bottom)
+                // Stays at the bottom, behind the keyboard; with the search
+                // field out it rides on top of the keyboard instead.
+                .ignoresSafeArea(searching ? .container : .all, edges: .bottom)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboard = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboard = false
         }
         .onAppear(perform: measure)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
@@ -63,8 +72,10 @@ struct RootView: View {
         if b != safeBottom { safeBottom = b }
     }
 
+    private var searching: Bool { SearchState.shared.active }
+
     private func select(_ t: AppTab) {
-        if t == .catalog, tab == .catalog { searchRequest += 1 }
+        if t == .catalog { SearchState.shared.open() }
         visited.insert(t)
         tab = t
     }
@@ -80,7 +91,7 @@ struct RootView: View {
             if visited.contains(.downloads) { page(.downloads) { DownloadsView() } }
             if visited.contains(.history) { page(.history) { HistoryView() } }
             if visited.contains(.settings) { page(.settings) { SettingsView() } }
-            if visited.contains(.catalog) { page(.catalog) { BrowseView(focusRequest: searchRequest) } }
+            if visited.contains(.catalog) { page(.catalog) { BrowseView() } }
         }
     }
 

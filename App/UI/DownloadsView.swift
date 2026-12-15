@@ -91,6 +91,7 @@ struct DownloadsView: View {
     }
 
     private func row(_ item: DownloadItem, group: TitleGroup) -> some View {
+        HStack(spacing: 8) {
         Button { tap(item, group: group) } label: {
             HStack(spacing: 12) {
                 EpisodeThumb(episodeId: item.id, fallback: item.anime.cover)
@@ -111,12 +112,28 @@ struct DownloadsView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                DownloadIcon(item: item, available: true)
-                    .frame(width: 28, height: 28)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // While it downloads, the icon is its own button: one tap stops it.
+        if item.isActive {
+            Button {
+                withAnimation { dm.cancel(item.id) }
+            } label: {
+                DownloadIcon(item: item, available: true)
+                    .frame(width: 40, height: 40)
+                    .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Остановить загрузку")
+        } else {
+            DownloadIcon(item: item, available: true)
+                .frame(width: 28, height: 28)
+                .allowsHitTesting(false)
+        }
+        }
         .swipeActions {
             Button(role: .destructive) {
                 withAnimation { item.isActive ? dm.cancel(item.id) : dm.delete(item.id) }

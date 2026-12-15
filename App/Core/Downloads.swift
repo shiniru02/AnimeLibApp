@@ -122,6 +122,13 @@ final class DownloadManager {
         tasks[id]?.cancel()
         tasks[id] = nil
         remove(id)
+        // A transfer the app lost track of (made before a restart, or a
+        // second try on another server) is found by its label and stopped too.
+        let label = String(id)
+        session.getAllTasks { all in
+            for t in all where t.taskDescription == label { t.cancel() }
+        }
+        LiveDownloads.shared.refresh(force: true)
         log("Скачивание серии id \(id) отменено")
     }
 
