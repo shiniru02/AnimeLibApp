@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import UIKit
 
 /// The title search that slides out of the tab bar's round button: the bar
 /// holds the field, the catalog page shows what it finds.
@@ -26,6 +27,9 @@ final class SearchState {
     }
 
     func close() {
+        // The keyboard goes first, in this same moment, so it slides down
+        // together with the field instead of after it.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         remember(text)
         text = ""
         active = false

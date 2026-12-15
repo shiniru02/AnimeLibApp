@@ -25,6 +25,7 @@ struct DownloadLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 12) {
+                        Cover(data: s.cover, width: 36, height: 51, radius: 7)
                         Names(state: s)
                         Spacer(minLength: 4)
                         PercentRing(state: s, size: 46, line: 4, font: 13)
@@ -32,16 +33,39 @@ struct DownloadLiveActivity: Widget {
                     .padding(.horizontal, 8)
                 }
             } compactLeading: {
-                Image(systemName: s.finished ? (s.done > 0 ? "checkmark" : "exclamationmark") : "arrow.down")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(s.finished && s.done == 0 ? Color.orange : accent)
-                    .padding(.leading, 4)
+                if s.cover != nil {
+                    Cover(data: s.cover, width: 18, height: 24, radius: 4)
+                        .padding(.leading, 2)
+                } else {
+                    Image(systemName: s.finished ? (s.done > 0 ? "checkmark" : "exclamationmark") : "arrow.down")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(s.finished && s.done == 0 ? Color.orange : accent)
+                        .padding(.leading, 4)
+                }
             } compactTrailing: {
                 PercentRing(state: s, size: 22, line: 2.5, font: 8)
             } minimal: {
                 PercentRing(state: s, size: 22, line: 2.5, font: 8)
             }
             .keylineTint(accent)
+        }
+    }
+}
+
+/// The title's cover; nothing at all when the app couldn't send one.
+private struct Cover: View {
+    let data: Data?
+    let width: CGFloat
+    let height: CGFloat
+    let radius: CGFloat
+
+    var body: some View {
+        if let data, let img = UIImage(data: data) {
+            Image(uiImage: img)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: width, height: height)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
     }
 }
@@ -112,6 +136,7 @@ private struct LockScreenView: View {
 
     var body: some View {
         HStack(spacing: 13) {
+            Cover(data: state.cover, width: 38, height: 54, radius: 8)
             Names(state: state)
             Spacer(minLength: 4)
             PercentRing(state: state, size: 48, line: 4.5, font: 13)

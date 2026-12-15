@@ -18,5 +18,8 @@ struct DownloadActivityAttributes: ActivityAttributes {
         var etaEnd: Date?
         var finished: Bool
         var failed: Int
+        /// The title's cover as a tiny JPEG (under 2 KB): the widget can't
+        /// load pictures itself and the whole state has to stay under 4 KB.
+        var cover: Data?
     }
 }

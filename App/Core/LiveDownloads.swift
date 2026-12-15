@@ -25,6 +25,9 @@ final class LiveDownloads {
     private var lastSample: (bytes: Int64, at: Date)?
     private var observers: [NSObjectProtocol] = []
     private var pending: Task<Void, Never>?
+    /// Tiny cover JPEGs for the island, by title slug.
+    private var covers: [String: Data] = [:]
+    private var loadingCovers: Set<String> = []
 
     func watchBackground() {
         guard observers.isEmpty else { return }
@@ -166,8 +169,76 @@ final class LiveDownloads {
             end = now.addingTimeInterval(r)
             start = now.addingTimeInterval(r - length)
         }
+        let shownAnime = current?.anime ?? items.first?.anime
+        let cover = shownAnime.flatMap { coverData($0) }
         return .init(anime: anime, line: line, fraction: min(max(fraction, 0), 1), done: done, total: total,
-                     etaStart: start, etaEnd: end, finished: finished, failed: failed)
+                     etaStart: start, etaEnd: end, finished: finished, failed: failed, cover: cover)
+    }
+
+    /// Makes the island's cover ready ahead of time (called as a download
+    /// starts, while the app is still in front and can load pictures).
+    func prepareCover(_ anime: Anime) {
+        _ = coverData(anime)
+    }
+
+    /// The cover for a title if it is ready; otherwise it is loaded and the
+    /// island is updated once it arrives.
+    private func coverData(_ anime: Anime) -> Data? {
+        if let d = covers[anime.slug] { return d }
+        guard let url = anime.thumb ?? anime.cover else { return nil }
+        if let img = ImageLoader.shared.cached(url), let d = Self.tiny(img) {
+            covers[anime.slug] = d
+            return d
+        }
+        guard !loadingCovers.contains(anime.slug) else { return nil }
+        loadingCovers.insert(anime.slug)
+        let slug = anime.slug
+        Task {
+            let img = await ImageLoader.shared.image(url)
+            let data = img.flatMap { Self.tiny($0) }
+            LiveDownloads.shared.coverArrived(slug, data)
+        }
+        return nil
+    }
+
+    private func coverArrived(_ slug: String, _ data: Data?) {
+        loadingCovers.remove(slug)
+        guard let data else { return }
+        covers[slug] = data
+        refresh(force: true)
+    }
+
+    /// The cover shrunk and squeezed until it is under 1.8 KB.
+    nonisolated static func tiny(_ image: UIImage) -> Data? {
+        let sizes: [CGSize] = [CGSize(width: 72, height: 102), CGSize(width: 60, height: 85),
+                               CGSize(width: 48, height: 68)]
+        let qualities: [CGFloat] = [0.6, 0.45, 0.3]
+        for size in sizes {
+            let small = crop(image, to: size)
+            for q in qualities {
+                if let d = small.jpegData(compressionQuality: q), d.count <= 1800 { return d }
+            }
+        }
+        return nil
+    }
+
+    /// Fills `size` (in pixels) with the picture, cutting what sticks out.
+    nonisolated private static func crop(_ image: UIImage, to size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let src = image.size
+        let sx: CGFloat = size.width / max(src.width, 1)
+        let sy: CGFloat = size.height / max(src.height, 1)
+        let scale: CGFloat = max(sx, sy)
+        let w: CGFloat = src.width * scale
+        let h: CGFloat = src.height * scale
+        let x: CGFloat = (size.width - w) / 2
+        let y: CGFloat = (size.height - h) / 2
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        return renderer.image { _ in
+            image.draw(in: CGRect(x: x, y: y, width: w, height: h))
+        }
     }
 
     /// «серия», «серии», «серий» for a count.

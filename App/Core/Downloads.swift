@@ -113,9 +113,33 @@ final class DownloadManager {
                                          translation: t, quality: q.quality, state: .waiting,
                                          urls: urls, added: Date())
         log("Скачивание: \(anime.title), \(episode.label), \(t.team), \(q.quality)p")
+        LiveDownloads.shared.prepareCover(anime)
         save()
         begin(episode.id)
         if !t.subtitles.isEmpty { Task { await fetchSubtitles(episode.id, t) } }
+    }
+
+    /// Several episodes at once, one after another: each in the dub picked
+    /// (or the one chosen for the title) and the nearest quality to `quality`.
+    func startMany(anime: Anime, animeId: Int?, episodes all: [Episode], picks: [Episode],
+                   teamId: Int?, quality: Int) async {
+        log("Скачивание нескольких серий: \(anime.title), \(picks.count) шт.")
+        for ep in picks {
+            if let i = items[ep.id], i.isActive || i.state == .done { continue }
+            guard let info = try? await API.shared.episode(ep.id) else {
+                log("Серия \(ep.number): не удалось узнать озвучки, пропускаю")
+                continue
+            }
+            let natives = TranslationPicker.sorted(info.translations).filter(\.isNative)
+            let sameTeam = teamId.flatMap { id in natives.first { $0.teamId == id } }
+            guard let t = sameTeam ?? TranslationPicker.choose(natives, slug: anime.slug),
+                  let q = t.pick(quality) else {
+                log("Серия \(ep.number): нет озвучки из плеера AnimeLib, пропускаю")
+                continue
+            }
+            await start(anime: anime, animeId: animeId ?? info.animeId, episodes: all, episode: ep,
+                        translation: t, quality: q.quality)
+        }
     }
 
     func cancel(_ id: Int) {

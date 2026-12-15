@@ -14,6 +14,7 @@ enum AppTab: Hashable {
 struct AppTabBar: View {
     static let height: CGFloat = 64
     static let fieldHeight: CGFloat = 54
+    static let itemWidth: CGFloat = 78
     /// Space under the bar, measured from the screen's edge.
     static func bottomGap(_ safeBottom: CGFloat) -> CGFloat { max(safeBottom - 12, 10) }
 
@@ -126,7 +127,9 @@ struct AppTabBar: View {
                 .overlay(alignment: .topTrailing) {
                     if tab == .downloads { DownloadsBadge() }
                 }
-                .frame(maxWidth: .infinity)
+                // As wide as a label needs, so the bar is a compact
+                // capsule in the middle, not the whole width of the screen.
+                .frame(width: Self.itemWidth)
                 .frame(height: Self.height - 10)
                 .background {
                     if on {
@@ -178,7 +181,9 @@ private struct DownloadsBadge: View {
 private struct TabBarHiding: ViewModifier {
     func body(content: Content) -> some View {
         let now = NowPlaying.shared
-        let shown: CGFloat = now.model == nil ? 1 : min(max(now.progress, 0), 1)
+        let player: CGFloat = now.model == nil ? 1 : min(max(now.progress, 0), 1)
+        // Picking episodes on a title page: the picking bar takes its place.
+        let shown: CGFloat = EpisodeSelection.shared.active ? 0 : player
         content.modifier(TabBarSlide(shown: shown))
     }
 }

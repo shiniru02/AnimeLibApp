@@ -11,7 +11,22 @@ struct AnimeDetailView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var descriptionExpanded = false
-    @State private var newestFirst = false
+    @AppStorage(EpisodeOrder.key) private var orderRaw = EpisodeOrder.oldest.rawValue
+    @AppStorage(Prefs.Key.quality) private var downloadQuality = 0
+
+    // Picking several episodes to download or delete.
+    @State private var selecting = false
+    @State private var selected: Set<Int> = []
+    @State private var dubs: [DubChoice] = []
+    @State private var dub: DubChoice?
+    @State private var rowFrames: [Int: CGRect] = [:]
+    @State private var drag: DragPick = .idle
+    @State private var showOrder = false
+
+    private enum DragPick: Equatable { case idle, ignored, picking(Bool) }
+
+    private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .oldest }
+    private var dm: DownloadManager { DownloadManager.shared }
 
     private var store: Store { Store.shared }
     private var sync: SiteSync { SiteSync.shared }
@@ -29,6 +44,8 @@ struct AnimeDetailView: View {
                     episodeList
                 }
             }
+            .coordinateSpace(.named(Self.listSpace))
+            .simultaneousGesture(dragPick, including: selecting ? .all : .subviews)
             .padding(.top, 10)
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -39,11 +56,10 @@ struct AnimeDetailView: View {
                         Link(destination: siteURL) { Label("Открыть на сайте", systemImage: "safari") }
                         ShareLink(item: siteURL) { Label("Поделиться", systemImage: "square.and.arrow.up") }
                     }
-                    Button {
-                        withAnimation { newestFirst.toggle() }
+                    Picker(selection: orderBinding) {
+                        ForEach(EpisodeOrder.allCases) { o in Text(o.title).tag(o) }
                     } label: {
-                        Label(newestFirst ? "Сначала первые серии" : "Сначала новые серии",
-                              systemImage: "arrow.up.arrow.down")
+                        Label("Порядок серий", systemImage: "arrow.up.arrow.down")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -54,7 +70,22 @@ struct AnimeDetailView: View {
             if details == nil { await load() }
         }
         .onAppear { if !episodes.isEmpty { prepareNext() } }
-        .onDisappear { NowPlaying.shared.titleClosed(slug: anime.slug) }
+        .onDisappear {
+            NowPlaying.shared.titleClosed(slug: anime.slug)
+            if selecting { endSelecting() }
+        }
+        .scrollDisabled(isDragPicking)
+        .overlay(alignment: .bottom) {
+            if selecting {
+                SelectionBar(toDownload: toDownload.count, toDelete: toDelete.count, dubs: dubs,
+                             dub: $dub, quality: $downloadQuality,
+                             close: endSelecting, download: downloadSelected, delete: deleteSelected)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, AppTabBar.bottomGap(NowPlaying.shared.safeBottom))
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .refreshable { await load() }
     }
 
@@ -211,21 +242,12 @@ struct AnimeDetailView: View {
     @ViewBuilder
     private var episodeList: some View {
         Group {
-            HStack {
-                Text(episodes.isEmpty ? (loading ? "" : "Нет серий") : "\(episodes.count) \(plural(episodes.count))")
-                    .font(.headline)
-                Spacer()
-                if !episodes.isEmpty {
-                    Button {
-                        withAnimation { newestFirst.toggle() }
-                    } label: {
-                        Image(systemName: newestFirst ? "arrow.up" : "arrow.down")
-                    }
-                    .buttonStyle(ActionButtonStyle())
-                }
+            Group {
+                if selecting { pickHeader } else { listHeader }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
+            .animation(.snappy(duration: 0.25), value: selecting)
 
             Divider()
 
@@ -233,20 +255,282 @@ struct AnimeDetailView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(30)
             }
 
-            ForEach(newestFirst ? Array(episodes.reversed()) : episodes) { ep in
-                Button {
-                    play(ep)
-                } label: {
-                    EpisodeRow(episode: ep, season: multiSeason ? ep.season : nil,
-                               progress: store.progress[ep.id],
-                               watched: sync.isWatched(ep, slug: anime.slug, episodes: episodes),
-                               resumeAt: resume?.episode == ep ? resume?.position : nil,
-                               isLast: resume?.episode == ep,
-                               fallback: details?.background ?? shown.cover)
-                }
-                .buttonStyle(.plain)
+            if !loading, !episodes.isEmpty, visible.isEmpty {
+                Text(order.empty)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(30)
+            }
+
+            ForEach(visible) { ep in
+                episodeButton(ep)
                 Divider().padding(.leading, 20)
             }
+            // Room for the picking bar under the last episode.
+            if selecting { Color.clear.frame(height: 110) }
+        }
+    }
+
+    private var orderBinding: Binding<EpisodeOrder> {
+        Binding(get: { order }, set: { o in withAnimation { orderRaw = o.rawValue } })
+    }
+
+    /// The episodes in the order picked, or only some of them.
+    private var visible: [Episode] {
+        switch order {
+        case .oldest: return episodes
+        case .newest: return episodes.reversed()
+        case .downloaded: return episodes.filter { dm.local($0.id) != nil }
+        case .unwatched: return episodes.filter { !sync.isWatched($0, slug: anime.slug, episodes: episodes) }
+        }
+    }
+
+    /// «13 серий», then the order menu and «Скачать».
+    private var listHeader: some View {
+        HStack(spacing: 8) {
+            Text(episodes.isEmpty ? (loading ? "" : "Нет серий") : "\(episodes.count) \(plural(episodes.count))")
+                .font(.headline)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if !episodes.isEmpty {
+                Button { showOrder = true } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "arrow.up.arrow.down")
+                        Text(order.short)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                // The same small popover with an arrow as the dub list in the player.
+                .popover(isPresented: $showOrder, arrowEdge: .top) {
+                    OrderList(order: order) { o in
+                        showOrder = false
+                        orderBinding.wrappedValue = o
+                    }
+                    .presentationCompactAdaptation(.popover)
+                }
+                .accessibilityLabel("Порядок серий: \(order.title)")
+                Button(action: beginSelecting) {
+                    Label("Скачать", systemImage: "arrow.down.to.line")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Выбрать серии для скачивания")
+            }
+        }
+    }
+
+    /// While picking: how many, and quick picks.
+    private var pickHeader: some View {
+        HStack(spacing: 8) {
+            Text(selected.isEmpty ? "Выберите серии" : "Выбрано \(selected.count)")
+                .font(.headline)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+            Spacer(minLength: 4)
+            quickPick("Непросмотренные") {
+                let ids = episodes.filter { ep in
+                    !sync.isWatched(ep, slug: anime.slug, episodes: episodes) && dm.local(ep.id) == nil
+                }.map(\.id)
+                selected.formUnion(ids)
+            }
+            quickPick(selected.count == visible.count ? "Снять все" : "Все") {
+                if selected.count == visible.count { selected.removeAll() } else { selected = Set(visible.map(\.id)) }
+            }
+        }
+    }
+
+    private func quickPick(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { action() }
+        } label: {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .frame(height: 30)
+                .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func episodeButton(_ ep: Episode) -> some View {
+        let item = dm.item(ep.id)
+        Button {
+            if selecting {
+                withAnimation(.snappy(duration: 0.18)) { toggle(ep.id) }
+            } else {
+                play(ep)
+            }
+        } label: {
+            HStack(spacing: 0) {
+                if selecting {
+                    SelectMark(selected: selected.contains(ep.id), item: item)
+                        .padding(.leading, 16)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                }
+                EpisodeRow(episode: ep, season: multiSeason ? ep.season : nil,
+                           progress: store.progress[ep.id],
+                           watched: sync.isWatched(ep, slug: anime.slug, episodes: episodes),
+                           resumeAt: resume?.episode == ep ? resume?.position : nil,
+                           isLast: resume?.episode == ep,
+                           fallback: details?.background ?? shown.cover)
+                    .overlay(alignment: .trailing) {
+                        if !selecting, let item, item.state == .done || item.isActive {
+                            DownloadIcon(item: item, available: true)
+                                .frame(width: 24, height: 24)
+                                .padding(.trailing, 16)
+                        }
+                    }
+            }
+            .background(selecting && selected.contains(ep.id) ? Color.accentColor.opacity(0.12) : Color.clear)
+        }
+        .buttonStyle(.plain)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { f in
+            // Kept all the time: a row's place in the list doesn't move
+            // while scrolling, and picking needs it from the first touch.
+            if rowFrames[ep.id] != f { rowFrames[ep.id] = f }
+        }
+    }
+
+    // MARK: Picking episodes
+
+    private static let listSpace = "episodeList"
+
+    private var isDragPicking: Bool {
+        if case .picking = drag { return true }
+        return false
+    }
+
+    /// Not on the phone yet (and not downloading): these get downloaded.
+    private var toDownload: [Episode] {
+        episodes.filter { ep in
+            selected.contains(ep.id) && dm.local(ep.id) == nil && dm.item(ep.id)?.isActive != true
+        }
+    }
+
+    /// On the phone or downloading: these get deleted.
+    private var toDelete: [Int] {
+        episodes.map(\.id).filter { id in
+            selected.contains(id) && (dm.local(id) != nil || dm.item(id)?.isActive == true)
+        }
+    }
+
+    private func toggle(_ id: Int) {
+        if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+    }
+
+    private func beginSelecting() {
+        selected = []
+        withAnimation(.spring(duration: 0.4, bounce: 0)) {
+            selecting = true
+            EpisodeSelection.shared.active = true
+        }
+        Task { await loadDubs() }
+    }
+
+    private func endSelecting() {
+        withAnimation(.spring(duration: 0.4, bounce: 0)) {
+            selecting = false
+            selected = []
+            EpisodeSelection.shared.active = false
+        }
+        drag = .idle
+    }
+
+    /// The dubs of the AnimeLib player for this title, from its first
+    /// episode; the one chosen for the title comes first and is picked.
+    private func loadDubs() async {
+        guard dubs.isEmpty, let first = episodes.first,
+              let info = try? await API.shared.episode(first.id) else { return }
+        let natives = TranslationPicker.sorted(info.translations).filter(\.isNative)
+        var seen = Set<String>()
+        var list: [DubChoice] = []
+        for t in natives {
+            let d = DubChoice(teamId: t.teamId, name: t.team)
+            if seen.insert(d.id).inserted { list.append(d) }
+        }
+        dubs = list
+        if dub == nil, let chosen = TranslationPicker.choose(natives, slug: anime.slug) {
+            dub = DubChoice(teamId: chosen.teamId, name: chosen.team)
+        }
+    }
+
+    private func downloadSelected() {
+        let picks = toDownload
+        guard !picks.isEmpty else { return }
+        let team = dub?.teamId
+        let q = downloadQuality
+        let title = shown
+        let all = episodes
+        let animeId: Int? = shown.id
+        endSelecting()
+        Task {
+            await DownloadManager.shared.startMany(anime: title, animeId: animeId, episodes: all, picks: picks,
+                                                   teamId: team, quality: q)
+        }
+    }
+
+    private func deleteSelected() {
+        let ids = toDelete
+        withAnimation {
+            for id in ids {
+                if dm.item(id)?.isActive == true { dm.cancel(id) } else { dm.delete(id) }
+            }
+            selected.subtract(ids)
+        }
+    }
+
+    /// Swipe right on a mark, then up or down: every episode passed over is
+    /// picked (or unpicked, if the first one was picked), as in Photos.
+    private var dragPick: some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.listSpace))
+            .onChanged { v in
+                switch drag {
+                case .idle:
+                    let onMarks = v.startLocation.x < 64
+                    let sideways = abs(v.translation.width) >= abs(v.translation.height)
+                    guard onMarks, sideways, let id = row(at: v.startLocation.y) else {
+                        drag = .ignored
+                        return
+                    }
+                    let pick = !selected.contains(id)
+                    drag = .picking(pick)
+                    apply(pick, from: v.startLocation.y, to: v.location.y)
+                case .picking(let pick):
+                    apply(pick, from: v.startLocation.y, to: v.location.y)
+                case .ignored:
+                    break
+                }
+            }
+            .onEnded { _ in drag = .idle }
+    }
+
+    private func row(at y: CGFloat) -> Int? {
+        rowFrames.first { $0.value.minY <= y && y < $0.value.maxY }?.key
+    }
+
+    private func apply(_ pick: Bool, from a: CGFloat, to b: CGFloat) {
+        let lo = min(a, b), hi = max(a, b)
+        let ids = rowFrames.filter { $0.value.maxY > lo && $0.value.minY < hi }.map(\.key)
+        withAnimation(.snappy(duration: 0.15)) {
+            if pick { selected.formUnion(ids) } else { selected.subtract(ids) }
         }
     }
 

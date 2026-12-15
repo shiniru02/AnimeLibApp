@@ -23,6 +23,12 @@ struct RootView: View {
     @State private var visited: Set<AppTab> = [.library]
     /// The keyboard is up (while the search field is out, the bar rides on it).
     @State private var keyboard = false
+    /// The bar follows the keyboard: on from the moment search opens until
+    /// the keyboard has gone all the way down, so on closing the bar slides
+    /// down with the keyboard instead of jumping ahead of it.
+    @State private var riding = false
+    /// From the moment the keyboard starts to show until it is fully gone.
+    @State private var keyboardOnScreen = false
     @State private var safeBottom: CGFloat = 34
 
     var body: some View {
@@ -30,17 +36,25 @@ struct RootView: View {
             pages
             PlayerHost()
             AppTabBar(selection: tab, select: select)
-                .padding(.bottom, searching && keyboard ? 8 : AppTabBar.bottomGap(safeBottom))
+                .padding(.bottom, riding && keyboard ? 8 : AppTabBar.bottomGap(safeBottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 // Stays at the bottom, behind the keyboard; with the search
                 // field out it rides on top of the keyboard instead.
-                .ignoresSafeArea(searching ? .container : .all, edges: .bottom)
+                .ignoresSafeArea(riding ? .container : .all, edges: .bottom)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            keyboard = true
+            keyboardOnScreen = true
+            withAnimation(.easeOut(duration: 0.25)) { keyboard = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboard = false
+            withAnimation(.easeOut(duration: 0.25)) { keyboard = false }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+            keyboardOnScreen = false
+            if !searching { riding = false }
+        }
+        .onChange(of: searching) { _, on in
+            if on { riding = true } else if !keyboardOnScreen { riding = false }
         }
         .onAppear(perform: measure)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in

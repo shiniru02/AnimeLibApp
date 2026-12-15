@@ -133,7 +133,9 @@ final class PlayerModel {
         guard !audioActive else { return }
         audioActive = true
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            // Plain playback, not «movie» mode: that mode lets iOS turn the
+            // stereo track into spatial sound with head tracking on AirPods.
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             log("Аудиосессия: \(error.localizedDescription)")
@@ -413,6 +415,8 @@ final class PlayerModel {
         let asset = ready ?? (url.isFileURL ? AVURLAsset(url: url) : VideoWarmup.makeAsset(url))
         candidateStarted = Date()
         let item = AVPlayerItem(asset: asset)
+        // Ordinary stereo: no spatial audio and no head tracking.
+        item.allowedAudioSpatializationFormats = []
         waitingFirstFrame = autoplay
         lastTickTime = -1
         // A short buffer and no waiting at the start: the video shows as soon
