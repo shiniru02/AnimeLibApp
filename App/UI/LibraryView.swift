@@ -4,6 +4,7 @@ import SwiftUI
 struct LibraryView: View {
     @Namespace private var ns
     @State private var folders: [BookmarkFolder] = []
+    @AppStorage("libraryFolder") private var savedFolder = -1
     @State private var selected: Int?
     @State private var error: String?
 
@@ -36,25 +37,35 @@ struct LibraryView: View {
         .task(id: auth.userId) { await loadFolders() }
     }
 
+    /// Aidoku-style slider of the account's own lists, with their counts.
     private var folderBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(folders) { f in
-                    Button {
-                        selected = f.id
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(f.name)
-                            if let c = f.count {
-                                Text("\(c)").foregroundStyle(selected == f.id ? Color.white.opacity(0.8) : Color.secondary)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(folders) { f in
+                        Button {
+                            selected = f.id
+                            savedFolder = f.id
+                            withAnimation { proxy.scrollTo(f.id, anchor: .center) }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(f.name)
+                                if let c = f.count {
+                                    Text("\(c)")
+                                        .foregroundStyle(selected == f.id ? Color.white.opacity(0.75) : Color.secondary)
+                                }
                             }
                         }
+                        .buttonStyle(FolderChipStyle(selected: selected == f.id))
+                        .id(f.id)
                     }
-                    .buttonStyle(ChipButtonStyle(selected: selected == f.id))
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .onAppear {
+                if let selected { proxy.scrollTo(selected, anchor: .center) }
+            }
         }
     }
 
@@ -66,13 +77,41 @@ struct LibraryView: View {
             return
         }
         do {
-            folders = try await API.shared.folders(userId: userId)
+            let lists = try await API.shared.folders(userId: userId)
+            let counts = lists.compactMap(\.count)
+            let all = BookmarkFolder(id: BookmarkFolder.allId, name: "Все",
+                                     count: counts.isEmpty ? nil : counts.reduce(0, +))
+            folders = [all] + lists
             if selected == nil || !folders.contains(where: { $0.id == selected }) {
-                selected = folders.first?.id
+                selected = folders.contains(where: { $0.id == savedFolder }) ? savedFolder : lists.first?.id ?? all.id
             }
             error = folders.isEmpty ? "Списков пока нет." : nil
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// Chip like Aidoku's source tabs: filled accent when picked, dark capsule otherwise.
+struct FolderChipStyle: ButtonStyle {
+    var selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.medium))
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background {
+                if selected {
+                    Capsule().fill(Color.accentColor)
+                } else {
+                    Capsule().fill(Color(uiColor: .secondarySystemFill))
+                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
+                }
+            }
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .animation(.snappy(duration: 0.2), value: selected)
     }
 }

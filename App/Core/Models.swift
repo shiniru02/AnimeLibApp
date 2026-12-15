@@ -207,6 +207,8 @@ struct BookmarkFolder: Identifiable, Hashable {
     let id: Int
     let name: String
     let count: Int?
+
+    static let allId = 0
 }
 
 extension URL {

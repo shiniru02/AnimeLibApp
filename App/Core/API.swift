@@ -200,18 +200,25 @@ final class API {
 
     func folders(userId: Int) async throws -> [BookmarkFolder] {
         let d = try await call("/bookmarks/folder/\(userId)").data
-        return d.array.compactMap { f in
+        let all = d.array.compactMap { f -> (BookmarkFolder, [Int])? in
+            guard let id = f["id"].int else { return nil }
             let sites = f["site_ids"].array.compactMap { $0.int }
-            guard sites.isEmpty || sites.contains(Config.siteId), let id = f["id"].int else { return nil }
-            return BookmarkFolder(id: id, name: f["name"].string ?? "Папка \(id)", count: f["meta"]["count"].int)
+            let count = f["count"].int ?? f["meta"]["count"].int ?? f["bookmarks_count"].int
+            return (BookmarkFolder(id: id, name: f["name"].string ?? "Папка \(id)", count: count), sites)
         }
+        log("Списки аккаунта: " + all.map { "\($0.0.name) \($0.0.count.map(String.init) ?? "?") [\($0.1.map(String.init).joined(separator: ","))]" }
+            .joined(separator: "; "))
+        // Lists made for AnimeLib (site 5); lists with no site set show everywhere.
+        let mine = all.filter { $0.1.isEmpty || $0.1.contains(Config.siteId) }.map { $0.0 }
+        return mine.isEmpty ? all.map { $0.0 } : mine
     }
 
     func bookmarks(userId: Int, folder: Int, page: Int) async throws -> (items: [Anime], hasNext: Bool) {
-        let json = try await call("/bookmarks", query: [
-            ("user_id", String(userId)), ("status", String(folder)), ("page", String(page)),
-            ("sort_by", "updated_at"), ("sort_type", "desc"),
-        ])
+        var q: [(String, String)] = [("user_id", String(userId)), ("page", String(page)),
+                                     ("sort_by", "updated_at"), ("sort_type", "desc")]
+        // Folder 0 is "Все": every list at once, like on the site.
+        if folder != BookmarkFolder.allId { q.append(("status", String(folder))) }
+        let json = try await call("/bookmarks", query: q)
         let items = json["data"].array.compactMap { Anime($0["media"]) }
         return (items, json["links"]["next"].string != nil)
     }
