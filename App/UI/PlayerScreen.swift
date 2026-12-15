@@ -2,11 +2,15 @@ import AVKit
 import SwiftUI
 import WebKit
 
+/// Watch screen: the system iOS player on top, then the title, dub and
+/// quality, comments, a row of episodes with frames and other seasons.
 struct PlayerScreen: View {
     @State private var model: PlayerModel
     @State private var showLogin = false
     @State private var showEpisodes = false
     @State private var showComments = false
+    @State private var related: [RelatedTitle] = []
+    @State private var openRelated: RelatedTitle?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var vSize
 
@@ -31,8 +35,8 @@ struct PlayerScreen: View {
         .statusBarHidden(landscape)
         .persistentSystemOverlays(landscape ? .hidden : .automatic)
         .task { await model.start() }
+        .task { await loadRelated() }
         .onAppear { model.screenAppeared() }
-        .onDisappear { model.screenDisappeared() }
         .sheet(isPresented: $showLogin, onDismiss: {
             if auth.isLoggedIn { Task { await model.load(model.episode, resume: true) } }
         }) {
@@ -44,6 +48,9 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showComments) {
             CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title)
         }
+        .sheet(item: $openRelated) { r in
+            RelatedTitleSheet(anime: r.anime)
+        }
     }
 
     // MARK: Video
@@ -54,14 +61,14 @@ struct PlayerScreen: View {
         ZStack {
             Color.black
             // Always in place, so picture in picture survives episode changes.
-            PlayerSurface(model: model)
+            SystemPlayer(model: model)
                 .opacity(isNative ? 1 : 0)
+                .allowsHitTesting(isNative)
             switch model.mode {
             case .loading:
                 ProgressView().tint(.white).controlSize(.large)
             case .native:
-                NativeControls(model: model, landscape: landscape,
-                               onClose: { dismiss() }, onFullScreen: toggleOrientation)
+                EmptyView()
             case .kodik(let url):
                 KodikView(url: url, model: model)
             case .message(let text):
@@ -80,12 +87,6 @@ struct PlayerScreen: View {
                 .padding()
             }
         }
-        .overlay(alignment: .topLeading) {
-            if !isNative {
-                GlassCircleButton(systemImage: "chevron.down") { dismiss() }
-                    .padding(12)
-            }
-        }
         .overlay(alignment: .bottomTrailing) {
             if model.inOpening && !Prefs.skipOpening && isNative {
                 Button {
@@ -100,7 +101,7 @@ struct PlayerScreen: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.trailing, 14)
-                .padding(.bottom, 70)
+                .padding(.bottom, 64)
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
@@ -128,71 +129,53 @@ struct PlayerScreen: View {
         .ignoresSafeArea(edges: landscape ? .all : [])
     }
 
-    private func toggleOrientation() {
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        let target: UIInterfaceOrientationMask = landscape ? .portrait : .landscapeRight
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: target)) { error in
-            log("Поворот экрана: \(error.localizedDescription)")
-        }
-    }
-
     // MARK: Info under the video
+
+    private var episodeLine: String {
+        var line = model.episode.label
+        if let at = model.resumedAt {
+            line += " · продолжаем с \(Timecode.display(at))"
+            if model.resumedFromSite { line += ", как на сайте" }
+        }
+        return line
+    }
 
     private var info: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(model.anime.title)
-                    .font(.title3.weight(.semibold))
-                    .lineLimit(2)
-                Text(model.episode.label)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .contentTransition(.opacity)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.anime.title)
+                        .font(.title3.weight(.semibold))
+                        .lineLimit(2)
+                    Text(episodeLine)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .contentTransition(.opacity)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    // Closing here, not on disappear: the system full-screen
+                    // player also hides this screen for a while.
+                    model.screenDisappeared()
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(width: 36, height: 36)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Закрыть")
             }
 
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    if model.episodes.count > 1 {
-                        Button { showEpisodes = true } label: {
-                            PickerChip(icon: "list.number", title: "\(model.episode.title) из \(model.episodes.count)")
-                        }
-                        .buttonStyle(.plain)
-                    }
                     dubMenu
                     qualityMenu
-                    if let t = model.current, t.isNative, !t.subtitles.isEmpty {
-                        Button {
-                            model.subtitlesOn.toggle()
-                        } label: {
-                            PickerChip(icon: model.subtitlesOn ? "captions.bubble.fill" : "captions.bubble",
-                                       title: model.subtitlesOn ? "Субтитры" : "Без субтитров", showsChevron: false)
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
             }
             .scrollIndicators(.hidden)
-
-            HStack(spacing: 10) {
-                Button {
-                    Task { await model.goPrevious() }
-                } label: {
-                    Label(model.previous?.title ?? "Назад", systemImage: "backward.end.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .disabled(model.previous == nil)
-                Button {
-                    Task { await model.goNext() }
-                } label: {
-                    Label(model.next?.title ?? "Дальше", systemImage: "forward.end.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .disabled(model.next == nil)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .font(.subheadline.weight(.medium))
 
             if !auth.isLoggedIn {
                 Button { showLogin = true } label: {
@@ -203,7 +186,7 @@ struct PlayerScreen: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Войти в AnimeLib")
                                 .font(.subheadline.weight(.semibold))
-                            Text("Плеер AnimeLib с выбором озвучки работает после входа.")
+                            Text("Плеер AnimeLib с выбором озвучки и продолжение с сайта работают после входа.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -216,8 +199,30 @@ struct PlayerScreen: View {
             }
 
             CommentsPreview(episode: model.episode) { showComments = true }
+
+            if model.episodes.count > 1 {
+                EpisodeStrip(model: model) { showEpisodes = true }
+                    .padding(.horizontal, -16)
+            }
+
+            if !related.isEmpty {
+                RelatedRow(items: related) { r in
+                    model.player.pause()
+                    openRelated = r
+                }
+                .padding(.horizontal, -16)
+            }
         }
         .padding(16)
+    }
+
+    private func loadRelated() async {
+        do {
+            let items = try await API.shared.relations(model.anime.slug)
+            withAnimation { related = items }
+        } catch {
+            log("Связанные тайтлы: \(error.localizedDescription)")
+        }
     }
 
     private var dubMenu: some View {
@@ -270,6 +275,317 @@ struct PlayerScreen: View {
             } label: {
                 PickerChip(icon: "sparkles.tv", title: model.quality.map { "\($0)p" } ?? "Качество")
             }
+        }
+    }
+}
+
+// MARK: - System player
+
+/// The iOS player itself (the same one Safari shows): volume, speed,
+/// subtitles, picture in picture, AirPlay and full screen come from the system.
+struct SystemPlayer: UIViewControllerRepresentable {
+    let model: PlayerModel
+
+    func makeCoordinator() -> SystemPlayerCoordinator { SystemPlayerCoordinator(model: model) }
+
+    func makeUIViewController(context: Context) -> AVPlayerViewController {
+        let vc = AVPlayerViewController()
+        vc.player = model.player
+        vc.allowsPictureInPicturePlayback = true
+        vc.canStartPictureInPictureAutomaticallyFromInline = true
+        vc.entersFullScreenWhenPlaybackBegins = false
+        vc.exitsFullScreenWhenPlaybackEnds = false
+        vc.updatesNowPlayingInfoCenter = true
+        vc.videoGravity = .resizeAspect
+        vc.view.backgroundColor = .black
+        vc.delegate = context.coordinator
+        context.coordinator.controller = vc
+
+        // Subtitles from the site are separate files, so they are drawn over
+        // the video here; this layer goes to full screen with the video.
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.textColor = .white
+        label.font = .systemFont(ofSize: 17, weight: .semibold)
+        label.layer.shadowColor = UIColor.black.cgColor
+        label.layer.shadowOpacity = 1
+        label.layer.shadowRadius = 2
+        label.layer.shadowOffset = .zero
+        label.isHidden = true
+        label.translatesAutoresizingMaskIntoConstraints = false
+        if let overlay = vc.contentOverlayView {
+            overlay.addSubview(label)
+            NSLayoutConstraint.activate([
+                label.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
+                label.leadingAnchor.constraint(greaterThanOrEqualTo: overlay.leadingAnchor, constant: 16),
+                label.trailingAnchor.constraint(lessThanOrEqualTo: overlay.trailingAnchor, constant: -16),
+                label.bottomAnchor.constraint(equalTo: overlay.bottomAnchor, constant: -14),
+            ])
+        }
+        model.subtitleSink = { [weak label] text in
+            label?.text = text
+            label?.isHidden = text == nil
+        }
+        return vc
+    }
+
+    func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
+        if vc.player !== model.player { vc.player = model.player }
+    }
+}
+
+/// Not tied to the main actor in its declaration: AVKit may or may not mark
+/// this delegate so, and its calls always arrive on the main thread.
+final class SystemPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate {
+    let model: PlayerModel
+    var controller: AVPlayerViewController?
+
+    init(model: PlayerModel) { self.model = model }
+
+    func playerViewControllerShouldAutomaticallyDismissAtPictureInPictureStart(_ c: AVPlayerViewController) -> Bool {
+        false
+    }
+
+    func playerViewControllerWillStartPictureInPicture(_ c: AVPlayerViewController) {
+        MainActor.assumeIsolated {
+            model.inPictureInPicture = true
+            // Keep the video alive even if the watch screen is closed.
+            PictureInPictureKeeper.shared.hold(self)
+        }
+        log("Картинка в картинке: старт")
+    }
+
+    func playerViewController(_ c: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) {
+        MainActor.assumeIsolated {
+            model.inPictureInPicture = false
+            PictureInPictureKeeper.shared.release(self)
+        }
+        log("Картинка в картинке не запустилась: \(error.localizedDescription)")
+    }
+
+    func playerViewControllerDidStopPictureInPicture(_ c: AVPlayerViewController) {
+        MainActor.assumeIsolated {
+            model.pictureInPictureStopped()
+            PictureInPictureKeeper.shared.release(self)
+        }
+        log("Картинка в картинке: стоп")
+    }
+
+    func playerViewController(_ c: AVPlayerViewController,
+                              restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+        let open = MainActor.assumeIsolated { !model.isScreenClosed }
+        completionHandler(open)
+    }
+}
+
+/// Holds the video while picture in picture runs, so closing the watch
+/// screen doesn't stop the floating video.
+@MainActor
+final class PictureInPictureKeeper {
+    static let shared = PictureInPictureKeeper()
+    private var held: [SystemPlayerCoordinator] = []
+
+    func hold(_ c: SystemPlayerCoordinator) {
+        if !held.contains(where: { $0 === c }) { held.append(c) }
+    }
+
+    func release(_ c: SystemPlayerCoordinator) {
+        held.removeAll { $0 === c }
+    }
+}
+
+// MARK: - Episode row
+
+/// YouTube-style row of episodes with frames, scrolled to the one playing.
+struct EpisodeStrip: View {
+    let model: PlayerModel
+    let showAll: () -> Void
+
+    private var sync: SiteSync { SiteSync.shared }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Серии")
+                    .font(.headline)
+                Spacer()
+                Button(action: showAll) {
+                    Text("\(model.episode.number) из \(model.episodes.count) · Все")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(model.episodes) { ep in
+                            Button {
+                                guard ep != model.episode else { return }
+                                Task { await model.load(ep, resume: true) }
+                            } label: {
+                                card(ep)
+                            }
+                            .buttonStyle(.plain)
+                            .id(ep.id)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .scrollIndicators(.hidden)
+                .task(id: model.episode.id) {
+                    try? await Task.sleep(nanoseconds: 80_000_000)
+                    withAnimation { proxy.scrollTo(model.episode.id, anchor: .leading) }
+                }
+            }
+        }
+    }
+
+    private func card(_ ep: Episode) -> some View {
+        let isCurrent = ep == model.episode
+        let watched = sync.isWatched(ep, slug: model.anime.slug, episodes: model.episodes)
+        let fraction: Double? = isCurrent
+            ? (model.length > 0 ? model.position / model.length : nil)
+            : Store.shared.progress[ep.id].flatMap { $0.watched ? nil : $0.fraction }
+        return VStack(alignment: .leading, spacing: 6) {
+            EpisodeThumb(episodeId: ep.id, fallback: model.anime.cover)
+                .frame(width: 168, height: 95)
+                .overlay(alignment: .topLeading) {
+                    if isCurrent {
+                        Text("СЕЙЧАС")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 4))
+                            .padding(6)
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    if watched && !isCurrent {
+                        Rectangle().fill(Color.accentColor).frame(height: 3)
+                    } else if let fraction, fraction > 0.01 {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.3))
+                                Rectangle().fill(Color.accentColor).frame(width: g.size.width * min(fraction, 1))
+                            }
+                        }
+                        .frame(height: 3)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    if isCurrent {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
+                    }
+                }
+            Text(ep.title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            Text(status(ep, isCurrent: isCurrent, watched: watched))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(width: 168)
+        .contentShape(Rectangle())
+    }
+
+    private func status(_ ep: Episode, isCurrent: Bool, watched: Bool) -> String {
+        if isCurrent {
+            if model.length > 0 {
+                let left = Int((model.length - model.position) / 60)
+                return left > 0 ? "Осталось \(left) мин" : "Заканчивается"
+            }
+            return "Смотрите сейчас"
+        }
+        if watched { return "✓ Просмотрена" }
+        if ep == model.next { return "Следующая" }
+        return ep.name ?? " "
+    }
+}
+
+// MARK: - Other seasons
+
+struct RelatedTitle: Identifiable, Hashable {
+    let label: String
+    let anime: Anime
+    var id: String { anime.slug }
+}
+
+extension API {
+    /// Sequels, prequels and the like: GET /anime/{slug}/relations.
+    func relations(_ slug: String) async throws -> [RelatedTitle] {
+        let d = try await call("/anime/\(slug)/relations").data
+        return d.array.compactMap { r -> RelatedTitle? in
+            let m = r["media"]
+            let isAnime = m["model"].string == "anime" || m["site"].int == Config.siteId
+            guard isAnime, let anime = Anime(m) else { return nil }
+            return RelatedTitle(label: r["related_type"]["label"].string ?? "", anime: anime)
+        }
+    }
+}
+
+struct RelatedRow: View {
+    let items: [RelatedTitle]
+    let open: (RelatedTitle) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Другие сезоны")
+                .font(.headline)
+                .padding(.horizontal, 16)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 12) {
+                    ForEach(items) { r in
+                        Button { open(r) } label: {
+                            HStack(spacing: 10) {
+                                CoverView(url: r.anime.thumb ?? r.anime.cover, cornerRadius: 6)
+                                    .frame(width: 44)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(r.anime.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .lineLimit(2)
+                                    Text([r.label, r.anime.type].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                .frame(width: 130, alignment: .leading)
+                            }
+                            .padding(10)
+                            .background(Color(uiColor: .secondarySystemBackground),
+                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+}
+
+/// A related title opened from the watch screen.
+struct RelatedTitleSheet: View {
+    let anime: Anime
+    @Namespace private var namespace
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            AnimeDetailView(anime: anime, namespace: namespace)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Закрыть") { dismiss() }
+                    }
+                }
         }
     }
 }
@@ -336,270 +652,6 @@ struct GlassCircleButton: View {
     }
 }
 
-/// AirPlay button in the same round glass.
-struct AirPlayButton: UIViewRepresentable {
-    func makeUIView(context: Context) -> AVRoutePickerView {
-        let v = AVRoutePickerView()
-        v.tintColor = .white
-        v.activeTintColor = .tintColor
-        v.prioritizesVideoDevices = true
-        return v
-    }
-
-    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
-}
-
-// MARK: - Native player
-
-final class PlayerLayerView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-}
-
-/// The video itself, with picture in picture.
-struct PlayerSurface: UIViewRepresentable {
-    let model: PlayerModel
-
-    func makeCoordinator() -> PictureInPictureCoordinator { PictureInPictureCoordinator(model: model) }
-
-    func makeUIView(context: Context) -> PlayerLayerView {
-        let v = PlayerLayerView()
-        v.backgroundColor = .black
-        v.playerLayer.player = model.player
-        v.playerLayer.videoGravity = .resizeAspect
-        context.coordinator.view = v
-        if AVPictureInPictureController.isPictureInPictureSupported(),
-           let pip = AVPictureInPictureController(playerLayer: v.playerLayer) {
-            pip.canStartPictureInPictureAutomaticallyFromInline = true
-            pip.delegate = context.coordinator
-            model.pipController = pip
-            context.coordinator.observe(pip)
-        } else {
-            log("Картинка в картинке недоступна на этом устройстве")
-        }
-        return v
-    }
-
-    func updateUIView(_ v: PlayerLayerView, context: Context) {
-        if v.playerLayer.player !== model.player { v.playerLayer.player = model.player }
-    }
-}
-
-/// Not tied to the main actor in its declaration: AVKit may or may not mark
-/// this delegate so, and its calls always arrive on the main thread.
-final class PictureInPictureCoordinator: NSObject, AVPictureInPictureControllerDelegate {
-    let model: PlayerModel
-    var view: UIView?
-    private var possible: NSKeyValueObservation?
-
-    init(model: PlayerModel) { self.model = model }
-
-    func observe(_ pip: AVPictureInPictureController) {
-        let model = self.model
-        possible = pip.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { p, _ in
-            let value = p.isPictureInPicturePossible
-            Task { @MainActor in model.pipPossible = value }
-        }
-    }
-
-    func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
-        MainActor.assumeIsolated {
-            model.inPictureInPicture = true
-            // Keep the video alive even if the player screen is closed.
-            PictureInPictureKeeper.shared.hold(self)
-        }
-        log("Картинка в картинке: старт")
-    }
-
-    func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
-        MainActor.assumeIsolated {
-            model.inPictureInPicture = false
-            PictureInPictureKeeper.shared.release(self)
-        }
-        log("Картинка в картинке не запустилась: \(error.localizedDescription)")
-    }
-
-    func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
-        MainActor.assumeIsolated {
-            model.pictureInPictureStopped()
-            PictureInPictureKeeper.shared.release(self)
-        }
-        log("Картинка в картинке: стоп")
-    }
-
-    func pictureInPictureController(_ c: AVPictureInPictureController,
-                                    restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
-        let open = MainActor.assumeIsolated { !model.isScreenClosed }
-        completionHandler(open)
-    }
-}
-
-/// Holds the video while picture in picture runs, so closing the player
-/// screen doesn't stop the floating video.
-@MainActor
-final class PictureInPictureKeeper {
-    static let shared = PictureInPictureKeeper()
-    private var held: [PictureInPictureCoordinator] = []
-
-    func hold(_ c: PictureInPictureCoordinator) {
-        if !held.contains(where: { $0 === c }) { held.append(c) }
-    }
-
-    func release(_ c: PictureInPictureCoordinator) {
-        held.removeAll { $0 === c }
-    }
-}
-
-/// Glass controls over the video: close, AirPlay, picture in picture,
-/// full screen, ±10 s, play/pause and the timeline. Double tap seeks.
-struct NativeControls: View {
-    let model: PlayerModel
-    let landscape: Bool
-    let onClose: () -> Void
-    let onFullScreen: () -> Void
-
-    @State private var visible = true
-    @State private var scrub: Double?
-    @State private var hideTask: Task<Void, Never>?
-    @State private var seekFlash: Int?
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(visible ? 0.3 : 0.001)
-            HStack(spacing: 0) {
-                tapArea(-10)
-                tapArea(10)
-            }
-
-            if let flash = seekFlash {
-                Label(flash < 0 ? "−10 с" : "+10 с", systemImage: flash < 0 ? "gobackward" : "goforward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .glass(Capsule())
-                    .frame(maxWidth: .infinity, alignment: flash < 0 ? .leading : .trailing)
-                    .padding(.horizontal, 40)
-                    .transition(.opacity)
-            }
-
-            if visible {
-                VStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        GlassCircleButton(systemImage: landscape ? "xmark" : "chevron.down", action: onClose)
-                        Spacer()
-                        AirPlayButton()
-                            .frame(width: 44, height: 44)
-                            .glass(Circle())
-                        if model.pipPossible {
-                            GlassCircleButton(systemImage: "pip.enter") { model.startPictureInPicture() }
-                        }
-                        GlassCircleButton(systemImage: landscape ? "arrow.down.right.and.arrow.up.left"
-                                                                 : "arrow.up.left.and.arrow.down.right",
-                                          action: onFullScreen)
-                    }
-                    Spacer(minLength: 0)
-                    HStack(spacing: landscape ? 56 : 36) {
-                        GlassCircleButton(systemImage: "gobackward.10", size: landscape ? 56 : 48) { seek(-10) }
-                        GlassCircleButton(systemImage: model.isPlaying ? "pause.fill" : "play.fill",
-                                          size: landscape ? 76 : 64) {
-                            model.togglePlay()
-                            scheduleHide()
-                        }
-                        GlassCircleButton(systemImage: "goforward.10", size: landscape ? 56 : 48) { seek(10) }
-                    }
-                    Spacer(minLength: 0)
-                    timeline
-                }
-                .padding(landscape ? 24 : 10)
-                .transition(.opacity)
-            } else if model.isBuffering {
-                ProgressView().tint(.white).controlSize(.large)
-            }
-
-            if let text = model.subtitleText {
-                Text(text)
-                    .font(.system(size: landscape ? 22 : 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black, radius: 2)
-                    .shadow(color: .black, radius: 2)
-                    .multilineTextAlignment(.center)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, visible ? (landscape ? 90 : 64) : 14)
-                    .allowsHitTesting(false)
-                    .animation(.easeInOut(duration: 0.2), value: visible)
-            }
-        }
-        .animation(.easeInOut(duration: 0.2), value: visible)
-        .animation(.easeInOut(duration: 0.2), value: seekFlash)
-        .onAppear { scheduleHide() }
-        .onChange(of: model.isPlaying) { _, _ in scheduleHide() }
-    }
-
-    private func tapArea(_ delta: Double) -> some View {
-        Color.clear
-            .contentShape(Rectangle())
-            .onTapGesture(count: 2) { seek(delta, flash: true) }
-            .onTapGesture {
-                visible.toggle()
-                scheduleHide()
-            }
-    }
-
-    private var timeline: some View {
-        let length = max(model.length, 1)
-        let value = min(scrub ?? model.position, length)
-        return HStack(spacing: 10) {
-            Text(Self.time(value))
-            Slider(value: Binding(get: { value }, set: { scrub = $0 }), in: 0...length,
-                   onEditingChanged: { editing in
-                       if !editing, let s = scrub {
-                           model.seek(s)
-                           scrub = nil
-                       }
-                       scheduleHide()
-                   })
-            .tint(.white)
-            Text("−" + Self.time(max(model.length - value, 0)))
-        }
-        .font(.caption.monospacedDigit().weight(.medium))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .glass(Capsule())
-    }
-
-    private func seek(_ delta: Double, flash: Bool = false) {
-        model.skip(delta)
-        if flash {
-            seekFlash = Int(delta)
-            Task {
-                try? await Task.sleep(nanoseconds: 700_000_000)
-                seekFlash = nil
-            }
-        }
-        scheduleHide()
-    }
-
-    private func scheduleHide() {
-        hideTask?.cancel()
-        guard visible, model.isPlaying else { return }
-        hideTask = Task {
-            try? await Task.sleep(nanoseconds: 3_500_000_000)
-            guard !Task.isCancelled, scrub == nil, model.isPlaying else { return }
-            visible = false
-        }
-    }
-
-    static func time(_ t: Double) -> String {
-        guard t.isFinite, t >= 0 else { return "0:00" }
-        let s = Int(t)
-        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
-                         : String(format: "%d:%02d", s / 60, s % 60)
-    }
-}
-
 // MARK: - Episodes
 
 /// List of episodes that opens on the current one.
@@ -656,7 +708,7 @@ struct EpisodePickerSheet: View {
             Spacer()
             if ep == model.episode {
                 Image(systemName: "play.fill").foregroundStyle(.tint)
-            } else if let p, p.watched {
+            } else if SiteSync.shared.isWatched(ep, slug: model.anime.slug, episodes: model.episodes) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary)
             } else if let p, p.fraction > 0.02 {
                 ProgressView(value: p.fraction)
@@ -728,7 +780,9 @@ struct KodikView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let cfg = WKWebViewConfiguration()
-        cfg.allowsInlineMediaPlayback = true
+        // Off: when Kodik's video starts, iOS opens it in the system player,
+        // the same one the AnimeLib player uses.
+        cfg.allowsInlineMediaPlayback = false
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.allowsPictureInPictureMediaPlayback = true
         cfg.userContentController.add(WeakMessageHandler(context.coordinator), name: "kodik")

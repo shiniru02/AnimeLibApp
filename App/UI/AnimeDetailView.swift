@@ -20,6 +20,7 @@ struct AnimeDetailView: View {
     @State private var playing: PlayRequest?
 
     private var store: Store { Store.shared }
+    private var sync: SiteSync { SiteSync.shared }
     private var shown: Anime { details?.anime ?? anime }
     private var siteURL: URL? { URL(string: "\(Prefs.site)/ru/anime/\(anime.slug)") }
 
@@ -126,11 +127,11 @@ struct AnimeDetailView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .overlay(alignment: .bottom) {
-                if let ep = nextEpisode, let p = store.progress[ep.id], !p.watched, p.fraction > 0.01 {
+                if let f = resumeFraction, f > 0.01 {
                     GeometryReader { g in
                         Capsule()
                             .fill(.white.opacity(0.85))
-                            .frame(width: max(g.size.width * p.fraction, 4), height: 3)
+                            .frame(width: max(g.size.width * f, 4), height: 3)
                     }
                     .frame(height: 3)
                     .padding(.horizontal, 10)
@@ -140,7 +141,15 @@ struct AnimeDetailView: View {
             }
             .disabled(nextEpisode == nil)
             .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.bottom, sync.bookmarks[anime.slug] != nil ? 8 : 20)
+
+            if let line = siteLine {
+                Label(line, systemImage: "arrow.triangle.2.circlepath")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+            }
         }
         .animation(.default, value: details != nil)
     }
@@ -172,23 +181,34 @@ struct AnimeDetailView: View {
 
     // MARK: Episodes
 
+    /// Where you stopped: the site's record, or the app's when it is newer.
+    private var resume: (episode: Episode, position: Double, fromSite: Bool)? {
+        sync.resumePoint(slug: anime.slug, episodes: episodes)
+    }
+
     private var nextEpisode: Episode? {
         guard !episodes.isEmpty else { return nil }
-        if let last = store.lastEntry(anime.slug),
-           let i = episodes.firstIndex(where: { $0.id == last.episodeId }) {
-            let watched = store.progress[last.episodeId]?.watched ?? false
-            return watched && i + 1 < episodes.count ? episodes[i + 1] : episodes[i]
-        }
-        return episodes.first
+        return resume?.episode ?? episodes.first
+    }
+
+    private var resumeFraction: Double? {
+        guard let r = resume, r.position > 10 else { return nil }
+        let length = store.progress[r.episode.id]?.duration ?? 0
+        return length > 0 ? min(r.position / length, 1) : nil
     }
 
     private var watchButtonTitle: String {
         guard let ep = nextEpisode else { return "Серий пока нет" }
-        if let p = store.progress[ep.id], !p.watched, p.position > 10 {
-            return "Продолжить · \(ep.title) с \(NativeControls.time(p.position))"
+        if let r = resume {
+            return r.position > 10 ? "Продолжить · \(ep.title) с \(Timecode.display(r.position))" : "Продолжить · \(ep.title)"
         }
-        if store.lastEntry(anime.slug) != nil { return "Продолжить · \(ep.title)" }
         return "Смотреть · \(ep.title)"
+    }
+
+    private var siteLine: String? {
+        guard sync.bookmarks[anime.slug] != nil, !episodes.isEmpty else { return nil }
+        let done = episodes.filter { sync.isWatched($0, slug: anime.slug, episodes: episodes) }.count
+        return "Как на сайте: просмотрено \(done) из \(episodes.count)"
     }
 
     private var multiSeason: Bool { Set(episodes.map(\.season)).count > 1 }
@@ -223,7 +243,10 @@ struct AnimeDetailView: View {
                 } label: {
                     EpisodeRow(episode: ep, season: multiSeason ? ep.season : nil,
                                progress: store.progress[ep.id],
-                               isLast: store.lastEntry(anime.slug)?.episodeId == ep.id)
+                               watched: sync.isWatched(ep, slug: anime.slug, episodes: episodes),
+                               resumeAt: resume?.episode == ep ? resume?.position : nil,
+                               isLast: resume?.episode == ep,
+                               fallback: details?.background ?? shown.cover)
                 }
                 .buttonStyle(.plain)
                 Divider().padding(.leading, 20)
@@ -243,6 +266,8 @@ struct AnimeDetailView: View {
         error = nil
         async let d = API.shared.details(anime.slug)
         async let e = API.shared.episodes(anime.slug)
+        async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
+        _ = await site
         do {
             let (dd, ee) = try await (d, e)
             withAnimation {
@@ -261,19 +286,65 @@ struct EpisodeRow: View {
     let episode: Episode
     let season: String?
     let progress: EpisodeProgress?
+    let watched: Bool
+    let resumeAt: Double?
     let isLast: Bool
+    let fallback: URL?
+    @State private var duration: Double?
+
+    private var fraction: Double? {
+        if watched { return 1 }
+        if let p = progress, p.fraction > 0.02 { return p.fraction }
+        if let at = resumeAt, let d = duration ?? progress?.duration, d > 0 { return min(at / d, 1) }
+        return nil
+    }
+
+    private var statusLine: String? {
+        if watched { return "✓ Просмотрена" }
+        if let at = resumeAt, at > 10 { return "Остановились на \(Timecode.display(at))" }
+        if let p = progress, p.position > 10 { return "Остановились на \(Timecode.display(p.position))" }
+        return nil
+    }
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    if isLast {
-                        Circle().fill(Color.accentColor).frame(width: 7, height: 7)
+            EpisodeThumb(episodeId: episode.id, fallback: fallback, duration: $duration)
+                .frame(width: 112, height: 63)
+                .overlay(alignment: .bottomTrailing) {
+                    if let duration {
+                        Text(Timecode.display(duration))
+                            .font(.system(size: 10, weight: .medium).monospacedDigit())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 3))
+                            .padding(.trailing, 4)
+                            .padding(.bottom, fraction != nil ? 6 : 4)
                     }
-                    Text(episode.title)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(progress?.watched == true ? .secondary : .primary)
                 }
+                .overlay(alignment: .bottom) {
+                    if let fraction {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.3))
+                                Rectangle().fill(Color.accentColor).frame(width: g.size.width * fraction)
+                            }
+                        }
+                        .frame(height: 3)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay {
+                    if isLast && !watched {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
+                    }
+                }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(episode.title)
+                    .font(.system(size: 15, weight: isLast ? .bold : .medium))
+                    .foregroundStyle(watched ? .secondary : .primary)
                 let sub = [season.map { "Сезон \($0)" }, episode.name].compactMap { $0 }.joined(separator: " · ")
                 if !sub.isEmpty {
                     Text(sub)
@@ -281,25 +352,17 @@ struct EpisodeRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                if let p = progress, !p.watched, p.fraction > 0.02 {
-                    ProgressView(value: p.fraction)
-                        .tint(.accentColor)
-                        .frame(maxWidth: 140)
+                if let statusLine {
+                    Text(statusLine)
+                        .font(.footnote)
+                        .foregroundStyle(watched ? Color.secondary : Color.accentColor)
+                        .lineLimit(1)
                 }
             }
-            Spacer()
-            if progress?.watched == true {
-                Image(systemName: "checkmark")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            } else {
-                Image(systemName: "play.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.tint)
-            }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 11)
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
     }
 }

@@ -22,12 +22,13 @@ final class PlayerModel {
     private(set) var mode: Mode = .loading
     private(set) var subtitleText: String?
     private(set) var inOpening = false
-    var subtitlesOn = Prefs.subtitles {
-        didSet {
-            UserDefaults.standard.set(subtitlesOn, forKey: Prefs.Key.subtitles)
-            if !subtitlesOn { subtitleText = nil }
-        }
-    }
+    /// Subtitles show by themselves when the picked version has them (Settings can turn them off).
+    var subtitlesOn: Bool { Prefs.subtitles }
+    /// Draws subtitles inside the system player, so they show in full screen too.
+    @ObservationIgnored var subtitleSink: ((String?) -> Void)?
+    /// Where this episode started from, for the line under the title.
+    private(set) var resumedAt: Double?
+    private(set) var resumedFromSite = false
 
     let player = AVPlayer()
 
@@ -35,16 +36,13 @@ final class PlayerModel {
     var inPictureInPicture = false
     private var screenClosed = false
 
-    // Playback state for the custom controls.
+    // Playback state, for the episode row.
     private(set) var position: Double = 0
     private(set) var length: Double = 0
     private(set) var isPlaying = false
-    private(set) var isBuffering = false
-    var pipPossible = false
     /// A short note shown over the player, e.g. when Kodik failed and another dub was picked.
     private(set) var notice: String?
 
-    @ObservationIgnored var pipController: AVPictureInPictureController?
     @ObservationIgnored private var rateObservation: NSKeyValueObservation?
     /// Where Kodik should start, sent once its player reports a duration.
     @ObservationIgnored var kodikResume: Double?
@@ -98,8 +96,10 @@ final class PlayerModel {
         rateObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] p, _ in
             let status = p.timeControlStatus
             Task { @MainActor in
-                self?.isPlaying = status != .paused
-                self?.isBuffering = status == .waitingToPlayAtSpecifiedRate
+                guard let self else { return }
+                let playing = status != .paused
+                if self.isPlaying && !playing { self.record(force: true) }
+                self.isPlaying = playing
             }
         }
         endObserver = NotificationCenter.default.addObserver(
@@ -108,6 +108,7 @@ final class PlayerModel {
             let item = note.object as? AVPlayerItem
             MainActor.assumeIsolated { self?.didEnd(item) }
         }
+        await SiteSync.shared.refresh(anime.slug)
         await load(episode, resume: true)
     }
 
@@ -143,7 +144,7 @@ final class PlayerModel {
         statusObservation = nil
         rateObservation = nil
         player.replaceCurrentItem(with: nil)
-        pipController = nil
+        subtitleSink?(nil)
     }
 
     // MARK: Episodes
@@ -157,7 +158,9 @@ final class PlayerModel {
         current = nil
         quality = nil
         cues = []
-        subtitleText = nil
+        setSubtitle(nil)
+        resumedAt = nil
+        resumedFromSite = false
         inOpening = false
         skippedOpening = false
         statusObservation = nil
@@ -184,8 +187,11 @@ final class PlayerModel {
                 return
             }
             var resumeAt: Double?
-            if resume, let p = Store.shared.progress[ep.id], !p.watched, p.position > 10 {
-                resumeAt = p.position
+            if resume, let r = SiteSync.shared.resume(slug: anime.slug, episode: ep) {
+                resumeAt = r.position
+                resumedAt = r.position
+                resumedFromSite = r.fromSite
+                log("Продолжаю серию \(ep.number) с \(Timecode.display(r.position))\(r.fromSite ? " (с сайта)" : "")")
             }
             await play(t, at: resumeAt)
         } catch {
@@ -221,7 +227,7 @@ final class PlayerModel {
     private func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil) async {
         current = t
         cues = []
-        subtitleText = nil
+        setSubtitle(nil)
         statusObservation = nil
 
         if t.isKodik, let src = t.src, let url = URL.lib(src) {
@@ -247,7 +253,9 @@ final class PlayerModel {
             kodikResume = position
             kodikPosition = position ?? 0
             mode = .kodik(url)
-            Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: max(kodikLength, 1), force: true)
+            if kodikLength > 0 {
+                Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: kodikLength, force: true)
+            }
             return
         }
 
@@ -347,7 +355,7 @@ final class PlayerModel {
         let d = duration
         if d != length { length = d }
         let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
-        if text != subtitleText { subtitleText = text }
+        if text != subtitleText { setSubtitle(text) }
 
         if let op = current?.opening, op.to > op.from {
             let inside = t >= op.from && t < op.to - 1
@@ -388,6 +396,13 @@ final class PlayerModel {
         lastRecord = Date()
         if save { lastSave = Date() }
         Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save)
+        SiteSync.shared.push(anime: anime, episode: episode, next: next, position: pos, duration: dur,
+                             translation: current, force: force)
+    }
+
+    private func setSubtitle(_ text: String?) {
+        subtitleText = text
+        subtitleSink?(text)
     }
 
     // MARK: Kodik
@@ -427,38 +442,23 @@ final class PlayerModel {
 
     func kodikEnded() {
         guard case .kodik = mode else { return }
-        Store.shared.record(anime: anime, episode: episode, position: kodikLength, duration: max(kodikLength, 1), force: true)
+        if kodikLength > 0 {
+            Store.shared.record(anime: anime, episode: episode, position: kodikLength, duration: kodikLength, force: true)
+            SiteSync.shared.push(anime: anime, episode: episode, next: next, position: kodikLength,
+                                 duration: kodikLength, translation: current, force: true)
+        }
         if Prefs.autoNext, let next { Task { await load(next, resume: false) } }
     }
 
-    // MARK: Controls
-
-    func togglePlay() {
-        if player.timeControlStatus == .paused {
-            if duration > 0, currentTime >= duration - 0.5 { seek(0) }
-            player.play()
-        } else {
-            player.pause()
-            record(force: true)
-        }
-    }
-
-    func skip(_ delta: Double) {
-        let target = max(0, min(currentTime + delta, duration > 0 ? duration - 1 : currentTime + delta))
-        seek(target)
-        position = target
-    }
-
-    func startPictureInPicture() {
-        guard let pip = pipController else { return }
-        if pip.isPictureInPictureActive { pip.stopPictureInPicture() } else { pip.startPictureInPicture() }
-    }
+    // MARK: Notices
 
     func clearNotice() { notice = nil }
 
     private func didEnd(_ item: AVPlayerItem?) {
         guard let item, item === player.currentItem else { return }
         Store.shared.record(anime: anime, episode: episode, position: duration, duration: duration, force: true)
+        SiteSync.shared.push(anime: anime, episode: episode, next: next, position: duration,
+                             duration: duration, translation: current, force: true)
         if Prefs.autoNext, let next {
             Task { await load(next, resume: false) }
         }

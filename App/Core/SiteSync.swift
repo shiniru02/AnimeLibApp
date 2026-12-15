@@ -1,0 +1,184 @@
+import Foundation
+import Observation
+
+/// Where the account stopped in a title, as the site keeps it: the episode
+/// and the second (the site's "Продолжить" uses the same record).
+struct SiteBookmark: Hashable {
+    let episodeId: Int?
+    let position: Double
+    let status: Int?
+    let updated: Date?
+}
+
+/// "12:40" and "1:02:03" both ways, as the site writes them.
+enum Timecode {
+    static func seconds(_ s: String?) -> Double {
+        guard let s else { return 0 }
+        let parts = s.split(separator: ":").map { Double($0) ?? 0 }
+        return parts.reduce(0) { $0 * 60 + $1 }
+    }
+
+    static func site(_ t: Double) -> String {
+        let s = max(0, Int(t.isFinite ? t : 0))
+        let h = s / 3600, m = s / 60 % 60, sec = s % 60
+        return h > 0 ? String(format: "%02d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
+    }
+
+    /// For people: 12:40, 1:02:03.
+    static func display(_ t: Double) -> String {
+        guard t.isFinite, t >= 0 else { return "0:00" }
+        let s = Int(t)
+        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+                         : String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+extension API {
+    /// GET /anime/{slug}/bookmark. nil when the title isn't in any list.
+    func siteBookmark(_ slug: String) async throws -> SiteBookmark? {
+        do {
+            let d = try await call("/anime/\(slug)/bookmark").data
+            guard d.isObject else { return nil }
+            let updated = d["updated_at"].string.flatMap(SiteSync.parseDate)
+            return SiteBookmark(episodeId: d["item_id"].int,
+                                position: Timecode.seconds(d["progress"].string),
+                                status: d["status"].int,
+                                updated: updated)
+        } catch let e as APIError where e.status == 404 {
+            return nil
+        }
+    }
+
+    /// POST /bookmarks, the same request the site's player sends while you watch.
+    func saveSiteProgress(slug: String, episode: Episode, seconds: Double, status: Int,
+                          translation: Translation?) async throws {
+        var meta: [String: Any] = ["item_number": episode.number]
+        if let t = translation {
+            if let team = t.teamId { meta["team"] = team }
+            if let type = t.typeId { meta["translation_type"] = type }
+            meta["player"] = t.player
+        }
+        let body: [String: Any] = [
+            "media_type": "anime",
+            "media_slug": slug,
+            "bookmark": ["item_id": episode.id, "status": status, "progress": Timecode.site(seconds)],
+            "meta": meta,
+        ]
+        do {
+            _ = try await call("/bookmarks", method: "POST", body: body)
+        } catch {
+            // A title with no bookmark yet: create it in the list first, then save again.
+            log("Прогресс на сайт: \(error.localizedDescription), создаю закладку")
+            _ = try await call("/bookmarks", method: "POST", body: [
+                "media_type": "anime", "media_slug": slug, "bookmark": ["status": status], "meta": [String: Any](),
+            ])
+            _ = try await call("/bookmarks", method: "POST", body: body)
+        }
+    }
+}
+
+/// Keeps "where I stopped" the same in the app and on the site.
+@MainActor
+@Observable
+final class SiteSync {
+    static let shared = SiteSync()
+
+    /// The site's "Смотрю" list; a title with no list goes there, as on the site.
+    static let watchingFolder = 21
+
+    private(set) var bookmarks: [String: SiteBookmark] = [:]
+    @ObservationIgnored private var lastPush: [String: (episode: Int, position: Double, at: Date)] = [:]
+
+    var enabled: Bool { Auth.shared.isLoggedIn && Prefs.markViewed }
+
+    @discardableResult
+    func refresh(_ slug: String) async -> SiteBookmark? {
+        guard Auth.shared.isLoggedIn else { return nil }
+        do {
+            let b = try await API.shared.siteBookmark(slug)
+            bookmarks[slug] = b
+            if let b {
+                log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))")
+            }
+            return b
+        } catch {
+            log("Закладка с сайта: \(error.localizedDescription)")
+            return bookmarks[slug]
+        }
+    }
+
+    /// Where to start an episode: the site's spot when it is newer than the app's.
+    func resume(slug: String, episode: Episode) -> (position: Double, fromSite: Bool)? {
+        let local = Store.shared.progress[episode.id]
+        let localEntry = Store.shared.lastEntry(slug)
+        if let b = bookmarks[slug], b.episodeId == episode.id, b.position > 10 {
+            let localIsNewer = localEntry?.episodeId == episode.id
+                && (b.updated.map { localEntry!.updated > $0.addingTimeInterval(5) } ?? false)
+            if !localIsNewer { return (position: b.position, fromSite: true) }
+        }
+        if let local, !local.watched, local.position > 10 { return (position: local.position, fromSite: false) }
+        return nil
+    }
+
+    /// The episode to open from the title page, and where in it.
+    func resumePoint(slug: String, episodes: [Episode]) -> (episode: Episode, position: Double, fromSite: Bool)? {
+        let localEntry = Store.shared.lastEntry(slug)
+        var fromLocal: (Episode, Double)?
+        if let last = localEntry, let i = episodes.firstIndex(where: { $0.id == last.episodeId }) {
+            let watched = Store.shared.progress[last.episodeId]?.watched ?? false
+            if watched {
+                fromLocal = i + 1 < episodes.count ? (episodes[i + 1], 0) : (episodes[i], 0)
+            } else {
+                fromLocal = (episodes[i], last.position)
+            }
+        }
+        if let b = bookmarks[slug], let ep = episodes.first(where: { $0.id == b.episodeId }) {
+            let localIsNewer = localEntry.map { l in b.updated.map { l.updated > $0.addingTimeInterval(5) } ?? false } ?? false
+            if !localIsNewer || fromLocal == nil { return (episode: ep, position: b.position, fromSite: true) }
+        }
+        if let fromLocal { return (episode: fromLocal.0, position: fromLocal.1, fromSite: false) }
+        return nil
+    }
+
+    /// Watched by the app's own record, or because the site has moved past it.
+    func isWatched(_ ep: Episode, slug: String, episodes: [Episode]) -> Bool {
+        if Store.shared.progress[ep.id]?.watched == true { return true }
+        if let b = bookmarks[slug], let cur = episodes.first(where: { $0.id == b.episodeId }) {
+            return ep.itemNumber < cur.itemNumber
+        }
+        return false
+    }
+
+    /// Saves the spot on the site. A finished episode moves the site on to the next one.
+    func push(anime: Anime, episode: Episode, next: Episode?, position: Double, duration: Double,
+              translation: Translation?, force: Bool) {
+        guard enabled, duration > 0 else { return }
+        let finished = position / duration >= 0.85
+        let target = finished ? (next ?? episode) : episode
+        let seconds = finished ? (next == nil ? position : 0) : position
+        guard finished || position >= 5 else { return }
+
+        let slug = anime.slug
+        if let last = lastPush[slug] {
+            if last.episode == target.id, abs(last.position - seconds) < 2 { return }
+            if !force, last.episode == target.id, Date().timeIntervalSince(last.at) < 30 { return }
+        }
+        lastPush[slug] = (target.id, seconds, Date())
+        let status = bookmarks[slug]?.status ?? Self.watchingFolder
+        bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date())
+        let t = translation
+        Task {
+            do {
+                try await API.shared.saveSiteProgress(slug: slug, episode: target, seconds: seconds,
+                                                      status: status, translation: t)
+                if finished { log("Сайт: серия \(episode.number) просмотрена, дальше \(target.title)") }
+            } catch {
+                log("Прогресс на сайт не сохранился: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    nonisolated static func parseDate(_ s: String) -> Date? {
+        ISO8601DateFormatter.lib.date(from: s) ?? ISO8601DateFormatter().date(from: s)
+    }
+}

@@ -40,7 +40,7 @@ struct SettingsView: View {
                     Toggle("Показывать субтитры", isOn: $subtitles)
                     Toggle("Пропускать опенинг", isOn: $skipOpening)
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
-                    Toggle("Отмечать просмотр на сайте", isOn: $markViewed)
+                    Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)
                 } header: {
                     Text("Плеер")
                 } footer: {
