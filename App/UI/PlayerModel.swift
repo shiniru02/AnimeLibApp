@@ -101,6 +101,10 @@ final class PlayerModel {
     @ObservationIgnored private(set) var isPrepared = false
     @ObservationIgnored private var audioActive = false
     @ObservationIgnored private var seeking = false
+    @ObservationIgnored private var seekTarget: Double?
+    @ObservationIgnored private var seekGeneration = 0
+    @ObservationIgnored private var jumpTask: Task<Void, Never>?
+    @ObservationIgnored private var seekBufferTask: Task<Void, Never>?
     @ObservationIgnored private var lastTickTime: Double = -1
     /// Set by the «Просмотрено» button for this episode; nil goes by the record.
     private(set) var manualWatched: Bool?
@@ -235,6 +239,7 @@ final class PlayerModel {
     var isScreenClosed: Bool { screenClosed }
 
     func stop() {
+        resetSeekState()
         Task { await EpisodeThumbnails.shared.setPaused(false) }
         record(force: true)
         Store.shared.persist()
@@ -270,6 +275,7 @@ final class PlayerModel {
         autoSkipped = []
         skipStatus = .none
         statusObservation = nil
+        resetSeekState()
         position = 0
         length = 0
         kodikPosition = 0
@@ -625,26 +631,97 @@ final class PlayerModel {
         return d.isFinite ? d : 0
     }
 
+    private func resetSeekState() {
+        jumpTask?.cancel()
+        jumpTask = nil
+        seekBufferTask?.cancel()
+        seekBufferTask = nil
+        seekTarget = nil
+        seeking = false
+        scrubbing = nil
+        seekGeneration += 1
+    }
+
+    /// Lowers the target buffer during seeks so playback restarts as soon as a
+    /// keyframe chunk arrives, then restores normal forward buffering.
+    private func fastSeekBuffer() {
+        seekBufferTask?.cancel()
+        seekBufferTask = nil
+        guard let item = player.currentItem else { return }
+        item.preferredForwardBufferDuration = 4
+        player.automaticallyWaitsToMinimizeStalling = false
+    }
+
+    private func restoreBufferLater(for item: AVPlayerItem?) {
+        seekBufferTask?.cancel()
+        guard let item else { return }
+        let token = loadToken
+        seekBufferTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard let self, !Task.isCancelled, self.loadToken == token,
+                  item === self.player.currentItem else { return }
+            item.preferredForwardBufferDuration = 30
+            self.player.automaticallyWaitsToMinimizeStalling = true
+        }
+    }
+
+    private func performSeek(
+        to target: Double,
+        toleranceBefore: Double,
+        toleranceAfter: Double,
+        onComplete: ((Bool) -> Void)? = nil
+    ) {
+        let d = duration
+        let clamped = max(0, d > 0 ? min(d - 0.5, target) : target)
+        position = clamped
+        seeking = true
+        seekGeneration += 1
+        let gen = seekGeneration
+        let token = loadToken
+        let item = player.currentItem
+        let shouldResume = player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+
+        fastSeekBuffer()
+
+        let t = CMTime(seconds: clamped, preferredTimescale: 600)
+        let before = CMTime(seconds: toleranceBefore, preferredTimescale: 600)
+        let after = CMTime(seconds: toleranceAfter, preferredTimescale: 600)
+        player.seek(to: t, toleranceBefore: before, toleranceAfter: after) { [weak self] done in
+            Task { @MainActor in
+                guard let self, self.loadToken == token else { return }
+                onComplete?(done)
+                guard self.seekGeneration == gen else { return }
+                self.seeking = false
+                self.seekTarget = nil
+                if done {
+                    let actual = self.currentTime
+                    if actual > 0 || clamped == 0 { self.position = actual }
+                }
+                if shouldResume, item === self.player.currentItem {
+                    self.player.playImmediately(atRate: self.speed)
+                }
+                self.restoreBufferLater(for: item)
+            }
+        }
+    }
+
     func seek(_ seconds: Double) {
-        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+        jumpTask?.cancel()
+        jumpTask = nil
+        seekTarget = nil
+        performSeek(to: seconds, toleranceBefore: 2, toleranceAfter: 2)
     }
 
     /// Seeks from the line under the video: during dragging only updates the
-    /// scrubber preview (zero lag); performs one exact seek when released.
+    /// scrubber preview (zero lag); performs a fast keyframe seek when released.
     func scrub(to seconds: Double, final: Bool) {
-        let clamped = max(0, length > 0 ? min(seconds, length - 0.5) : seconds)
+        let clamped = max(0, length > 0 ? min(length - 0.5, seconds) : seconds)
         if final {
+            jumpTask?.cancel()
+            jumpTask = nil
+            seekTarget = nil
             scrubbing = nil
-            position = clamped
-            seeking = true
-            let t = CMTime(seconds: clamped, preferredTimescale: 600)
-            let token = loadToken
-            player.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-                Task { @MainActor in
-                    guard let self, self.loadToken == token else { return }
-                    self.seeking = false
-                }
-            }
+            performSeek(to: clamped, toleranceBefore: 2, toleranceAfter: 2)
         } else {
             scrubbing = clamped
         }
@@ -660,12 +737,23 @@ final class PlayerModel {
         }
     }
 
-    /// Back or ahead by a few seconds.
+    /// Back or ahead by a few seconds. Accumulates rapid taps immediately on the
+    /// UI and coalesces them into a single fast keyframe seek.
     func jump(_ by: Double) {
         let d = duration
-        let to = max(0, d > 0 ? min(d - 1, currentTime + by) : currentTime + by)
-        seek(to)
+        let base = seekTarget ?? (seeking ? position : currentTime)
+        let to = max(0, d > 0 ? min(d - 0.5, base + by) : base + by)
+        seekTarget = to
         position = to
+        seeking = true
+        jumpTask?.cancel()
+        let token = loadToken
+        jumpTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            guard let self, !Task.isCancelled, self.loadToken == token else { return }
+            self.jumpTask = nil
+            self.performSeek(to: to, toleranceBefore: 1.5, toleranceAfter: 1.5)
+        }
     }
 
     func setSpeed(_ s: Float) {
@@ -681,18 +769,13 @@ final class PlayerModel {
     }
 
     func skip(_ s: SkipSegment, auto: Bool = false) {
-        let d = duration
-        let seconds = d > 0 ? min(s.to, d - 0.5) : s.to
-        let target = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        jumpTask?.cancel()
+        jumpTask = nil
+        seekTarget = nil
         // Never jump backwards into the opening on a keyframe before s.to.
-        let after = CMTime(seconds: 1, preferredTimescale: 600)
-        let token = loadToken
-        player.seek(to: target, toleranceBefore: .zero, toleranceAfter: after) { [weak self] done in
+        performSeek(to: s.to, toleranceBefore: 0, toleranceAfter: 2) { [weak self] done in
             guard !done, auto else { return }
-            Task { @MainActor in
-                guard let self, self.loadToken == token else { return }
-                self.autoSkipped.remove(s)
-            }
+            self?.autoSkipped.remove(s)
         }
     }
 

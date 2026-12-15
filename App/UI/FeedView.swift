@@ -13,14 +13,11 @@ struct FeedView: View {
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geo in
+            VStack(alignment: .leading, spacing: 0) {
+                FeedPageHeader("Лента")
+                    .padding(.bottom, 6)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 24) {
-                        Text("Лента")
-                            .font(.largeTitle.bold())
-                            .padding(.horizontal, 16)
-                            .padding(.top, 2)
-                            .padding(.bottom, -10)
                         ForEach(Array(Self.sorts.enumerated()), id: \.element) { i, sort in
                             row(sort)
                             // The collections come after the first two rows.
@@ -29,7 +26,7 @@ struct FeedView: View {
                             }
                         }
                     }
-                    .padding(.top, 4)
+                    .padding(.top, 8)
                     .padding(.bottom, 84)
                 }
                 .refreshable {
@@ -38,19 +35,7 @@ struct FeedView: View {
                     await loadAll()
                 }
                 .overlay(alignment: .top) {
-                    let top = geo.safeAreaInsets.top
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color(uiColor: .systemBackground), location: 0),
-                            .init(color: Color(uiColor: .systemBackground), location: 0.78),
-                            .init(color: Color(uiColor: .systemBackground).opacity(0), location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: top + 12)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
+                    TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

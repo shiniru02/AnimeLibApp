@@ -160,15 +160,7 @@ struct AnimeDetailView: View {
             }
             .disabled(nextEpisode == nil)
             .padding(.horizontal, 20)
-            .padding(.bottom, sync.bookmarks[anime.slug] != nil ? 8 : 20)
-
-            if let line = siteLine {
-                Label(line, systemImage: "arrow.triangle.2.circlepath")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 20)
-            }
+            .padding(.bottom, 20)
         }
         .animation(.default, value: details != nil)
     }
@@ -222,13 +214,6 @@ struct AnimeDetailView: View {
             return r.position > 10 ? "Продолжить · \(ep.title) с \(Timecode.display(r.position))" : "Продолжить · \(ep.title)"
         }
         return "Смотреть · \(ep.title)"
-    }
-
-    private var siteLine: String? {
-        guard sync.bookmarks[anime.slug] != nil, !episodes.isEmpty else { return nil }
-        let l = watchLine
-        let done = episodes.filter { sync.isWatched($0, line: l) }.count
-        return "Как на сайте: просмотрено \(done) из \(episodes.count)"
     }
 
     private var multiSeason: Bool { Set(episodes.map(\.season)).count > 1 }
