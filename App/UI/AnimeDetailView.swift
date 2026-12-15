@@ -272,12 +272,10 @@ struct AnimeDetailView: View {
                 details = dd
                 episodes = ee
             }
-            // Ready ahead of the tap on «Продолжить»: the episode's videos and the servers.
+            // Ready ahead of the tap on «Продолжить»: the episode, the fastest
+            // server and the video file itself.
             if let ep = nextEpisode {
-                Task {
-                    _ = try? await API.shared.episode(ep.id)
-                    _ = await API.shared.videoServers()
-                }
+                VideoWarmup.shared.warm(slug: anime.slug, episode: ep)
             }
         } catch {
             if details == nil { self.error = error.localizedDescription }

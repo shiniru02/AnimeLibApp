@@ -393,12 +393,17 @@ final class SystemPlayerCoordinator: NSObject, UIGestureRecognizerDelegate {
         let dy = g.translation(in: g.view?.window).y
         MainActor.assumeIsolated {
             switch g.state {
+            case .began:
+                // The system buttons would shrink along with the video.
+                controller?.showsPlaybackControls = false
             case .changed:
                 NowPlaying.shared.dragChanged(dy)
             case .ended:
                 NowPlaying.shared.dragEnded(dy, velocity: g.velocity(in: g.view?.window).y)
+                if NowPlaying.shared.expanded { controller?.showsPlaybackControls = true }
             case .cancelled, .failed:
                 NowPlaying.shared.dragEnded(0, velocity: 0)
+                if NowPlaying.shared.expanded { controller?.showsPlaybackControls = true }
             default:
                 break
             }

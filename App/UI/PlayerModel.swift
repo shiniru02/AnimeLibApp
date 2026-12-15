@@ -58,6 +58,8 @@ final class PlayerModel {
     private var pendingSeek: Double?
     @ObservationIgnored private var settledAt: Date?
     @ObservationIgnored private var openedAt = Date()
+    /// Set until the picture first moves, for the timing line in the log.
+    @ObservationIgnored private var waitingFirstFrame = false
     private(set) var animeId: Int?
     private var markedViewed: Set<Int> = []
     private var skippedOpening = false
@@ -100,6 +102,10 @@ final class PlayerModel {
             Task { @MainActor in
                 guard let self else { return }
                 let playing = status != .paused
+                if status == .playing, self.waitingFirstFrame {
+                    self.waitingFirstFrame = false
+                    log("Видео пошло через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с после нажатия")
+                }
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
             }
@@ -272,8 +278,9 @@ final class PlayerModel {
         }
         quality = q.quality
         let token = loadToken
-        candidates = await API.shared.videoURLs(t, q)
+        candidates = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
         guard token == loadToken, current == t else { return }
+        log("Адрес видео готов через \(VideoWarmup.ms(since: openedAt)) мс")
         candidateIndex = 0
         pendingSeek = position
         settledAt = nil
@@ -290,9 +297,11 @@ final class PlayerModel {
         }
         let url = candidates[candidateIndex]
         log("Открываю видео на \(url.host ?? "?") (\(candidateIndex + 1)/\(candidates.count))")
-        let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
-        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let ready = VideoWarmup.shared.take(url)
+        if ready != nil { log("Видео уже открыто заранее") }
+        let asset = ready ?? VideoWarmup.makeAsset(url)
         let item = AVPlayerItem(asset: asset)
+        waitingFirstFrame = true
         // A short buffer and no waiting at the start: the video shows as soon
         // as there is a picture; both go back to normal once it runs.
         item.preferredForwardBufferDuration = 8
@@ -320,6 +329,7 @@ final class PlayerModel {
         guard item === player.currentItem else { return }
         switch item.status {
         case .readyToPlay:
+            log("Плеер прочитал файл через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
             if let seek = pendingSeek {
                 pendingSeek = nil
                 let d = item.duration.seconds

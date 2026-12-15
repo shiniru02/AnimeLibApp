@@ -44,9 +44,21 @@ final class NowPlaying {
     static let bottomInset: CGFloat = 76
     static let topInset: CGFloat = 52
 
-    static let open = Animation.spring(response: 0.36, dampingFraction: 0.9)
-    static let shrink = Animation.spring(response: 0.34, dampingFraction: 0.92)
-    static let snap = Animation.spring(response: 0.32, dampingFraction: 0.82)
+    // Springs, as Apple asks for moves that follow a finger: they pick up
+    // the finger's speed and can be caught and turned back at any moment.
+    static let open = Animation.spring(duration: 0.45, bounce: 0.1)
+    static let shrink = Animation.spring(duration: 0.5, bounce: 0.08)
+    static let snap = Animation.spring(duration: 0.45, bounce: 0.15)
+
+    /// A spring that starts at the speed the finger let go with. Speed is
+    /// given as a share of the distance left per second, as SwiftUI wants it.
+    static func spring(from value: CGFloat, to target: CGFloat, speed: CGFloat, bounce: Double) -> Animation {
+        let left = abs(target - value)
+        guard left > 0.01, speed != 0 else { return .spring(duration: 0.5, bounce: bounce) }
+        let toward = (target - value).sign == speed.sign ? abs(speed) : -abs(speed)
+        let v = min(max(toward / left, -4), 8)
+        return .interpolatingSpring(duration: 0.5, bounce: bounce, initialVelocity: Double(v))
+    }
 
     var miniSize: CGSize { CGSize(width: Self.miniWidth, height: Self.miniWidth * 9 / 16) }
 
@@ -104,9 +116,10 @@ final class NowPlaying {
         PiPManager.shared.updateSource()
     }
 
-    func collapse() {
+    func collapse(speed: CGFloat = 0) {
         guard model != nil else { return }
-        withAnimation(Self.shrink) {
+        let animation = speed == 0 ? Self.shrink : Self.spring(from: progress, to: 1, speed: speed, bounce: 0.08)
+        withAnimation(animation) {
             expanded = false
             progress = 1
             shift = .zero
@@ -172,11 +185,13 @@ final class NowPlaying {
 
     func dragEnded(_ dy: CGFloat, velocity: CGFloat) {
         guard expanded, model != nil else { return }
+        // The finger's speed in progress per second.
+        let speed = velocity / max(base(corner).y, 1)
         // A cancelled swipe (dy 0) goes back up.
-        if dy > 0, progress > 0.3 || (progress > 0.05 && velocity > 700) {
-            collapse()
+        if dy > 0, progress > 0.3 || (progress > 0.05 && velocity > 500) {
+            collapse(speed: speed)
         } else {
-            withAnimation(Self.open) { progress = 0 }
+            withAnimation(Self.spring(from: progress, to: 0, speed: speed, bounce: 0.1)) { progress = 0 }
         }
     }
 
@@ -318,13 +333,16 @@ struct PlayerGeometry: ViewModifier, Animatable {
                 .offset(x: (miniX + inset.width) * p, y: (miniY + inset.height) * p)
                 .opacity(1 - d)
         case .controls:
+            // Lies exactly over the video at every point of the move, so the
+            // shrinking video turns into the small window bit by bit: the
+            // shade and the buttons fade in as it goes, not at the end.
+            let s = (1 + (miniWidth / max(width, 1) - 1) * p) * (1 + (k - 1) * p)
+            let w = width * s
             content
-                .frame(width: miniWidth, height: miniH)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .scaleEffect(k, anchor: .center)
-                .offset(x: miniX, y: miniY)
-                // Shows only in the last part of the move, over the video.
-                .opacity(Self.clamp((p - 0.75) / 0.25) * (1 - d))
+                .frame(width: w, height: w * 9 / 16)
+                .clipShape(RoundedRectangle(cornerRadius: 12 * p, style: .continuous))
+                .offset(x: (miniX + inset.width) * p, y: (miniY + inset.height) * p)
+                .opacity(Self.clamp((p - 0.1) / 0.6) * (1 - d))
         case .info:
             content
                 .opacity(Self.clamp(1 - 2.5 * p))
