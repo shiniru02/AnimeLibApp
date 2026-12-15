@@ -97,6 +97,37 @@ enum JSON {
         }
     }
 
+    /// Field names of an object (for the log when an answer looks new).
+    var keys: [String] {
+        if case .object(let o) = self { return Array(o.keys) }
+        return []
+    }
+
+    /// Titles anywhere inside an answer (not the answer itself), each once:
+    /// for answers whose layout we only partly know.
+    static func findAnime(_ root: JSON, limit: Int = 500) -> [Anime] {
+        var out: [Anime] = []
+        var seen = Set<String>()
+        func walk(_ j: JSON, _ depth: Int) {
+            guard depth < 8, out.count < limit else { return }
+            switch j {
+            case .array(let a):
+                a.forEach { walk($0, depth + 1) }
+            case .object(let o):
+                // Never the root itself: a collection has a cover and a slug too.
+                if depth > 0, !j["cover"].isNull, let anime = Anime(j) {
+                    if seen.insert(anime.slug).inserted { out.append(anime) }
+                    return
+                }
+                for key in o.keys.sorted() { walk(o[key]!, depth + 1) }
+            default:
+                break
+            }
+        }
+        walk(root, 0)
+        return out
+    }
+
     /// The API wraps most answers in `{"data": ...}`.
     var data: JSON {
         let d = self["data"]

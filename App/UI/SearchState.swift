@@ -14,6 +14,9 @@ final class SearchState {
     var text = ""
     /// Searches sent with the keyboard's «Найти», newest first.
     private(set) var recent: [String]
+    /// Goes up on every open: the field calls up the keyboard each time,
+    /// as the system search tab does in Aidoku.
+    private(set) var focusRequest = 0
 
     private static let key = "recentSearches"
 
@@ -22,6 +25,7 @@ final class SearchState {
     }
 
     func open() {
+        focusRequest += 1
         guard !active else { return }
         active = true
     }
@@ -40,7 +44,7 @@ final class SearchState {
         guard q.count >= 2 else { return }
         recent.removeAll { $0.caseInsensitiveCompare(q) == .orderedSame }
         recent.insert(q, at: 0)
-        if recent.count > 8 { recent.removeLast(recent.count - 8) }
+        if recent.count > 20 { recent.removeLast(recent.count - 20) }
         UserDefaults.standard.set(recent, forKey: Self.key)
     }
 

@@ -14,6 +14,8 @@ struct PlayerScreen: View {
     @State private var showDubs = false
     @State private var showQualities = false
     @State private var showDownload = false
+    @State private var controlsShown = false
+    @State private var scrubbing: Double?
     @Environment(\.verticalSizeClass) private var vSize
 
     private var auth: Auth { Auth.shared }
@@ -70,13 +72,9 @@ struct PlayerScreen: View {
     private var video: some View {
         ZStack {
             Color.black
-            // The same video under the system player: picture in picture
-            // starts from this layer.
+            // The video; picture in picture starts from this layer too.
             PlayerLayerView(player: model.player, pip: true)
                 .opacity(isNative ? 1 : 0)
-            SystemPlayer(model: model, canCollapse: !landscape, controls: nowPlaying.expanded)
-                .opacity(isNative ? 1 : 0)
-                .allowsHitTesting(isNative)
             switch model.mode {
             case .loading:
                 ProgressView().tint(.white).controlSize(.large)
@@ -100,6 +98,30 @@ struct PlayerScreen: View {
                 .padding()
             }
         }
+        // The app's own buttons, as in YouTube (the system player's panel
+        // couldn't show the parts to skip).
+        .overlay {
+            if isNative, nowPlaying.expanded {
+                PlayerControls(model: model, landscape: landscape, shown: $controlsShown, scrubbing: $scrubbing) {
+                    nowPlaying.collapse()
+                }
+            }
+        }
+        // The site's subtitles, over the video.
+        .overlay(alignment: .bottom) {
+            if isNative, nowPlaying.expanded, let text = model.subtitleText {
+                Text(text)
+                    .font(.system(size: landscape ? 20 : 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .shadow(color: .black, radius: 2)
+                    .shadow(color: .black, radius: 1)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, controlsShown ? (landscape ? 104 : 62) : (landscape ? 40 : 14))
+                    .allowsHitTesting(false)
+                    .animation(.easeInOut(duration: 0.2), value: controlsShown)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if let part = model.activeSkip, !model.skipsByItself(part), isNative, nowPlaying.expanded {
                 Button {
@@ -113,16 +135,18 @@ struct PlayerScreen: View {
                         .glass(Capsule())
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 14)
-                .padding(.bottom, 64)
+                .padding(.trailing, landscape ? 44 : 14)
+                .padding(.bottom, landscape ? 104 : 64)
                 .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
         // A thin line on the video's lower edge, as in YouTube: what was
-        // watched, and the parts to skip in colour.
+        // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
-            if isNative, !landscape, nowPlaying.expanded, model.length > 0 {
-                SkipStrip(model: model)
+            if isNative, nowPlaying.expanded, model.length > 0 {
+                PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown, scrubbing: $scrubbing)
+                    .padding(.horizontal, landscape ? 44 : 0)
+                    .padding(.bottom, landscape ? 26 : 0)
                     .transition(.opacity)
             }
         }
@@ -148,8 +172,18 @@ struct PlayerScreen: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: landscape ? .infinity : nil)
         .ignoresSafeArea(edges: landscape ? .all : [])
-        // Kodik, loading and messages: the system player catches the swipe itself.
-        .simultaneousGesture(isNative || landscape ? nil : collapseDrag)
+        .simultaneousGesture(landscape ? nil : collapseDrag)
+        // Full screen: a swipe down leaves it.
+        .simultaneousGesture(landscape ? leaveFullScreenDrag : nil)
+    }
+
+    private var leaveFullScreenDrag: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { v in
+                if v.translation.height > 80, v.translation.height > abs(v.translation.width) * 1.5 {
+                    ScreenTurn.fullScreen(false)
+                }
+            }
     }
 
     /// Swipe down, as in YouTube, to shrink the player into the corner.
@@ -608,203 +642,6 @@ struct QualityList: View {
             }
         }
         .padding(.vertical, 6)
-    }
-}
-
-// MARK: - System player
-
-/// The iOS player itself (the same one Safari shows): volume, speed,
-/// subtitles, picture in picture, AirPlay and full screen come from the system.
-struct SystemPlayer: UIViewControllerRepresentable {
-    let model: PlayerModel
-    var canCollapse = true
-    /// The system buttons show only on the open screen, not in the small window.
-    var controls = true
-
-    func makeCoordinator() -> SystemPlayerCoordinator { SystemPlayerCoordinator(model: model) }
-
-    func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let vc = AVPlayerViewController()
-        vc.player = model.player
-        // Picture in picture is run by PiPManager, which can also end it
-        // when the app is opened again; the system player can't.
-        vc.allowsPictureInPicturePlayback = false
-        vc.canStartPictureInPictureAutomaticallyFromInline = false
-        vc.entersFullScreenWhenPlaybackBegins = false
-        vc.exitsFullScreenWhenPlaybackEnds = false
-        // The «Сейчас играет» card is published by SystemNowPlaying, only when
-        // the app is in the background; the system player never does it.
-        vc.updatesNowPlayingInfoCenter = false
-        vc.videoGravity = .resizeAspect
-        vc.view.backgroundColor = .black
-        context.coordinator.controller = vc
-
-        // A downward swipe on the video shrinks the player (the system
-        // controls keep their own taps and the scrubber its sideways drag).
-        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(SystemPlayerCoordinator.pan(_:)))
-        pan.delegate = context.coordinator
-        pan.cancelsTouchesInView = false
-        vc.view.addGestureRecognizer(pan)
-
-        // Subtitles from the site are separate files, so they are drawn over
-        // the video here; this layer goes to full screen with the video.
-        let label = UILabel()
-        label.numberOfLines = 0
-        label.textAlignment = .center
-        label.textColor = .white
-        label.font = .systemFont(ofSize: 17, weight: .semibold)
-        label.layer.shadowColor = UIColor.black.cgColor
-        label.layer.shadowOpacity = 1
-        label.layer.shadowRadius = 2
-        label.layer.shadowOffset = .zero
-        label.isHidden = true
-        label.translatesAutoresizingMaskIntoConstraints = false
-        if let overlay = vc.contentOverlayView {
-            overlay.addSubview(label)
-            NSLayoutConstraint.activate([
-                label.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
-                label.leadingAnchor.constraint(greaterThanOrEqualTo: overlay.leadingAnchor, constant: 16),
-                label.trailingAnchor.constraint(lessThanOrEqualTo: overlay.trailingAnchor, constant: -16),
-                label.bottomAnchor.constraint(equalTo: overlay.bottomAnchor, constant: -14),
-            ])
-        }
-        model.subtitleSink = { [weak label] text in
-            label?.text = text
-            label?.isHidden = text == nil
-        }
-
-        // The system full screen can't show the app's own views, so its skip
-        // button lives in the same layer as the subtitles.
-        vc.delegate = context.coordinator
-        if let overlay = vc.contentOverlayView {
-            let button = UIButton(configuration: SystemPlayerCoordinator.skipLook(""))
-            button.isHidden = true
-            button.translatesAutoresizingMaskIntoConstraints = false
-            button.addAction(UIAction { [weak coordinator = context.coordinator] _ in
-                coordinator?.skipTapped()
-            }, for: .touchUpInside)
-            overlay.addSubview(button)
-            NSLayoutConstraint.activate([
-                button.trailingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.trailingAnchor, constant: -20),
-                button.bottomAnchor.constraint(equalTo: overlay.bottomAnchor, constant: -96),
-            ])
-            context.coordinator.skipButton = button
-        }
-        model.skipSink = { [weak coordinator = context.coordinator] _ in
-            coordinator?.refreshSkip()
-        }
-        return vc
-    }
-
-    func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
-        if vc.player !== model.player { vc.player = model.player }
-        context.coordinator.canCollapse = canCollapse
-        if vc.showsPlaybackControls != controls { vc.showsPlaybackControls = controls }
-    }
-}
-
-/// Catches the swipe down on the system player.
-final class SystemPlayerCoordinator: NSObject, UIGestureRecognizerDelegate, AVPlayerViewControllerDelegate {
-    let model: PlayerModel
-    var controller: AVPlayerViewController?
-    var canCollapse = true
-    var skipButton: UIButton?
-    private var inFullScreen = false
-
-    init(model: PlayerModel) { self.model = model }
-
-    static func skipLook(_ title: String) -> UIButton.Configuration {
-        var c = UIButton.Configuration.filled()
-        c.baseBackgroundColor = UIColor(white: 0.18, alpha: 0.78)
-        c.baseForegroundColor = .white
-        c.cornerStyle = .capsule
-        c.image = UIImage(systemName: "forward.fill")
-        c.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-        c.imagePadding = 6
-        c.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
-        var t = AttributedString(title)
-        t[AttributeScopes.UIKitAttributes.FontAttribute.self] = UIFont.systemFont(ofSize: 15, weight: .semibold)
-        c.attributedTitle = t
-        return c
-    }
-
-    /// Shows the skip button only in the system full screen; elsewhere the
-    /// app's own button is on the video.
-    func refreshSkip() {
-        MainActor.assumeIsolated {
-            guard let button = skipButton else { return }
-            let part = model.activeSkip
-            let show = inFullScreen && model.mode == .native && part.map { !model.skipsByItself($0) } == true
-            if let part { button.configuration = Self.skipLook(part.title) }
-            guard button.isHidden == show else { return }
-            if show {
-                button.alpha = 0
-                button.isHidden = false
-                UIView.animate(withDuration: 0.25) { button.alpha = 1 }
-            } else {
-                UIView.animate(withDuration: 0.25, animations: { button.alpha = 0 }) { _ in
-                    button.isHidden = true
-                }
-            }
-        }
-    }
-
-    func skipTapped() {
-        MainActor.assumeIsolated {
-            guard let part = model.activeSkip else { return }
-            log("Пропуск кнопкой в полном экране: \(part.kind.rawValue)")
-            model.skip(part)
-        }
-    }
-
-    func playerViewController(_ playerViewController: AVPlayerViewController, willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator) {
-        coordinator.animate(alongsideTransition: nil) { [weak self] context in
-            guard let self, !context.isCancelled else { return }
-            self.inFullScreen = true
-            self.refreshSkip()
-        }
-    }
-
-    func playerViewController(_ playerViewController: AVPlayerViewController, willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator) {
-        coordinator.animate(alongsideTransition: nil) { [weak self] context in
-            guard let self, !context.isCancelled else { return }
-            self.inFullScreen = false
-            self.refreshSkip()
-        }
-    }
-
-    @objc func pan(_ g: UIPanGestureRecognizer) {
-        let dy = g.translation(in: g.view?.window).y
-        MainActor.assumeIsolated {
-            switch g.state {
-            case .began:
-                // The system buttons would shrink along with the video.
-                controller?.showsPlaybackControls = false
-            case .changed:
-                NowPlaying.shared.dragChanged(dy)
-            case .ended:
-                NowPlaying.shared.dragEnded(dy, velocity: g.velocity(in: g.view?.window).y)
-                if NowPlaying.shared.expanded { controller?.showsPlaybackControls = true }
-            case .cancelled, .failed:
-                NowPlaying.shared.dragEnded(0, velocity: 0)
-                if NowPlaying.shared.expanded { controller?.showsPlaybackControls = true }
-            default:
-                break
-            }
-        }
-    }
-
-    func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-        guard canCollapse, let pan = g as? UIPanGestureRecognizer, let view = pan.view,
-              let window = view.window else { return false }
-        // Not in the system full screen, where its own swipe closes full screen.
-        guard view.bounds.height < window.bounds.height * 0.6 else { return false }
-        let v = pan.velocity(in: view)
-        return v.y > 0 && v.y > abs(v.x) * 1.5
-    }
-
-    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        true
     }
 }
 
@@ -1423,45 +1260,5 @@ final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
     init(_ target: WKScriptMessageHandler) { self.target = target }
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(c, didReceive: message)
-    }
-}
-
-// MARK: - Opening and ending map
-
-/// Under the player: what was found to skip (or why nothing), and where it
-/// is in the episode: the opening, the ending and the dub studio's splash
-/// as coloured parts of a thin line, with the current spot on it.
-struct SkipStrip: View {
-    let model: PlayerModel
-
-    static func color(_ kind: SkipSegment.Kind) -> Color {
-        switch kind {
-        case .intro, .outro: return .teal
-        case .opening: return .accentColor
-        case .ending: return .orange
-        }
-    }
-
-    var body: some View {
-        GeometryReader { g in
-            let w = g.size.width
-            let length = max(model.length, 1)
-            ZStack(alignment: .leading) {
-                Rectangle().fill(Color.white.opacity(0.22))
-                Rectangle()
-                    .fill(Color.white.opacity(0.6))
-                    .frame(width: w * CGFloat(min(1, max(0, model.position / length))))
-                ForEach(model.skips, id: \.self) { s in
-                    Rectangle()
-                        .fill(Self.color(s.kind))
-                        .frame(width: max(2, w * CGFloat((s.to - s.from) / length)))
-                        .offset(x: w * CGFloat(max(0, s.from) / length))
-                }
-            }
-        }
-        .frame(height: 3)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .animation(.easeInOut(duration: 0.25), value: model.skips)
     }
 }

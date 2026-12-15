@@ -42,11 +42,6 @@ final class PlayerModel {
 
     /// Subtitles show by themselves when the picked version has them (Settings can turn them off).
     var subtitlesOn: Bool { Prefs.subtitles }
-    /// Draws subtitles inside the system player, so they show in full screen too.
-    @ObservationIgnored var subtitleSink: ((String?) -> Void)?
-    /// Tells the system full screen, which the app's own views can't reach,
-    /// that the skip button should show or hide.
-    @ObservationIgnored var skipSink: ((SkipSegment?) -> Void)?
     /// Where this episode started from, for the line under the title.
     private(set) var resumedAt: Double?
     private(set) var resumedFromSite = false
@@ -61,6 +56,10 @@ final class PlayerModel {
     private(set) var position: Double = 0
     private(set) var length: Double = 0
     private(set) var isPlaying = false
+    /// Playing, but waiting for the video to load (the spinner on the video).
+    private(set) var isWaiting = false
+    /// Speed from the «⋯» menu; kept for the next episodes of this launch.
+    private(set) var speed: Float = 1
     /// A short note shown over the player, e.g. when Kodik failed and another dub was picked.
     private(set) var notice: String?
 
@@ -136,6 +135,7 @@ final class PlayerModel {
                 let playing = status != .paused
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
+                self.isWaiting = status == .waitingToPlayAtSpecifiedRate
                 SystemNowPlaying.shared.refresh()
             }
         }
@@ -187,7 +187,7 @@ final class PlayerModel {
         if wasReady, let item = player.currentItem {
             item.preferredForwardBufferDuration = 8
             player.automaticallyWaitsToMinimizeStalling = false
-            player.playImmediately(atRate: 1)
+            player.playImmediately(atRate: speed)
             afterStart(item)
         } else if pendingSeek == nil && !seeking {
             player.play()
@@ -242,7 +242,7 @@ final class PlayerModel {
         statusObservation = nil
         rateObservation = nil
         player.replaceCurrentItem(with: nil)
-        subtitleSink?(nil)
+        subtitleText = nil
     }
 
     // MARK: Episodes
@@ -595,10 +595,46 @@ final class PlayerModel {
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
     }
 
+    /// Seeks from the line under the video: the picture follows the finger
+    /// without waiting for each frame.
+    func scrub(to seconds: Double, final: Bool) {
+        let t = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        if final {
+            player.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
+            position = max(0, seconds)
+        } else {
+            player.seek(to: t, toleranceBefore: .positiveInfinity, toleranceAfter: .positiveInfinity)
+        }
+    }
+
+    func togglePlay() {
+        if player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+            player.pause()
+        } else {
+            activateAudio()
+            if duration > 0, currentTime >= duration - 0.5 { seek(0) }
+            player.playImmediately(atRate: speed)
+        }
+    }
+
+    /// Back or ahead by a few seconds.
+    func jump(_ by: Double) {
+        let d = duration
+        let to = max(0, d > 0 ? min(d - 1, currentTime + by) : currentTime + by)
+        seek(to)
+        position = to
+    }
+
+    func setSpeed(_ s: Float) {
+        speed = s
+        player.defaultRate = s
+        if player.rate > 0 { player.rate = s }
+        log("Скорость: \(s)×")
+    }
+
     private func setActiveSkip(_ s: SkipSegment?) {
         guard s != activeSkip else { return }
         activeSkip = s
-        skipSink?(s)
     }
 
     func skip(_ s: SkipSegment) {
@@ -656,8 +692,16 @@ final class PlayerModel {
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
                 self.applySkips(known, problem: why, site: site, token: token, translation: t)
             } else {
-                // The video first.
-                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                // The video first: the search starts only once this episode
+                // really plays (not while it is made ready ahead of time or
+                // still opening), so its downloads never slow the start.
+                var waited = 0
+                while token == self.loadToken, !(self.autoplay && !self.waitingFirstFrame && self.isPlaying) {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    waited += 1
+                    if waited > 3600 { return }
+                }
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
                 guard token == self.loadToken, self.current?.id == t.id else { return }
                 let found = await SkipDetector.shared.segments(slug: slug, episodes: list, episode: ep, translation: t)
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
@@ -786,7 +830,6 @@ final class PlayerModel {
 
     private func setSubtitle(_ text: String?) {
         subtitleText = text
-        subtitleSink?(text)
     }
 
     // MARK: Kodik

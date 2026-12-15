@@ -56,6 +56,24 @@ struct Anime: Identifiable, Hashable, Codable {
     func hash(into h: inout Hasher) { h.combine(slug) }
 }
 
+/// A collection (подборка) from the site.
+struct FeedCollection: Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let count: Int?
+    /// A few covers of titles in it, for the card.
+    let covers: [URL]
+
+    init?(_ j: JSON) {
+        guard let id = j["id"].int,
+              let name = j["name"].string ?? j["title"].string else { return nil }
+        self.id = id
+        self.name = name
+        count = j["items_count"].int ?? j["count"].int ?? j["titles_count"].int
+        covers = JSON.findAnime(j, limit: 3).compactMap { $0.thumb ?? $0.cover }
+    }
+}
+
 struct AnimeDetails {
     let anime: Anime
     let summary: String

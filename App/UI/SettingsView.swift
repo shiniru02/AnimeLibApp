@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.pip) private var pip = true
     @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
     @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
+    @AppStorage(Prefs.Key.startTab) private var startTab = AppTab.feed.rawValue
 
     @Namespace private var ns
     @State private var showLogin = false
@@ -21,6 +22,12 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Приложение") {
+                    Picker("Вкладка при запуске", selection: $startTab) {
+                        ForEach(AppTab.startChoices, id: \.self) { Text($0.title).tag($0.rawValue) }
+                    }
+                }
+
                 Section("Аккаунт") {
                     if auth.isLoggedIn {
                         LabeledContent("Вы вошли как", value: auth.username ?? "…")

@@ -1,7 +1,20 @@
 import SwiftUI
 
-enum AppTab: Hashable {
-    case library, downloads, settings, catalog
+enum AppTab: String, Hashable {
+    case feed, library, downloads, settings, catalog
+
+    /// What Settings offers for «Вкладка при запуске».
+    static let startChoices: [AppTab] = [.feed, .library, .downloads]
+
+    var title: String {
+        switch self {
+        case .feed: return "Лента"
+        case .library: return "Библиотека"
+        case .downloads: return "Скачанное"
+        case .settings: return "Настройки"
+        case .catalog: return "Поиск"
+        }
+    }
 }
 
 /// The app's own tab bar: taller than the system one, with a label under
@@ -14,7 +27,7 @@ enum AppTab: Hashable {
 struct AppTabBar: View {
     static let height: CGFloat = 64
     static let fieldHeight: CGFloat = 54
-    static let itemWidth: CGFloat = 78
+    static let itemWidth: CGFloat = 69
     /// Space under the bar, measured from the screen's edge.
     static func bottomGap(_ safeBottom: CGFloat) -> CGFloat { max(safeBottom - 12, 10) }
 
@@ -31,6 +44,7 @@ struct AppTabBar: View {
     }
 
     private static let tabs: [Item] = [
+        Item(tab: .feed, title: "Лента", icon: "rectangle.grid.1x2.fill"),
         Item(tab: .library, title: "Библиотека", icon: "books.vertical.fill"),
         Item(tab: .downloads, title: "Скачанное", icon: "arrow.down.circle.fill"),
         Item(tab: .settings, title: "Настройки", icon: "gearshape.fill"),
@@ -52,7 +66,10 @@ struct AppTabBar: View {
             }
             searchButton(searching)
             if searching {
-                Button { SearchState.shared.close() } label: {
+                Button {
+                    fieldFocused = false
+                    SearchState.shared.close()
+                } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Color.primary)
@@ -85,10 +102,8 @@ struct AppTabBar: View {
                         .submitLabel(.search)
                         .autocorrectionDisabled()
                         .onSubmit { SearchState.shared.remember(SearchState.shared.text) }
-                        .onAppear {
-                            // Once it is in the window, so the keyboard comes up.
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { fieldFocused = true }
-                        }
+                        .onAppear { callKeyboard() }
+                        .onChange(of: SearchState.shared.focusRequest) { _, _ in callKeyboard() }
                     if !SearchState.shared.text.isEmpty {
                         Button { SearchState.shared.text = "" } label: {
                             Image(systemName: "xmark.circle.fill")
@@ -118,6 +133,19 @@ struct AppTabBar: View {
         .frame(width: searching ? nil : Self.height, height: searching ? Self.fieldHeight : Self.height)
         .frame(maxWidth: searching ? .infinity : Self.height)
         .glass(Capsule())
+    }
+
+    /// Brings the keyboard up every time search opens, however quickly it
+    /// was closed and opened again. Focus is dropped first: after a quick
+    /// close it may still read as focused, and setting it again did nothing.
+    private func callKeyboard() {
+        fieldFocused = false
+        for delay in [0.05, 0.35] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard SearchState.shared.active, !fieldFocused else { return }
+                fieldFocused = true
+            }
+        }
     }
 
     private func item(_ tab: AppTab, title: String, icon: String) -> some View {

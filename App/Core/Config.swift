@@ -41,6 +41,7 @@ enum Prefs {
         static let skipEnding = "skipEnding"
         static let detectSkips = "detectSkips"
         static let detectSkipsCellular = "detectSkipsCellular"
+        static let startTab = "startTab"
     }
 
     static let defaultSite = "https://animelib.org"
@@ -78,4 +79,9 @@ enum Prefs {
     static var autoNext: Bool { UserDefaults.standard.object(forKey: Key.autoNext) as? Bool ?? true }
     /// Picture in picture when leaving the app (on unless turned off).
     static var pip: Bool { UserDefaults.standard.object(forKey: Key.pip) as? Bool ?? true }
+    /// The tab the app opens on (the feed unless changed in Settings).
+    static var startTab: AppTab {
+        let raw = UserDefaults.standard.string(forKey: Key.startTab) ?? ""
+        return AppTab.startChoices.first { $0.rawValue == raw } ?? .feed
+    }
 }

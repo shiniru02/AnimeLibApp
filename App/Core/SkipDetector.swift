@@ -78,6 +78,8 @@ actor SkipDetector {
     }
 
     private init() {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: support.appendingPathComponent("Skips", isDirectory: true))
         results = Self.loadJSON("skips.json") ?? [:]
         meta = Self.loadJSON("skipmeta.json") ?? [:]
         network.pathUpdateHandler = { path in
@@ -552,7 +554,8 @@ actor SkipDetector {
 
     /// Stretches where both clips sound the same, as diagonal lines in the
     /// similarity of every row of `a` to every row of `b`.
-    nonisolated static func runs(_ a: Features, _ b: Features, minRows: Int, threshold: Float = 0.7) -> [Run] {
+    /// How alike every row of `a` is to every row of `b` (na × nb).
+    nonisolated static func similarity(_ a: Features, _ b: Features) -> [Float] {
         let na = a.count
         let nb = b.count
         guard na > 0, nb > 0 else { return [] }
@@ -561,7 +564,17 @@ actor SkipDetector {
         vDSP_mtrans(b.data, 1, &bt, 1, vDSP_Length(dims), vDSP_Length(nb))
         var sim = [Float](repeating: 0, count: na * nb)
         vDSP_mmul(a.data, 1, bt, 1, &sim, 1, vDSP_Length(na), vDSP_Length(nb), vDSP_Length(dims))
+        return sim
+    }
 
+    nonisolated static func runs(_ a: Features, _ b: Features, minRows: Int, threshold: Float = 0.7) -> [Run] {
+        runs(similarity(a, b), na: a.count, nb: b.count, minRows: minRows, threshold: threshold)
+    }
+
+    /// Short stretches that sound almost the same (a studio's splash):
+    /// strict, on rows smoothed over 0.75 s.
+    nonisolated static func runs(_ sim: [Float], na: Int, nb: Int, minRows: Int, threshold: Float = 0.7) -> [Run] {
+        guard na > 0, nb > 0, sim.count == na * nb else { return [] }
         let gapAllowed = 4
         var found: [Run] = []
         for k in -(na - 1)...(nb - 1) {
@@ -602,6 +615,115 @@ actor SkipDetector {
         return found
     }
 
+    /// Long shared stretches (an opening, an ending): judged on 2 s
+    /// averages, so a voice over the music or a few seconds that differ don't
+    /// cut them, then the ends are moved out to where the sound still matches.
+    nonisolated static func longRuns(_ sim: [Float], na: Int, nb: Int, minRows: Int) -> [Run] {
+        guard na > 0, nb > 0, sim.count == na * nb else { return [] }
+        let radius = 4          // ±1 s
+        let threshold: Float = 0.45
+        let gapAllowed = 16     // 4 s
+        let edgeThreshold: Float = 0.35
+        let reach = 16          // the ends move up to 4 s out
+        var found: [Run] = []
+        for k in -(na - 1)...(nb - 1) {
+            let i0 = max(0, -k)
+            let i1 = min(na - 1, nb - 1 - k)
+            let n = i1 - i0 + 1
+            guard n >= minRows else { continue }
+            var d = [Float](repeating: 0, count: n)
+            for j in 0..<n { d[j] = sim[(i0 + j) * nb + i0 + j + k] }
+            var prefix = [Float](repeating: 0, count: n + 1)
+            for j in 0..<n { prefix[j + 1] = prefix[j] + d[j] }
+            func mean(_ a: Int, _ b: Int) -> Float {
+                let lo = max(0, a)
+                let hi = min(n - 1, b)
+                guard hi >= lo else { return 0 }
+                return (prefix[hi + 1] - prefix[lo]) / Float(hi - lo + 1)
+            }
+            var start = -1
+            var last = -1
+            func close() {
+                defer { start = -1 }
+                guard start >= 0 else { return }
+                // The ends, on finer steps.
+                var a = start
+                var j = start - 1
+                while j >= 0, start - j <= reach {
+                    if mean(j - 1, j + 1) >= edgeThreshold { a = j }
+                    j -= 1
+                }
+                var trimmed = 0
+                while a < last, mean(a - 1, a + 1) < edgeThreshold, trimmed < 6 { a += 1; trimmed += 1 }
+                var b = last
+                j = last + 1
+                while j < n, j - last <= reach {
+                    if mean(j - 1, j + 1) >= edgeThreshold { b = j }
+                    j += 1
+                }
+                trimmed = 0
+                while b > a, mean(b - 1, b + 1) < edgeThreshold, trimmed < 6 { b -= 1; trimmed += 1 }
+                // Pieces from 6 s: a longer voice over the music splits a
+                // stretch, and the pieces are joined below.
+                guard b - a + 1 >= min(minRows, 24) else { return }
+                found.append(Run(aFrom: i0 + a, aTo: i0 + b, bFrom: i0 + a + k, bTo: i0 + b + k, score: mean(a, b)))
+            }
+            for j in 0..<n {
+                if mean(j - radius, j + radius) >= threshold {
+                    if start < 0 { start = j }
+                    last = j
+                } else if start >= 0, j - last > gapAllowed {
+                    close()
+                }
+            }
+            close()
+        }
+        // Pieces of one line up to 12 s apart become one stretch.
+        var joined: [Run] = []
+        for r in found.sorted(by: { ($0.bFrom - $0.aFrom, $0.aFrom) < ($1.bFrom - $1.aFrom, $1.aFrom) }) {
+            if let p = joined.last, abs((p.bFrom - p.aFrom) - (r.bFrom - r.aFrom)) <= 1,
+               r.aFrom >= p.aTo, r.aFrom - p.aTo <= 48 {
+                let score = (p.score * Float(p.length) + r.score * Float(r.length)) / Float(p.length + r.length)
+                joined[joined.count - 1] = Run(aFrom: p.aFrom, aTo: r.aTo, bFrom: p.bFrom, bTo: p.bFrom + (r.aTo - p.aFrom), score: score)
+            } else {
+                joined.append(r)
+            }
+        }
+        // One line can be found on neighbouring diagonals too: keep the best
+        // of those that cover the same time.
+        var kept: [Run] = []
+        for r in joined.filter({ $0.length >= minRows }).sorted(by: { Float($0.length) * $0.score > Float($1.length) * $1.score }) {
+            let clash = kept.contains { k in
+                min(k.aTo, r.aTo) - max(k.aFrom, r.aFrom) > r.length / 2
+            }
+            if !clash { kept.append(r) }
+        }
+        return kept
+    }
+
+    /// For the log when nothing long was found: the closest 20 s.
+    nonisolated static func bestWindow(_ sim: [Float], na: Int, nb: Int, rows: Int) -> (score: Float, row: Int)? {
+        guard na >= rows, nb >= rows, sim.count == na * nb else { return nil }
+        var best: (Float, Int)?
+        for k in -(na - rows)...(nb - rows) {
+            let i0 = max(0, -k)
+            let i1 = min(na - 1, nb - 1 - k)
+            guard i1 - i0 + 1 >= rows else { continue }
+            var sum: Float = 0
+            for i in i0..<(i0 + rows) { sum += sim[i * nb + i + k] }
+            var i = i0
+            while true {
+                let v = sum / Float(rows)
+                if best == nil || v > best!.0 { best = (v, i) }
+                let next = i + rows
+                guard next <= i1 else { break }
+                sum += sim[next * nb + next + k] - sim[i * nb + i + k]
+                i += 1
+            }
+        }
+        return best.map { (score: $0.0, row: $0.1) }
+    }
+
     /// Head or tail of one episode compared with the same part of its
     /// neighbours: the opening (or ending) and the studio's splash.
     nonisolated static func compare(_ target: Features, _ refs: [Features], part: Part, notes: inout [String]) -> [SkipSegment] {
@@ -610,19 +732,25 @@ actor SkipDetector {
         var long: [[SkipSegment]] = []
         var short: [[SkipSegment]] = []
         for ref in refs {
-            let all = runs(target, ref, minRows: minShort)
+            let sim = similarity(target, ref)
+            let all = runs(sim, na: target.count, nb: ref.count, minRows: minShort)
             // Long: 20 s to 170 s, anywhere in the part.
-            let longRuns = all.filter { Double($0.length) * step >= 20 && Double($0.length) * step <= 170 }
+            let longOnes = longRuns(sim, na: target.count, nb: ref.count, minRows: Int(20 / step))
+                .filter { Double($0.length) * step <= 170 }
             let mainKind: SkipSegment.Kind = part == .head ? .opening : .ending
-            if let best = longRuns.max(by: { $0.length < $1.length }) {
+            if let best = longOnes.max(by: { $0.length < $1.length }) {
                 long.append([SkipSegment(kind: mainKind, from: target.time(best.aFrom), to: target.time(best.aTo))])
                 notes.append("общий звук \(Timecode.display(target.time(best.aFrom)))–\(Timecode.display(target.time(best.aTo))), сходство \(String(format: "%.2f", best.score))")
-            } else if let longest = all.max(by: { $0.length < $1.length }) {
-                long.append([])
-                notes.append("самый длинный общий кусок \(Int(Double(longest.length) * step)) с у \(Timecode.display(target.time(longest.aFrom))), мало для опенинга")
             } else {
                 long.append([])
-                notes.append("общих кусков нет")
+                var note = "длинного общего звука нет"
+                if let longest = all.max(by: { $0.length < $1.length }) {
+                    note += ", самый длинный одинаковый кусок \(Int(Double(longest.length) * step)) с у \(Timecode.display(target.time(longest.aFrom)))"
+                }
+                if let w = bestWindow(sim, na: target.count, nb: ref.count, rows: Int(20 / step)) {
+                    note += ", лучшие 20 с похожи на \(String(format: "%.2f", w.score)) у \(Timecode.display(target.time(w.row))) (нужно 0.45)"
+                }
+                notes.append(note)
             }
             // Short: the studio's splash at the very start or end of both files.
             let edge = all.filter { r in
@@ -697,8 +825,12 @@ actor SkipDetector {
         var out: [SkipSegment] = []
         for p in patterns {
             let need = max(Int(2.5 / frameStep), Int(Double(p.features.count) * 0.8))
-            let threshold: Float = p.kind == .intro || p.kind == .outro ? 0.8 : 0.7
-            guard let best = runs(target, p.features, minRows: need, threshold: threshold).max(by: { $0.length < $1.length }) else { continue }
+            let short = p.kind == .intro || p.kind == .outro
+            let found = short
+                ? runs(target, p.features, minRows: need, threshold: 0.8)
+                : longRuns(similarity(target, p.features), na: target.count, nb: p.features.count,
+                           minRows: max(Int(15 / frameStep), Int(Double(p.features.count) * 0.6)))
+            guard let best = found.max(by: { $0.length < $1.length }) else { continue }
             var from = target.time(best.aFrom)
             var to = target.time(best.aTo)
             if p.kind == .intro && from <= 3.5 { from = 0 }
@@ -752,7 +884,9 @@ actor SkipDetector {
     /// Results and remembered pieces: kept.
     nonisolated static var patternFolder: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        var dir = base.appendingPathComponent("Skips", isDirectory: true)
+        // Skips2 since 1.7: what 1.6 found was often only a piece of the
+        // opening, so it is looked for again.
+        var dir = base.appendingPathComponent("Skips2", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             var values = URLResourceValues()

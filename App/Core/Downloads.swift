@@ -466,6 +466,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
+    /// Full screen from the player's button holds the screen sideways (and
+    /// leaving it holds it upright) until the phone itself is turned that way.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        MainActor.assumeIsolated { ScreenTurn.mask }
+    }
+
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
         log("iOS разбудил приложение: скачивания закончились")

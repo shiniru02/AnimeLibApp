@@ -18,9 +18,9 @@ struct AnimeLibApp: App {
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab: AppTab = .library
+    @State private var tab: AppTab = Prefs.startTab
     /// Tabs opened at least once; they stay alive, like system tabs.
-    @State private var visited: Set<AppTab> = [.library]
+    @State private var visited: Set<AppTab> = [Prefs.startTab]
     /// The keyboard is up (while the search field is out, the bar rides on it).
     @State private var keyboard = false
     /// The bar follows the keyboard: on from the moment search opens until
@@ -104,6 +104,7 @@ struct RootView: View {
 
     private var pages: some View {
         ZStack {
+            if visited.contains(.feed) { page(.feed) { FeedView() } }
             if visited.contains(.library) { page(.library) { LibraryView() } }
             if visited.contains(.downloads) { page(.downloads) { DownloadsView() } }
             if visited.contains(.settings) { page(.settings) { SettingsView() } }

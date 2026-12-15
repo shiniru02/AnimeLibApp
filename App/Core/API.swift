@@ -120,6 +120,27 @@ final class API {
         return (items, hasNext)
     }
 
+    /// The site's collections (подборки) of titles. The answer's shape is
+    /// read loosely; when it isn't what we expect, the feed hides the row
+    /// and the log shows what came.
+    func collections(page: Int = 1) async throws -> [FeedCollection] {
+        let json = try await call("/collections", query: [("page", String(page))])
+        let list = json.data.array
+        let found = list.compactMap(FeedCollection.init)
+        if found.isEmpty {
+            log("Подборки: не разобрал ответ (\(list.count) записей, ключи \(json.data.keys.sorted().prefix(12)), первая запись \(list.first?.keys.sorted().prefix(16) ?? []))")
+        }
+        return found
+    }
+
+    /// Every title in one collection, wherever the answer puts them.
+    func collection(_ id: Int) async throws -> [Anime] {
+        let json = try await call("/collections/\(id)")
+        let items = JSON.findAnime(json.data)
+        if items.isEmpty { log("Подборка \(id): тайтлов не нашёл (ключи \(json.data.keys.sorted().prefix(16)))") }
+        return items
+    }
+
     func details(_ slug: String) async throws -> AnimeDetails {
         let fields = ["summary", "genres", "tags", "releaseDate", "background", "episodes_count", "otherNames", "teams"]
         let json = try await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) })

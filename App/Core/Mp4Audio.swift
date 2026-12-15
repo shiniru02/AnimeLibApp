@@ -50,7 +50,23 @@ enum Mp4Audio {
     /// One byte range; fails rather than download the whole file when the
     /// server ignores Range.
     static func fetch(_ url: URL, _ from: Int64, _ to: Int64, headers: [String: String]) async throws -> (bytes: [UInt8], total: Int64?) {
-        var req = URLRequest(url: url, timeoutInterval: 20)
+        // A dropped connection or a pause in the background: up to two more tries.
+        var attempt = 0
+        while true {
+            do {
+                return try await fetchOnce(url, from, to, headers: headers)
+            } catch let e as Failure {
+                throw e
+            } catch {
+                attempt += 1
+                if attempt > 2 || Task.isCancelled { throw error }
+                try await Task.sleep(nanoseconds: UInt64(attempt) * 1_500_000_000)
+            }
+        }
+    }
+
+    private static func fetchOnce(_ url: URL, _ from: Int64, _ to: Int64, headers: [String: String]) async throws -> (bytes: [UInt8], total: Int64?) {
+        var req = URLRequest(url: url, timeoutInterval: 12)
         req.setValue("bytes=\(from)-\(to - 1)", forHTTPHeaderField: "Range")
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         let (stream, resp) = try await URLSession.shared.bytes(for: req)
@@ -257,20 +273,40 @@ enum Mp4Audio {
     static func piece(_ index: Index, from t0: Double, to t1: Double, headers: [String: String]) async throws -> Piece {
         let a = Int64(max(0, t0 - 2) * index.timescale)
         let b = Int64((t1 + 2) * index.timescale)
-        var ranges: [(Int64, Int64)] = []
+        // The audio samples only: between them lie the video's, which are
+        // much bigger (merging across them fetched the video too, 30 MB for
+        // four minutes).
+        var exact: [(Int64, Int64)] = []
         for i in 0..<index.times.count {
             let t = index.times[i]
             if t < a { continue }
             if t > b { break }
             let start = index.offsets[i]
             let end = start + Int64(index.sizes[i])
-            if let last = ranges.last, start >= last.0, start - last.1 <= 32_768 {
-                ranges[ranges.count - 1].1 = max(last.1, end)
+            if let last = exact.last, start >= last.0, start <= last.1 + 512 {
+                exact[exact.count - 1].1 = max(last.1, end)
             } else {
-                ranges.append((start, end))
+                exact.append((start, end))
             }
         }
-        guard !ranges.isEmpty else { throw Failure("в этом месте файла нет звука") }
+        guard !exact.isEmpty else { throw Failure("в этом месте файла нет звука") }
+        // Too many small requests take long: the closest ones are joined
+        // until at most 400 remain.
+        var ranges = exact
+        let limit = 400
+        if exact.count > limit {
+            var gaps: [Int64] = []
+            for i in 1..<exact.count { gaps.append(max(0, exact[i].0 - exact[i - 1].1)) }
+            let cut = gaps.sorted()[exact.count - limit - 1]
+            ranges = [exact[0]]
+            for i in 1..<exact.count {
+                if gaps[i - 1] <= cut, exact[i].0 >= ranges[ranges.count - 1].0 {
+                    ranges[ranges.count - 1].1 = max(ranges[ranges.count - 1].1, exact[i].1)
+                } else {
+                    ranges.append(exact[i])
+                }
+            }
+        }
 
         // Several requests at a time.
         var parts: [(Int64, [UInt8])] = []
@@ -283,7 +319,7 @@ enum Mp4Audio {
                 next += 1
                 group.addTask { (r.0, try await fetch(url, r.0, r.1, headers: headers).bytes) }
             }
-            while next < ranges.count && next < 6 { add() }
+            while next < ranges.count && next < 10 { add() }
             while let done = try await group.next() {
                 parts.append(done)
                 fetched += Int64(done.1.count)

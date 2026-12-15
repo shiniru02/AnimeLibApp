@@ -1,0 +1,308 @@
+import AVKit
+import SwiftUI
+
+/// Turns the screen for the player's full screen button.
+@MainActor
+enum ScreenTurn {
+    /// What the app allows now (read by AppDelegate).
+    static var mask: UIInterfaceOrientationMask = .allButUpsideDown
+    private static var watching = false
+
+    private static var scene: UIWindowScene? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    }
+
+    /// Sideways (full screen) or upright. The screen stays that way until
+    /// the phone itself is turned the same way; after that turning the phone
+    /// works as usual again.
+    static func fullScreen(_ on: Bool) {
+        watchDevice()
+        mask = on ? .landscape : .portrait
+        guard let scene else { return }
+        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscapeRight : .portrait)) { error in
+            log("Поворот экрана не вышел: \(error.localizedDescription)")
+        }
+    }
+
+    private static func watchDevice() {
+        guard !watching else { return }
+        watching = true
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let o = UIDevice.current.orientation
+                let reached = (mask == .landscape && o.isLandscape) || (mask == .portrait && o == .portrait)
+                guard reached else { return }
+                mask = .allButUpsideDown
+                scene?.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            }
+        }
+    }
+}
+
+/// The player's own buttons over the video, as in YouTube: they show on a
+/// tap and hide by themselves while the video plays.
+struct PlayerControls: View {
+    let model: PlayerModel
+    let landscape: Bool
+    @Binding var shown: Bool
+    /// Where the finger is on the line, while seeking.
+    @Binding var scrubbing: Double?
+    let collapse: () -> Void
+
+    @State private var hideTask: Task<Void, Never>?
+
+    private var side: CGFloat { landscape ? 44 : 10 }
+    /// Above the line under the video, which takes its own touches.
+    private var bottom: CGFloat { landscape ? 60 : 24 }
+
+    var body: some View {
+        ZStack {
+            // A tap anywhere on the video shows or hides the buttons.
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { toggle() }
+
+            if shown {
+                Color.black.opacity(0.32)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                buttons
+                    .transition(.opacity)
+            } else if model.isWaiting {
+                ProgressView()
+                    .tint(.white)
+                    .controlSize(.large)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: shown)
+        .onChange(of: model.isPlaying) { _, playing in
+            if playing { hideLater() } else { show() }
+        }
+        .onChange(of: scrubbing) { _, value in
+            if value != nil { hideTask?.cancel() } else { hideLater() }
+        }
+        .onAppear { if !model.isPlaying { shown = true } }
+    }
+
+    private var buttons: some View {
+        ZStack {
+            VStack {
+                HStack(alignment: .top) {
+                    Button {
+                        if landscape { ScreenTurn.fullScreen(false) } else { collapse() }
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 15, weight: .bold))
+                            .frame(width: 34, height: 34)
+                            .glass(Circle())
+                    }
+                    Spacer()
+                    HStack(spacing: 4) {
+                        RoutePicker()
+                            .frame(width: 34, height: 34)
+                        speedMenu
+                    }
+                    .padding(.horizontal, 4)
+                    .glass(Capsule())
+                }
+                Spacer()
+                HStack(alignment: .bottom) {
+                    timeLabel
+                    Spacer()
+                    Button {
+                        ScreenTurn.fullScreen(!landscape)
+                        hideLater()
+                    } label: {
+                        Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 16, weight: .semibold))
+                            .frame(width: 34, height: 34)
+                            .contentShape(Rectangle())
+                    }
+                }
+            }
+            .padding(.horizontal, side)
+            .padding(.top, landscape ? 16 : 10)
+            .padding(.bottom, bottom)
+
+            HStack(spacing: landscape ? 56 : 34) {
+                round("gobackward.10", size: landscape ? 48 : 42) { model.jump(-10); hideLater() }
+                round(model.isPlaying ? "pause.fill" : "play.fill", size: landscape ? 64 : 56, weight: .bold) {
+                    model.togglePlay()
+                }
+                round("goforward.10", size: landscape ? 48 : 42) { model.jump(10); hideLater() }
+            }
+        }
+        .foregroundStyle(.white)
+        .buttonStyle(.plain)
+    }
+
+    private var timeLabel: some View {
+        let now = scrubbing ?? model.position
+        let text = model.length > 0
+            ? "\(Timecode.display(now)) / \(Timecode.display(model.length))"
+            : Timecode.display(now)
+        return Text(text)
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .glass(Capsule())
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            Picker("Скорость", selection: Binding(get: { model.speed }, set: { model.setSpeed($0) })) {
+                ForEach([Float(0.5), 0.75, 1, 1.25, 1.5, 2], id: \.self) { s in
+                    Text(s == 1 ? "Обычная" : "\(s.formatted())×").tag(s)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 34, height: 34)
+                .contentShape(Rectangle())
+        }
+    }
+
+    private func round(_ icon: String, size: CGFloat, weight: Font.Weight = .semibold, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: size * 0.42, weight: weight))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: size, height: size)
+                .glass(Circle())
+        }
+    }
+
+    private func toggle() {
+        if shown { shown = false; hideTask?.cancel() } else { show() }
+    }
+
+    private func show() {
+        shown = true
+        hideLater()
+    }
+
+    /// Hidden after 3 s while the video plays.
+    private func hideLater() {
+        hideTask?.cancel()
+        guard shown else { return }
+        hideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled, model.isPlaying, scrubbing == nil else { return }
+            shown = false
+        }
+    }
+}
+
+/// The AirPlay button.
+struct RoutePicker: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let v = AVRoutePickerView()
+        v.tintColor = .white
+        v.activeTintColor = .systemPurple
+        v.prioritizesVideoDevices = true
+        return v
+    }
+
+    func updateUIView(_ v: AVRoutePickerView, context: Context) {}
+}
+
+/// The line under the video: what was watched, the parts to skip in colour,
+/// and seeking by a tap or a drag (it grows thicker under the finger).
+struct PlayerScrubber: View {
+    let model: PlayerModel
+    let landscape: Bool
+    /// The buttons are on screen: the knob shows.
+    let controlsShown: Bool
+    @Binding var scrubbing: Double?
+
+    static func color(_ kind: SkipSegment.Kind) -> Color {
+        switch kind {
+        case .intro, .outro: return .teal
+        case .opening: return .accentColor
+        case .ending: return .orange
+        }
+    }
+
+    private var thick: Bool { scrubbing != nil }
+    /// Where the finger can catch the line: higher than the line itself.
+    private let touch: CGFloat = 26
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let length = max(model.length, 1)
+            let now = scrubbing ?? model.position
+            let lineHeight: CGFloat = thick ? 7 : (landscape ? 4 : 3)
+            ZStack(alignment: .bottomLeading) {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Color.white.opacity(0.28))
+                    Rectangle()
+                        .fill(Color.white.opacity(0.85))
+                        .frame(width: w * CGFloat(min(1, max(0, now / length))))
+                    ForEach(model.skips, id: \.self) { s in
+                        Rectangle()
+                            .fill(Self.color(s.kind))
+                            .frame(width: max(2, w * CGFloat((s.to - s.from) / length)))
+                            .offset(x: w * CGFloat(max(0, s.from) / length))
+                    }
+                }
+                .frame(height: lineHeight)
+                .clipShape(RoundedRectangle(cornerRadius: landscape ? 2 : 0))
+
+                if controlsShown || thick {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: thick ? 16 : 12, height: thick ? 16 : 12)
+                        .shadow(color: .black.opacity(0.4), radius: 2)
+                        .offset(x: w * CGFloat(min(1, max(0, now / length))) - (thick ? 8 : 6),
+                                y: (thick ? 8 : 6) - lineHeight / 2)
+                        .transition(.opacity)
+                }
+
+                if let t = scrubbing {
+                    Text("\(Timecode.display(t)) / \(Timecode.display(model.length))")
+                        .font(.subheadline.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.black.opacity(0.6), in: Capsule())
+                        .fixedSize()
+                        .position(x: min(max(w * CGFloat(t / length), 60), w - 60), y: -14)
+                }
+            }
+            .frame(width: w, height: touch, alignment: .bottomLeading)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        guard model.length > 0 else { return }
+                        let t = Double(min(max(0, v.location.x / w), 1)) * model.length
+                        if scrubbing == nil { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                        scrubbing = t
+                        model.scrub(to: t, final: false)
+                    }
+                    .onEnded { v in
+                        guard model.length > 0 else { scrubbing = nil; return }
+                        let t = Double(min(max(0, v.location.x / w), 1)) * model.length
+                        model.scrub(to: min(t, model.length - 1), final: true)
+                        scrubbing = nil
+                    }
+            )
+            .animation(.easeOut(duration: 0.15), value: thick)
+            .animation(.easeOut(duration: 0.2), value: controlsShown)
+        }
+        .frame(height: 26)
+        .accessibilityElement()
+        .accessibilityLabel("Перемотка")
+        .accessibilityValue(Timecode.display(model.position))
+        .accessibilityAdjustableAction { dir in
+            model.jump(dir == .increment ? 10 : -10)
+        }
+    }
+}
