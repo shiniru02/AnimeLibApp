@@ -35,6 +35,9 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             pages
             PlayerHost()
+            // Above the player's small window, which rests over it.
+            SelectionBarHost(safeBottom: safeBottom)
+                .ignoresSafeArea(.container, edges: .bottom)
             AppTabBar(selection: tab, select: select)
                 .padding(.bottom, riding && keyboard ? 8 : AppTabBar.bottomGap(safeBottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

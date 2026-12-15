@@ -17,13 +17,12 @@ struct AnimeDetailView: View {
     // Picking several episodes to download or delete.
     @State private var selecting = false
     @State private var selected: Set<Int> = []
-    @State private var dubs: [DubChoice] = []
-    @State private var dub: DubChoice?
     @State private var rowFrames: [Int: CGRect] = [:]
     /// While a finger slides down the marks column: pick or unpick.
     @State private var pickMode: Bool?
     @GestureState private var pickTouch = false
     @State private var showOrder = false
+    @State private var loadedDubsFor: String?
 
     private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .oldest }
     private var dm: DownloadManager { DownloadManager.shared }
@@ -75,17 +74,9 @@ struct AnimeDetailView: View {
         }
         .scrollDisabled(pickTouch)
         .onChange(of: pickTouch) { _, on in if !on { pickMode = nil } }
-        .overlay(alignment: .bottom) {
-            if selecting {
-                SelectionBar(toDownload: toDownload.count, toDelete: toDelete.count, dubs: dubs,
-                             dub: $dub, quality: $downloadQuality,
-                             close: endSelecting, download: downloadSelected, delete: deleteSelected)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, AppTabBar.bottomGap(NowPlaying.shared.safeBottom))
-                    .ignoresSafeArea(.container, edges: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
+        // The picking bar itself is drawn at the app's root; it shows these.
+        .onChange(of: selected) { _, _ in syncBar() }
+        .onChange(of: dm.items.count) { _, _ in if selecting { syncBar() } }
         .refreshable { await load() }
     }
 
@@ -268,7 +259,7 @@ struct AnimeDetailView: View {
                 Divider().padding(.leading, 20)
             }
             // Room for the picking bar under the last episode.
-            if selecting { Color.clear.frame(height: 110) }
+            if selecting { Color.clear.frame(height: sel.barHeight + 20) }
         }
     }
 
@@ -400,15 +391,13 @@ struct AnimeDetailView: View {
                            resumeAt: resume?.episode == ep ? resume?.position : nil,
                            isLast: resume?.episode == ep,
                            fallback: details?.background ?? shown.cover)
-                    .overlay(alignment: .trailing) {
-                        if !selecting, let item, item.state == .done || item.isActive {
-                            DownloadIcon(item: item, available: true)
-                                .frame(width: 24, height: 24)
-                                .padding(.trailing, 16)
-                        }
-                    }
             }
             .buttonStyle(.plain)
+            .overlay(alignment: .trailing) {
+                if !selecting, let item, item.state == .done || item.isActive {
+                    downloadMark(item)
+                }
+            }
         }
         // The marks column as tall as the row, so it is easy to hit.
         .fixedSize(horizontal: false, vertical: true)
@@ -417,6 +406,30 @@ struct AnimeDetailView: View {
             // Kept all the time: a row's place in the list doesn't move
             // while scrolling, and picking needs it from the first touch.
             if rowFrames[ep.id] != f { rowFrames[ep.id] = f }
+        }
+    }
+
+    /// On the phone: a mark only. Downloading: a stop button of its own,
+    /// outside the row's button, with a 44 pt place to hit.
+    @ViewBuilder
+    private func downloadMark(_ item: DownloadItem) -> some View {
+        if item.isActive {
+            Button {
+                withAnimation { dm.cancel(item.id) }
+            } label: {
+                DownloadIcon(item: item, available: true)
+                    .frame(width: 24, height: 24)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 6)
+            .accessibilityLabel("Остановить скачивание")
+        } else {
+            DownloadIcon(item: item, available: true)
+                .frame(width: 24, height: 24)
+                .padding(.trailing, 16)
+                .allowsHitTesting(false)
         }
     }
 
@@ -442,28 +455,47 @@ struct AnimeDetailView: View {
         if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
     }
 
+    private var sel: EpisodeSelection { EpisodeSelection.shared }
+
     private func beginSelecting() {
         selected = []
+        if sel.dubs.isEmpty || loadedDubsFor != anime.slug {
+            sel.dubs = []
+            sel.dub = nil
+        }
+        sel.onClose = endSelecting
+        sel.onDownload = downloadSelected
+        sel.onDelete = deleteSelected
+        syncBar()
         withAnimation(.spring(duration: 0.4, bounce: 0)) {
             selecting = true
-            EpisodeSelection.shared.active = true
+            sel.active = true
         }
         Task { await loadDubs() }
+    }
+
+    /// What the picking bar counts.
+    private func syncBar() {
+        sel.toDownload = toDownload.count
+        sel.toDelete = toDelete.count
     }
 
     private func endSelecting() {
         withAnimation(.spring(duration: 0.4, bounce: 0)) {
             selecting = false
             selected = []
-            EpisodeSelection.shared.active = false
+            sel.active = false
         }
+        sel.onClose = {}
+        sel.onDownload = {}
+        sel.onDelete = {}
         pickMode = nil
     }
 
     /// The dubs of the AnimeLib player for this title, from its first
     /// episode; the one chosen for the title comes first and is picked.
     private func loadDubs() async {
-        guard dubs.isEmpty, let first = episodes.first,
+        guard sel.dubs.isEmpty, let first = episodes.first,
               let info = try? await API.shared.episode(first.id) else { return }
         let natives = TranslationPicker.sorted(info.translations).filter(\.isNative)
         var seen = Set<String>()
@@ -472,16 +504,17 @@ struct AnimeDetailView: View {
             let d = DubChoice(teamId: t.teamId, name: t.team)
             if seen.insert(d.id).inserted { list.append(d) }
         }
-        dubs = list
-        if dub == nil, let chosen = TranslationPicker.choose(natives, slug: anime.slug) {
-            dub = DubChoice(teamId: chosen.teamId, name: chosen.team)
+        sel.dubs = list
+        loadedDubsFor = anime.slug
+        if sel.dub == nil, let chosen = TranslationPicker.choose(natives, slug: anime.slug) {
+            sel.dub = DubChoice(teamId: chosen.teamId, name: chosen.team)
         }
     }
 
     private func downloadSelected() {
         let picks = toDownload
         guard !picks.isEmpty else { return }
-        let team = dub?.teamId
+        let team = sel.dub?.teamId
         let q = downloadQuality
         let title = shown
         let all = episodes

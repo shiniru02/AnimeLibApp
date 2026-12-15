@@ -76,8 +76,11 @@ final class NowPlaying {
         let left: CGFloat = Self.margin
         let right: CGFloat = screen.width - Self.margin - m.width
         let top: CGFloat = safeTop + 52
-        // It rests just above the app's tab bar, never under it.
-        let barTop: CGFloat = screen.height - AppTabBar.bottomGap(safeBottom) - AppTabBar.height
+        // It rests just above the app's tab bar, never under it; while
+        // episodes are picked, above the picking bar that takes its place.
+        let sel = EpisodeSelection.shared
+        let barHeight: CGFloat = sel.active ? max(sel.barHeight, AppTabBar.height) : AppTabBar.height
+        let barTop: CGFloat = screen.height - AppTabBar.bottomGap(safeBottom) - barHeight
         let bottom: CGFloat = barTop - 10 - m.height
         switch c {
         case .topLeading: return CGPoint(x: left, y: top)

@@ -66,12 +66,15 @@ struct DownloadsView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     if !dm.items.isEmpty {
                         Button("Удалить всё") { confirmAll = true }
+                            // Asked from the button itself: the question comes
+                            // out of it with its arrow on it, below it, and
+                            // doesn't cover it.
+                            .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
+                                                titleVisibility: .visible) {
+                                Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
+                            }
                     }
                 }
-            }
-            .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
-                                titleVisibility: .visible) {
-                Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
             }
         }
     }

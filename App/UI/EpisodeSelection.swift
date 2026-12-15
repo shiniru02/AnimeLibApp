@@ -40,12 +40,56 @@ enum EpisodeOrder: String, CaseIterable, Identifiable {
 /// Episodes being picked on a title page, to download or delete several at
 /// once. While it is on, the tab bar slides away and the picking bar takes
 /// its place.
+///
+/// The picking bar is drawn at the app's root, above the player's small
+/// window (which moves up over it), like the tab bar; the title page fills
+/// in what the bar shows and what its buttons do.
 @MainActor
 @Observable
 final class EpisodeSelection {
     static let shared = EpisodeSelection()
     var active = false
+    var toDownload = 0
+    var toDelete = 0
+    var dubs: [DubChoice] = []
+    var dub: DubChoice?
+    /// The bar's height as drawn, for the small player window to rest above.
+    var barHeight: CGFloat = 120
+    @ObservationIgnored var onClose: () -> Void = {}
+    @ObservationIgnored var onDownload: () -> Void = {}
+    @ObservationIgnored var onDelete: () -> Void = {}
     private init() {}
+}
+
+/// The picking bar in its place at the bottom of the screen, while picking.
+/// It slides away while the player is open, as the tab bar does.
+struct SelectionBarHost: View {
+    let safeBottom: CGFloat
+    @AppStorage(Prefs.Key.quality) private var quality = 0
+    private var sel: EpisodeSelection { EpisodeSelection.shared }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.clear.allowsHitTesting(false)
+            if sel.active {
+                SelectionBar(toDownload: sel.toDownload, toDelete: sel.toDelete, dubs: sel.dubs,
+                             dub: Binding(get: { EpisodeSelection.shared.dub },
+                                          set: { EpisodeSelection.shared.dub = $0 }),
+                             quality: $quality,
+                             close: { EpisodeSelection.shared.onClose() },
+                             download: { EpisodeSelection.shared.onDownload() },
+                             delete: { EpisodeSelection.shared.onDelete() })
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                        guard abs(EpisodeSelection.shared.barHeight - h) > 0.5 else { return }
+                        withAnimation(.snappy(duration: 0.25)) { EpisodeSelection.shared.barHeight = h }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, AppTabBar.bottomGap(safeBottom))
+                    .modifier(PlayerOpenHiding())
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+    }
 }
 
 /// The round mark in front of an episode while picking.

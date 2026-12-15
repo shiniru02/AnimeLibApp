@@ -188,7 +188,16 @@ private struct TabBarHiding: ViewModifier {
     }
 }
 
-private struct TabBarSlide: ViewModifier, Animatable {
+/// Slides a bottom bar away while the player is open.
+struct PlayerOpenHiding: ViewModifier {
+    func body(content: Content) -> some View {
+        let now = NowPlaying.shared
+        let shown: CGFloat = now.model == nil ? 1 : min(max(now.progress, 0), 1)
+        content.modifier(TabBarSlide(shown: shown))
+    }
+}
+
+struct TabBarSlide: ViewModifier, Animatable {
     var shown: CGFloat
 
     var animatableData: CGFloat {
