@@ -19,7 +19,12 @@ struct RootView: View {
     var body: some View {
         ZStack {
             tabs
-            PlayerHost()
+                // Puts the player into the tab bar's own view, under the bar.
+                .background { PlayerMountProbe().allowsHitTesting(false) }
+            // Only if that couldn't be done: the player over the tabs.
+            if !PlayerMount.shared.installed {
+                PlayerHost()
+            }
         }
         .task { await Auth.shared.ensureUser() }
         .onChange(of: scenePhase) { _, phase in

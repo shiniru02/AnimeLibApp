@@ -11,6 +11,8 @@ struct PlayerScreen: View {
     @State private var showComments = false
     @State private var related: [RelatedTitle] = []
     @State private var openRelated: RelatedTitle?
+    @State private var showDubs = false
+    @State private var showQualities = false
     @Environment(\.verticalSizeClass) private var vSize
 
     private var auth: Auth { Auth.shared }
@@ -21,8 +23,9 @@ struct PlayerScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             video
-                // Shrinks into the small window as the screen is swiped down.
-                .modifier(PlayerGeometryReader(part: .video))
+                // Shrinks into the small window as the screen is swiped down;
+                // the small window's buttons ride on it the whole way.
+                .modifier(PlayerCardReader(model: model))
                 .zIndex(1)
             if !landscape {
                 ScrollView {
@@ -177,34 +180,13 @@ struct PlayerScreen: View {
                         .contentTransition(.opacity)
                 }
                 Spacer(minLength: 0)
-                if isNative {
-                    Button {
-                        PiPManager.shared.start()
-                    } label: {
-                        Image(systemName: "pip.enter")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(width: 36, height: 36)
-                            .background(Color(uiColor: .tertiarySystemFill), in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Картинка в картинке")
-                }
-                Button {
-                    nowPlaying.collapse()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(width: 36, height: 36)
-                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Свернуть")
             }
 
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     dubMenu
                     qualityMenu
+                    watchedButton
                 }
             }
             .scrollIndicators(.hidden)
@@ -258,57 +240,148 @@ struct PlayerScreen: View {
     }
 
     private var dubMenu: some View {
-        Menu {
-            if !model.nativeTranslations.isEmpty {
-                Section("Плеер AnimeLib") {
-                    ForEach(model.nativeTranslations) { dubButton($0) }
-                }
-            }
-            if !model.kodikTranslations.isEmpty {
-                Section("Kodik") {
-                    ForEach(model.kodikTranslations) { dubButton($0) }
-                }
-            }
-        } label: {
+        Button { showDubs = true } label: {
             PickerChip(icon: "waveform", title: model.current?.team ?? "Озвучка")
         }
+        .buttonStyle(.plain)
         .disabled(model.translations.isEmpty)
-    }
-
-    private func dubButton(_ t: Translation) -> some View {
-        Button {
-            Task { await model.select(t) }
-        } label: {
-            let name = TranslationPicker.isFavorite(t) ? "★ \(t.team)" : t.team
-            if t == model.current {
-                Label(name, systemImage: "checkmark")
-            } else {
-                Text(name)
-            }
-            Text(t.detail)
+        // A small popover next to the chip, sized to its rows, not a full menu.
+        .popover(isPresented: $showDubs, arrowEdge: .top) {
+            DubList(model: model) { showDubs = false }
+                .presentationCompactAdaptation(.popover)
         }
     }
 
     @ViewBuilder
     private var qualityMenu: some View {
         if let t = model.current, t.isNative, t.qualities.count > 1 {
-            Menu {
-                // A picker keeps one column for the checkmark, so the labels line up;
-                // verbatim text, so 1080 isn't shown as "1 080".
-                Picker("Качество", selection: Binding(
-                    get: { model.quality ?? 0 },
-                    set: { q in Task { await model.setQuality(q) } }
-                )) {
-                    ForEach(t.qualities, id: \.quality) { q in
-                        Text(verbatim: "\(q.quality)p").tag(q.quality)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
+            Button { showQualities = true } label: {
                 PickerChip(icon: "sparkles.tv", title: model.quality.map { "\($0)p" } ?? "Качество")
             }
+            .buttonStyle(.plain)
+            .popover(isPresented: $showQualities, arrowEdge: .top) {
+                QualityList(model: model, qualities: t.qualities.map(\.quality)) { showQualities = false }
+                    .presentationCompactAdaptation(.popover)
+            }
         }
+    }
+
+    /// Marks the episode watched or not, here and on the site.
+    private var watchedButton: some View {
+        Button {
+            model.toggleWatched()
+        } label: {
+            Image(systemName: model.isWatched ? "checkmark.circle.fill" : "checkmark.circle")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(model.isWatched ? Color.accentColor : Color.primary)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 38, height: 38)
+                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: model.isWatched)
+        .accessibilityLabel(model.isWatched ? "Просмотрено, снять отметку" : "Отметить просмотренной")
+    }
+}
+
+/// The dub list: AnimeLib's player first, then Kodik, favorites marked ★.
+struct DubList: View {
+    let model: PlayerModel
+    let done: () -> Void
+
+    private static let rowHeight: CGFloat = 40
+    private static let headerHeight: CGFloat = 30
+
+    private var height: CGFloat {
+        var h: CGFloat = 12
+        if !model.nativeTranslations.isEmpty {
+            h += Self.headerHeight + CGFloat(model.nativeTranslations.count) * Self.rowHeight
+        }
+        if !model.kodikTranslations.isEmpty {
+            h += Self.headerHeight + CGFloat(model.kodikTranslations.count) * Self.rowHeight
+        }
+        return min(h, 420)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                section("Плеер AnimeLib", model.nativeTranslations)
+                section("Kodik", model.kodikTranslations)
+            }
+            .padding(.vertical, 6)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: 250, height: height)
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ items: [Translation]) -> some View {
+        if !items.isEmpty {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 14)
+                .frame(height: Self.headerHeight, alignment: .bottom)
+            ForEach(items) { t in
+                Button {
+                    done()
+                    if t != model.current { Task { await model.select(t) } }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tint)
+                            .opacity(t == model.current ? 1 : 0)
+                            .frame(width: 16)
+                        Text(TranslationPicker.isFavorite(t) ? "★ \(t.team)" : t.team)
+                            .font(.body)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: Self.rowHeight)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// The quality list: just the numbers, in one column next to the checkmark.
+struct QualityList: View {
+    let model: PlayerModel
+    let qualities: [Int]
+    let done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(qualities, id: \.self) { q in
+                Button {
+                    done()
+                    if q != model.quality { Task { await model.setQuality(q) } }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tint)
+                            .opacity(q == model.quality ? 1 : 0)
+                            .frame(width: 16)
+                        // Verbatim, so 1080 isn't shown as "1 080".
+                        Text(verbatim: "\(q)p")
+                            .font(.body.monospacedDigit())
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(width: 112, height: 40)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 6)
     }
 }
 

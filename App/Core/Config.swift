@@ -37,6 +37,7 @@ enum Prefs {
         static let markViewed = "markViewed"
         static let subtitles = "subtitles"
         static let autoNext = "autoNext"
+        static let pip = "pip"
     }
 
     static let defaultSite = "https://animelib.org"
@@ -67,4 +68,6 @@ enum Prefs {
     /// Site subtitle files are always drawn when a version has them.
     static var subtitles: Bool { true }
     static var autoNext: Bool { UserDefaults.standard.object(forKey: Key.autoNext) as? Bool ?? true }
+    /// Picture in picture when leaving the app (on unless turned off).
+    static var pip: Bool { UserDefaults.standard.object(forKey: Key.pip) as? Bool ?? true }
 }

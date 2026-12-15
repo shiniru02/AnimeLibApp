@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
     @AppStorage(Prefs.Key.markViewed) private var markViewed = true
+    @AppStorage(Prefs.Key.pip) private var pip = true
     @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
     @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
 
@@ -32,6 +33,8 @@ struct SettingsView: View {
                     }
                     Toggle("Пропускать опенинг", isOn: $skipOpening)
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
+                    Toggle("Картинка в картинке", isOn: $pip)
+                        .onChange(of: pip) { _, _ in PiPManager.shared.updateSource() }
                     Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)
                 } header: {
                     Text("Плеер")

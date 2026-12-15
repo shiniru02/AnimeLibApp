@@ -196,6 +196,30 @@ final class SiteSync {
         }
     }
 
+    /// The «Просмотрено» button: a watched episode moves the site on to the
+    /// next one (the last one stays, at its end); an unwatched one puts the
+    /// site back on this episode, at the spot where it is now.
+    func setWatched(_ watched: Bool, anime: Anime, episode: Episode, next: Episode?, position: Double,
+                    duration: Double, translation: Translation?) {
+        guard Auth.shared.isLoggedIn else { return }
+        let target = watched ? (next ?? episode) : episode
+        let seconds = watched ? (next == nil ? max(duration, position) : 0) : position
+        let slug = anime.slug
+        lastPush[slug] = (target.id, seconds, Date())
+        let status = bookmarks[slug]?.status ?? Self.watchingFolder
+        bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date())
+        let t = translation
+        Task {
+            do {
+                try await API.shared.saveSiteProgress(slug: slug, episode: target, seconds: seconds,
+                                                      status: status, translation: t)
+                log("Сайт: серия \(episode.number) \(watched ? "отмечена просмотренной" : "снова не просмотрена") по кнопке")
+            } catch {
+                log("Отметка на сайте не сохранилась: \(error.localizedDescription)")
+            }
+        }
+    }
+
     nonisolated static func parseDate(_ s: String) -> Date? {
         ISO8601DateFormatter.lib.date(from: s) ?? ISO8601DateFormatter().date(from: s)
     }

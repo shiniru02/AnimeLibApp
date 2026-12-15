@@ -67,6 +67,16 @@ final class PlayerModel {
     private var lastRecord = Date.distantPast
     private var lastSave = Date.distantPast
     private var started = false
+    /// Off while the player is only made ready ahead of time (or kept after
+    /// closing): it then loads and seeks but stays paused and records nothing.
+    @ObservationIgnored private var autoplay = true
+    /// Made ready ahead of time and not shown yet.
+    @ObservationIgnored private(set) var isPrepared = false
+    @ObservationIgnored private var audioActive = false
+    @ObservationIgnored private var seeking = false
+    @ObservationIgnored private var lastTickTime: Double = -1
+    /// Set by the «Просмотрено» button for this episode; nil goes by the record.
+    private(set) var manualWatched: Bool?
 
     init(anime: Anime, episodes: [Episode], episode: Episode) {
         self.anime = anime
@@ -83,15 +93,12 @@ final class PlayerModel {
 
     // MARK: Lifecycle
 
-    func start() async {
+    func start(autoplay: Bool = true) async {
         guard !started else { return }
         started = true
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            try AVAudioSession.sharedInstance().setActive(true)
-        } catch {
-            log("Аудиосессия: \(error.localizedDescription)")
-        }
+        self.autoplay = autoplay
+        isPrepared = !autoplay
+        if autoplay { activateAudio() }
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
@@ -102,10 +109,6 @@ final class PlayerModel {
             Task { @MainActor in
                 guard let self else { return }
                 let playing = status != .paused
-                if status == .playing, self.waitingFirstFrame {
-                    self.waitingFirstFrame = false
-                    log("Видео пошло через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с после нажатия")
-                }
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
             }
@@ -120,6 +123,44 @@ final class PlayerModel {
         let slug = anime.slug
         let site = Task { await SiteSync.shared.refreshIfStale(slug) }
         await load(episode, resume: true, waitFor: site)
+    }
+
+    private func activateAudio() {
+        guard !audioActive else { return }
+        audioActive = true
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            log("Аудиосессия: \(error.localizedDescription)")
+        }
+    }
+
+    /// A player made ready ahead of time (or kept after closing) is shown:
+    /// it plays from where it already stands.
+    func activate() {
+        let wasReady = settledAt != nil
+        autoplay = true
+        isPrepared = false
+        activateAudio()
+        openedAt = Date()
+        log(wasReady ? "Серия была готова заранее, запускаю сразу" : "Серия готовилась заранее, догружаю")
+        guard mode == .native, player.currentItem != nil else { return }
+        waitingFirstFrame = true
+        lastTickTime = currentTime
+        // Still opening or seeking: it starts by itself once that is done.
+        if wasReady || (pendingSeek == nil && !seeking) { player.play() }
+    }
+
+    /// The player was closed: kept paused for a while, so opening the same
+    /// episode again starts at once.
+    func park() {
+        record(force: true)
+        Store.shared.persist()
+        autoplay = false
+        player.pause()
+        // Kodik's page is made again when shown: it starts where it stopped.
+        if case .kodik = mode { kodikResume = kodikPosition }
     }
 
     /// The player screen went away. Keep playing while the system full-screen
@@ -164,6 +205,7 @@ final class PlayerModel {
         record(force: true)
         Store.shared.persist()
         episode = ep
+        manualWatched = nil
         mode = .loading
         translations = []
         current = nil
@@ -301,7 +343,8 @@ final class PlayerModel {
         if ready != nil { log("Видео уже открыто заранее") }
         let asset = ready ?? VideoWarmup.makeAsset(url)
         let item = AVPlayerItem(asset: asset)
-        waitingFirstFrame = true
+        waitingFirstFrame = autoplay
+        lastTickTime = -1
         // A short buffer and no waiting at the start: the video shows as soon
         // as there is a picture; both go back to normal once it runs.
         item.preferredForwardBufferDuration = 8
@@ -312,7 +355,7 @@ final class PlayerModel {
         player.replaceCurrentItem(with: item)
         // With a spot to continue from, playback starts only once the seek
         // is done, so it never runs from 0:00 first.
-        if pendingSeek == nil { player.play() }
+        if pendingSeek == nil, autoplay { player.play() }
     }
 
     /// Once the video runs, buffering goes back to the careful defaults.
@@ -338,19 +381,23 @@ final class PlayerModel {
                 // A few seconds either way lets it jump to the nearest
                 // keyframe, which is much faster than an exact frame.
                 let tolerance = CMTime(seconds: 3, preferredTimescale: 600)
+                seeking = true
                 player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
                             toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] done in
                     Task { @MainActor in
                         guard let self, item === self.player.currentItem else { return }
+                        self.seeking = false
                         log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime)); видео через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с")
                         self.settledAt = Date()
-                        self.player.play()
+                        // Made ready ahead of time: it waits, paused, at the spot.
+                        if self.autoplay { self.player.play() }
                         self.afterStart(item)
                     }
                 }
             } else {
                 settledAt = Date()
                 log("Видео готово через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
+                if autoplay { player.play() }
                 afterStart(item)
             }
         case .failed:
@@ -402,6 +449,15 @@ final class PlayerModel {
 
     private func tick(_ t: Double) {
         guard t.isFinite, mode == .native else { return }
+        // The first moment the picture really moves (the player can say it
+        // plays before the file is even read).
+        if waitingFirstFrame, autoplay, settledAt != nil, player.rate > 0 {
+            if lastTickTime >= 0, t > lastTickTime + 0.05 {
+                waitingFirstFrame = false
+                log("Видео пошло через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с после нажатия")
+            }
+            lastTickTime = t
+        }
         position = t
         let d = duration
         if d != length { length = d }
@@ -425,6 +481,7 @@ final class PlayerModel {
         if settled, WatchRule.isFinished(position: t, duration: d, endingStart: current?.ending?.from),
            !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
+            if manualWatched == false { manualWatched = nil }
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 log("Отмечаю серию \(episode.number) просмотренной на сайте: \(Timecode.display(t)) из \(Timecode.display(d))")
                 Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
@@ -433,6 +490,9 @@ final class PlayerModel {
     }
 
     private func record(force: Bool) {
+        // Made ready ahead of time or kept after closing: nothing was watched.
+        // Marked watched by hand: the spot no longer moves the record back.
+        guard autoplay, manualWatched != true else { return }
         let pos: Double
         let dur: Double
         switch mode {
@@ -453,6 +513,49 @@ final class PlayerModel {
         Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save)
         SiteSync.shared.push(anime: anime, episode: episode, next: next, position: pos, duration: dur,
                              translation: current, force: force)
+    }
+
+    // MARK: Watched
+
+    var isWatched: Bool {
+        manualWatched ?? SiteSync.shared.isWatched(episode, slug: anime.slug, episodes: episodes)
+    }
+
+    /// The «Просмотрено» button, here and on the site.
+    func toggleWatched() {
+        let watched = !isWatched
+        let pos: Double
+        let dur: Double
+        switch mode {
+        case .kodik:
+            pos = kodikPosition
+            dur = kodikLength
+        default:
+            pos = currentTime
+            dur = duration
+        }
+        let length = dur > 0 ? dur : (Store.shared.progress[episode.id]?.duration ?? 0)
+        manualWatched = watched
+        log("Серия \(episode.number): \(watched ? "отмечена просмотренной" : "отметка снята") вручную")
+        if watched {
+            markedViewed.insert(episode.id)
+            if length > 0 {
+                Store.shared.record(anime: anime, episode: episode, position: length, duration: length, force: true)
+            }
+            if Auth.shared.isLoggedIn, let animeId, let cur = current {
+                Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
+            }
+        } else {
+            markedViewed.remove(episode.id)
+            if length > 0 {
+                let finished = WatchRule.isFinished(position: pos, duration: length)
+                Store.shared.record(anime: anime, episode: episode, position: finished ? 0 : pos,
+                                    duration: length, force: true)
+            }
+        }
+        SiteSync.shared.setWatched(watched, anime: anime, episode: episode, next: next,
+                                   position: watched ? length : (WatchRule.isFinished(position: pos, duration: length) ? 0 : pos),
+                                   duration: length, translation: current)
     }
 
     private func setSubtitle(_ text: String?) {

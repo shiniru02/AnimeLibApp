@@ -53,6 +53,8 @@ struct AnimeDetailView: View {
         .task {
             if details == nil { await load() }
         }
+        .onAppear { if !episodes.isEmpty { prepareNext() } }
+        .onDisappear { NowPlaying.shared.titleClosed(slug: anime.slug) }
         .refreshable { await load() }
     }
 
@@ -248,6 +250,18 @@ struct AnimeDetailView: View {
         }
     }
 
+    /// Ready ahead of the tap on «Продолжить»: the episode is opened and
+    /// moved to the spot, paused, so the tap only has to start it.
+    private func prepareNext() {
+        guard let ep = nextEpisode else { return }
+        if NowPlaying.shared.model == nil {
+            NowPlaying.shared.prepare(anime: shown, episodes: episodes, episode: ep)
+        } else {
+            // Something is already playing: only the server and the file are warmed.
+            VideoWarmup.shared.warm(slug: anime.slug, episode: ep)
+        }
+    }
+
     private func play(_ ep: Episode) {
         NowPlaying.shared.open(anime: shown, episodes: episodes, start: ep)
     }
@@ -272,11 +286,7 @@ struct AnimeDetailView: View {
                 details = dd
                 episodes = ee
             }
-            // Ready ahead of the tap on «Продолжить»: the episode, the fastest
-            // server and the video file itself.
-            if let ep = nextEpisode {
-                VideoWarmup.shared.warm(slug: anime.slug, episode: ep)
-            }
+            prepareNext()
         } catch {
             if details == nil { self.error = error.localizedDescription }
             log("Тайтл \(anime.slug): \(error.localizedDescription)")
