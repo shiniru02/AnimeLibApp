@@ -69,7 +69,8 @@ final class API {
     }
 
     private func send(_ url: URL, method: String, body: [String: Any]?, token: String?) async throws -> (Data, Int, HTTPURLResponse?) {
-        var req = URLRequest(url: url)
+        // 15 seconds, not the system's minute: a stuck request never holds a screen up.
+        var req = URLRequest(url: url, timeoutInterval: 15)
         req.httpMethod = method
         for (k, v) in apiHeaders() { req.setValue(v, forHTTPHeaderField: k) }
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }

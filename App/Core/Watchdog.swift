@@ -1,0 +1,88 @@
+import Foundation
+
+/// Notices when the app stops responding and writes it to the log with the
+/// last steps the player took, so a freeze leaves a trace even if the app
+/// has to be closed by hand.
+final class MainWatchdog: @unchecked Sendable {
+    static let shared = MainWatchdog()
+
+    private let lock = NSLock()
+    private var lastAnswer = Date()
+    private var steps: [String] = []
+    private var frozen = false
+    private var running = false
+
+    /// Remembers a step (kept in memory; written out only on a freeze).
+    func mark(_ step: String) {
+        let f = DateFormatter.watchdog.string(from: Date())
+        lock.lock()
+        steps.append("\(f) \(step)")
+        if steps.count > 12 { steps.removeFirst(steps.count - 12) }
+        lock.unlock()
+    }
+
+    func start() {
+        lock.lock()
+        guard !running else { lock.unlock(); return }
+        running = true
+        lock.unlock()
+        let thread = Thread { [weak self] in self?.loop() }
+        thread.name = "watchdog"
+        thread.qualityOfService = .utility
+        thread.start()
+    }
+
+    private func loop() {
+        while true {
+            DispatchQueue.main.async { [weak self] in self?.answered() }
+            Thread.sleep(forTimeInterval: 1)
+            lock.lock()
+            let gap = Date().timeIntervalSince(lastAnswer)
+            let wasFrozen = frozen
+            let recent = steps
+            if gap > 3 { frozen = true }
+            lock.unlock()
+            if gap > 3, !wasFrozen {
+                log("ЗАВИСАНИЕ: приложение не отвечает уже \(Int(gap)) с. Последние шаги: " + recent.joined(separator: " → "))
+            }
+        }
+    }
+
+    private func answered() {
+        lock.lock()
+        let gap = Date().timeIntervalSince(lastAnswer)
+        let wasFrozen = frozen
+        lastAnswer = Date()
+        frozen = false
+        lock.unlock()
+        if wasFrozen { log("Приложение снова отвечает (стояло около \(Int(gap)) с)") }
+    }
+}
+
+private extension DateFormatter {
+    static let watchdog: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+}
+
+/// A step of the player, for the freeze report.
+func trace(_ step: String) {
+    MainWatchdog.shared.mark(step)
+}
+
+/// Waits for `operation` at most `seconds`; nil when time ran out. The
+/// operation is cancelled then, and the caller carries on without it.
+func withTimeout<T: Sendable>(_ seconds: Double, _ operation: @escaping @Sendable () async -> T) async -> T? {
+    await withTaskGroup(of: T?.self) { group in
+        group.addTask { await operation() }
+        group.addTask {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            return nil
+        }
+        let first = await group.next() ?? nil
+        group.cancelAll()
+        return first
+    }
+}

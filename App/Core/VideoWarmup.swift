@@ -15,6 +15,9 @@ final class VideoWarmup {
     private var assets: [URL: (asset: AVURLAsset, at: Date)] = [:]
     private var order: [String: (urls: [URL], at: Date)] = [:]
     private var warming: Set<Int> = []
+    /// The server that answered first last time; the next episodes go to it
+    /// straight away instead of asking every server again.
+    private var bestHost: (host: String, at: Date)?
 
     static var headers: [String: String] {
         ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
@@ -55,13 +58,39 @@ final class VideoWarmup {
         }
     }
 
+    /// A server that failed or was slow is asked again next time.
+    func forget(_ host: String?) {
+        guard let host, bestHost?.host == host else { return }
+        bestHost = nil
+        order.removeAll()
+    }
+
     /// The same addresses, the server that answered first put first.
     func fastestFirst(_ urls: [URL]) async -> [URL] {
         guard urls.count > 1 else { return urls }
         let key = urls.map(\.absoluteString).joined(separator: " ")
         if let c = order[key], Date().timeIntervalSince(c.at) < 300 { return c.urls }
+        if let best = bestHost, Date().timeIntervalSince(best.at) < 1800,
+           let url = urls.first(where: { $0.host == best.host }) {
+            log("Сервер видео \(best.host) был быстрее всех недавно, открываю сразу")
+            return [url] + urls.filter { $0 != url }
+        }
         let headers = Self.headers
-        let winner: Probe? = await withTaskGroup(of: Probe?.self) { group in
+        // At most a second and a half on asking: then the list as it is.
+        let raced: Probe?? = await withTimeout(1.5) { await Self.race(urls, headers: headers) }
+        guard let winner = raced ?? nil else {
+            log("Ни один сервер видео не ответил на проверку быстро, беру по порядку")
+            return urls
+        }
+        if let host = winner.url.host { bestHost = (host, Date()) }
+        log("Быстрее всех ответил сервер \(winner.url.host ?? "?"): \(winner.ms) мс\(winner.layout)")
+        let result = [winner.url] + urls.filter { $0 != winner.url }
+        order[key] = (result, Date())
+        return result
+    }
+
+    nonisolated static func race(_ urls: [URL], headers: [String: String]) async -> Probe? {
+        await withTaskGroup(of: Probe?.self) { group in
             for u in urls { group.addTask { await Self.probe(u, headers: headers) } }
             for await r in group {
                 if let r {
@@ -71,14 +100,6 @@ final class VideoWarmup {
             }
             return nil
         }
-        guard let winner else {
-            log("Ни один сервер видео не ответил на проверку, беру по порядку")
-            return urls
-        }
-        log("Быстрее всех ответил сервер \(winner.url.host ?? "?"): \(winner.ms) мс\(winner.layout)")
-        let result = [winner.url] + urls.filter { $0 != winner.url }
-        order[key] = (result, Date())
-        return result
     }
 
     struct Probe: Sendable {

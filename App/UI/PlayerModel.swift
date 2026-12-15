@@ -144,12 +144,22 @@ final class PlayerModel {
         isPrepared = false
         activateAudio()
         openedAt = Date()
+        trace("готовый плеер: запуск (\(wasReady ? "готов" : "ещё грузится"))")
+        // Something went wrong while it waited: a plain load, as for a new player.
+        let failed = player.currentItem?.status == .failed
+        if case .message = mode { return reloadFresh("заранее не получилось") }
+        if mode == .native, player.currentItem == nil || failed { return reloadFresh("видео не открылось") }
         log(wasReady ? "Серия была готова заранее, запускаю сразу" : "Серия готовилась заранее, догружаю")
         guard mode == .native, player.currentItem != nil else { return }
         waitingFirstFrame = true
         lastTickTime = currentTime
         // Still opening or seeking: it starts by itself once that is done.
         if wasReady || (pendingSeek == nil && !seeking) { player.play() }
+    }
+
+    private func reloadFresh(_ why: String) {
+        log("Готовый заранее плеер не подошёл (\(why)), открываю серию заново")
+        Task { await load(episode, resume: true) }
     }
 
     /// The player was closed: kept paused for a while, so opening the same
@@ -227,8 +237,15 @@ final class PlayerModel {
         loadToken = token
 
         do {
+            trace("серия \(ep.number): запрашиваю варианты")
             let r = try await API.shared.episode(ep.id)
-            await site?.value
+            if let site {
+                // The site's spot is waited for briefly; without it the
+                // app's own spot is used.
+                if await withTimeout(2, { await site.value }) == nil {
+                    log("Сайт не ответил за 2 с, продолжаю по записи приложения")
+                }
+            }
             guard token == loadToken else { return }
             animeId = r.animeId ?? (anime.id > 0 ? anime.id : nil)
             translations = TranslationPicker.sorted(r.translations)
@@ -339,6 +356,7 @@ final class PlayerModel {
         }
         let url = candidates[candidateIndex]
         log("Открываю видео на \(url.host ?? "?") (\(candidateIndex + 1)/\(candidates.count))")
+        trace("открываю видео на \(url.host ?? "?")")
         let ready = VideoWarmup.shared.take(url)
         if ready != nil { log("Видео уже открыто заранее") }
         let asset = ready ?? VideoWarmup.makeAsset(url)
@@ -353,9 +371,24 @@ final class PlayerModel {
             Task { @MainActor in self?.statusChanged(item) }
         }
         player.replaceCurrentItem(with: item)
+        watchCandidate(item, index: candidateIndex)
         // With a spot to continue from, playback starts only once the seek
         // is done, so it never runs from 0:00 first.
         if pendingSeek == nil, autoplay { player.play() }
+    }
+
+    /// A server that hasn't given the file's start in 8 seconds is skipped
+    /// for the next one, so one slow server never holds the episode up.
+    private func watchCandidate(_ item: AVPlayerItem, index: Int) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard let self, item === self.player.currentItem, item.status == .unknown,
+                  self.candidateIndex == index, index + 1 < self.candidates.count else { return }
+            log("Сервер \(self.candidates[index].host ?? "?") не отдал видео за 8 с, пробую следующий")
+            VideoWarmup.shared.forget(self.candidates[index].host)
+            self.candidateIndex += 1
+            self.startCandidate()
+        }
     }
 
     /// Once the video runs, buffering goes back to the careful defaults.
@@ -402,6 +435,7 @@ final class PlayerModel {
             }
         case .failed:
             log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")
+            if candidateIndex < candidates.count { VideoWarmup.shared.forget(candidates[candidateIndex].host) }
             candidateIndex += 1
             startCandidate()
         default:

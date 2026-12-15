@@ -19,14 +19,16 @@ struct RootView: View {
     var body: some View {
         ZStack {
             tabs
-                // Puts the player into the tab bar's own view, under the bar.
-                .background { PlayerMountProbe().allowsHitTesting(false) }
-            // Only if that couldn't be done: the player over the tabs.
-            if !PlayerMount.shared.installed {
-                PlayerHost()
-            }
+            PlayerHost()
         }
-        .task { await Auth.shared.ensureUser() }
+        .task {
+            MainWatchdog.shared.start()
+            await Auth.shared.ensureUser()
+            // The last watched episode is made ready right away, so
+            // «Продолжить» on its page starts at once.
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await NowPlaying.shared.prepareLastWatched()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
             if phase == .active { PiPManager.shared.endOnReturn() }

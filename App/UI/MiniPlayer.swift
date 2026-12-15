@@ -2,9 +2,9 @@ import AVFoundation
 import AVKit
 import SwiftUI
 
-/// The one watch screen of the app. It lives under the tab bar, so a swipe
-/// down shrinks it into a small window in a corner, as in YouTube, and the
-/// video keeps playing while the rest of the app is browsed.
+/// The one watch screen of the app. It lies over the tabs, so a swipe down
+/// shrinks it into a small window in a corner, as in YouTube, and the video
+/// keeps playing while the rest of the app is browsed.
 ///
 /// Every frame of that move comes from one number, `progress`: 0 is the open
 /// screen, 1 the small window. The video's size, place and corners, the
@@ -33,8 +33,6 @@ final class NowPlaying {
     private(set) var screen = CGSize(width: 393, height: 852)
     private(set) var safeTop: CGFloat = 59
     @ObservationIgnored private(set) var safeBottom: CGFloat = 34
-    /// The player sits under the tab bar (set once it is placed there).
-    @ObservationIgnored var underTabBar = false
 
     /// A player kept ready: made on the title page for «Продолжить», or the
     /// one just closed. Opening the same episode again reuses it at once.
@@ -77,7 +75,8 @@ final class NowPlaying {
         let top: CGFloat = safeTop + 52
         // Under the tab bar its lower part goes behind the bar, as in
         // YouTube; over it, it keeps clear of the bar.
-        let gapBelow: CGFloat = underTabBar ? max(safeBottom - 8, 14) : safeBottom + 76
+        // Clear of the tab bar, which stays on top of the app's screens.
+        let gapBelow: CGFloat = safeBottom + 76
         let bottom: CGFloat = screen.height - gapBelow - m.height
         switch c {
         case .topLeading: return CGPoint(x: left, y: top)
@@ -105,6 +104,9 @@ final class NowPlaying {
     // MARK: Opening and closing
 
     func open(anime: Anime, episodes: [Episode], start: Episode) {
+        trace("открытие: \(anime.slug), серия id \(start.id)")
+        // A closing that hasn't finished is finished now, so the tap always works.
+        if dismissal != .none, let m = model { completeDismiss(m) }
         if let m = model, m.anime.slug == anime.slug {
             // The same episode keeps playing as it is; only another one loads.
             if m.episode.id != start.id { Task { await m.load(start, resume: true) } }
@@ -122,16 +124,17 @@ final class NowPlaying {
         }
         let m: PlayerModel
         if let s = takeSpare(slug: anime.slug, episode: start) {
+            trace("открытие: беру готовый заранее плеер")
             m = s
             m.activate()
         } else {
+            trace("открытие: новый плеер")
             m = PlayerModel(anime: anime, episodes: episodes, episode: start)
         }
         withAnimation(Self.open) {
             model = m
             expanded = true
         }
-        TabBarBridge.shared.setVisible(false)
     }
 
     /// The title page gets the episode behind «Продолжить» ready while it
@@ -143,6 +146,7 @@ final class NowPlaying {
             return
         }
         dropSpare()
+        trace("подготовка: \(anime.slug), серия id \(episode.id)")
         let m = PlayerModel(anime: anime, episodes: episodes, episode: episode)
         spare = (m, Date())
         Task { await m.start(autoplay: false) }
@@ -155,6 +159,7 @@ final class NowPlaying {
     }
 
     private func keep(_ m: PlayerModel) {
+        trace("сохраняю закрытую серию")
         dropSpare()
         m.park()
         spare = (m, Date())
@@ -178,16 +183,17 @@ final class NowPlaying {
 
     func expand() {
         guard model != nil, dismissal == .none else { return }
+        trace("разворачиваю плеер")
         withAnimation(Self.open) {
             expanded = true
             progress = 0
         }
-        TabBarBridge.shared.setVisible(false)
         PiPManager.shared.updateSource()
     }
 
     func collapse(speed: CGFloat = 0) {
         guard model != nil else { return }
+        trace("сворачиваю плеер")
         let animation: Animation = speed == 0
             ? Self.shrink
             : Self.spring(from: progress, to: 1, speed: speed, bounce: 0.08)
@@ -196,7 +202,6 @@ final class NowPlaying {
             progress = 1
             shift = .zero
         }
-        TabBarBridge.shared.setVisible(true, speed: speed)
         PiPManager.shared.updateSource()
     }
 
@@ -215,21 +220,46 @@ final class NowPlaying {
                 shift.height = below - base(corner).y
             }
         } completion: {
-            MainActor.assumeIsolated {
-                PiPManager.shared.reset()
-                // Kept for a while: opening the same episode again starts at once.
-                self.keep(m)
-                self.withoutAnimation {
-                    self.model = nil
-                    self.expanded = false
-                    self.progress = 0
-                    self.shift = .zero
-                    self.dismiss = 0
-                    self.dismissal = .none
-                }
-                TabBarBridge.shared.setVisible(true)
-            }
+            MainActor.assumeIsolated { self.completeDismiss(m) }
         }
+        // In case SwiftUI never reports the end of the move.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            self?.completeDismiss(m)
+        }
+    }
+
+    /// Ends a closing once: the player is kept paused for a while, so opening
+    /// the same episode again starts at once.
+    private func completeDismiss(_ m: PlayerModel) {
+        guard dismissal != .none, model === m else { return }
+        trace("закрытие: убираю плеер")
+        PiPManager.shared.reset()
+        keep(m)
+        withoutAnimation {
+            model = nil
+            expanded = false
+            progress = 0
+            shift = .zero
+            dismiss = 0
+            dismissal = .none
+        }
+    }
+
+    /// Made ready the moment the app opens: the episode «Продолжить» would
+    /// play for the title watched last, so its page starts it at once.
+    func prepareLastWatched() async {
+        guard model == nil, spare == nil, let entry = Store.shared.history.first else { return }
+        let anime = entry.anime
+        trace("подготовка при запуске: \(anime.slug)")
+        async let list = API.shared.episodes(anime.slug)
+        async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
+        _ = await site
+        guard let episodes = try? await list, !episodes.isEmpty else { return }
+        guard model == nil, spare == nil else { return }
+        let episode = SiteSync.shared.resumePoint(slug: anime.slug, episodes: episodes)?.episode ?? episodes[0]
+        log("Заранее готовлю «Продолжить»: \(anime.title), \(episode.label)")
+        prepare(anime: anime, episodes: episodes, episode: episode)
     }
 
     private func withoutAnimation(_ body: () -> Void) {
@@ -258,7 +288,6 @@ final class NowPlaying {
         let raw: CGFloat = dy / travel
         let p: CGFloat = min(max(raw, 0), 1)
         withoutAnimation { progress = p }
-        TabBarBridge.shared.follow(p)
     }
 
     func dragEnded(_ dy: CGFloat, velocity: CGFloat) {
@@ -272,7 +301,6 @@ final class NowPlaying {
             collapse(speed: speed)
         } else {
             withAnimation(Self.spring(from: progress, to: 0, speed: speed, bounce: 0.1)) { progress = 0 }
-            TabBarBridge.shared.setVisible(false)
         }
     }
 
@@ -324,7 +352,7 @@ final class NowPlaying {
 }
 
 /// The watch screen, open or shrunk. Placed under the tab bar by
-/// `PlayerMount`; over the tabs if that can't be done.
+/// over the tabs.
 struct PlayerHost: View {
     private var now: NowPlaying { NowPlaying.shared }
 
@@ -341,8 +369,11 @@ struct PlayerHost: View {
                     .transition(.move(edge: .bottom))
             }
         }
-        .onAppear { PlayerMount.measureWindow() }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in PlayerMount.measureWindow() }
+        .onAppear { PlayerWindow.measure() }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+            // After the layout pass, never during it.
+            DispatchQueue.main.async { PlayerWindow.measure() }
+        }
     }
 }
 
@@ -384,7 +415,8 @@ struct PlayerFade: ViewModifier, Animatable {
         case .backdrop:
             content
                 .opacity(backdropOpacity)
-                .allowsHitTesting(false)
+                // Open: it takes the touches, so nothing under the player is pressed.
+                .allowsHitTesting(p < 0.01)
         }
     }
 }
@@ -560,60 +592,9 @@ struct MiniControls: View {
     }
 }
 
-// MARK: - Under the tab bar
+// MARK: - Screen size
 
-/// Puts the watch screen into the tab bar's own UIKit view, right under the
-/// tab bar, so the bar's glass lies over the small window as in YouTube.
-@MainActor
-@Observable
-final class PlayerMount {
-    static let shared = PlayerMount()
-    private(set) var installed = false
-    @ObservationIgnored private var host: UIHostingController<PlayerHost>?
-    @ObservationIgnored private weak var container: UIView?
-
-    func install(in window: UIWindow) {
-        guard !installed, let root = window.rootViewController,
-              let tabs = Self.find(in: root), let parent = tabs.tabBar.superview else { return }
-        let bar = tabs.tabBar
-        let host = UIHostingController(rootView: PlayerHost())
-        host.view.backgroundColor = .clear
-        let container = PlayerContainerView(frame: parent.bounds)
-        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        host.view.frame = container.bounds
-        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        tabs.addChild(host)
-        container.addSubview(host.view)
-        parent.insertSubview(container, belowSubview: bar)
-        host.didMove(toParent: tabs)
-        self.host = host
-        self.container = container
-        TabBarBridge.shared.bar = bar
-        NowPlaying.shared.underTabBar = true
-        installed = true
-        Self.measureWindow()
-        log("Плеер встроен под панель вкладок")
-    }
-
-    /// Keeps the player right under the tab bar, in case the tabs' own
-    /// views were put back over it.
-    func keepUnderTabBar() {
-        guard let container, let bar = TabBarBridge.shared.bar, let parent = bar.superview,
-              container.superview === parent else { return }
-        let views = parent.subviews
-        guard let ci = views.firstIndex(of: container), let bi = views.firstIndex(of: bar),
-              ci != bi - 1 else { return }
-        parent.insertSubview(container, belowSubview: bar)
-    }
-
-    private static func find(in vc: UIViewController) -> UITabBarController? {
-        if let t = vc as? UITabBarController { return t }
-        for c in vc.children {
-            if let t = find(in: c) { return t }
-        }
-        return nil
-    }
-
+enum PlayerWindow {
     static func keyWindow() -> UIWindow? {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -621,101 +602,15 @@ final class PlayerMount {
             .first { $0.isKeyWindow }
     }
 
-    static func measureWindow() {
+    /// The screen and safe area from the window itself, so the small
+    /// window's place doesn't depend on how SwiftUI laid out the player.
+    @MainActor
+    static func measure() {
         guard let w = keyWindow() else { return }
         NowPlaying.shared.measure(screen: w.bounds.size, top: w.safeAreaInsets.top, bottom: w.safeAreaInsets.bottom)
     }
 }
 
-/// Lets touches through everywhere but the player: the whole screen while
-/// it is open, only the small window while it is small.
-final class PlayerContainerView: UIView {
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let inWindow = convert(point, to: nil)
-        let takes: Bool = MainActor.assumeIsolated {
-            let now = NowPlaying.shared
-            guard now.model != nil, now.dismissal == .none else { return false }
-            if now.expanded { return true }
-            return now.miniFrame.insetBy(dx: -4, dy: -4).contains(inWindow)
-        }
-        return takes ? super.hitTest(point, with: event) : nil
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        MainActor.assumeIsolated { PlayerMount.measureWindow() }
-    }
-
-    override func safeAreaInsetsDidChange() {
-        super.safeAreaInsetsDidChange()
-        MainActor.assumeIsolated { PlayerMount.measureWindow() }
-    }
-}
-
-/// Finds the window once the tab bar exists and places the player.
-struct PlayerMountProbe: UIViewRepresentable {
-    final class Probe: UIView {
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            tryInstall()
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            tryInstall()
-        }
-
-        private func tryInstall() {
-            guard let window else { return }
-            guard !PlayerMount.shared.installed else { return }
-            // The tab bar is built a moment after the window appears.
-            Task { @MainActor in PlayerMount.shared.install(in: window) }
-        }
-    }
-
-    func makeUIView(context: Context) -> Probe {
-        let v = Probe()
-        v.isUserInteractionEnabled = false
-        v.backgroundColor = .clear
-        return v
-    }
-
-    func updateUIView(_ v: Probe, context: Context) {}
-}
-
-/// The tab bar slides away while the watch screen is open and comes back
-/// as it shrinks, as in YouTube.
-@MainActor
-final class TabBarBridge {
-    static let shared = TabBarBridge()
-    weak var bar: UITabBar?
-
-    private func hiddenShift(_ bar: UITabBar) -> CGFloat {
-        let inset: CGFloat = bar.window?.safeAreaInsets.bottom ?? 34
-        return bar.bounds.height + inset + 16
-    }
-
-    /// Follows a finger: 0 hidden (screen open), 1 shown (small window).
-    func follow(_ p: CGFloat) {
-        guard let bar else { return }
-        let shown: CGFloat = min(max(p, 0), 1)
-        let y: CGFloat = hiddenShift(bar) * (1 - shown)
-        bar.transform = CGAffineTransform(translationX: 0, y: y)
-        bar.alpha = shown
-    }
-
-    func setVisible(_ visible: Bool, speed: CGFloat = 0) {
-        guard let bar else { return }
-        PlayerMount.shared.keepUnderTabBar()
-        let target: CGFloat = visible ? 1 : 0
-        let velocity: CGFloat = min(max(speed, 0), 8)
-        UIView.animate(springDuration: 0.45, bounce: 0.08, initialSpringVelocity: velocity,
-                       delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
-            bar.transform = visible ? .identity : CGAffineTransform(translationX: 0, y: self.hiddenShift(bar))
-            bar.alpha = target
-        }
-    }
-}
 
 /// Another view of the same video, under the system player: picture in
 /// picture starts from it.
