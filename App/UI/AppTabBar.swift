@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case library, downloads, history, settings, catalog
+    case library, downloads, settings, catalog
 }
 
 /// The app's own tab bar: taller than the system one, with a label under
@@ -32,7 +32,6 @@ struct AppTabBar: View {
     private static let tabs: [Item] = [
         Item(tab: .library, title: "Библиотека", icon: "books.vertical.fill"),
         Item(tab: .downloads, title: "Скачанное", icon: "arrow.down.circle.fill"),
-        Item(tab: .history, title: "История", icon: "clock.fill"),
         Item(tab: .settings, title: "Настройки", icon: "gearshape.fill"),
     ]
 

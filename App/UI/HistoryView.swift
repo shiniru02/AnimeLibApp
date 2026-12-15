@@ -1,8 +1,22 @@
 import SwiftUI
 
-/// Watched titles grouped by day, as in Aidoku's history.
+/// Watched titles grouped by day, as in Aidoku's history, on a page of
+/// its own.
 struct HistoryView: View {
     @Namespace private var ns
+
+    var body: some View {
+        NavigationStack {
+            HistoryList(ns: ns)
+                .animeDestinations(ns)
+        }
+    }
+}
+
+/// The history itself, for a navigation stack that is already there (it
+/// opens from Settings).
+struct HistoryList: View {
+    let ns: Namespace.ID
     @State private var confirmClear = false
 
     private var store: Store { Store.shared }
@@ -22,7 +36,6 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
             Group {
                 if store.history.isEmpty {
                     ContentUnavailableView("История пуста", systemImage: "clock",
@@ -61,8 +74,6 @@ struct HistoryView: View {
             .confirmationDialog("Очистить всю историю просмотра?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Очистить", role: .destructive) { withAnimation { store.clearHistory() } }
             }
-            .animeDestinations(ns)
-        }
     }
 
     private func dayTitle(_ day: Date) -> String {

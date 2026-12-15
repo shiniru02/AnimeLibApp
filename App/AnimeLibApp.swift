@@ -89,7 +89,6 @@ struct RootView: View {
         ZStack {
             if visited.contains(.library) { page(.library) { LibraryView() } }
             if visited.contains(.downloads) { page(.downloads) { DownloadsView() } }
-            if visited.contains(.history) { page(.history) { HistoryView() } }
             if visited.contains(.settings) { page(.settings) { SettingsView() } }
             if visited.contains(.catalog) { page(.catalog) { BrowseView() } }
         }

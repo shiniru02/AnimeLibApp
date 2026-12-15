@@ -13,7 +13,7 @@ struct AnimeLibWidgets: WidgetBundle {
 private let accent = Color(red: 0.6, green: 0.431, blue: 0.918)
 
 /// Download progress in the Dynamic Island and on the lock screen: one row
-/// with a ring, the title and episode, and the time left (or percent).
+/// with the title and episode, and the percent inside a ring that fills.
 struct DownloadLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DownloadActivityAttributes.self) { context in
@@ -25,24 +25,21 @@ struct DownloadLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 12) {
-                        Ring(state: s, size: 42, line: 4)
                         Names(state: s)
                         Spacer(minLength: 4)
-                        Value(state: s)
-                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        PercentRing(state: s, size: 46, line: 4, font: 13)
                     }
-                    .padding(.horizontal, 6)
-                    .padding(.bottom, 4)
+                    .padding(.horizontal, 8)
                 }
             } compactLeading: {
-                Ring(state: s, size: 20, line: 2.5)
-                    .padding(.leading, 2)
+                Image(systemName: s.finished ? (s.done > 0 ? "checkmark" : "exclamationmark") : "arrow.down")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(s.finished && s.done == 0 ? Color.orange : accent)
+                    .padding(.leading, 4)
             } compactTrailing: {
-                Value(state: s)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .frame(maxWidth: 46)
+                PercentRing(state: s, size: 22, line: 2.5, font: 8)
             } minimal: {
-                Ring(state: s, size: 20, line: 2.5)
+                PercentRing(state: s, size: 22, line: 2.5, font: 8)
             }
             .keylineTint(accent)
         }
@@ -67,33 +64,13 @@ private struct Names: View {
     }
 }
 
-/// Time left, counting down by itself; percent when there is no estimate
-/// yet; nothing once it has ended (the ring shows how).
-private struct Value: View {
-    let state: DownloadActivityAttributes.ContentState
-
-    var body: some View {
-        Group {
-            if state.finished {
-                EmptyView()
-            } else if let b = state.etaEnd, b > Date() {
-                Text(timerInterval: Date()...b, countsDown: true)
-            } else {
-                Text(verbatim: "\(Int(state.fraction * 100))%")
-            }
-        }
-        .monospacedDigit()
-        .multilineTextAlignment(.trailing)
-        .foregroundStyle(accent)
-        .lineLimit(1)
-    }
-}
-
-/// A ring that fills, with an arrow inside; a check or a mark when done.
-private struct Ring: View {
+/// The percent inside a ring that fills with it; a check or a mark once
+/// it has ended.
+private struct PercentRing: View {
     let state: DownloadActivityAttributes.ContentState
     let size: CGFloat
     let line: CGFloat
+    let font: CGFloat
 
     var body: some View {
         ZStack {
@@ -103,69 +80,43 @@ private struct Ring: View {
                     .font(.system(size: size * 0.42, weight: .bold))
                     .foregroundStyle(.white)
             } else {
-                progress
-                Image(systemName: "arrow.down")
-                    .font(.system(size: size * 0.4, weight: .bold))
+                Circle()
+                    .stroke(accent.opacity(0.28), lineWidth: line)
+                Circle()
+                    .trim(from: 0, to: max(state.fraction, 0.02))
+                    .stroke(accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(verbatim: percent)
+                    .font(.system(size: font, weight: .bold, design: .rounded))
+                    .monospacedDigit()
                     .foregroundStyle(.white)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .padding(line)
             }
         }
+        .padding(state.finished ? 0 : line / 2)
         .frame(width: size, height: size)
     }
 
-    @ViewBuilder
-    private var progress: some View {
-        if let a = state.etaStart, let b = state.etaEnd, b > a {
-            ProgressView(timerInterval: a...b, countsDown: false, label: { EmptyView() },
-                         currentValueLabel: { EmptyView() })
-                .progressViewStyle(.circular)
-                .tint(accent)
-        } else {
-            ZStack {
-                Circle()
-                    .stroke(accent.opacity(0.3), lineWidth: line)
-                Circle()
-                    .trim(from: 0, to: max(state.fraction, 0.03))
-                    .stroke(accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .padding(line / 2)
-        }
+    /// «42%» when there is room for the sign, «42» in the small ring.
+    private var percent: String {
+        let n = Int((state.fraction * 100).rounded(.down))
+        return font >= 11 ? "\(n)%" : "\(n)"
     }
 }
 
-/// The same row on the lock screen, with a thin bar under the names.
+/// The same row on the lock screen.
 private struct LockScreenView: View {
     let state: DownloadActivityAttributes.ContentState
 
     var body: some View {
         HStack(spacing: 13) {
-            Ring(state: state, size: 40, line: 4)
-            VStack(alignment: .leading, spacing: 6) {
-                Names(state: state)
-                if !state.finished { Bar(state: state) }
-            }
+            Names(state: state)
             Spacer(minLength: 4)
-            Value(state: state)
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
+            PercentRing(state: state, size: 48, line: 4.5, font: 13)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 18)
         .padding(.vertical, 14)
-    }
-}
-
-private struct Bar: View {
-    let state: DownloadActivityAttributes.ContentState
-
-    var body: some View {
-        Group {
-            if let a = state.etaStart, let b = state.etaEnd, b > a {
-                ProgressView(timerInterval: a...b, countsDown: false, label: { EmptyView() },
-                             currentValueLabel: { EmptyView() })
-            } else {
-                ProgressView(value: state.fraction)
-            }
-        }
-        .progressViewStyle(.linear)
-        .tint(accent)
     }
 }

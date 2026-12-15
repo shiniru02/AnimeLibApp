@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
     @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
 
+    @Namespace private var ns
     @State private var showLogin = false
     @State private var confirmLogout = false
 
@@ -23,6 +24,14 @@ struct SettingsView: View {
                         Button("Выйти", role: .destructive) { confirmLogout = true }
                     } else {
                         Button("Войти в аккаунт AnimeLib") { showLogin = true }
+                    }
+                }
+
+                Section {
+                    NavigationLink {
+                        HistoryList(ns: ns)
+                    } label: {
+                        Label("История просмотра", systemImage: "clock")
                     }
                 }
 
@@ -67,6 +76,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Настройки")
+            .animeDestinations(ns)
             .sheet(isPresented: $showLogin) { LoginView() }
             .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("Выйти", role: .destructive) { auth.logout() }
