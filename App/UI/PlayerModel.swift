@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import Foundation
 import Observation
 
@@ -30,12 +31,25 @@ final class PlayerModel {
 
     let player = AVPlayer()
 
-    /// The system full-screen player is up. SwiftUI reports the screen as gone
-    /// while it is, so nothing must be torn down then.
-    var inSystemFullScreen = false
     /// Picture in picture is running; it may outlive this screen.
     var inPictureInPicture = false
     private var screenClosed = false
+
+    // Playback state for the custom controls.
+    private(set) var position: Double = 0
+    private(set) var length: Double = 0
+    private(set) var isPlaying = false
+    private(set) var isBuffering = false
+    var pipPossible = false
+    /// A short note shown over the player, e.g. when Kodik failed and another dub was picked.
+    private(set) var notice: String?
+
+    @ObservationIgnored var pipController: AVPictureInPictureController?
+    @ObservationIgnored private var rateObservation: NSKeyValueObservation?
+    /// Where Kodik should start, sent once its player reports a duration.
+    @ObservationIgnored var kodikResume: Double?
+    @ObservationIgnored private var kodikPosition: Double = 0
+    @ObservationIgnored private var kodikLength: Double = 0
 
     private var cues: [SubtitleCue] = []
     private var timeObserver: Any?
@@ -44,11 +58,12 @@ final class PlayerModel {
     private var candidates: [URL] = []
     private var candidateIndex = 0
     private var pendingSeek: Double?
-    private var animeId: Int?
+    private(set) var animeId: Int?
     private var markedViewed: Set<Int> = []
     private var skippedOpening = false
     private var loadToken = UUID()
     private var lastRecord = Date.distantPast
+    private var lastSave = Date.distantPast
     private var started = false
 
     init(anime: Anime, episodes: [Episode], episode: Episode) {
@@ -80,6 +95,13 @@ final class PlayerModel {
         ) { [weak self] time in
             MainActor.assumeIsolated { self?.tick(time.seconds) }
         }
+        rateObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] p, _ in
+            let status = p.timeControlStatus
+            Task { @MainActor in
+                self?.isPlaying = status != .paused
+                self?.isBuffering = status == .waitingToPlayAtSpecifiedRate
+            }
+        }
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main
         ) { [weak self] note in
@@ -92,7 +114,6 @@ final class PlayerModel {
     /// The player screen went away. Keep playing while the system full-screen
     /// player or picture in picture shows the video.
     func screenDisappeared() {
-        if inSystemFullScreen { return }
         if inPictureInPicture {
             screenClosed = true
             return
@@ -120,7 +141,9 @@ final class PlayerModel {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         statusObservation = nil
+        rateObservation = nil
         player.replaceCurrentItem(with: nil)
+        pipController = nil
     }
 
     // MARK: Episodes
@@ -138,6 +161,11 @@ final class PlayerModel {
         inOpening = false
         skippedOpening = false
         statusObservation = nil
+        position = 0
+        length = 0
+        kodikPosition = 0
+        kodikLength = 0
+        notice = nil
         player.replaceCurrentItem(with: nil)
         let token = UUID()
         loadToken = token
@@ -201,7 +229,25 @@ final class PlayerModel {
             player.replaceCurrentItem(with: nil)
             quality = nil
             log("Kodik: \(t.team) · \(t.typeLabel)")
+            let token = loadToken
+            mode = .loading
+            if !(await Self.kodikPageWorks(url)) {
+                guard token == loadToken, current == t else { return }
+                log("Kodik не открыл \(t.team), беру другую озвучку")
+                if let other = translations.first(where: { $0 != t && $0.isNative })
+                    ?? translations.first(where: { $0 != t }) {
+                    notice = "Kodik не открыл «\(t.team)», включил «\(other.team)»"
+                    await play(other, at: position)
+                } else {
+                    mode = .message("Kodik не открыл эту серию. Попробуйте позже.")
+                }
+                return
+            }
+            guard token == loadToken, current == t else { return }
+            kodikResume = position
+            kodikPosition = position ?? 0
             mode = .kodik(url)
+            Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: max(kodikLength, 1), force: true)
             return
         }
 
@@ -297,6 +343,9 @@ final class PlayerModel {
 
     private func tick(_ t: Double) {
         guard t.isFinite, mode == .native else { return }
+        position = t
+        let d = duration
+        if d != length { length = d }
         let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
         if text != subtitleText { subtitleText = text }
 
@@ -322,16 +371,89 @@ final class PlayerModel {
     }
 
     private func record(force: Bool) {
-        guard mode == .native, duration > 0, currentTime > 0 else { return }
+        let (pos, dur): (Double, Double)
+        switch mode {
+        case .native: (pos, dur) = (currentTime, duration)
+        case .kodik: (pos, dur) = (kodikPosition, kodikLength)
+        default: return
+        }
+        guard dur > 0, pos > 0 else { return }
         guard force || Date().timeIntervalSince(lastRecord) > 5 else { return }
+        let save = force || Date().timeIntervalSince(lastSave) > 20
         lastRecord = Date()
-        Store.shared.record(anime: anime, episode: episode, position: currentTime, duration: duration)
+        if save { lastSave = Date() }
+        Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save)
     }
+
+    // MARK: Kodik
+
+    /// Kodik answers some links with "страницы не существует"; check before showing it.
+    nonisolated static func kodikPageWorks(_ url: URL) async -> Bool {
+        var req = URLRequest(url: url, timeoutInterval: 10)
+        req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
+        req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
+        guard let result = try? await URLSession.shared.data(for: req) else { return true }
+        let (data, response) = result
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+        let text = String(decoding: data.prefix(200_000), as: UTF8.self)
+        if status == 404 || text.contains("страницы не существует") {
+            log("Kodik ответил: страница не найдена (HTTP \(status))")
+            return false
+        }
+        return true
+    }
+
+    func kodikTime(_ t: Double) {
+        guard case .kodik = mode, t.isFinite, t >= 0 else { return }
+        kodikPosition = t
+        record(force: false)
+        if kodikLength > 0, t / kodikLength >= 0.85, !markedViewed.contains(episode.id) {
+            markedViewed.insert(episode.id)
+            if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
+                Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
+            }
+        }
+    }
+
+    func kodikDuration(_ d: Double) {
+        guard d.isFinite, d > 0 else { return }
+        kodikLength = d
+    }
+
+    func kodikEnded() {
+        guard case .kodik = mode else { return }
+        Store.shared.record(anime: anime, episode: episode, position: kodikLength, duration: max(kodikLength, 1), force: true)
+        if Prefs.autoNext, let next { Task { await load(next, resume: false) } }
+    }
+
+    // MARK: Controls
+
+    func togglePlay() {
+        if player.timeControlStatus == .paused {
+            if duration > 0, currentTime >= duration - 0.5 { seek(0) }
+            player.play()
+        } else {
+            player.pause()
+            record(force: true)
+        }
+    }
+
+    func skip(_ delta: Double) {
+        let target = max(0, min(currentTime + delta, duration > 0 ? duration - 1 : currentTime + delta))
+        seek(target)
+        position = target
+    }
+
+    func startPictureInPicture() {
+        guard let pip = pipController else { return }
+        if pip.isPictureInPictureActive { pip.stopPictureInPicture() } else { pip.startPictureInPicture() }
+    }
+
+    func clearNotice() { notice = nil }
 
     private func didEnd(_ item: AVPlayerItem?) {
         guard let item, item === player.currentItem else { return }
-        Store.shared.record(anime: anime, episode: episode, position: duration, duration: duration)
-        Store.shared.persist()
+        Store.shared.record(anime: anime, episode: episode, position: duration, duration: duration, force: true)
         if Prefs.autoNext, let next {
             Task { await load(next, resume: false) }
         }

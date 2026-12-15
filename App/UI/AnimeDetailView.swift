@@ -125,6 +125,19 @@ struct AnimeDetailView: View {
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
+            .overlay(alignment: .bottom) {
+                if let ep = nextEpisode, let p = store.progress[ep.id], !p.watched, p.fraction > 0.01 {
+                    GeometryReader { g in
+                        Capsule()
+                            .fill(.white.opacity(0.85))
+                            .frame(width: max(g.size.width * p.fraction, 4), height: 3)
+                    }
+                    .frame(height: 3)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 4)
+                    .allowsHitTesting(false)
+                }
+            }
             .disabled(nextEpisode == nil)
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -171,6 +184,9 @@ struct AnimeDetailView: View {
 
     private var watchButtonTitle: String {
         guard let ep = nextEpisode else { return "Серий пока нет" }
+        if let p = store.progress[ep.id], !p.watched, p.position > 10 {
+            return "Продолжить · \(ep.title) с \(NativeControls.time(p.position))"
+        }
         if store.lastEntry(anime.slug) != nil { return "Продолжить · \(ep.title)" }
         return "Смотреть · \(ep.title)"
     }

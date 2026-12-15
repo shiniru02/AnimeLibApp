@@ -51,8 +51,10 @@ final class Store {
         favoriteTeams = load("favoriteTeams") ?? []
     }
 
-    func record(anime: Anime, episode: Episode, position: Double, duration: Double) {
+    /// `force` also writes to disk, so the spot survives the app being closed.
+    func record(anime: Anime, episode: Episode, position: Double, duration: Double, force: Bool = false) {
         guard duration > 0 else { return }
+        defer { if force { persist() } }
         progress[episode.id] = EpisodeProgress(position: position, duration: duration)
         let entry = HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString,
                                  episodeId: episode.id, episodeLabel: episode.label,

@@ -1,8 +1,7 @@
 name: Build IPA
 
+# Builds and releases are made on the owner's Mac now; this stays for manual runs.
 on:
-  push:
-    branches: ['**']
   workflow_dispatch:
 
 permissions:
