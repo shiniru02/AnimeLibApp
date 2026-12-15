@@ -15,10 +15,35 @@ struct AnimeGrid: View {
     @State private var error: String?
     @State private var loadedKey: String?
 
-    private let columns = [GridItem(.adaptive(minimum: 108, maximum: 160), spacing: 12)]
+    @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
+    @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
+    @State private var size: CGSize = .zero
+
+    /// As many as the settings say for this way up, or as many as fit.
+    private var columns: [GridItem] {
+        let n = size.width > size.height ? landscapeColumns : portraitColumns
+        guard n > 0 else { return [GridItem(.adaptive(minimum: 108, maximum: 160), spacing: 12)] }
+        return Array(repeating: GridItem(.flexible(), spacing: 12), count: n)
+    }
 
     var body: some View {
         ScrollView {
+            grid
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .refreshable { await reload() }
+        .task(id: reloadKey) {
+            // Coming back from a title must not reset the scroll position.
+            guard loadedKey != reloadKey || (items.isEmpty && error == nil) else { return }
+            loadedKey = reloadKey
+            await reload()
+        }
+        .animation(.default, value: items.count)
+    }
+
+    @ViewBuilder
+    private var grid: some View {
+        Group {
             if items.isEmpty, let error {
                 ErrorView(message: error) { Task { await reload() } }
                     .padding(.top, 80)
@@ -41,14 +66,6 @@ struct AnimeGrid: View {
                 }
             }
         }
-        .refreshable { await reload() }
-        .task(id: reloadKey) {
-            // Coming back from a title must not reset the scroll position.
-            guard loadedKey != reloadKey || (items.isEmpty && error == nil) else { return }
-            loadedKey = reloadKey
-            await reload()
-        }
-        .animation(.default, value: items.count)
     }
 
     private func reload() async {

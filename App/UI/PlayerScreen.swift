@@ -10,7 +10,6 @@ struct PlayerScreen: View {
     @State private var showEpisodes = false
     @State private var showComments = false
     @State private var related: [RelatedTitle] = []
-    @State private var openRelated: RelatedTitle?
     @State private var showDubs = false
     @State private var showQualities = false
     @State private var showDownload = false
@@ -19,8 +18,11 @@ struct PlayerScreen: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var width: CGFloat = 0
     @State private var height: CGFloat = 0
-    /// iPad: comments open in the column beside the video, as in YouTube.
-    @State private var railComments = false
+    /// iPad: comments or the seasons open in the column beside the video, as in YouTube.
+    @State private var railPanel: RailPanel?
+    @State private var showSeasons = false
+
+    private enum RailPanel { case comments, seasons }
 
     private var auth: Auth { Auth.shared }
     private var nowPlaying: NowPlaying { NowPlaying.shared }
@@ -44,7 +46,7 @@ struct PlayerScreen: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { width = $0.width; height = $0.height }
         .onChange(of: railWidth, initial: true) { _, w in nowPlaying.railWidth = w }
-        .onChange(of: model.episode.id) { _, _ in railComments = false }
+        .onChange(of: model.episode.id) { _, _ in if railPanel == .comments { railPanel = nil } }
         .background {
             (landscape ? Color.black : Color(uiColor: .systemBackground))
                 .modifier(PlayerGeometryReader(part: .backdrop))
@@ -66,19 +68,25 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showComments) {
             CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title)
         }
-        .sheet(item: $openRelated) { r in
-            RelatedTitleSheet(anime: r.anime)
+        .sheet(isPresented: $showSeasons) {
+            SeasonsList(items: related, onOpen: { model.player.pause() })
         }
     }
 
-    /// The column on the right on a wide iPad: episodes and seasons, or the comments.
+    /// The column on the right on a wide iPad: the episodes, or the comments
+    /// or seasons opened from under the video.
     private var rail: some View {
         ZStack {
-            if railComments {
+            if railPanel == .comments {
                 CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title) {
-                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railComments = false }
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = nil }
                 }
                 .id(model.episode.id)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if railPanel == .seasons {
+                SeasonsList(items: related, onOpen: { model.player.pause() }) {
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = nil }
+                }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             } else {
                 ScrollViewReader { proxy in
@@ -86,12 +94,6 @@ struct PlayerScreen: View {
                         VStack(alignment: .leading, spacing: 24) {
                             if model.episodes.count > 1 {
                                 EpisodeStrip(model: model, vertical: true) { showEpisodes = true }
-                            }
-                            if !related.isEmpty {
-                                RelatedRow(items: related, vertical: true) { r in
-                                    model.player.pause()
-                                    openRelated = r
-                                }
                             }
                         }
                         .padding(.vertical, 16)
@@ -254,7 +256,7 @@ struct PlayerScreen: View {
     // MARK: Info under the video
 
     private var episodeLine: String {
-        var line = model.episode.label
+        var line = model.episode.shownLabel(in: model.anime.slug)
         if let at = model.resumedAt {
             line += " · продолжаем с \(Timecode.display(at))"
             if model.resumedFromSite { line += ", как на сайте" }
@@ -319,30 +321,33 @@ struct PlayerScreen: View {
 
             CommentsPreview(episode: model.episode) {
                 if wide {
-                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railComments = true }
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .comments }
                 } else {
                     showComments = true
                 }
             }
 
-            // On a wide iPad these two live in the column on the right.
+            if !related.isEmpty {
+                SeasonsPreview(items: related) {
+                    if wide {
+                        withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .seasons }
+                    } else {
+                        showSeasons = true
+                    }
+                }
+            }
+
+            // On a wide iPad the episodes live in the column on the right.
             if !wide, model.episodes.count > 1 {
                 EpisodeStrip(model: model) { showEpisodes = true }
                     .padding(.horizontal, -16)
-            }
-
-            if !wide, !related.isEmpty {
-                RelatedRow(items: related) { r in
-                    model.player.pause()
-                    openRelated = r
-                }
-                .padding(.horizontal, -16)
             }
         }
         .padding(16)
     }
 
     private func loadRelated() async {
+        Task { await EpisodeNames.shared.load(slug: model.anime.slug) }
         do {
             let items = try await API.shared.franchise(of: model.anime)
             withAnimation { related = items }
@@ -896,7 +901,7 @@ struct EpisodeStrip: View {
         }
         if watched { return "✓ Просмотрена" }
         if ep == model.next { return "Следующая" }
-        return ep.name ?? " "
+        return ep.shownName(in: model.anime.slug) ?? " "
     }
 }
 
@@ -906,6 +911,16 @@ struct RelatedTitle: Identifiable, Hashable, Codable {
     let label: String
     let anime: Anime
     var isCurrent = false
+    /// In the line of seasons (prequel → sequel), not a side title.
+    var inChain = false
+    /// Where a film or special stands: after which season.
+    var afterSeason = 0
+    /// Shown for the order, but not on AnimeLib: nothing to open.
+    var onLib = true
+    /// The order came from Kiku, not from AnimeLib's own links.
+    var fromKiku = false
+    /// Kiku's poster, for titles AnimeLib has none for.
+    var poster: URL?
     var id: String { anime.slug }
 }
 
@@ -966,6 +981,10 @@ extension API {
     }
 
     private func walkFranchise(_ anime: Anime) async throws -> [RelatedTitle] {
+        if let kiku = await kikuFranchise(anime) {
+            await FranchiseCache.shared.set(anime.slug, kiku)
+            return kiku
+        }
         var place: [String: Int] = [anime.slug: 0]
         var titles: [String: Anime] = [anime.slug: anime]
         var others: [RelatedTitle] = []
@@ -1016,13 +1035,77 @@ extension API {
                 season += 1
                 label = "Сезон \(season)"
             }
-            return RelatedTitle(label: label, anime: a, isCurrent: a.slug == anime.slug)
+            return RelatedTitle(label: label, anime: a, isCurrent: a.slug == anime.slug,
+                                inChain: true, afterSeason: a.type == "TV Сериал" ? 0 : season)
         }
         if result.count == 1 { result = [] }
         result += others.filter { titles[$0.anime.slug] == nil }
         log("Сезоны \(anime.slug): в цепочке \(chain.count), другое связанное \(others.count)")
         await FranchiseCache.shared.set(anime.slug, result)
         return result
+    }
+}
+
+extension API {
+    /// The order from Kiku, each title matched to AnimeLib by its Shikimori id.
+    /// Nil when Kiku doesn't know the title: AnimeLib's own links are used then.
+    fileprivate func kikuFranchise(_ anime: Anime) async -> [RelatedTitle]? {
+        guard let sid = await kikuTitleMeta(anime.slug)?.shikimoriId else { return nil }
+        let k: KikuFranchise.Answer
+        do { k = try await KikuFranchise.related(shikimori: sid) } catch {
+            log("Сезоны \(anime.slug): Kiku не ответил (\(error.localizedDescription))")
+            return nil
+        }
+        guard k.watchOrder.count > 1 || !k.franchise.isEmpty else { return nil }
+
+        // AnimeLib's search answers with each title's Shikimori link: one
+        // search by the series' name finds most of the franchise.
+        var bySid: [String: Anime] = [sid: anime]
+        func search(_ q: String) async -> [(String, Anime)] {
+            guard let json = try? await call("/anime", query: [("q", q)]) else { return [] }
+            return json["data"].array.compactMap { e in
+                guard let a = Anime(e), let s = AnimeDetails.extractShikimoriId(e["shikimori_href"].string) else { return nil }
+                return (s, a)
+            }
+        }
+        let base = k.watchOrder.first(where: \.current)?.original ?? anime.engName ?? anime.name
+        for (s, a) in await search(base) where bySid[s] == nil { bySid[s] = a }
+        let wanted = (k.watchOrder + k.franchise).filter { $0.shikimori != nil && bySid[$0.shikimori!] == nil }
+        let names = Array(Set(wanted.map(\.original))).prefix(12)
+        let found = await withTaskGroup(of: [(String, Anime)].self) { group in
+            for n in names { group.addTask { await search(n) } }
+            var out: [(String, Anime)] = []
+            for await r in group { out += r }
+            return out
+        }
+        for (s, a) in found where bySid[s] == nil { bySid[s] = a }
+
+        func lib(_ it: KikuFranchise.Item) -> Anime? {
+            if it.current { return anime }
+            return it.shikimori.flatMap { bySid[$0] }
+        }
+        var season = 0
+        var result = k.watchOrder.map { it -> RelatedTitle in
+            var label = it.formatLabel
+            if it.isSeason {
+                season += 1
+                label = "Сезон \(season)"
+            }
+            let a = lib(it)
+            let shown = a ?? Anime(slug: "kiku:\(it.shikimori ?? it.original)", title: it.name, cover: it.poster,
+                                   year: it.year.map(String.init), type: it.formatLabel, status: it.statusLabel)
+            return RelatedTitle(label: label, anime: shown, isCurrent: it.current, inChain: true,
+                                afterSeason: it.isSeason ? 0 : season, onLib: a != nil, fromKiku: true, poster: it.poster)
+        }
+        if result.count == 1 { result = [] }
+        let inChain = Set(result.map(\.anime.slug))
+        var seen = Set<String>()
+        for it in k.franchise {
+            guard let a = lib(it), !inChain.contains(a.slug), seen.insert(a.slug).inserted else { continue }
+            result.append(RelatedTitle(label: it.relation, anime: a, fromKiku: true, poster: it.poster))
+        }
+        log("Сезоны \(anime.slug) по Kiku: порядок \(k.watchOrder.count), найдено на AnimeLib \(result.filter(\.onLib).count), франшиза \(k.franchise.count)")
+        return result.isEmpty ? nil : result
     }
 }
 
@@ -1040,7 +1123,7 @@ private actor FranchiseCache {
     private var tasks: [String: Task<[RelatedTitle], Error>] = [:]
 
     private static var file: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("franchise-2.json")
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("franchise-5.json")
     }
 
     init() {
@@ -1062,84 +1145,207 @@ private actor FranchiseCache {
     func setRunning(_ slug: String, _ task: Task<[RelatedTitle], Error>?) { tasks[slug] = task }
 }
 
-struct RelatedRow: View {
+/// The seasons under the comments: one card, the whole list opens from it.
+struct SeasonsPreview: View {
     let items: [RelatedTitle]
-    /// A list down the iPad's right column instead of a row.
-    var vertical = false
-    let open: (RelatedTitle) -> Void
+    let open: () -> Void
 
-    private var hasSeasons: Bool { items.contains(where: \.isCurrent) }
+    private var chain: [RelatedTitle] { items.filter(\.inChain) }
+    private var seasons: Int { chain.filter { $0.label.hasPrefix("Сезон") }.count }
+    private var current: RelatedTitle? { items.first(where: \.isCurrent) }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(hasSeasons ? "Все сезоны" : "Связанное")
-                .font(.headline)
-                .padding(.horizontal, 16)
-            if vertical {
-                VStack(spacing: 8) {
-                    ForEach(items) { r in
-                        Button { open(r) } label: { card(r) }
-                            .buttonStyle(.plain)
-                            .disabled(r.isCurrent)
-                    }
-                }
-                .padding(.horizontal, 16)
-            } else {
-                strip
-            }
-        }
+    private var summary: String {
+        var parts: [String] = []
+        if seasons > 0 { parts.append(SeasonsList.count(seasons, "сезон", "сезона", "сезонов")) }
+        let films = chain.count - seasons
+        if films > 0 { parts.append(SeasonsList.count(films, "фильм или спешл", "фильма или спешла", "фильмов и спешлов")) }
+        let side = items.count - chain.count
+        if side > 0 { parts.append(SeasonsList.count(side, "связанный", "связанных", "связанных")) }
+        return parts.joined(separator: " · ")
     }
 
-    private var strip: some View {
-        Group {
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(chain.isEmpty ? "Связанное" : "Все сезоны")
+                            .font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    if let current, current.inChain, !current.label.isEmpty {
+                        Text("Сейчас: \(current.label.lowercasedFirst)")
+                            .font(.footnote)
+                            .foregroundStyle(.tint)
+                    }
+                    Text(summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(.primary)
+            .padding(12)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Every season in watching order, then the side titles, each with a line on
+/// what it is. A sheet on a phone, the right column on a wide iPad.
+struct SeasonsList: View {
+    let items: [RelatedTitle]
+    /// Pauses the video before a title opens over it.
+    let onOpen: () -> Void
+    /// Set in the iPad's column: a cross instead of «Готово».
+    var onClose: (() -> Void)?
+
+    @State private var opened: RelatedTitle?
+    @Environment(\.dismiss) private var dismiss
+
+    private var chain: [RelatedTitle] { items.filter(\.inChain) }
+    private var side: [RelatedTitle] { items.filter { !$0.inChain } }
+
+    var body: some View {
+        NavigationStack {
             ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(items) { r in
-                            Button { open(r) } label: { card(r) }
-                                .buttonStyle(.plain)
-                                .disabled(r.isCurrent)
-                                .id(r.id)
+                List {
+                    if !chain.isEmpty {
+                        Section {
+                            ForEach(Array(chain.enumerated()), id: \.element.id) { i, r in
+                                row(r, number: i + 1).id(r.id)
+                            }
+                        } header: {
+                            Text("Порядок просмотра")
+                        } footer: {
+                            Text(chain.first?.fromKiku == true
+                                 ? "Порядок просмотра по данным Kiku (kiku.moe). Фильмы и спешлы стоят там, где их стоит смотреть между сезонами."
+                                 : "Сезоны идут один за другим по связям «предыстория → продолжение» на AnimeLib. Фильмы и спешлы стоят там, где они выходили между сезонами.")
                         }
                     }
-                    .padding(.horizontal, 16)
+                    if !side.isEmpty {
+                        Section {
+                            ForEach(side) { r in row(r, number: nil) }
+                        } header: {
+                            Text(chain.isEmpty ? "Связанное" : "Ещё из франшизы")
+                        } footer: {
+                            Text("Не продолжает основную историю: можно смотреть отдельно, в любой момент.")
+                        }
+                    }
                 }
-                .scrollIndicators(.hidden)
-                .task(id: items.count) {
+                .task {
                     guard let cur = items.first(where: \.isCurrent) else { return }
-                    try? await Task.sleep(nanoseconds: 80_000_000)
+                    try? await Task.sleep(nanoseconds: 100_000_000)
                     proxy.scrollTo(cur.id, anchor: .center)
                 }
             }
+            .navigationTitle(chain.isEmpty ? "Связанное" : "Все сезоны")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    if let onClose {
+                        Button(action: onClose) { Image(systemName: "xmark") }
+                            .accessibilityLabel("Закрыть")
+                    } else {
+                        Button("Готово") { dismiss() }
+                    }
+                }
+            }
+        }
+        .sheet(item: $opened) { r in
+            RelatedTitleSheet(anime: r.anime)
         }
     }
 
-    private func card(_ r: RelatedTitle) -> some View {
-        HStack(spacing: 10) {
-            CoverView(url: r.anime.cover ?? r.anime.thumb, cornerRadius: 6)
-                .frame(width: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(r.anime.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
-                Text(r.isCurrent ? [r.label, "смотрите сейчас"].filter { !$0.isEmpty }.joined(separator: " · ")
-                     : [r.label, r.anime.year ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption)
-                    .foregroundStyle(r.isCurrent ? Color.accentColor : .secondary)
-                    .lineLimit(1)
+    private func row(_ r: RelatedTitle, number: Int?) -> some View {
+        Button {
+            // The one playing stays as it is: it is already open under the list.
+            guard !r.isCurrent, r.onLib else { return }
+            onOpen()
+            opened = r
+        } label: {
+            HStack(spacing: 12) {
+                if let number {
+                    Text("\(number)")
+                        .font(.footnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(r.isCurrent ? Color.accentColor : .secondary)
+                        .frame(width: 22)
+                }
+                CoverView(url: r.anime.cover ?? r.anime.thumb ?? r.poster, cornerRadius: 6)
+                    .frame(width: 52, height: 78)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(r.anime.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                    Text(facts(r))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Text(Self.explain(r))
+                        .font(.caption)
+                        .foregroundStyle(r.isCurrent ? Color.accentColor : .secondary)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if r.isCurrent {
+                    Image(systemName: "play.circle.fill")
+                        .foregroundStyle(.tint)
+                }
             }
-            .frame(minWidth: vertical ? nil : 130, maxWidth: vertical ? .infinity : 130, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .padding(10)
-        .background(Color(uiColor: .secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            if r.isCurrent {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
+        .buttonStyle(.plain)
+        .opacity(r.onLib ? 1 : 0.5)
+        .listRowBackground(r.isCurrent ? Color.accentColor.opacity(0.12) : nil)
+    }
+
+    private func facts(_ r: RelatedTitle) -> String {
+        if !r.onLib { return [r.anime.year, "нет на AnimeLib"].compactMap { $0 }.joined(separator: " · ") }
+        return [r.anime.type == "Неизвестный" ? nil : r.anime.type, r.anime.year, r.anime.status].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// What the title is to the one being watched, in plain words.
+    static func explain(_ r: RelatedTitle) -> String {
+        if r.isCurrent { return [r.label, "смотрите сейчас"].filter { !$0.isEmpty }.joined(separator: " · ") }
+        if r.inChain {
+            if r.label.hasPrefix("Сезон") { return r.label }
+            return r.afterSeason > 0 ? "\(r.label.isEmpty ? "Вставка" : r.label) после сезона \(r.afterSeason)"
+                : "\(r.label.isEmpty ? "Вставка" : r.label) до первого сезона"
+        }
+        switch r.label.lowercased() {
+        case "одна вселенная": return "Тот же мир, другая история"
+        case "спин-офф", "ответвление": return "Спин-офф: ответвление от основной истории"
+        case "альтернативная история", "альтернативная версия": return "Другая версия тех же событий"
+        case "ремейк": return "Ремейк: те же события заново"
+        case "пересказ", "обобщение": return "Пересказ уже вышедших серий, можно пропустить"
+        case "сайд-стори", "побочная история": return "Побочная история, не обязательна для сюжета"
+        case "другое", "связанное", "":
+            switch r.anime.type {
+            case "Клип": return "Музыкальный клип"
+            case "ONA" where r.anime.title.contains("PV"): return "Промо-ролик"
+            case "TV Сериал", "Фильм": return "Отдельная история, связанная с этой"
+            default: return "Дополнительный материал"
             }
+        default: return r.label
         }
     }
+
+    static func count(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
+        let m10 = n % 10, m100 = n % 100
+        let word = m10 == 1 && m100 != 11 ? one : (2...4).contains(m10) && !(12...14).contains(m100) ? few : many
+        return "\(n) \(word)"
+    }
+}
+
+private extension String {
+    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }
 
 /// A related title opened from the watch screen.
@@ -1269,7 +1475,7 @@ struct EpisodePickerSheet: View {
                 Text(ep.title)
                     .font(.body.weight(ep == model.episode ? .semibold : .regular))
                     .foregroundStyle(ep == model.episode ? Color.accentColor : .primary)
-                if let name = ep.name, !name.isEmpty {
+                if let name = ep.shownName(in: model.anime.slug), !name.isEmpty {
                     Text(name)
                         .font(.footnote)
                         .foregroundStyle(.secondary)

@@ -107,8 +107,11 @@ final class API {
         }
     }
 
-    func catalog(page: Int, query: String?, sort: Sort?, genre: Int? = nil) async throws -> (items: [Anime], hasNext: Bool) {
+    func catalog(page: Int, query: String?, sort: Sort?, genre: Int? = nil,
+                 airing: Bool = false) async throws -> (items: [Anime], hasNext: Bool) {
         var q: [(String, String)] = [("page", String(page))]
+        // Status 1 on the site: airing now.
+        if airing { q.append(("status[]", "1")) }
         if let query, !query.isEmpty { q.append(("q", query)) }
         if let sort { q += [("sort_by", sort.rawValue), ("sort_type", "desc")] }
         if let genre { q.append(("genres[]", String(genre))) }
@@ -118,6 +121,13 @@ final class API {
         let links = json["links"]
         let hasNext = links.isObject ? links["next"].string != nil : items.count >= 60
         return (items, hasNext)
+    }
+
+    /// Titles with freshly added episodes, newest first (15 a page), with
+    /// the number of the episode that came.
+    func latestUpdates(page: Int) async throws -> [LatestUpdate] {
+        let json = try await call("/latest-updates", query: [("page", String(page))])
+        return json["data"].array.compactMap(LatestUpdate.init)
     }
 
     /// The site's collections (подборки) of titles. The answer's shape is
@@ -142,7 +152,7 @@ final class API {
     }
 
     func details(_ slug: String) async throws -> AnimeDetails {
-        let fields = ["summary", "releaseDate", "background", "episodes_count", "otherNames", "teams"]
+        let fields = ["summary", "releaseDate", "background", "episodes_count", "otherNames", "teams", "genres"]
         // shikimori_href comes without asking; asking for it is refused with 422.
         let json = try await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) })
         guard let d = AnimeDetails(json.data) else { throw APIError(status: 0, message: "Не удалось прочитать тайтл") }

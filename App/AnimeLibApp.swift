@@ -75,6 +75,7 @@ struct RootView: View {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             await NowPlaying.shared.prepareLastWatched()
         }
+        .modifier(NameTranslationHost())
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
             if phase == .active {

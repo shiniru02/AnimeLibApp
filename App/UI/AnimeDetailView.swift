@@ -11,7 +11,7 @@ struct AnimeDetailView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var descriptionExpanded = false
-    @AppStorage(EpisodeOrder.key) private var orderRaw = EpisodeOrder.oldest.rawValue
+    @AppStorage(EpisodeOrder.key) private var orderRaw = EpisodeOrder.unwatched.rawValue
     @AppStorage(Prefs.Key.quality) private var downloadQuality = 0
 
     // Picking several episodes to download or delete.
@@ -29,7 +29,7 @@ struct AnimeDetailView: View {
     @State private var loadedDubsFor: String?
     @State private var showKikuLink = false
 
-    private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .oldest }
+    private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .unwatched }
     private var dm: DownloadManager { DownloadManager.shared }
 
     private var store: Store { Store.shared }
@@ -186,6 +186,7 @@ struct AnimeDetailView: View {
 
     private var actionButtons: some View {
         HStack(spacing: 8) {
+            ListStatusButton(anime: shown)
             if let siteURL {
                 Link(destination: siteURL) { Image(systemName: "safari") }
                     .buttonStyle(ActionButtonStyle())
@@ -405,7 +406,8 @@ struct AnimeDetailView: View {
                            watched: sync.isWatched(ep, line: line),
                            resumeAt: resume?.episode == ep ? resume?.position : nil,
                            isLast: resume?.episode == ep,
-                           fallback: details?.background ?? shown.cover)
+                           fallback: details?.background ?? shown.cover,
+                           animeSlug: anime.slug)
             }
             .buttonStyle(.plain)
             .overlay(alignment: .trailing) {
@@ -612,6 +614,7 @@ struct AnimeDetailView: View {
         do {
             let (dd, ee) = try await (d, e)
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
+            Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
             withAnimation { details = dd }
             // A long list appears at once, without animating every row.
             if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
@@ -744,6 +747,7 @@ struct EpisodeRow: View {
     let resumeAt: Double?
     let isLast: Bool
     let fallback: URL?
+    let animeSlug: String
     @State private var duration: Double?
 
     private var fraction: Double? {
@@ -799,7 +803,7 @@ struct EpisodeRow: View {
                 Text(episode.title)
                     .font(.system(size: 15, weight: isLast ? .bold : .medium))
                     .foregroundStyle(watched ? .secondary : .primary)
-                let sub = [season.map { "Сезон \($0)" }, episode.name].compactMap { $0 }.joined(separator: " · ")
+                let sub = [season.map { "Сезон \($0)" }, episode.shownName(in: animeSlug)].compactMap { $0 }.joined(separator: " · ")
                 if !sub.isEmpty {
                     Text(sub)
                         .font(.footnote)

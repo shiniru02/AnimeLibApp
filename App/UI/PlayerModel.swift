@@ -46,7 +46,7 @@ final class PlayerModel {
     private(set) var resumedAt: Double?
     private(set) var resumedFromSite = false
 
-    let player = AVPlayer()
+    private(set) var player = AVPlayer()
 
     /// Picture in picture is running; it may outlive this screen.
     var inPictureInPicture = false
@@ -77,6 +77,7 @@ final class PlayerModel {
     private var timeObserver: Any?
     private var statusObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
+    private var stallObserver: NSObjectProtocol?
     private var candidates: [URL] = []
     private var candidateIndex = 0
     @ObservationIgnored private var candidateStarted = Date()
@@ -131,6 +132,34 @@ final class PlayerModel {
         self.autoplay = autoplay
         isPrepared = !autoplay
         if autoplay { activateAudio() }
+        observe(player)
+        // Started without waiting for a buffer, the player pauses itself
+        // when the data runs out; it is told to wait and go on instead.
+        stallObserver = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.playbackStalledNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let item = note.object as? AVPlayerItem
+            MainActor.assumeIsolated {
+                guard let self, self.autoplay, item === self.player.currentItem else { return }
+                log("Видео остановилось, ждёт данных: продолжаю, как только догрузится")
+                self.player.automaticallyWaitsToMinimizeStalling = true
+                self.player.play()
+            }
+        }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main
+        ) { [weak self] note in
+            let item = note.object as? AVPlayerItem
+            MainActor.assumeIsolated { self?.didEnd(item) }
+        }
+        // The site's spot and the episode's videos are fetched side by side.
+        let slug = anime.slug
+        let site = Task { await SiteSync.shared.refreshIfStale(slug) }
+        await load(episode, resume: true, waitFor: site)
+    }
+
+    /// The time, play state and AirPlay of this player are followed.
+    private func observe(_ player: AVPlayer) {
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
@@ -151,16 +180,23 @@ final class PlayerModel {
             let on = p.isExternalPlaybackActive
             log(on ? "AirPlay: видео идёт на другом устройстве" : "AirPlay: видео снова на этом устройстве")
         }
-        endObserver = NotificationCenter.default.addObserver(
-            forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main
-        ) { [weak self] note in
-            let item = note.object as? AVPlayerItem
-            MainActor.assumeIsolated { self?.didEnd(item) }
-        }
-        // The site's spot and the episode's videos are fetched side by side.
-        let slug = anime.slug
-        let site = Task { await SiteSync.shared.refreshIfStale(slug) }
-        await load(episode, resume: true, waitFor: site)
+    }
+
+    /// The next episode was read ahead by a player of its own: it takes over
+    /// (a read item can't move to another player), the old one is let go.
+    private func adopt(_ p: AVPlayer) {
+        let old = player
+        if let timeObserver { old.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        rateObservation = nil
+        externalObservation = nil
+        old.pause()
+        old.replaceCurrentItem(with: nil)
+        p.isMuted = old.isMuted
+        p.defaultRate = old.defaultRate
+        p.allowsExternalPlayback = old.allowsExternalPlayback
+        player = p
+        observe(p)
     }
 
     private func activateAudio() {
@@ -189,7 +225,8 @@ final class PlayerModel {
         let failed = player.currentItem?.status == .failed
         if case .message = mode { return reloadFresh("заранее не получилось") }
         if mode == .native, player.currentItem == nil || failed { return reloadFresh("видео не открылось") }
-        log(wasReady ? "Серия была готова заранее, запускаю сразу" : "Серия готовилась заранее, догружаю")
+        let ahead = player.currentItem.map(VideoWarmup.buffered) ?? 0
+        log(wasReady ? "Серия была готова заранее (в буфере \(String(format: "%.1f", ahead)) с), запускаю" : "Серия готовилась заранее, догружаю")
         guard mode == .native, player.currentItem != nil else { return }
         waitingFirstFrame = true
         lastTickTime = currentTime
@@ -198,7 +235,9 @@ final class PlayerModel {
         // buffer first (it waited 5 s that way); normal buffering after.
         if wasReady, let item = player.currentItem {
             item.preferredForwardBufferDuration = 8
-            player.automaticallyWaitsToMinimizeStalling = false
+            // Without anything buffered, playing at once stalls and the
+            // player pauses itself: then it waits for the first seconds.
+            player.automaticallyWaitsToMinimizeStalling = ahead < 1
             player.playImmediately(atRate: speed)
             afterStart(item)
         } else if pendingSeek == nil && !seeking {
@@ -253,6 +292,8 @@ final class PlayerModel {
         timeObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
+        if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
+        stallObserver = nil
         statusObservation = nil
         rateObservation = nil
         externalObservation = nil
@@ -430,7 +471,7 @@ final class PlayerModel {
         let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
         let q = wanted.flatMap { w in t.qualities.first { $0.quality == w } }
             ?? saved.flatMap { d in t.qualities.first { $0.quality == d.quality } }
-            ?? t.pick(Prefs.quality)
+            ?? t.pick(Prefs.streamQuality)
         guard let q else {
             mode = .message("У этого варианта нет видео.")
             return
@@ -446,8 +487,15 @@ final class PlayerModel {
             guard token == loadToken, current == t else { return }
             log("Адрес видео готов через \(VideoWarmup.ms(since: openedAt)) мс")
         }
+        var start = position
+        if start == nil, let fresh = await Self.freshStart(anime: anime, episode: episode, translation: t, kodiks: kodikTranslations) {
+            guard token == loadToken, current == t else { return }
+            start = fresh.spot
+            autoSkipped.formUnion(fresh.skipped)
+            log("Опенинг в самом начале, начинаю сразу с \(Timecode.display(fresh.spot))")
+        }
         candidateIndex = 0
-        pendingSeek = position
+        pendingSeek = start
         settledAt = nil
         mode = .native
         if autoplay { Task { await EpisodeThumbnails.shared.setPaused(true) } }
@@ -483,11 +531,26 @@ final class PlayerModel {
         let url = candidates[candidateIndex]
         log("Открываю видео на \(url.host ?? "?") (\(candidateIndex + 1)/\(candidates.count))")
         trace("открываю видео на \(url.host ?? "?")")
-        let ready = url.isFileURL ? nil : VideoWarmup.shared.take(url)
-        if ready != nil { log("Видео уже открыто заранее") }
-        let asset = ready ?? (url.isFileURL ? AVURLAsset(url: url) : VideoWarmup.makeAsset(url))
+        let item: AVPlayerItem
+        var adopted = false
+        if !url.isFileURL, !player.isExternalPlaybackActive, !inPictureInPicture,
+           let pre = VideoWarmup.shared.takePlayer(url), let ready = pre.player.currentItem {
+            adopt(pre.player)
+            item = ready
+            adopted = true
+            // Already at the spot it starts from: no seek needed.
+            if let want = pendingSeek, let at = pre.start, abs(want - at) < 4 {
+                pendingSeek = nil
+            } else if pendingSeek == nil, pre.start != nil {
+                pendingSeek = 0
+            }
+            log("Серия уже в буфере заранее: \(String(format: "%.1f", pre.buffered)) с видео")
+        } else {
+            let ready = url.isFileURL ? nil : VideoWarmup.shared.take(url)
+            if ready != nil { log("Видео уже открыто заранее") }
+            item = AVPlayerItem(asset: ready ?? (url.isFileURL ? AVURLAsset(url: url) : VideoWarmup.makeAsset(url)))
+        }
         candidateStarted = Date()
-        let item = AVPlayerItem(asset: asset)
         // Ordinary stereo: no spatial audio and no head tracking.
         item.allowedAudioSpatializationFormats = []
         waitingFirstFrame = autoplay
@@ -498,8 +561,14 @@ final class PlayerModel {
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             Task { @MainActor in self?.statusChanged(item) }
         }
-        player.replaceCurrentItem(with: item)
+        if !adopted { player.replaceCurrentItem(with: item) }
         watchCandidate(item, index: candidateIndex)
+        // Read ahead of time: its status won't change again, so it is
+        // handled here.
+        if item.status == .readyToPlay {
+            Task { @MainActor [weak self] in self?.statusChanged(item) }
+            return
+        }
         // With a spot to continue from, playback starts only once the seek
         // is done, so it never runs from 0:00 first.
         if pendingSeek == nil, autoplay { player.play() }
@@ -527,16 +596,33 @@ final class PlayerModel {
             guard let self, item === self.player.currentItem else { return }
             item.preferredForwardBufferDuration = 30
             self.player.automaticallyWaitsToMinimizeStalling = true
-            if let nextEp = self.next {
-                VideoWarmup.shared.warm(slug: self.anime.slug, episode: nextEp)
+            if self.autoplay, let nextEp = self.next {
+                // The next episode's marks first: they say where it starts,
+                // then its video is read up to that spot, paused.
                 let nextAnime = self.anime
                 let curTeam = self.current
-                Task(priority: .utility) {
+                Task {
                     if let r = try? await API.shared.episode(nextEp.id) {
                         let kodiks = r.translations.filter(\.isKodik)
                         _ = await OpenSkips.shared.segments(anime: nextAnime, episode: nextEp, target: curTeam, kodikCandidates: kodiks)
                     }
+                    guard item === self.player.currentItem else { return }
+                    VideoWarmup.shared.warm(slug: nextAnime.slug, episode: nextEp, preroll: true, anime: nextAnime)
                 }
+            }
+        }
+    }
+
+    /// A paused player reads nothing ahead by itself: the first seconds
+    /// are read now, so a tap plays them at once.
+    private func prerollPaused() {
+        guard player.status == .readyToPlay, player.rate == 0 else { return }
+        let item = player.currentItem
+        player.preroll(atRate: 1) { [weak self] done in
+            Task { @MainActor in
+                guard let self, let item, item === self.player.currentItem else { return }
+                let ranges = item.loadedTimeRanges.map { "\(Int($0.timeRangeValue.start.seconds))–\(Int($0.timeRangeValue.end.seconds))" }
+                log("Заранее прочитано \(String(format: "%.1f", VideoWarmup.buffered(item))) с видео (\(done ? "готово" : "прервано"), загружено \(ranges.joined(separator: ", ")), стоит на \(Int(item.currentTime().seconds)))")
             }
         }
     }
@@ -565,15 +651,16 @@ final class PlayerModel {
                         self.seeking = false
                         log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime)); видео через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с")
                         self.settledAt = Date()
-                        // Made ready ahead of time: it waits, paused, at the spot.
-                        if self.autoplay { self.player.play() }
+                        // Made ready ahead of time: it waits, paused, at the
+                        // spot, with its first seconds read.
+                        if self.autoplay { self.player.play() } else { self.prerollPaused() }
                         self.afterStart(item)
                     }
                 }
             } else {
                 settledAt = Date()
                 log("Видео готово через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
-                if autoplay { player.play() }
+                if autoplay { player.play() } else { prerollPaused() }
                 afterStart(item)
             }
         case .failed:
@@ -801,6 +888,29 @@ final class PlayerModel {
             guard !done, auto else { return }
             self?.autoSkipped.remove(s)
         }
+    }
+
+    /// Where an episode watched from the start begins: past the opening (and
+    /// the dub's splash) at its very start when openings are skipped by
+    /// themselves, so it never shows 0:00 and jumps a second later.
+    static func freshStart(anime: Anime, episode: Episode, translation t: Translation,
+                           kodiks: [Translation]) async -> (spot: Double, skipped: [SkipSegment])? {
+        guard Prefs.skipOpening, t.isNative else { return nil }
+        var marks = siteSkips(t).filter(\.atStart)
+        if marks.isEmpty {
+            // Usually known already (asked while the previous episode ran).
+            let found = await withTimeout(0.4) {
+                await OpenSkips.shared.segments(anime: anime, episode: episode, target: t, kodikCandidates: kodiks)
+            }
+            marks = (found ?? []).filter(\.atStart)
+        }
+        var spot = 0.0
+        var used: [SkipSegment] = []
+        for s in marks.sorted(by: { $0.from < $1.from }) where s.from <= spot + 2 && s.to > spot {
+            spot = s.to
+            used.append(s)
+        }
+        return spot > 5 ? (spot, used) : nil
     }
 
     /// Skipped without asking, by the settings.

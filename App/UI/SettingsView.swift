@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
+    @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
+    @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
     @AppStorage(Prefs.Key.skipEnding) private var skipEnding = false
     @AppStorage(Prefs.Key.detectSkips) private var detectSkips = false
@@ -104,7 +106,7 @@ struct SettingsView: View {
 
                 Section {
                     Picker("Качество", selection: $quality) {
-                        Text("Лучшее").tag(0)
+                        Text("Авто").tag(0)
                         ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text(verbatim: "\($0)p").tag($0) }
                     }
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
@@ -114,7 +116,30 @@ struct SettingsView: View {
                 } header: {
                     Text("Плеер")
                 } footer: {
-                    Text("Выбранная озвучка запоминается для каждого тайтла.")
+                    Text("Выбранная озвучка запоминается для каждого тайтла. Качество «Авто» — лучшее для экрана: на iPhone до 1080p, 4K там не отличить, а запускается он дольше.")
+                }
+
+                Section {
+                    Picker("Вертикально", selection: $portraitColumns) {
+                        Text("Авто").tag(0)
+                        ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    Picker("Горизонтально", selection: $landscapeColumns) {
+                        Text("Авто").tag(0)
+                        ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                } header: {
+                    Text("Обложек в ряд")
+                } footer: {
+                    Text("Для каталога, поиска и библиотеки. «Авто» — сколько помещается по ширине экрана.")
+                }
+
+                Section {
+                    Toggle("Переводить названия серий", isOn: Binding(
+                        get: { NameTranslator.shared.enabled },
+                        set: { NameTranslator.shared.enabled = $0 }))
+                } footer: {
+                    Text("Названия серий на другом языке переводятся на язык системы встроенным переводчиком Apple, прямо на устройстве. В первый раз система может попросить скачать язык.")
                 }
 
                 Section {

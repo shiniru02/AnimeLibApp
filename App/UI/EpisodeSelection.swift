@@ -5,16 +5,18 @@ import SwiftUI
 enum EpisodeOrder: String, CaseIterable, Identifiable {
     case oldest, newest, downloaded, unwatched
 
-    static let key = "episodeOrder"
+    /// A new key: the default became «Непросмотренные», and an older stored
+    /// «Старые» would hide that.
+    static let key = "episodeOrder2"
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .oldest: return "Сначала старые"
-        case .newest: return "Сначала новые"
-        case .downloaded: return "Только скачанные"
-        case .unwatched: return "Только непросмотренные"
+        case .oldest: return "С первой серии"
+        case .newest: return "С последней серии"
+        case .downloaded: return "Скачанные"
+        case .unwatched: return "Непросмотренные"
         }
     }
 
@@ -22,8 +24,8 @@ enum EpisodeOrder: String, CaseIterable, Identifiable {
     /// screens, where the long word would push the row apart.
     func short(narrow: Bool) -> String {
         switch self {
-        case .oldest: return "Старые"
-        case .newest: return "Новые"
+        case .oldest: return "С первой"
+        case .newest: return "С последней"
         case .downloaded: return "Скачанные"
         case .unwatched: return narrow ? "Не смотрел" : "Непросмотренные"
         }

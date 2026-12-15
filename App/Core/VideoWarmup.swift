@@ -13,6 +13,10 @@ final class VideoWarmup {
     static let shared = VideoWarmup()
 
     private var assets: [URL: (asset: AVURLAsset, at: Date)] = [:]
+    /// The next episode, read up to where it starts by a silent player of
+    /// its own, paused: the switch to it then plays what is already here.
+    private var prerolled: (url: URL, player: AVPlayer, start: Double?, at: Date)?
+    private var prerolling: AVPlayer?
     private var order: [String: (urls: [URL], at: Date)] = [:]
     private var warming: Set<Int> = []
     /// The server that answers fastest. It is kept, across launches too,
@@ -39,8 +43,35 @@ final class VideoWarmup {
         return Date().timeIntervalSince(a.at) < 120 ? a.asset : nil
     }
 
-    /// Opens the video that «Продолжить» would play for this episode.
-    func warm(slug: String, episode: Episode) {
+    /// The episode read ahead for this address, with the spot it waits at
+    /// and how many seconds of video it holds.
+    /// Its player is handed over: an item can't move to another player.
+    func takePlayer(_ url: URL) -> (player: AVPlayer, start: Double?, buffered: Double)? {
+        guard let p = prerolled, p.url == url, let item = p.player.currentItem else { return nil }
+        prerolled = nil
+        assets[url] = nil
+        guard Date().timeIntervalSince(p.at) < 900, item.status == .readyToPlay else {
+            p.player.replaceCurrentItem(with: nil)
+            return nil
+        }
+        p.player.isMuted = false
+        return (p.player, p.start, Self.buffered(item))
+    }
+
+    /// Seconds of video loaded from where the item stands.
+    static func buffered(_ item: AVPlayerItem) -> Double {
+        let now = item.currentTime().seconds
+        // A seek with tolerance can stand a little before the loaded range.
+        for r in item.loadedTimeRanges.map(\.timeRangeValue)
+        where r.end.seconds > now && r.start.seconds <= now + 3 {
+            return r.end.seconds - max(now, r.start.seconds)
+        }
+        return 0
+    }
+
+    /// Opens the video that «Продолжить» would play for this episode; with
+    /// `preroll`, also reads it up to the spot it starts from.
+    func warm(slug: String, episode: Episode, preroll: Bool = false, anime: Anime? = nil) {
         guard !warming.contains(episode.id) else { return }
         warming.insert(episode.id)
         Task {
@@ -49,7 +80,7 @@ final class VideoWarmup {
             guard let r = try? await API.shared.episode(episode.id) else { return }
             let list = TranslationPicker.sorted(r.translations)
             guard let t = TranslationPicker.choose(list, slug: slug), t.isNative,
-                  let q = t.pick(Prefs.quality) else { return }
+                  let q = t.pick(Prefs.streamQuality) else { return }
             let urls = await fastestFirst(await API.shared.videoURLs(t, q))
             guard let url = urls.first, assets[url] == nil else { return }
             let asset = Self.makeAsset(url)
@@ -60,8 +91,50 @@ final class VideoWarmup {
             } catch {
                 assets[url] = nil
                 log("Заранее открыть видео не вышло: \(error.localizedDescription)")
+                return
             }
+            guard preroll else { return }
+            let resume = SiteSync.shared.resume(slug: slug, episode: episode)?.position
+            let kodiks = r.translations.filter(\.isKodik)
+            let fresh = resume == nil
+                ? await PlayerModel.freshStart(anime: anime ?? Anime(slug: slug, title: "", cover: nil), episode: episode, translation: t, kodiks: kodiks)
+                : nil
+            await self.preroll(url: url, asset: asset, start: resume ?? fresh?.spot, episode: episode)
         }
+    }
+
+    private func preroll(url: URL, asset: AVURLAsset, start: Double?, episode: Episode) async {
+        let item = AVPlayerItem(asset: asset)
+        item.allowedAudioSpatializationFormats = []
+        item.preferredForwardBufferDuration = 6
+        prerolled?.player.replaceCurrentItem(with: nil)
+        prerolled = nil
+        prerolling?.replaceCurrentItem(with: nil)
+        let p = AVPlayer()
+        p.isMuted = true
+        p.automaticallyWaitsToMinimizeStalling = false
+        prerolling = p
+        p.replaceCurrentItem(with: item)
+        for _ in 0..<100 where item.status == .unknown {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard prerolling === p, item.status == .readyToPlay else {
+            p.replaceCurrentItem(with: nil)
+            return
+        }
+        if let start, start > 1 {
+            let tol = CMTime(seconds: 3, preferredTimescale: 600)
+            _ = await p.seek(to: CMTime(seconds: start, preferredTimescale: 600), toleranceBefore: tol, toleranceAfter: tol)
+        }
+        guard prerolling === p else { return }
+        // A paused player reads nothing ahead until asked to get ready.
+        if p.status == .readyToPlay { _ = await p.preroll(atRate: 1) }
+        guard prerolling === p else { return }
+        prerolling = nil
+        prerolled = (url, p, start, Date())
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        guard prerolled?.player === p else { return }
+        log("Серия \(episode.number) ждёт в буфере\(start.map { " с \(Timecode.display($0))" } ?? ""): \(String(format: "%.1f", Self.buffered(item))) с видео")
     }
 
     /// A server that failed or didn't answer in time stops being the best

@@ -37,7 +37,7 @@ struct Anime: Identifiable, Hashable, Codable {
         ageRestriction = j["ageRestriction"]["label"].string
     }
 
-    init(slug: String, title: String, cover: URL?) {
+    init(slug: String, title: String, cover: URL?, year: String? = nil, type: String? = nil, status: String? = nil) {
         id = 0
         self.slug = slug
         name = title
@@ -46,9 +46,9 @@ struct Anime: Identifiable, Hashable, Codable {
         self.cover = cover
         thumb = cover
         rating = nil
-        year = nil
-        type = nil
-        status = nil
+        self.year = year
+        self.type = type
+        self.status = status
         ageRestriction = nil
     }
 
@@ -57,7 +57,7 @@ struct Anime: Identifiable, Hashable, Codable {
 }
 
 /// A collection (подборка) from the site.
-struct FeedCollection: Identifiable, Hashable {
+struct FeedCollection: Identifiable, Hashable, Codable {
     let id: Int
     let name: String
     let count: Int?

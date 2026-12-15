@@ -111,7 +111,7 @@ struct DownloadsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .overlay(alignment: .bottom) { watchedLine(item) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.episode.label)
+                    Text(item.episode.shownLabel(in: item.anime.slug))
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
                     Text(detail(item))

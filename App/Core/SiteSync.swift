@@ -96,6 +96,22 @@ final class SiteSync {
 
     /// The site's spot, read again only when the last read is older than a
     /// minute (the title page has usually just read it).
+    /// Moves the title to another list on the site; where you stopped stays.
+    func moveToList(_ anime: Anime, status: Int) async throws {
+        let slug = anime.slug
+        let b = bookmarks[slug]
+        var bookmark: [String: Any] = ["status": status]
+        if let e = b?.episodeId {
+            bookmark["item_id"] = e
+            bookmark["progress"] = Timecode.site(b?.position ?? 0)
+        }
+        _ = try await API.shared.call("/bookmarks", method: "POST", body: [
+            "media_type": "anime", "media_slug": slug, "bookmark": bookmark, "meta": [String: Any](),
+        ])
+        bookmarks[slug] = SiteBookmark(episodeId: b?.episodeId, position: b?.position ?? 0, status: status, updated: Date())
+        log("Сайт: «\(anime.title)» перенесён в список \(status)")
+    }
+
     func refreshIfStale(_ slug: String) async {
         if let at = fetchedAt[slug], Date().timeIntervalSince(at) < 60 { return }
         await refresh(slug)

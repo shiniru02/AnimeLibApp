@@ -4,12 +4,26 @@ import SwiftUI
 /// The rows used to live on the search page.
 struct FeedView: View {
     @Namespace private var ns
-    @State private var rows: [API.Sort: [Anime]] = [:]
+    @State private var rows: [API.Sort: [Anime]] = FeedCache.saved?.rows ?? [:]
     @State private var errors: [API.Sort: String] = [:]
-    /// nil: not asked yet; empty: the site gave none we could read (row hidden).
-    @State private var collections: [FeedCollection]?
+    @State private var updates: [LatestUpdate]? = FeedCache.saved?.updates
+    /// Popular titles airing now.
+    @State private var airing: [Anime]? = FeedCache.saved?.airing
+    @State private var heroes: [FeedHero] = FeedCache.saved?.heroes ?? []
+    @State private var fresh: [FreshForMe] = []
+    /// Shown from the last launch until the fresh rows come.
+    @State private var loaded: Set<API.Sort> = []
+    @State private var loadedUpdates = false
+    private var store = Store.shared
+    private var auth = Auth.shared
 
-    private static let sorts: [API.Sort] = [.last_episode_at, .views, .rate_avg, .created_at]
+    private static let sorts: [API.Sort] = [.views, .rate_avg]
+
+    /// Titles watched lately, newest first: the «Продолжить просмотр» row.
+    private var continuing: [HistoryEntry] {
+        let since = Date().addingTimeInterval(-60 * 86_400)
+        return Array(store.history.filter { $0.updated > since }.prefix(12))
+    }
 
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.feed)) {
@@ -17,21 +31,27 @@ struct FeedView: View {
                 FeedPageHeader("Лента")
                     .padding(.bottom, 6)
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 24) {
-                        ForEach(Array(Self.sorts.enumerated()), id: \.element) { i, sort in
-                            row(sort)
-                            // The collections come after the first two rows.
-                            if i == 1, let collections, !collections.isEmpty {
-                                collectionsRow(collections)
-                            }
+                    LazyVStack(alignment: .leading, spacing: 26) {
+                        if !heroes.isEmpty {
+                            FeedHeroCarousel(items: heroes, namespace: ns)
                         }
+                        if !continuing.isEmpty {
+                            section("Продолжить просмотр") { ContinueWatchingRow(entries: continuing) }
+                        }
+                        if !fresh.isEmpty {
+                            section("Новые серии в «Смотрю»") { freshRow }
+                        }
+                        updatesRow
+                        airingRow
+                        row(.views)
+                        row(.rate_avg)
                     }
                     .padding(.top, 8)
                     .padding(.bottom, 84)
                 }
                 .refreshable {
-                    rows = [:]
-                    collections = nil
+                    loaded = []
+                    loadedUpdates = false
                     await loadAll()
                 }
                 .overlay(alignment: .top) {
@@ -53,6 +73,15 @@ struct FeedView: View {
 
     // MARK: Rows
 
+    private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .padding(.horizontal, 16)
+            content()
+        }
+    }
+
     private func header<V: Hashable>(_ title: String, value: V) -> some View {
         NavigationLink(value: value) {
             HStack(spacing: 4) {
@@ -69,15 +98,84 @@ struct FeedView: View {
         .buttonStyle(.plain)
     }
 
+    private var freshRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(fresh) { f in
+                    CaptionedCover(anime: f.anime, namespace: ns, caption: f.update.caption,
+                                   badge: "+\(f.unwatched)")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var updatesRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header("Новые серии", value: CatalogRoute(sort: .last_episode_at))
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    if let updates {
+                        ForEach(updates) { u in
+                            CaptionedCover(anime: u.anime, namespace: ns, caption: u.caption)
+                        }
+                    } else {
+                        placeholders
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+
+    private var airingRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Сейчас выходят")
+                .font(.title3.weight(.semibold))
+                .padding(.horizontal, 16)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    if let airing {
+                        ForEach(FeedText.withoutRepeats(airing)) { a in
+                            CaptionedCover(anime: a, namespace: ns,
+                                           caption: [a.type, a.rating.map { "★ \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                        }
+                    } else {
+                        placeholders
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+
     private func row(_ sort: API.Sort) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             header(sort.title, value: CatalogRoute(sort: sort))
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
+                LazyHStack(alignment: .top, spacing: 12) {
                     if let items = rows[sort] {
-                        ForEach(items) { anime in
-                            AnimeLink(anime: anime, namespace: ns)
-                                .frame(width: 118)
+                        ForEach(Array(FeedText.withoutRepeats(items).enumerated()), id: \.element.slug) { i, anime in
+                            switch sort {
+                            case .views:
+                                // A ranking: the place in big numbers beside the cover.
+                                HStack(alignment: .bottom, spacing: -6) {
+                                    if i < 10 {
+                                        Text("\(i + 1)")
+                                            .font(.system(size: 64, weight: .heavy, design: .rounded))
+                                            .foregroundStyle(.secondary.opacity(0.5))
+                                            .offset(y: 8)
+                                    }
+                                    CaptionedCover(anime: anime, namespace: ns, caption: anime.type)
+                                }
+                            case .rate_avg:
+                                CaptionedCover(anime: anime, namespace: ns, caption: anime.type,
+                                               badge: anime.rating.map { "★ \($0)" })
+                            default:
+                                CaptionedCover(anime: anime, namespace: ns,
+                                               caption: [anime.type, anime.year.map { String($0.suffix(4)) }]
+                                                   .compactMap { $0 }.joined(separator: " · "))
+                            }
                         }
                     } else if let error = errors[sort] {
                         VStack(alignment: .leading, spacing: 8) {
@@ -89,37 +187,20 @@ struct FeedView: View {
                         }
                         .frame(height: 177)
                     } else {
-                        ForEach(0..<6, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(Color(uiColor: .secondarySystemFill))
-                                .frame(width: 118, height: 177)
-                        }
+                        placeholders
                     }
                 }
                 .padding(.horizontal, 16)
             }
-            .frame(height: 177)
         }
     }
 
-    private func collectionsRow(_ list: [FeedCollection]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Подборки")
-                .font(.title3.weight(.semibold))
-                .padding(.horizontal, 16)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(list) { c in
-                        NavigationLink(value: c) {
-                            CollectionCard(collection: c)
-                        }
-                        .buttonStyle(DarkOverlayButtonStyle())
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
+    private var placeholders: some View {
+        ForEach(0..<6, id: \.self) { _ in
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(Color(uiColor: .secondarySystemFill))
+                .frame(width: 118, height: 177)
         }
-        .transition(.opacity)
     }
 
     // MARK: Loading
@@ -127,12 +208,14 @@ struct FeedView: View {
     /// Rows load one after another: four parallel requests at launch
     /// sometimes left the later rows waiting forever.
     private func loadAll() async {
-        for (i, sort) in Self.sorts.enumerated() where rows[sort] == nil {
+        if !loadedUpdates { await loadUpdates() }
+        await loadAiring()
+        for sort in Self.sorts where !loaded.contains(sort) {
             await load(sort)
             if Task.isCancelled { return }
-            if i == 1, collections == nil { await loadCollections() }
         }
-        if collections == nil { await loadCollections() }
+        FeedCache.save(rows: rows, collections: nil, updates: updates, heroes: heroes, airing: airing)
+        await loadFresh()
     }
 
     private func load(_ sort: API.Sort) async {
@@ -140,7 +223,8 @@ struct FeedView: View {
         for attempt in 1...2 {
             do {
                 let items = try await API.shared.catalog(page: 1, query: nil, sort: sort).items
-                withAnimation { rows[sort] = items }
+                if rows[sort] != items { withAnimation { rows[sort] = items } }
+                loaded.insert(sort)
                 log("Лента «\(sort.title)»: \(items.count)")
                 return
             } catch is CancellationError {
@@ -149,23 +233,112 @@ struct FeedView: View {
                 return
             } catch {
                 log("Лента «\(sort.title)», попытка \(attempt): \(error.localizedDescription)")
-                if attempt == 2 { errors[sort] = error.localizedDescription }
+                if attempt == 2, rows[sort] == nil { errors[sort] = error.localizedDescription }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
     }
 
-    private func loadCollections() async {
-        do {
-            let list = try await API.shared.collections()
-            log("Подборки: \(list.count)")
-            withAnimation { collections = list }
-        } catch is CancellationError {
-            return
-        } catch {
-            log("Подборки: \(error.localizedDescription)")
-            collections = []
+    /// The site's latest updates, two pages: each title with the episode that came.
+    private func loadUpdates() async {
+        var all: [LatestUpdate] = []
+        for page in 1...3 {
+            guard let list = try? await API.shared.latestUpdates(page: page) else { break }
+            all += list.filter { u in !all.contains { $0.id == u.id } }
         }
+        log("Лента «Новые серии»: \(all.count) обновлений")
+        guard !all.isEmpty else {
+            if updates == nil { updates = [] }
+            return
+        }
+        loadedUpdates = true
+        if updates != all { withAnimation { updates = all } }
+    }
+
+    /// The most watched titles airing now, a row of their own and the cards on top.
+    private func loadAiring() async {
+        guard let list = try? await API.shared.catalog(page: 1, query: nil, sort: .views, airing: true).items,
+              !list.isEmpty else { return }
+        log("Лента «Сейчас выходят»: \(list.count)")
+        if airing != list { withAnimation { airing = list } }
+        await loadHeroes(from: list)
+    }
+
+    /// The cards on top: the first airing titles with their wide backgrounds.
+    private func loadHeroes(from list: [Anime]) async {
+        let picks = Array(FeedText.withoutRepeats(list).prefix(6))
+        let found = await withTaskGroup(of: (Int, FeedHero)?.self) { group in
+            for (i, a) in picks.enumerated() {
+                group.addTask {
+                    guard let d = try? await API.shared.details(a.slug) else { return nil }
+                    return (i, FeedHero(anime: a, background: d.background, genres: d.genres))
+                }
+            }
+            var out: [(Int, FeedHero)] = []
+            for await r in group { if let r { out.append(r) } }
+            return out.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+        if !found.isEmpty, found != heroes { withAnimation { heroes = found } }
+    }
+
+    /// Titles in «Смотрю» that got episodes the user hasn't watched yet.
+    private func loadFresh() async {
+        guard let userId = auth.userId, let updates, !updates.isEmpty else { return }
+        var watching: [Anime] = []
+        for page in 1...3 {
+            guard let r = try? await API.shared.bookmarks(userId: userId, folder: SiteSync.watchingFolder, page: page) else { break }
+            watching += r.items
+            if !r.hasNext { break }
+        }
+        let mine = Set(watching.map(\.slug))
+        let candidates = updates.filter { mine.contains($0.anime.slug) }
+        var found: [FreshForMe] = []
+        for u in candidates {
+            await SiteSync.shared.refreshIfStale(u.anime.slug)
+            guard let episodes = try? await API.shared.episodes(u.anime.slug),
+                  let resume = SiteSync.shared.resumePoint(slug: u.anime.slug, episodes: episodes),
+                  let i = episodes.firstIndex(where: { $0.id == resume.episode.id }) else { continue }
+            let line = SiteSync.shared.watchedLine(slug: u.anime.slug, episodes: episodes)
+            let left = episodes[i...].filter { !SiteSync.shared.isWatched($0, line: line) }.count
+            if left > 0 { found.append(FreshForMe(anime: u.anime, unwatched: left, update: u)) }
+        }
+        log("Лента: новые серии в «Смотрю» — \(found.count) из \(candidates.count)")
+        if found != fresh { withAnimation { fresh = found } }
+    }
+}
+
+/// The feed as it was last time, so the app opens on covers, not on
+/// placeholders, while the fresh rows load.
+enum FeedCache {
+    private struct Saved: Codable {
+        var rows: [String: [Anime]]
+        var collections: [FeedCollection]?
+        var updates: [LatestUpdate]?
+        var heroes: [FeedHero]?
+        var airing: [Anime]?
+    }
+
+    private static var url: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("feed.json")
+    }
+
+    static let saved: (rows: [API.Sort: [Anime]], collections: [FeedCollection]?,
+                       updates: [LatestUpdate]?, heroes: [FeedHero]?, airing: [Anime]?)? = {
+        guard let data = try? Data(contentsOf: url),
+              let s = try? JSONDecoder().decode(Saved.self, from: data) else { return nil }
+        var rows: [API.Sort: [Anime]] = [:]
+        for (k, v) in s.rows { if let sort = API.Sort(rawValue: k) { rows[sort] = v } }
+        return (rows, s.collections, s.updates, s.heroes, s.airing)
+    }()
+
+    static func save(rows: [API.Sort: [Anime]], collections: [FeedCollection]?,
+                     updates: [LatestUpdate]?, heroes: [FeedHero], airing: [Anime]?) {
+        let s = Saved(rows: Dictionary(uniqueKeysWithValues: rows.map { ($0.key.rawValue, $0.value) }),
+                      collections: collections?.isEmpty == true ? nil : collections,
+                      updates: updates?.isEmpty == true ? nil : updates,
+                      heroes: heroes.isEmpty ? nil : heroes,
+                      airing: airing)
+        if let data = try? JSONEncoder().encode(s) { try? data.write(to: url, options: .atomic) }
     }
 }
 

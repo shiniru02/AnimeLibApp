@@ -1,0 +1,264 @@
+import SwiftUI
+
+// MARK: Data
+
+/// A title with a freshly added episode, from the site's «latest updates».
+struct LatestUpdate: Codable, Hashable, Identifiable {
+    let anime: Anime
+    /// The newest episode's number, as the site writes it.
+    let episode: String
+    let at: Date?
+    var id: String { anime.slug }
+
+    init?(_ j: JSON) {
+        guard let anime = Anime(j) else { return nil }
+        self.anime = anime
+        let items = j["metadata"]["latest_items"]["items"].array
+        let newest = items.max { a, b in
+            (Double(a["number"].string ?? "") ?? 0) < (Double(b["number"].string ?? "") ?? 0)
+        }
+        guard let number = newest?["number"].string else { return nil }
+        episode = number
+        at = (j["last_item_at"].string ?? newest?["created_at"].string).flatMap(Self.date)
+    }
+
+    private static func date(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: s) ?? ISO8601DateFormatter().date(from: s)
+    }
+
+    /// «Серия 10 · 2 ч назад».
+    var caption: String {
+        let when = at.map { FeedText.ago($0) }
+        return (["Серия \(episode)"] + [when].compactMap { $0 }).joined(separator: " · ")
+    }
+}
+
+/// A big card on top of the feed: a popular title airing now.
+struct FeedHero: Codable, Hashable, Identifiable {
+    let anime: Anime
+    let background: URL?
+    let genres: [String]
+    var id: String { anime.slug }
+}
+
+/// A title from «Смотрю» with episodes not watched yet.
+struct FreshForMe: Hashable, Identifiable {
+    let anime: Anime
+    let unwatched: Int
+    let update: LatestUpdate
+    var id: String { anime.slug }
+}
+
+enum FeedText {
+    static func ago(_ date: Date) -> String {
+        let s = Date().timeIntervalSince(date)
+        if s < 120 { return "только что" }
+        if s < 3600 { return "\(Int(s / 60)) мин назад" }
+        if s < 86_400 { return "\(Int(s / 3600)) ч назад" }
+        if Calendar.current.isDateInYesterday(date) { return "вчера" }
+        let days = Int(s / 86_400)
+        if days < 7 { return "\(days) \(plural(days, "день", "дня", "дней")) назад" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ru_RU")
+        f.dateFormat = "d MMM"
+        return f.string(from: date)
+    }
+
+    static func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
+        let m10 = n % 10, m100 = n % 100
+        if m10 == 1 && m100 != 11 { return one }
+        if (2...4).contains(m10) && !(12...14).contains(m100) { return few }
+        return many
+    }
+
+    /// The same show's seasons and parts share a name: «Монолог фармацевта 2»,
+    /// «Титосэ… Часть 2», «Поднятие уровня 2: …». Rows keep only the first.
+    static func family(_ a: Anime) -> String {
+        var t = a.title.lowercased()
+        if let i = t.firstIndex(of: ":"), t.distance(from: t.startIndex, to: i) >= 6 { t = String(t[..<i]) }
+        t = t.replacingOccurrences(of: #"[\s\.,\-]*(\d+(-?(й|я|ой|ый))?\s*)?(сезон|часть|season|part|cour)\s*\d*\s*$"#,
+                                   with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"\s+(\d+|ii|iii|iv)\s*$"#, with: "", options: .regularExpression)
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func withoutRepeats(_ list: [Anime]) -> [Anime] {
+        var seen = Set<String>()
+        return list.filter { seen.insert(family($0)).inserted }
+    }
+}
+
+// MARK: Hero
+
+struct FeedHeroCarousel: View {
+    let items: [FeedHero]
+    let namespace: Namespace.ID
+    @State private var width: CGFloat = 390
+
+    private var height: CGFloat { min(max(width * 0.56, 210), 340) }
+
+    var body: some View {
+        TabView {
+            ForEach(items) { h in
+                NavigationLink(value: h.anime) {
+                    card(h)
+                }
+                .buttonStyle(DarkOverlayButtonStyle())
+                .padding(.horizontal, 16)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .frame(height: height)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private func card(_ h: FeedHero) -> some View {
+        // The picture fills a frame of its own size, never the other way round.
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay { RemoteImage(url: h.background ?? h.anime.cover) }
+            .overlay {
+                LinearGradient(
+                    stops: [.init(color: .clear, location: 0.3), .init(color: .black.opacity(0.85), location: 1)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+            .overlay(alignment: .bottomLeading) { info(h) }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+    }
+
+    private func info(_ h: FeedHero) -> some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            CoverView(url: h.anime.cover ?? h.anime.thumb)
+                .frame(width: height * 0.36)
+                .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
+            VStack(alignment: .leading, spacing: 4) {
+                if let status = h.anime.status {
+                    Text(status)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+                Text(h.anime.title)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                let facts = ([h.anime.rating.map { "★ \($0)" }] + h.genres.prefix(3).map { Optional($0) }).compactMap { $0 }
+                if !facts.isEmpty {
+                    Text(facts.joined(separator: " · "))
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+    }
+}
+
+// MARK: Continue watching
+
+struct ContinueWatchingRow: View {
+    let entries: [HistoryEntry]
+    @State private var opening: String?
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(entries) { e in
+                    Button { open(e) } label: { card(e) }
+                        .buttonStyle(DarkOverlayButtonStyle())
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private func card(_ e: HistoryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            EpisodeThumb(episodeId: e.episodeId, fallback: URL.lib(e.cover))
+                .frame(width: 250, height: 140)
+                .overlay(alignment: .bottom) {
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Rectangle().fill(.white.opacity(0.3))
+                            Rectangle().fill(Color.accentColor).frame(width: g.size.width * e.fraction)
+                        }
+                    }
+                    .frame(height: 3)
+                }
+                .overlay {
+                    ZStack {
+                        Circle().fill(.black.opacity(0.45)).frame(width: 44, height: 44)
+                        if opening == e.slug {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: "play.fill").font(.title3).foregroundStyle(.white)
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Text(e.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Text(subtitle(e))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(width: 250, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func subtitle(_ e: HistoryEntry) -> String {
+        if Store.shared.progress[e.episodeId]?.watched == true {
+            return "\(e.episodeLabel) просмотрена · дальше следующая"
+        }
+        let left = max(Int(((e.duration - e.position) / 60).rounded()), 1)
+        return e.duration > 0 ? "\(e.episodeLabel) · осталось \(left) мин" : e.episodeLabel
+    }
+
+    /// Plays from where it stopped, as «Продолжить» on the title page does.
+    private func open(_ e: HistoryEntry) {
+        guard opening == nil else { return }
+        opening = e.slug
+        Task {
+            defer { opening = nil }
+            async let site: Void = SiteSync.shared.refreshIfStale(e.slug)
+            guard let episodes = try? await API.shared.episodes(e.slug), !episodes.isEmpty else { return }
+            await site
+            let start = SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode
+                ?? episodes.first { $0.id == e.episodeId } ?? episodes[0]
+            NowPlaying.shared.open(anime: e.anime, episodes: episodes, start: start)
+        }
+    }
+}
+
+// MARK: Poster rows with a caption
+
+/// A cover with a line under it («Серия 10 · 2 ч назад», «TV · 2026»).
+struct CaptionedCover: View {
+    let anime: Anime
+    let namespace: Namespace.ID
+    var caption: String?
+    var badge: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            AnimeLink(anime: anime, namespace: namespace, badge: badge)
+            if let caption {
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(width: 118, alignment: .leading)
+    }
+}

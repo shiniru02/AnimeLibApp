@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 enum Config {
     /// AnimeLib in the *LIB family of sites.
@@ -52,6 +53,9 @@ enum Prefs {
         static let detectSkipsCellular = "detectSkipsCellular"
         static let startTab = "startTab"
         static let kikuScrobble = "kikuScrobble"
+        /// Covers per row in the grids, upright and on its side; 0 = as fits.
+        static let gridColumnsPortrait = "gridColumnsPortrait"
+        static let gridColumnsLandscape = "gridColumnsLandscape"
     }
 
     static let defaultSite = "https://animelib.org"
@@ -71,6 +75,12 @@ enum Prefs {
 
     /// Highest quality to pick, 0 = the best there is.
     static var quality: Int { UserDefaults.standard.integer(forKey: Key.quality) }
+
+    /// The quality streamed: «Авто» is at most 1080p on a phone, where 4K
+    /// looks the same and only takes longer to start and to buffer.
+    @MainActor static var streamQuality: Int {
+        quality == 0 && UIDevice.current.userInterfaceIdiom == .phone ? 1080 : quality
+    }
 
     /// 0 = any, 1 = subtitles, 2 = voice-over (ids used by the API).
     /// Voice-over first for a title watched for the first time; after that

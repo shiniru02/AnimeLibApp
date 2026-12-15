@@ -592,6 +592,41 @@ final class KikuSync {
         log("Kiku: отложил отметку серии \(item.episode.number) до появления сети (в очереди \(queue.count))")
     }
 
+    // MARK: Lists
+
+    /// Puts the title in a Kiku list: watching, planned, completed, paused,
+    /// dropped or rewatching.
+    func setListStatus(anime: Anime, status: String) async throws {
+        guard isConnected else { throw KikuError(status: 401, message: "Kiku не подключён") }
+        let id = try await kikuTitleId(for: anime)
+        let body = try JSONSerialization.data(withJSONObject: ["status": status])
+        do {
+            _ = try await authorizedRequest(path: "/list/\(id)", method: "PATCH", body: body)
+        } catch let e as KikuError where e.status == 404 {
+            // Not in any list yet: the entry is made.
+            _ = try await authorizedRequest(path: "/list/\(id)", method: "PUT", body: body)
+        }
+        log("Kiku: «\(anime.title)» теперь в списке \(status)")
+    }
+
+    /// The title's id on Kiku: the one linked before, or found by its Shikimori id.
+    private func kikuTitleId(for anime: Anime) async throws -> Int {
+        if let m = mappings[anime.slug] { return m.id }
+        guard let sid = await API.shared.kikuTitleMeta(anime.slug)?.shikimoriId,
+              var c = URLComponents(string: Config.kikuAPIBase + "/titles/by-external") else {
+            throw KikuError(status: 0, message: "Не нашёл этот тайтл в Kiku — привяжите его вручную в меню тайтла")
+        }
+        c.queryItems = [URLQueryItem(name: "shikimori", value: sid)]
+        let j = try JSON.parse(try await authorizedURLRequest(url: c.url!, method: "GET", body: nil))
+        let t = j["title"].isObject ? j["title"] : j
+        guard let id = t["id"].int else {
+            throw KikuError(status: 0, message: "Не нашёл этот тайтл в Kiku — привяжите его вручную в меню тайтла")
+        }
+        mappings[anime.slug] = KikuTitleMapping(id: id, title: t["name"].string ?? anime.title)
+        persistMappings()
+        return id
+    }
+
     private func persistMappings() {
         UserDefaults.standard.set(try? JSONEncoder().encode(mappings), forKey: Self.mapKey)
     }
