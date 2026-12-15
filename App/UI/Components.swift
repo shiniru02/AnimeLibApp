@@ -273,3 +273,51 @@ struct AnimeLink: View {
         .buttonStyle(DarkOverlayButtonStyle())
     }
 }
+
+/// Top section title styled to match the Feed ("Лента") header across all tabs.
+struct FeedPageHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder var trailing: Trailing
+
+    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.trailing = trailing()
+    }
+
+    init(_ title: String) where Trailing == EmptyView {
+        self.title = title
+        self.trailing = EmptyView()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text(title)
+                .font(.largeTitle.bold())
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            trailing
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+    }
+}
+
+/// Soft top fade so scrolled rows blend smoothly beneath a section header.
+struct TopFadeBar: View {
+    var color = Color(uiColor: .systemBackground)
+    var height: CGFloat = 10
+
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: color, location: 0),
+                .init(color: color, location: 0.45),
+                .init(color: color.opacity(0), location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
+    }
+}

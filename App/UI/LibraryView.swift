@@ -12,25 +12,35 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if !auth.isLoggedIn {
-                    LoginPrompt()
-                } else if let error, folders.isEmpty {
-                    ErrorView(message: error) { Task { await loadFolders() } }
-                } else if let selected, let userId = auth.userId {
-                    VStack(spacing: 0) {
-                        folderBar
-                        AnimeGrid(namespace: ns, load: { page in
-                            try await API.shared.bookmarks(userId: userId, folder: selected, page: page)
-                        }, reloadKey: "\(userId)-\(selected)")
-                        .id(selected)
-                        .transition(.opacity)
+            VStack(alignment: .leading, spacing: 0) {
+                FeedPageHeader("Библиотека")
+                    .padding(.bottom, 6)
+                Group {
+                    if !auth.isLoggedIn {
+                        LoginPrompt()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if let error, folders.isEmpty {
+                        ErrorView(message: error) { Task { await loadFolders() } }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if let selected, let userId = auth.userId {
+                        VStack(spacing: 0) {
+                            folderBar
+                            AnimeGrid(namespace: ns, load: { page in
+                                try await API.shared.bookmarks(userId: userId, folder: selected, page: page)
+                            }, reloadKey: "\(userId)-\(selected)")
+                            .id(selected)
+                            .transition(.opacity)
+                            .overlay(alignment: .top) {
+                                TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
+                            }
+                        }
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                } else {
-                    ProgressView()
                 }
             }
-            .navigationTitle("Библиотека")
+            .toolbar(.hidden, for: .navigationBar)
             .animeDestinations(ns)
             .animation(.default, value: selected)
         }

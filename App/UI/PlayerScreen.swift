@@ -121,24 +121,6 @@ struct PlayerScreen: View {
                     .animation(.easeInOut(duration: 0.2), value: controlsShown)
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if let part = model.activeSkip, !model.skipsByItself(part), isNative, nowPlaying.expanded {
-                Button {
-                    model.skip(part)
-                } label: {
-                    Label(part.title, systemImage: "forward.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .glass(Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, landscape ? 44 : 14)
-                .padding(.bottom, landscape ? 104 : 64)
-                .transition(.opacity.combined(with: .move(edge: .trailing)))
-            }
-        }
         // A thin line on the video's lower edge, as in YouTube: what was
         // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
@@ -185,16 +167,21 @@ struct PlayerScreen: View {
             }
     }
 
-    /// Swipe down, as in YouTube, to shrink the player into the corner.
+    /// Swipe down to shrink into the corner, swipe up to enter full screen.
     private var collapseDrag: some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { v in
                 guard !model.isScrubbing else { return }
-                guard v.translation.height > abs(v.translation.width) else { return }
+                guard v.translation.height > 0, v.translation.height > abs(v.translation.width) else { return }
                 nowPlaying.dragChanged(v.translation.height)
             }
             .onEnded { v in
                 guard !model.isScrubbing else { return }
+                if v.translation.height < -48, abs(v.translation.height) > abs(v.translation.width) * 1.3 {
+                    nowPlaying.dragEnded(0, velocity: 0)
+                    ScreenTurn.fullScreen(true)
+                    return
+                }
                 nowPlaying.dragEnded(v.translation.height, velocity: v.velocity.height)
             }
     }

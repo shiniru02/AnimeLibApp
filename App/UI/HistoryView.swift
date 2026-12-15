@@ -64,6 +64,7 @@ struct HistoryList: View {
                 }
             }
             .navigationTitle("История")
+            .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if !store.history.isEmpty {

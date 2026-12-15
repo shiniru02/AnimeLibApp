@@ -11,29 +11,41 @@ struct BrowseView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if query.isEmpty {
-                    if search.recent.isEmpty {
-                        ContentUnavailableView("Здесь будут недавние запросы",
-                                               systemImage: "magnifyingglass",
-                                               description: Text("Наберите название тайтла внизу."))
+            VStack(alignment: .leading, spacing: 0) {
+                FeedPageHeader("Поиск")
+                    .padding(.bottom, 6)
+                Group {
+                    if query.isEmpty {
+                        if search.recent.isEmpty {
+                            ContentUnavailableView("Здесь будут недавние запросы",
+                                                   systemImage: "magnifyingglass",
+                                                   description: Text("Наберите название тайтла внизу."))
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else {
+                            ScrollView {
+                                recent
+                                    .padding(.vertical, 8)
+                                    .padding(.bottom, 84)
+                            }
+                            .overlay(alignment: .top) {
+                                TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
+                            }
+                        }
                     } else {
-                        ScrollView {
-                            recent
-                                .padding(.vertical, 8)
+                        AnimeGrid(namespace: ns, load: { [query] page in
+                            try await API.shared.catalog(page: page, query: query, sort: nil)
+                        }, reloadKey: query)
+                        .id(query)
+                        .overlay(alignment: .top) {
+                            TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                         }
                     }
-                } else {
-                    AnimeGrid(namespace: ns, load: { [query] page in
-                        try await API.shared.catalog(page: page, query: query, sort: nil)
-                    }, reloadKey: query)
-                    .id(query)
                 }
             }
             // Scrolling the results puts the keyboard away; the field
             // stays in the bar.
             .scrollDismissesKeyboard(.immediately)
-            .navigationTitle("Поиск")
+            .toolbar(.hidden, for: .navigationBar)
             .task(id: search.text) {
                 // Search while typing, after a short pause.
                 try? await Task.sleep(nanoseconds: 400_000_000)

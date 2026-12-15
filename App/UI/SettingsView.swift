@@ -21,7 +21,10 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            VStack(alignment: .leading, spacing: 0) {
+                FeedPageHeader("Настройки")
+                    .padding(.bottom, 6)
+                Form {
                 Section("Приложение") {
                     Picker("Вкладка при запуске", selection: $startTab) {
                         ForEach(AppTab.startChoices, id: \.self) { Text($0.title).tag($0.rawValue) }
@@ -102,7 +105,14 @@ struct SettingsView: View {
                     Text("Неофициальный клиент AnimeLib для личного использования. Внешний вид по мотивам Aidoku.")
                 }
             }
-            .navigationTitle("Настройки")
+            .contentMargins(.top, 8, for: .scrollContent)
+            .contentMargins(.bottom, 84, for: .scrollContent)
+            .overlay(alignment: .top) {
+                TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
+            }
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .toolbar(.hidden, for: .navigationBar)
             .animeDestinations(ns)
             .sheet(isPresented: $showLogin) { LoginView() }
             .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
@@ -158,6 +168,7 @@ struct LogView: View {
         }
         .navigationTitle("Логи")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

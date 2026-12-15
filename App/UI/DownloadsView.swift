@@ -28,14 +28,31 @@ struct DownloadsView: View {
     }
 
     var body: some View {
+        let hasItems = !dm.items.isEmpty
         NavigationStack {
-            Group {
-                if dm.items.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                FeedPageHeader("Скачанное") {
+                    if hasItems {
+                        Button("Удалить всё") { confirmAll = true }
+                            .font(.subheadline.weight(.medium))
+                            // Asked from the button itself: the question comes
+                            // out of it with its arrow on it, below it, and
+                            // doesn't cover it.
+                            .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
+                                                titleVisibility: .visible) {
+                                Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
+                            }
+                    }
+                }
+                .padding(.bottom, 6)
+
+                if !hasItems {
                     ContentUnavailableView {
                         Label("Пока ничего не скачано", systemImage: "arrow.down.circle")
                     } description: {
                         Text("Нажмите на стрелку под видео, чтобы скачать серию и смотреть её без интернета.")
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List {
                         if !SiteSync.shared.online {
@@ -59,23 +76,15 @@ struct DownloadsView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
-                }
-            }
-            .navigationTitle("Скачанное")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if !dm.items.isEmpty {
-                        Button("Удалить всё") { confirmAll = true }
-                            // Asked from the button itself: the question comes
-                            // out of it with its arrow on it, below it, and
-                            // doesn't cover it.
-                            .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
-                                                titleVisibility: .visible) {
-                                Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
-                            }
+                    .contentMargins(.top, 8, for: .scrollContent)
+                    .contentMargins(.bottom, 84, for: .scrollContent)
+                    .overlay(alignment: .top) {
+                        TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
                     }
                 }
             }
+            .background(hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 

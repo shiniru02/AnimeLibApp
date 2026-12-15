@@ -78,8 +78,18 @@ struct PlayerControls: View {
                     .controlSize(.large)
                     .allowsHitTesting(false)
             }
+
+            if !model.isScrubbing, (shown || skipPart != nil) {
+                bottomBar
+                    .padding(.horizontal, side)
+                    .padding(.bottom, bottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
         }
+        .foregroundStyle(.white)
+        .buttonStyle(.plain)
         .animation(.easeInOut(duration: 0.2), value: shown)
+        .animation(.easeInOut(duration: 0.2), value: model.activeSkip)
         .animation(.easeInOut(duration: 0.15), value: model.isScrubbing)
         .onChange(of: model.isPlaying) { _, playing in
             if playing { hideLater() } else { show() }
@@ -90,18 +100,15 @@ struct PlayerControls: View {
         .onAppear { if !model.isPlaying { shown = true } }
     }
 
+    private var skipPart: SkipSegment? {
+        guard let part = model.activeSkip, !model.skipsByItself(part) else { return nil }
+        return part
+    }
+
     private var buttons: some View {
         ZStack {
             VStack {
                 HStack(alignment: .top) {
-                    Button {
-                        if landscape { ScreenTurn.fullScreen(false) } else { collapse() }
-                    } label: {
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 15, weight: .bold))
-                            .frame(width: 34, height: 34)
-                            .glass(Circle())
-                    }
                     Spacer()
                     HStack(spacing: 4) {
                         RoutePicker()
@@ -112,23 +119,9 @@ struct PlayerControls: View {
                     .glass(Capsule())
                 }
                 Spacer()
-                HStack(alignment: .bottom) {
-                    timeLabel
-                    Spacer()
-                    Button {
-                        ScreenTurn.fullScreen(!landscape)
-                        hideLater()
-                    } label: {
-                        Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                            .font(.system(size: 16, weight: .semibold))
-                            .frame(width: 34, height: 34)
-                            .contentShape(Rectangle())
-                    }
-                }
             }
             .padding(.horizontal, side)
             .padding(.top, landscape ? 16 : 10)
-            .padding(.bottom, bottom)
 
             HStack(spacing: landscape ? 56 : 34) {
                 round("gobackward.10", size: landscape ? 48 : 42) { model.jump(-10); hideLater() }
@@ -138,8 +131,39 @@ struct PlayerControls: View {
                 round("goforward.10", size: landscape ? 48 : 42) { model.jump(10); hideLater() }
             }
         }
-        .foregroundStyle(.white)
-        .buttonStyle(.plain)
+    }
+
+    private var bottomBar: some View {
+        HStack(alignment: .center, spacing: 8) {
+            if shown {
+                timeLabel
+            }
+            if let part = skipPart {
+                Button {
+                    model.skip(part)
+                } label: {
+                    Label(part.title, systemImage: "forward.fill")
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .glass(Capsule())
+                }
+                .transition(.opacity)
+            }
+            Spacer(minLength: 0)
+            if shown {
+                Button {
+                    ScreenTurn.fullScreen(!landscape)
+                    hideLater()
+                } label: {
+                    Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                        .glass(Circle())
+                }
+            }
+        }
     }
 
     private var timeLabel: some View {
@@ -150,8 +174,8 @@ struct PlayerControls: View {
         return Text(text)
             .font(.caption.weight(.semibold))
             .monospacedDigit()
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
             .glass(Capsule())
     }
 
