@@ -15,9 +15,15 @@ final class VideoWarmup {
     private var assets: [URL: (asset: AVURLAsset, at: Date)] = [:]
     private var order: [String: (urls: [URL], at: Date)] = [:]
     private var warming: Set<Int> = []
-    /// The server that answered first last time; the next episodes go to it
-    /// straight away instead of asking every server again.
-    private var bestHost: (host: String, at: Date)?
+    /// The server that answers fastest. It is kept, across launches too,
+    /// for as long as it stays the fastest: a check in the background after
+    /// each start, or a slow or failed start, moves it to another server.
+    private var bestHost: String? = UserDefaults.standard.string(forKey: VideoWarmup.bestKey) {
+        didSet { UserDefaults.standard.set(bestHost, forKey: Self.bestKey) }
+    }
+    private static let bestKey = "bestVideoHost"
+    private var lastCheck = Date.distantPast
+    private var checking = false
 
     static var headers: [String: String] {
         ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
@@ -58,23 +64,38 @@ final class VideoWarmup {
         }
     }
 
-    /// A server that failed or was slow is asked again next time.
+    /// A server that failed or didn't answer in time stops being the best
+    /// one; the next episode asks every server again.
     func forget(_ host: String?) {
-        guard let host, bestHost?.host == host else { return }
+        guard let host, bestHost == host else { return }
+        log("Сервер видео \(host) больше не считаю лучшим")
         bestHost = nil
         order.removeAll()
     }
 
-    /// The same addresses, the server that answered first put first.
+    /// How long the best server took to give a playable video. A slow start
+    /// asks every server again in the background.
+    func noteStart(_ url: URL, seconds: Double) {
+        guard url.host == bestHost, seconds > 4 else { return }
+        log("Лучший сервер \(url.host ?? "?") отдал видео за \(String(format: "%.1f", seconds)) с, проверяю остальные")
+        recheck(force: true)
+    }
+
+    private var lastURLs: [URL] = []
+
+    /// The same addresses, the fastest server put first.
     func fastestFirst(_ urls: [URL]) async -> [URL] {
         guard urls.count > 1 else { return urls }
+        lastURLs = urls
         let key = urls.map(\.absoluteString).joined(separator: " ")
-        if let c = order[key], Date().timeIntervalSince(c.at) < 300 { return c.urls }
-        if let best = bestHost, Date().timeIntervalSince(best.at) < 1800,
-           let url = urls.first(where: { $0.host == best.host }) {
-            log("Сервер видео \(best.host) был быстрее всех недавно, открываю сразу")
+        // The remembered best server goes first at once; whether it still is
+        // the best is checked afterwards, without holding the start up.
+        if let best = bestHost, let url = urls.first(where: { $0.host == best }) {
+            log("Сервер видео \(best) пока самый быстрый, открываю сразу")
+            recheck(force: false)
             return [url] + urls.filter { $0 != url }
         }
+        if let c = order[key], Date().timeIntervalSince(c.at) < 300 { return c.urls }
         let headers = Self.headers
         // At most a second and a half on asking: then the list as it is.
         let raced: Probe?? = await withTimeout(1.5) { await Self.race(urls, headers: headers) }
@@ -82,11 +103,59 @@ final class VideoWarmup {
             log("Ни один сервер видео не ответил на проверку быстро, беру по порядку")
             return urls
         }
-        if let host = winner.url.host { bestHost = (host, Date()) }
+        if let host = winner.url.host { bestHost = host }
+        lastCheck = Date()
         log("Быстрее всех ответил сервер \(winner.url.host ?? "?"): \(winner.ms) мс\(winner.layout)")
         let result = [winner.url] + urls.filter { $0 != winner.url }
         order[key] = (result, Date())
         return result
+    }
+
+    /// Asks every server in the background, at most every 10 minutes unless
+    /// a start was slow. Another server becomes the best one only when it is
+    /// clearly faster, so a single lucky answer doesn't move it.
+    private func recheck(force: Bool) {
+        let urls = lastURLs
+        guard urls.count > 1, !checking, force || Date().timeIntervalSince(lastCheck) > 600 else { return }
+        checking = true
+        lastCheck = Date()
+        let headers = Self.headers
+        Task {
+            defer { checking = false }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            let probes = await Self.probeAll(urls, headers: headers)
+            guard let fastest = probes.min(by: { $0.ms < $1.ms }), let host = fastest.url.host else { return }
+            let current = probes.first { $0.url.host == bestHost }
+            let times = probes.map { "\($0.url.host ?? "?") \($0.ms) мс" }.joined(separator: ", ")
+            guard host != bestHost else {
+                log("Проверка серверов: лучший по-прежнему \(host) (\(times))")
+                return
+            }
+            let clearlyFaster: Bool
+            if let current {
+                let limit: Double = Double(current.ms) * 0.7
+                clearlyFaster = Double(fastest.ms) < limit && current.ms - fastest.ms > 150
+            } else {
+                clearlyFaster = true
+            }
+            if clearlyFaster {
+                log("Проверка серверов: теперь быстрее \(host) (\(times))")
+                bestHost = host
+                order.removeAll()
+            } else {
+                log("Проверка серверов: \(bestHost ?? "?") остаётся (\(times))")
+            }
+        }
+    }
+
+    /// Every server's time to the first bytes; ones that didn't answer are left out.
+    nonisolated static func probeAll(_ urls: [URL], headers: [String: String]) async -> [Probe] {
+        await withTaskGroup(of: Probe?.self) { group in
+            for u in urls { group.addTask { await Self.probe(u, headers: headers) } }
+            var out: [Probe] = []
+            for await r in group { if let r { out.append(r) } }
+            return out
+        }
     }
 
     nonisolated static func race(_ urls: [URL], headers: [String: String]) async -> Probe? {

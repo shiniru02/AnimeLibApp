@@ -46,16 +46,23 @@ actor EpisodeThumbnails {
         if let img = UIImage(contentsOfFile: file.path) { return img }
 
         do {
-            let r = try await API.shared.episode(id)
-            guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
-                  let q = t.qualities.last else {
-                noVideo.insert(id)
-                return nil
+            let asset: AVURLAsset
+            // A downloaded episode gives its frame from the phone, also offline.
+            let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
+            if FileManager.default.fileExists(atPath: saved.path) {
+                asset = AVURLAsset(url: saved)
+            } else {
+                let r = try await API.shared.episode(id)
+                guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
+                      let q = t.qualities.last else {
+                    noVideo.insert(id)
+                    return nil
+                }
+                if Task.isCancelled { return nil }
+                guard let url = await API.shared.videoURLs(t, q).first else { return nil }
+                let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
+                asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
             }
-            if Task.isCancelled { return nil }
-            guard let url = await API.shared.videoURLs(t, q).first else { return nil }
-            let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
-            let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
             let length = try await asset.load(.duration).seconds
             if length.isFinite, length > 0 {
                 durations[String(id)] = length

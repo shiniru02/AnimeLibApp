@@ -1,28 +1,55 @@
 import SwiftUI
 
-/// Catalog home: a row per listing, each opens the full grid.
+/// Catalog with search: a row per listing, each opens the full grid; typing
+/// in the search field shows the results instead.
 struct BrowseView: View {
+    /// Goes up each time the tab bar's round button is pressed with the
+    /// catalog already open: the search field gets the keyboard.
+    var focusRequest = 0
+    @FocusState private var searchFocused: Bool
     @Namespace private var ns
     @State private var rows: [API.Sort: [Anime]] = [:]
     @State private var errors: [API.Sort: String] = [:]
+    @State private var text = ""
+    @State private var query = ""
 
-    private let sorts: [API.Sort] = [.views, .last_episode_at, .rate_avg, .created_at]
+    private static let sorts: [API.Sort] = [.views, .last_episode_at, .rate_avg, .created_at]
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    ForEach(sorts) { sort in
-                        row(sort)
+            Group {
+                if query.isEmpty {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            ForEach(Self.sorts) { sort in
+                                row(sort)
+                            }
+                        }
+                        .padding(.vertical, 8)
                     }
+                    .refreshable { await loadAll() }
+                } else {
+                    AnimeGrid(namespace: ns, load: { [query] page in
+                        try await API.shared.catalog(page: page, query: query, sort: nil)
+                    }, reloadKey: query)
+                    .id(query)
                 }
-                .padding(.vertical, 8)
             }
             .navigationTitle("Каталог")
-            .refreshable { await loadAll() }
+            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Поиск по названию")
+            .searchFocused($searchFocused)
+            .onChange(of: focusRequest) { _, _ in searchFocused = true }
+            .onSubmit(of: .search) { query = text.trimmingCharacters(in: .whitespaces) }
+            .task(id: text) {
+                // Search while typing, after a short pause.
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                guard !Task.isCancelled else { return }
+                let q = text.trimmingCharacters(in: .whitespaces)
+                if q.count >= 2 || q.isEmpty { query = q }
+            }
             .animeDestinations(ns)
         }
-        .task { if rows.count < sorts.count { await loadAll() } }
+        .task { if rows.count < Self.sorts.count { await loadAll() } }
     }
 
     private func row(_ sort: API.Sort) -> some View {
@@ -74,7 +101,7 @@ struct BrowseView: View {
     /// Rows load one after another: four parallel requests at launch
     /// sometimes left the later rows waiting forever.
     private func loadAll() async {
-        for sort in sorts where rows[sort] == nil {
+        for sort in Self.sorts where rows[sort] == nil {
             await load(sort)
             if Task.isCancelled { return }
         }

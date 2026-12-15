@@ -49,6 +49,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee build.log | grep -E "error:|warning: .*(deprecated|unused)|\*\* BUILD" || true
           test -d build/Build/Products/Release-iphoneos/AnimeLib.app
+          test -d build/Build/Products/Release-iphoneos/AnimeLib.app/PlugIns/AnimeLibWidgets.appex
 
       - name: Package IPA
         run: |

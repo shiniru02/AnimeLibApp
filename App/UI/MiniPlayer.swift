@@ -73,11 +73,10 @@ final class NowPlaying {
         let left: CGFloat = Self.margin
         let right: CGFloat = screen.width - Self.margin - m.width
         let top: CGFloat = safeTop + 52
-        // Under the tab bar its lower part goes behind the bar, as in
-        // YouTube; over it, it keeps clear of the bar.
-        // Clear of the tab bar, which stays on top of the app's screens.
-        let gapBelow: CGFloat = safeBottom + 76
-        let bottom: CGFloat = screen.height - gapBelow - m.height
+        // Its lower part goes behind the app's tab bar, which lies over
+        // it, as in YouTube.
+        let barTop: CGFloat = screen.height - AppTabBar.bottomGap(safeBottom) - AppTabBar.height
+        let bottom: CGFloat = barTop + AppTabBar.height * 0.55 - m.height
         switch c {
         case .topLeading: return CGPoint(x: left, y: top)
         case .topTrailing: return CGPoint(x: right, y: top)
@@ -131,6 +130,7 @@ final class NowPlaying {
             trace("открытие: новый плеер")
             m = PlayerModel(anime: anime, episodes: episodes, episode: start)
         }
+        FrameRate.shared.boost()
         withAnimation(Self.open) {
             model = m
             expanded = true
@@ -184,6 +184,7 @@ final class NowPlaying {
     func expand() {
         guard model != nil, dismissal == .none else { return }
         trace("разворачиваю плеер")
+        FrameRate.shared.boost()
         withAnimation(Self.open) {
             expanded = true
             progress = 0
@@ -194,6 +195,7 @@ final class NowPlaying {
     func collapse(speed: CGFloat = 0) {
         guard model != nil else { return }
         trace("сворачиваю плеер")
+        FrameRate.shared.boost()
         let animation: Animation = speed == 0
             ? Self.shrink
             : Self.spring(from: progress, to: 1, speed: speed, bounce: 0.08)
@@ -213,6 +215,7 @@ final class NowPlaying {
     private func finish(_ kind: Dismissal, animation: Animation) {
         guard let m = model, dismissal == .none else { return }
         dismissal = kind
+        FrameRate.shared.boost()
         withAnimation(animation, completionCriteria: .logicallyComplete) {
             dismiss = 1
             if kind == .down {
@@ -287,11 +290,13 @@ final class NowPlaying {
         }
         let raw: CGFloat = dy / travel
         let p: CGFloat = min(max(raw, 0), 1)
+        FrameRate.shared.boost()
         withoutAnimation { progress = p }
     }
 
     func dragEnded(_ dy: CGFloat, velocity: CGFloat) {
         guard expanded, model != nil else { return }
+        FrameRate.shared.boost()
         // The finger's speed in progress per second.
         let speed: CGFloat = velocity / travel
         let farEnough: Bool = progress > 0.3
@@ -308,11 +313,13 @@ final class NowPlaying {
 
     func miniDragChanged(_ t: CGSize) {
         guard !expanded, dismissal == .none else { return }
+        FrameRate.shared.boost()
         withoutAnimation { shift = t }
     }
 
     func miniDragEnded(_ t: CGSize, predicted: CGSize, velocity: CGSize) {
         guard !expanded, dismissal == .none else { return }
+        FrameRate.shared.boost()
         let m: CGSize = miniSize
         let b: CGPoint = base(corner)
         let topNow: CGFloat = b.y + t.height
@@ -351,8 +358,7 @@ final class NowPlaying {
     }
 }
 
-/// The watch screen, open or shrunk. Placed under the tab bar by
-/// over the tabs.
+/// The watch screen, open or shrunk, over the tabs and under the tab bar.
 struct PlayerHost: View {
     private var now: NowPlaying { NowPlaying.shared }
 
@@ -489,7 +495,6 @@ struct PlayerCard: ViewModifier, Animatable {
         let toClose: CGFloat = 1 - shrink * p
         let s: CGFloat = max(toMini * toClose, 0.05)
         let radius: CGFloat = 12 * p
-        let w: CGFloat = width * s
         let controlsOpacity: CGFloat = Self.clamp((p - 0.1) / 0.6)
         let dx: CGFloat = (miniX + inset.width) * p
         let dy: CGFloat = (miniY + inset.height) * p
@@ -498,12 +503,13 @@ struct PlayerCard: ViewModifier, Animatable {
             // window's buttons take the touches once it shrinks.
             .allowsHitTesting(!interactive)
             .overlay(alignment: .topLeading) {
-                // Laid out at the size it shows at, then blown up to the
-                // video's size, so after the card shrinks the buttons are
-                // their normal size.
+                // Blown up to the video's size, so once the card has shrunk
+                // the buttons are their normal size.
+                // Laid out once at the small window's size and only scaled
+                // after that, so no frame of the move lays anything out.
                 MiniControls(model: model)
-                    .frame(width: w, height: w * 9 / 16)
-                    .scaleEffect(1 / s, anchor: .topLeading)
+                    .frame(width: miniWidth, height: miniH)
+                    .scaleEffect(width / miniWidth, anchor: .topLeading)
                     .opacity(controlsOpacity)
                     .allowsHitTesting(interactive)
             }
@@ -713,6 +719,7 @@ final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
         MainActor.assumeIsolated {
             isActive = true
             NowPlaying.shared.model?.inPictureInPicture = true
+            SystemNowPlaying.shared.refresh()
         }
         log("Картинка в картинке: старт")
     }
@@ -729,6 +736,7 @@ final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
             endingOnReturn = false
             NowPlaying.shared.model?.inPictureInPicture = false
             updateSource()
+            SystemNowPlaying.shared.refresh()
         }
         log("Картинка в картинке: стоп")
     }

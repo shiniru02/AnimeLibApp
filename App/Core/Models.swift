@@ -1,6 +1,6 @@
 import Foundation
 
-struct Anime: Identifiable, Hashable {
+struct Anime: Identifiable, Hashable, Codable {
     let id: Int
     let slug: String
     let name: String
@@ -96,7 +96,7 @@ struct AnimeDetails {
     }
 }
 
-struct Episode: Identifiable, Hashable {
+struct Episode: Identifiable, Hashable, Codable {
     let id: Int
     let name: String?
     let number: String
@@ -123,16 +123,16 @@ struct VideoServer: Hashable {
 
 /// One way to watch an episode: a team's voice-over or subtitles in the AnimeLib
 /// player (mp4 files) or in Kodik (a web player).
-struct Translation: Identifiable, Hashable {
-    struct Quality: Hashable {
+struct Translation: Identifiable, Hashable, Codable {
+    struct Quality: Hashable, Codable {
         let href: String
         let quality: Int
     }
-    struct Subtitle: Hashable {
+    struct Subtitle: Hashable, Codable {
         let format: String
         let src: String
     }
-    struct Timecode: Hashable {
+    struct Timecode: Hashable, Codable {
         let type: String
         let from: Double
         let to: Double

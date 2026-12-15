@@ -13,6 +13,7 @@ struct PlayerScreen: View {
     @State private var openRelated: RelatedTitle?
     @State private var showDubs = false
     @State private var showQualities = false
+    @State private var showDownload = false
     @Environment(\.verticalSizeClass) private var vSize
 
     private var auth: Auth { Auth.shared }
@@ -186,6 +187,7 @@ struct PlayerScreen: View {
                 HStack(spacing: 8) {
                     dubMenu
                     qualityMenu
+                    downloadButton
                     watchedButton
                 }
             }
@@ -264,6 +266,26 @@ struct PlayerScreen: View {
                     .presentationCompactAdaptation(.popover)
             }
         }
+    }
+
+    /// Saves the episode on the phone for watching without internet.
+    private var downloadButton: some View {
+        let item = DownloadManager.shared.item(model.episode.id)
+        let available = model.current?.isNative == true
+        return Button { showDownload = true } label: {
+            DownloadIcon(item: item, available: available)
+                .frame(width: 38, height: 38)
+                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.current == nil && item == nil)
+        .popover(isPresented: $showDownload, arrowEdge: .top) {
+            DownloadPopover(model: model) { showDownload = false }
+                .presentationCompactAdaptation(.popover)
+        }
+        .sensoryFeedback(.success, trigger: item?.state == .done) { _, now in now }
+        .accessibilityLabel(DownloadIcon.label(item))
     }
 
     /// Marks the episode watched or not, here and on the site.
@@ -350,6 +372,179 @@ struct DubList: View {
     }
 }
 
+/// The download button's look: an arrow, a filling ring while it downloads,
+/// a filled arrow once it is on the phone.
+struct DownloadIcon: View {
+    let item: DownloadItem?
+    let available: Bool
+
+    static func label(_ item: DownloadItem?) -> String {
+        switch item?.state {
+        case nil: return "Скачать серию"
+        case .waiting?, .downloading?: return "Скачивается, отменить"
+        case .done?: return "Скачано"
+        case .failed?: return "Не скачалось"
+        }
+    }
+
+    var body: some View {
+        switch item?.state {
+        case nil:
+            Image(systemName: "arrow.down.circle")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(available ? Color.primary : Color.secondary)
+        case .waiting?, .downloading?:
+            let f: Double = max(item?.fraction ?? 0, 0.04)
+            ZStack {
+                Circle()
+                    .stroke(Color.primary.opacity(0.18), lineWidth: 2.5)
+                Circle()
+                    .trim(from: 0, to: f)
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.5), value: f)
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 7, weight: .bold))
+                    .foregroundStyle(Color.accentColor)
+            }
+            .frame(width: 19, height: 19)
+        case .done?:
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+        case .failed?:
+            Image(systemName: "exclamationmark.arrow.circlepath")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.orange)
+        }
+    }
+}
+
+/// What the download button opens: qualities to download, or what is on
+/// the phone already.
+struct DownloadPopover: View {
+    let model: PlayerModel
+    let done: () -> Void
+
+    private var dm: DownloadManager { DownloadManager.shared }
+
+    var body: some View {
+        let item = dm.item(model.episode.id)
+        VStack(alignment: .leading, spacing: 0) {
+            if let item {
+                saved(item)
+            } else if let t = model.current, t.isNative {
+                Text("Скачать серию")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30, alignment: .bottom)
+                ForEach(t.qualities.map(\.quality), id: \.self) { q in
+                    Button {
+                        done()
+                        Task {
+                            await dm.start(anime: model.anime, animeId: model.animeId, episodes: model.episodes,
+                                           episode: model.episode, translation: t, quality: q)
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "arrow.down")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tint)
+                                .frame(width: 16)
+                            Text(verbatim: "\(q)p")
+                                .font(.body.monospacedDigit())
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 40)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Text("Kodik работает как веб-плеер, его серии скачать нельзя. Выберите озвучку из плеера AnimeLib.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(14)
+            }
+        }
+        .padding(.vertical, 6)
+        .frame(width: 236, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func saved(_ item: DownloadItem) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title(item))
+                .font(.subheadline.weight(.semibold))
+            Text(detail(item))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if item.isActive {
+                ProgressView(value: item.fraction)
+                    .tint(.accentColor)
+                    .padding(.top, 4)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        Divider().padding(.vertical, 4)
+        if item.state == .failed {
+            row("Повторить", icon: "arrow.clockwise") { dm.retry(item.id) }
+        }
+        if item.isActive {
+            row("Отменить", icon: "xmark", role: .destructive) { dm.cancel(item.id) }
+        } else {
+            row(item.state == .done ? "Удалить с телефона" : "Убрать", icon: "trash", role: .destructive) {
+                dm.delete(item.id)
+            }
+        }
+    }
+
+    private func title(_ item: DownloadItem) -> String {
+        switch item.state {
+        case .waiting: return "Скоро начнётся"
+        case .downloading: return "Скачивается · \(Int(item.fraction * 100))%"
+        case .done: return "Скачано"
+        case .failed: return "Не скачалось"
+        }
+    }
+
+    private func detail(_ item: DownloadItem) -> String {
+        var parts = [item.translation.team, "\(item.quality)p"]
+        if item.total > 0 {
+            parts.append(item.isActive
+                ? "\(Self.size(item.received)) из \(Self.size(item.total))"
+                : Self.size(item.total))
+        }
+        if item.state == .failed, let e = item.error { parts.append(e) }
+        return parts.joined(separator: " · ")
+    }
+
+    static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private func row(_ title: String, icon: String, role: ButtonRole? = nil,
+                     action: @escaping () -> Void) -> some View {
+        Button(role: role) {
+            done()
+            action()
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.body)
+                .foregroundStyle(role == .destructive ? Color.red : Color.primary)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// The quality list: just the numbers, in one column next to the checkmark.
 struct QualityList: View {
     let model: PlayerModel
@@ -406,7 +601,9 @@ struct SystemPlayer: UIViewControllerRepresentable {
         vc.canStartPictureInPictureAutomaticallyFromInline = false
         vc.entersFullScreenWhenPlaybackBegins = false
         vc.exitsFullScreenWhenPlaybackEnds = false
-        vc.updatesNowPlayingInfoCenter = true
+        // The «Сейчас играет» card is published by SystemNowPlaying, only when
+        // the app is in the background; the system player never does it.
+        vc.updatesNowPlayingInfoCenter = false
         vc.videoGravity = .resizeAspect
         vc.view.backgroundColor = .black
         context.coordinator.controller = vc
@@ -915,6 +1112,11 @@ struct EpisodePickerSheet: View {
                 }
             }
             Spacer()
+            if DownloadManager.shared.local(ep.id) != nil {
+                Image(systemName: "arrow.down.circle.fill")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Скачана")
+            }
             if ep == model.episode {
                 Image(systemName: "play.fill").foregroundStyle(.tint)
             } else if SiteSync.shared.isWatched(ep, slug: model.anime.slug, episodes: model.episodes) {

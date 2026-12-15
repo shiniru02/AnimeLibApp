@@ -1,0 +1,172 @@
+import SwiftUI
+
+/// Episodes saved on the phone, grouped by title. They play without
+/// internet; what is watched offline goes to the site once it is back.
+struct DownloadsView: View {
+    @State private var confirmAll = false
+
+    private var dm: DownloadManager { DownloadManager.shared }
+
+    private struct TitleGroup: Identifiable {
+        let anime: Anime
+        let items: [DownloadItem]
+        var id: String { anime.slug }
+    }
+
+    private var groups: [TitleGroup] {
+        let bySlug = Dictionary(grouping: dm.items.values) { $0.anime.slug }
+        return bySlug.values.compactMap { list -> TitleGroup? in
+            guard let first = list.first else { return nil }
+            let sorted = list.sorted { $0.episode.itemNumber < $1.episode.itemNumber }
+            return TitleGroup(anime: first.anime, items: sorted)
+        }
+        .sorted { a, b in
+            let la = a.items.map(\.added).max() ?? .distantPast
+            let lb = b.items.map(\.added).max() ?? .distantPast
+            return la > lb
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if dm.items.isEmpty {
+                    ContentUnavailableView {
+                        Label("Пока ничего не скачано", systemImage: "arrow.down.circle")
+                    } description: {
+                        Text("Нажмите на стрелку под видео, чтобы скачать серию и смотреть её без интернета.")
+                    }
+                } else {
+                    List {
+                        if !SiteSync.shared.online {
+                            Label("Нет интернета: можно смотреть скачанное, прогресс отправится на сайт позже",
+                                  systemImage: "wifi.slash")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(groups) { g in
+                            Section {
+                                ForEach(g.items) { item in
+                                    row(item, group: g)
+                                }
+                            } header: {
+                                header(g)
+                            }
+                        }
+                        Section {
+                        } footer: {
+                            Text("Занято на телефоне: \(DownloadPopover.size(dm.bytesOnDisk))")
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                }
+            }
+            .navigationTitle("Скачанное")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !dm.items.isEmpty {
+                        Button("Удалить всё") { confirmAll = true }
+                    }
+                }
+            }
+            .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
+                                titleVisibility: .visible) {
+                Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
+            }
+        }
+    }
+
+    private func header(_ g: TitleGroup) -> some View {
+        HStack(spacing: 10) {
+            CoverView(url: g.anime.cover, cornerRadius: 4)
+                .frame(width: 28)
+            Text(g.anime.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .textCase(nil)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 2)
+    }
+
+    private func row(_ item: DownloadItem, group: TitleGroup) -> some View {
+        Button { tap(item, group: group) } label: {
+            HStack(spacing: 12) {
+                EpisodeThumb(episodeId: item.id, fallback: item.anime.cover)
+                    .frame(width: 96, height: 54)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(alignment: .bottom) { watchedLine(item) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.episode.label)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                    Text(detail(item))
+                        .font(.caption)
+                        .foregroundStyle(item.state == .failed ? Color.orange : Color.secondary)
+                        .lineLimit(2)
+                    if item.isActive {
+                        ProgressView(value: item.fraction)
+                            .tint(.accentColor)
+                    }
+                }
+                Spacer(minLength: 0)
+                DownloadIcon(item: item, available: true)
+                    .frame(width: 28, height: 28)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+            Button(role: .destructive) {
+                withAnimation { item.isActive ? dm.cancel(item.id) : dm.delete(item.id) }
+            } label: {
+                Label(item.isActive ? "Отменить" : "Удалить", systemImage: item.isActive ? "xmark" : "trash")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func watchedLine(_ item: DownloadItem) -> some View {
+        if let p = Store.shared.progress[item.id], p.fraction > 0.02 {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.white.opacity(0.3))
+                    Rectangle().fill(Color.accentColor).frame(width: g.size.width * min(p.fraction, 1))
+                }
+            }
+            .frame(height: 3)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+    }
+
+    private func detail(_ item: DownloadItem) -> String {
+        var parts = [item.translation.team, "\(item.quality)p"]
+        switch item.state {
+        case .waiting:
+            parts.append("скоро начнётся")
+        case .downloading:
+            if item.total > 0 {
+                parts.append("\(DownloadPopover.size(item.received)) из \(DownloadPopover.size(item.total))")
+            }
+        case .done:
+            if item.total > 0 { parts.append(DownloadPopover.size(item.total)) }
+        case .failed:
+            parts = ["Не скачалось, нажмите, чтобы повторить"]
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func tap(_ item: DownloadItem, group: TitleGroup) {
+        switch item.state {
+        case .done:
+            let title = dm.titles[group.anime.slug]
+            let episodes = (title?.episodes.isEmpty == false) ? title!.episodes : group.items.map(\.episode)
+            NowPlaying.shared.open(anime: group.anime, episodes: episodes, start: item.episode)
+        case .failed:
+            dm.retry(item.id)
+        case .waiting, .downloading:
+            break
+        }
+    }
+}

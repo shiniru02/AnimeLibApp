@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 
 /// Where the account stopped in a title, as the site keeps it: the episode
@@ -192,6 +193,8 @@ final class SiteSync {
                 }
             } catch {
                 log("Прогресс на сайт не сохранился: \(error.localizedDescription)")
+                SiteSync.shared.enqueue(.init(kind: .progress, slug: slug, episode: target, seconds: seconds,
+                                              status: status, translation: t, at: Date()))
             }
         }
     }
@@ -217,7 +220,118 @@ final class SiteSync {
                 log("Сайт: серия \(episode.number) \(watched ? "отмечена просмотренной" : "снова не просмотрена") по кнопке")
             } catch {
                 log("Отметка на сайте не сохранилась: \(error.localizedDescription)")
+                SiteSync.shared.enqueue(.init(kind: .progress, slug: slug, episode: target, seconds: seconds,
+                                              status: status, translation: t, at: Date()))
             }
+        }
+    }
+
+    // MARK: Offline
+
+    /// A save the site didn't get (no internet), sent once it is back.
+    struct Pending: Codable {
+        enum Kind: String, Codable { case progress, viewed }
+        var kind: Kind
+        var slug: String
+        var episode: Episode?
+        var seconds: Double = 0
+        var status: Int = 21
+        var translation: Translation?
+        var animeId: Int?
+        var translationId: Int?
+        var at: Date
+    }
+
+    @ObservationIgnored private var queue: [Pending] = {
+        guard let d = UserDefaults.standard.data(forKey: "siteQueue") else { return [] }
+        return (try? JSONDecoder().decode([Pending].self, from: d)) ?? []
+    }()
+    @ObservationIgnored private var monitor: NWPathMonitor?
+    @ObservationIgnored private var flushing = false
+    /// Whether the phone has internet right now, as iOS sees it.
+    private(set) var online = true
+
+    fileprivate func enqueue(_ p: Pending) {
+        // Only the latest spot per title matters; every «viewed» is kept.
+        if p.kind == .progress { queue.removeAll { $0.kind == .progress && $0.slug == p.slug } }
+        queue.append(p)
+        if queue.count > 500 { queue.removeFirst(queue.count - 500) }
+        saveQueue()
+        log("Отложил отправку на сайт до появления интернета (в очереди \(queue.count))")
+    }
+
+    private func saveQueue() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(queue), forKey: "siteQueue")
+    }
+
+    /// Watches the connection: saves made offline go out when it is back.
+    func startQueue() {
+        guard monitor == nil else { return }
+        let m = NWPathMonitor()
+        m.pathUpdateHandler = { path in
+            let up = path.status == .satisfied
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let s = SiteSync.shared
+                    let was = s.online
+                    s.online = up
+                    if up && !was { log("Интернет появился") }
+                    if up { s.flushQueue() }
+                }
+            }
+        }
+        m.start(queue: DispatchQueue(label: "net-monitor"))
+        monitor = m
+    }
+
+    /// The site's «серия просмотрена», kept for later when it doesn't go through.
+    func markViewed(animeId: Int, translationId: Int, slug: String) {
+        Task {
+            if await API.shared.markViewedResult(animeId: animeId, translationId: translationId) == false {
+                enqueue(.init(kind: .viewed, slug: slug, animeId: animeId, translationId: translationId, at: Date()))
+            }
+        }
+    }
+
+    func flushQueue() {
+        guard !queue.isEmpty, !flushing, online, Auth.shared.isLoggedIn else { return }
+        flushing = true
+        let items = queue
+        Task {
+            defer { flushing = false }
+            log("Отправляю на сайт сохранённое без интернета: \(items.count)")
+            var sent = 0
+            for p in items {
+                var ok = true
+                switch p.kind {
+                case .viewed:
+                    if let a = p.animeId, let t = p.translationId {
+                        ok = await API.shared.markViewedResult(animeId: a, translationId: t) != false
+                    }
+                case .progress:
+                    guard let ep = p.episode else { break }
+                    // Watched elsewhere since: the newer spot on the site stays.
+                    if let b = try? await API.shared.siteBookmark(p.slug), let u = b.updated, u > p.at {
+                        log("Сайт: \(p.slug) уже сохранён позже, старый прогресс не отправляю")
+                        break
+                    }
+                    do {
+                        try await API.shared.saveSiteProgress(slug: p.slug, episode: ep, seconds: p.seconds,
+                                                              status: p.status, translation: p.translation)
+                        bookmarks[p.slug] = SiteBookmark(episodeId: ep.id, position: p.seconds, status: p.status,
+                                                         updated: Date())
+                    } catch let e as APIError where e.status >= 400 && e.status < 500 {
+                        log("Сайт отказал в сохранении (\(e.localizedDescription)), убираю из очереди")
+                    } catch {
+                        ok = false
+                    }
+                }
+                if !ok { break }
+                sent += 1
+                queue.removeAll { q in q.at == p.at && q.slug == p.slug && q.kind == p.kind }
+                saveQueue()
+            }
+            log("Отправлено на сайт после возврата интернета: \(sent) из \(items.count)")
         }
     }
 

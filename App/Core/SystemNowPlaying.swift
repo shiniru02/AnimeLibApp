@@ -1,0 +1,109 @@
+import AVFoundation
+import MediaPlayer
+import UIKit
+
+/// The system's «Сейчас играет» card (Dynamic Island, lock screen, Control
+/// Center). It shows only while the app is in the background and the video
+/// keeps playing there without picture in picture. Inside the app and in
+/// picture in picture nothing is published, so iOS has no card to show.
+@MainActor
+final class SystemNowPlaying {
+    static let shared = SystemNowPlaying()
+
+    private var inBackground = false
+    private var shown = false
+    private var artworkURL: URL?
+    private var artwork: MPMediaItemArtwork?
+
+    func setBackground(_ background: Bool) {
+        guard background != inBackground else { return }
+        inBackground = background
+        refresh()
+    }
+
+    /// Called when playback, picture in picture or the app's state changes.
+    func refresh() {
+        let pip = PiPManager.shared.isActive
+        guard inBackground, !pip, let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
+              m.isPlaying || shown else {
+            hide()
+            return
+        }
+        show(m)
+    }
+
+    private func show(_ m: PlayerModel) {
+        if !shown {
+            shown = true
+            addCommands()
+            log("Карточка «Сейчас играет» включена: приложение в фоне, видео играет")
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: m.episode.label,
+            MPMediaItemPropertyArtist: m.anime.title,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: m.currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: m.isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue,
+        ]
+        let d = m.duration
+        if d > 0 { info[MPMediaItemPropertyPlaybackDuration] = d }
+        if let cover = m.anime.cover {
+            if cover != artworkURL {
+                artworkURL = cover
+                artwork = ImageLoader.shared.cached(cover).map { img in
+                    MPMediaItemArtwork(boundsSize: img.size) { _ in img }
+                }
+            }
+            if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func hide() {
+        guard shown else { return }
+        shown = false
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        let c = MPRemoteCommandCenter.shared()
+        for cmd in [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.skipForwardCommand,
+                    c.skipBackwardCommand, c.changePlaybackPositionCommand] as [MPRemoteCommand] {
+            cmd.removeTarget(nil)
+            cmd.isEnabled = false
+        }
+        log("Карточка «Сейчас играет» убрана")
+    }
+
+    private func addCommands() {
+        let c = MPRemoteCommandCenter.shared()
+        c.skipForwardCommand.preferredIntervals = [10]
+        c.skipBackwardCommand.preferredIntervals = [10]
+        for cmd in [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.skipForwardCommand,
+                    c.skipBackwardCommand, c.changePlaybackPositionCommand] as [MPRemoteCommand] {
+            cmd.isEnabled = true
+        }
+        c.playCommand.addTarget { _ in Self.onMain { $0.player.play() } }
+        c.pauseCommand.addTarget { _ in Self.onMain { $0.player.pause() } }
+        c.togglePlayPauseCommand.addTarget { _ in
+            Self.onMain { m in m.isPlaying ? m.player.pause() : m.player.play() }
+        }
+        c.skipForwardCommand.addTarget { _ in Self.onMain { $0.seek($0.currentTime + 10) } }
+        c.skipBackwardCommand.addTarget { _ in Self.onMain { $0.seek(max($0.currentTime - 10, 0)) } }
+        c.changePlaybackPositionCommand.addTarget { event in
+            guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            let t = e.positionTime
+            return Self.onMain { $0.seek(t) }
+        }
+    }
+
+    /// Remote commands may arrive off the main thread; the player is moved
+    /// on it, and the card is brought up to date afterwards.
+    nonisolated private static func onMain(_ body: @escaping @MainActor (PlayerModel) -> Void) -> MPRemoteCommandHandlerStatus {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                guard let m = NowPlaying.shared.model else { return }
+                body(m)
+                SystemNowPlaying.shared.refresh()
+            }
+        }
+        return .success
+    }
+}

@@ -55,6 +55,9 @@ final class PlayerModel {
     private var endObserver: NSObjectProtocol?
     private var candidates: [URL] = []
     private var candidateIndex = 0
+    @ObservationIgnored private var candidateStarted = Date()
+    /// The download being played, when the episode is on the phone.
+    private(set) var offlineItem: DownloadItem?
     private var pendingSeek: Double?
     @ObservationIgnored private var settledAt: Date?
     @ObservationIgnored private var openedAt = Date()
@@ -111,6 +114,7 @@ final class PlayerModel {
                 let playing = status != .paused
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
+                SystemNowPlaying.shared.refresh()
             }
         }
         endObserver = NotificationCenter.default.addObserver(
@@ -233,8 +237,15 @@ final class PlayerModel {
         kodikLength = 0
         notice = nil
         player.replaceCurrentItem(with: nil)
+        offlineItem = nil
         let token = UUID()
         loadToken = token
+
+        // Downloaded: it plays from the phone, with or without internet.
+        if let local = DownloadManager.shared.local(ep.id) {
+            await playDownloaded(local, episode: ep, resume: resume, site: site, token: token)
+            return
+        }
 
         do {
             trace("серия \(ep.number): запрашиваю варианты")
@@ -257,18 +268,46 @@ final class PlayerModel {
                     : "Видео в плеере AnimeLib доступно после входа в аккаунт.")
                 return
             }
-            var resumeAt: Double?
-            if resume, let r = SiteSync.shared.resume(slug: anime.slug, episode: ep) {
-                resumeAt = r.position
-                resumedAt = r.position
-                resumedFromSite = r.fromSite
-                log("Продолжаю серию \(ep.number) с \(Timecode.display(r.position))\(r.fromSite ? " (с сайта)" : "")")
-            }
-            await play(t, at: resumeAt)
+            await play(t, at: resumeSpot(ep, resume: resume))
         } catch {
             guard token == loadToken else { return }
-            mode = .message(error.localizedDescription)
+            mode = .message(Self.isOffline(error)
+                ? "Нет интернета. Без сети открываются только скачанные серии."
+                : error.localizedDescription)
         }
+    }
+
+    private func resumeSpot(_ ep: Episode, resume: Bool) -> Double? {
+        guard resume, let r = SiteSync.shared.resume(slug: anime.slug, episode: ep) else { return nil }
+        resumedAt = r.position
+        resumedFromSite = r.fromSite
+        log("Продолжаю серию \(ep.number) с \(Timecode.display(r.position))\(r.fromSite ? " (с сайта)" : "")")
+        return r.position
+    }
+
+    nonisolated static func isOffline(_ error: Error) -> Bool {
+        guard let e = error as? URLError else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed,
+                .internationalRoamingOff, .cannotFindHost, .cannotConnectToHost].contains(e.code)
+    }
+
+    /// A downloaded episode: the dub it was saved in plays from the file at
+    /// once; the other dubs join the list when the site answers.
+    private func playDownloaded(_ local: DownloadItem, episode ep: Episode, resume: Bool,
+                                site: Task<Void, Never>?, token: UUID) async {
+        trace("серия \(ep.number): скачана, играю с телефона")
+        if let site { _ = await withTimeout(1, { await site.value }) }
+        guard token == loadToken else { return }
+        animeId = local.animeId ?? (anime.id > 0 ? anime.id : nil)
+        translations = [local.translation]
+        log("Серия \(ep.number) скачана (\(local.translation.team), \(local.quality)p), играю без сети")
+        await play(local.translation, at: resumeSpot(ep, resume: resume))
+        guard let r = try? await API.shared.episode(ep.id), token == loadToken else { return }
+        var list = r.translations
+        if !list.contains(where: { $0.id == local.translation.id }) { list.append(local.translation) }
+        translations = TranslationPicker.sorted(list)
+        if let same = translations.first(where: { $0.id == current?.id }) { current = same }
+        if animeId == nil { animeId = r.animeId }
     }
 
     func goNext() async {
@@ -330,16 +369,26 @@ final class PlayerModel {
             return
         }
 
-        let q = wanted.flatMap { w in t.qualities.first { $0.quality == w } } ?? t.pick(Prefs.quality)
+        // A downloaded episode keeps the quality it was saved in.
+        let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
+        let q = wanted.flatMap { w in t.qualities.first { $0.quality == w } }
+            ?? saved.flatMap { d in t.qualities.first { $0.quality == d.quality } }
+            ?? t.pick(Prefs.quality)
         guard let q else {
             mode = .message("У этого варианта нет видео.")
             return
         }
         quality = q.quality
         let token = loadToken
-        candidates = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
-        guard token == loadToken, current == t else { return }
-        log("Адрес видео готов через \(VideoWarmup.ms(since: openedAt)) мс")
+        if let saved, saved.quality == q.quality, let file = DownloadManager.shared.fileURL(saved) {
+            offlineItem = saved
+            candidates = [file]
+        } else {
+            offlineItem = nil
+            candidates = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
+            guard token == loadToken, current == t else { return }
+            log("Адрес видео готов через \(VideoWarmup.ms(since: openedAt)) мс")
+        }
         candidateIndex = 0
         pendingSeek = position
         settledAt = nil
@@ -351,15 +400,18 @@ final class PlayerModel {
 
     private func startCandidate() {
         guard candidateIndex < candidates.count else {
-            mode = .message("Не удалось загрузить видео. Можно выбрать другую озвучку или качество, подробности в Настройки → Логи.")
+            mode = .message(SiteSync.shared.online
+                ? "Не удалось загрузить видео. Можно выбрать другую озвучку или качество, подробности в Настройки → Логи."
+                : "Нет интернета. Без сети открываются только скачанные серии.")
             return
         }
         let url = candidates[candidateIndex]
         log("Открываю видео на \(url.host ?? "?") (\(candidateIndex + 1)/\(candidates.count))")
         trace("открываю видео на \(url.host ?? "?")")
-        let ready = VideoWarmup.shared.take(url)
+        let ready = url.isFileURL ? nil : VideoWarmup.shared.take(url)
         if ready != nil { log("Видео уже открыто заранее") }
-        let asset = ready ?? VideoWarmup.makeAsset(url)
+        let asset = ready ?? (url.isFileURL ? AVURLAsset(url: url) : VideoWarmup.makeAsset(url))
+        candidateStarted = Date()
         let item = AVPlayerItem(asset: asset)
         waitingFirstFrame = autoplay
         lastTickTime = -1
@@ -406,6 +458,9 @@ final class PlayerModel {
         switch item.status {
         case .readyToPlay:
             log("Плеер прочитал файл через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
+            if candidateIndex < candidates.count, !candidates[candidateIndex].isFileURL {
+                VideoWarmup.shared.noteStart(candidates[candidateIndex], seconds: Date().timeIntervalSince(candidateStarted))
+            }
             if let seek = pendingSeek {
                 pendingSeek = nil
                 let d = item.duration.seconds
@@ -435,6 +490,20 @@ final class PlayerModel {
             }
         case .failed:
             log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")
+            if candidates[safe: candidateIndex]?.isFileURL == true, let t = current,
+               let q = t.qualities.first(where: { $0.quality == quality }) {
+                log("Скачанный файл не открылся, беру видео с сервера")
+                offlineItem = nil
+                let token = loadToken
+                Task {
+                    let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
+                    guard token == self.loadToken, self.current == t else { return }
+                    self.candidates = urls
+                    self.candidateIndex = 0
+                    self.startCandidate()
+                }
+                return
+            }
             if candidateIndex < candidates.count { VideoWarmup.shared.forget(candidates[candidateIndex].host) }
             candidateIndex += 1
             startCandidate()
@@ -444,6 +513,14 @@ final class PlayerModel {
     }
 
     private func loadSubtitles(_ t: Translation) async {
+        if let d = offlineItem, d.translation.id == t.id, let url = DownloadManager.shared.subtitleURL(d),
+           let data = try? Data(contentsOf: url) {
+            let parsed = SubtitleParser.parse(String(decoding: data, as: UTF8.self), format: d.subtitleFormat ?? "vtt")
+            guard current == t else { return }
+            cues = parsed
+            log("Субтитры с телефона: \(parsed.count) строк")
+            return
+        }
         let sub = t.subtitles.first { $0.format == "vtt" } ?? t.subtitles.first { $0.format == "ass" } ?? t.subtitles.first
         guard let sub, let url = URL.lib(sub.src) else { return }
         var req = URLRequest(url: url)
@@ -518,7 +595,7 @@ final class PlayerModel {
             if manualWatched == false { manualWatched = nil }
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 log("Отмечаю серию \(episode.number) просмотренной на сайте: \(Timecode.display(t)) из \(Timecode.display(d))")
-                Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
+                SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
             }
         }
     }
@@ -577,7 +654,7 @@ final class PlayerModel {
                 Store.shared.record(anime: anime, episode: episode, position: length, duration: length, force: true)
             }
             if Auth.shared.isLoggedIn, let animeId, let cur = current {
-                Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
+                SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
             }
         } else {
             markedViewed.remove(episode.id)
@@ -623,7 +700,7 @@ final class PlayerModel {
         if WatchRule.isFinished(position: t, duration: kodikLength), !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
-                Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
+                SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
             }
         }
     }

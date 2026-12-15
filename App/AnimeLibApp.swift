@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct AnimeLibApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         log("Запуск \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")), API \(Prefs.apiHost), сайт \(Prefs.site)")
     }
@@ -15,14 +17,30 @@ struct AnimeLibApp: App {
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @State private var tab: AppTab = .library
+    /// Tabs opened at least once; they stay alive, like system tabs.
+    @State private var visited: Set<AppTab> = [.library]
+    @State private var searchRequest = 0
+    @State private var safeBottom: CGFloat = 34
 
     var body: some View {
-        ZStack {
-            tabs
+        ZStack(alignment: .bottom) {
+            pages
             PlayerHost()
+            AppTabBar(selection: tab, select: select)
+                .padding(.bottom, AppTabBar.bottomGap(safeBottom))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                // Stays at the bottom, also behind the keyboard.
+                .ignoresSafeArea(.all, edges: .bottom)
+        }
+        .onAppear(perform: measure)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+            // After the layout pass, never during it.
+            DispatchQueue.main.async { measure() }
         }
         .task {
             MainWatchdog.shared.start()
+            SiteSync.shared.startQueue()
             await Auth.shared.ensureUser()
             // The last watched episode is made ready right away, so
             // «Продолжить» on its page starts at once.
@@ -31,30 +49,50 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
-            if phase == .active { PiPManager.shared.endOnReturn() }
+            if phase == .active {
+                PiPManager.shared.endOnReturn()
+                SiteSync.shared.flushQueue()
+            }
+            if phase == .background { SystemNowPlaying.shared.setBackground(true) }
+            if phase == .active { SystemNowPlaying.shared.setBackground(false) }
         }
     }
 
-    private var tabs: some View {
-        TabView {
-            Tab("Библиотека", systemImage: "books.vertical.fill") { LibraryView() }
-            Tab("Каталог", systemImage: "square.grid.2x2.fill") { BrowseView() }
-            Tab("История", systemImage: "clock.fill") { HistoryView() }
-            Tab("Настройки", systemImage: "gear") { SettingsView() }
-            // On iOS 26 the search tab sits apart from the others, as in system apps.
-            Tab("Поиск", systemImage: "magnifyingglass", role: .search) { SearchView() }
-        }
-        .modifier(GlassTabBar())
+    private func measure() {
+        let b = PlayerWindow.keyWindow()?.safeAreaInsets.bottom ?? safeBottom
+        if b != safeBottom { safeBottom = b }
     }
-}
 
-/// iOS 26: the Liquid Glass tab bar shrinks while scrolling down, like in Aidoku.
-private struct GlassTabBar: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
+    private func select(_ t: AppTab) {
+        if t == .catalog, tab == .catalog { searchRequest += 1 }
+        visited.insert(t)
+        tab = t
+    }
+
+    /// Room under each page's content for the bar, so lists scroll clear of it.
+    private var barInset: CGFloat {
+        AppTabBar.height + AppTabBar.bottomGap(safeBottom) - safeBottom + 8
+    }
+
+    private var pages: some View {
+        ZStack {
+            if visited.contains(.library) { page(.library) { LibraryView() } }
+            if visited.contains(.downloads) { page(.downloads) { DownloadsView() } }
+            if visited.contains(.history) { page(.history) { HistoryView() } }
+            if visited.contains(.settings) { page(.settings) { SettingsView() } }
+            if visited.contains(.catalog) { page(.catalog) { BrowseView(focusRequest: searchRequest) } }
         }
+    }
+
+    private func page<V: View>(_ t: AppTab, @ViewBuilder _ content: () -> V) -> some View {
+        let on = tab == t
+        return content()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: barInset).allowsHitTesting(false)
+            }
+            .opacity(on ? 1 : 0)
+            .allowsHitTesting(on)
+            .accessibilityHidden(!on)
+            .zIndex(on ? 1 : 0)
     }
 }

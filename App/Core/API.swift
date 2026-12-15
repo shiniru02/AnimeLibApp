@@ -189,12 +189,19 @@ final class API {
         return urls
     }
 
-    /// What the site sends once an episode is watched.
-    func markViewed(animeId: Int, translationId: Int) async {
+    /// What the site sends once an episode is watched. nil: the site
+    /// refused it (no use sending it again); false: no connection.
+    @discardableResult
+    func markViewedResult(animeId: Int, translationId: Int) async -> Bool? {
         do {
             _ = try await call("/anime/\(animeId)/players/\(translationId)/view", method: "POST", body: [:])
+            return true
+        } catch let e as APIError {
+            log("Отметка просмотра: \(e.localizedDescription)")
+            return nil
         } catch {
             log("Отметка просмотра: \(error.localizedDescription)")
+            return false
         }
     }
 

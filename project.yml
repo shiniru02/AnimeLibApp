@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.9"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
 targets:
@@ -16,6 +16,10 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
+    dependencies:
+      # The Dynamic Island view for downloads; embedded in AnimeLib.app/PlugIns.
+      - target: AnimeLibWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shiniru02.animelib
@@ -33,6 +37,10 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        # Download progress as a Live Activity (Dynamic Island, lock screen).
+        NSSupportsLiveActivities: true
+        # Animations at 120 Hz on ProMotion iPhones (iOS keeps apps at 60 without it).
+        CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -46,3 +54,25 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
     scheme: {}
+  AnimeLibWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AnimeLibWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shiniru02.animelib.widgets
+        PRODUCT_NAME: AnimeLibWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: NO
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    info:
+      path: AnimeLibWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: AnimeLib
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

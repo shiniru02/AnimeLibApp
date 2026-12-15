@@ -1,0 +1,167 @@
+import ActivityKit
+import Foundation
+import UIKit
+
+/// Download progress in the Dynamic Island and on the lock screen. It shows
+/// only while the app is in the background: it starts as the app is left
+/// with downloads still running and goes away when the app is opened again.
+///
+/// Once the app is suspended iOS keeps downloading but stops telling the
+/// app how far it got, so the bar is given a start and an expected end and
+/// fills by itself; each time iOS wakes the app (a file finished) it is
+/// brought up to date.
+@MainActor
+final class LiveDownloads {
+    static let shared = LiveDownloads()
+
+    private var activity: Activity<DownloadActivityAttributes>?
+    /// Episodes counted in this run of the bar, finished ones included.
+    private var batch: Set<Int> = []
+    private var inBackground = false
+    private var lastUpdate = Date.distantPast
+    private var lastState: DownloadActivityAttributes.ContentState?
+    /// Bytes per second, smoothed.
+    private var speed: Double = 0
+    private var lastSample: (bytes: Int64, at: Date)?
+    private var observers: [NSObjectProtocol] = []
+    private var pending: Task<Void, Never>?
+
+    func watchBackground() {
+        guard observers.isEmpty else { return }
+        let nc = NotificationCenter.default
+        // Started while the app is still in front (iOS refuses a new Live
+        // Activity from the background), at the moment it is being left.
+        observers.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil,
+                                        queue: .main) { _ in
+            MainActor.assumeIsolated { LiveDownloads.shared.leaving() }
+        })
+        observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
+                                        queue: .main) { _ in
+            MainActor.assumeIsolated { LiveDownloads.shared.inBackground = true }
+        })
+        observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
+                                        queue: .main) { _ in
+            MainActor.assumeIsolated { LiveDownloads.shared.returned() }
+        })
+        // Left over from a run that ended while the app wasn't running.
+        Task {
+            for a in Activity<DownloadActivityAttributes>.activities {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
+    private func leaving() {
+        let active = DownloadManager.shared.active
+        guard !active.isEmpty, activity == nil else { return }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            log("Live Activity выключены в настройках iOS, прогресс скачивания в острове не покажу")
+            return
+        }
+        batch = Set(active.map(\.id))
+        let state = makeState()
+        do {
+            activity = try Activity.request(attributes: DownloadActivityAttributes(),
+                                            content: ActivityContent(state: state, staleDate: nil),
+                                            pushType: nil)
+            lastState = state
+            lastUpdate = Date()
+            log("Прогресс скачивания показан в Dynamic Island")
+        } catch {
+            log("Live Activity не запустилась: \(error.localizedDescription)")
+        }
+    }
+
+    private func returned() {
+        inBackground = false
+        batch = []
+        lastState = nil
+        guard let a = activity else { return }
+        activity = nil
+        pending?.cancel()
+        Task { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
+    /// Called on each piece of news from the downloads; updates go out at
+    /// most every few seconds unless something finished or failed.
+    func refresh(force: Bool) {
+        sample()
+        guard let activity else { return }
+        for i in DownloadManager.shared.active { batch.insert(i.id) }
+        let state = makeState()
+        guard state != lastState else { return }
+        let due = Date().timeIntervalSince(lastUpdate) > 5
+        guard force || due || state.finished else { return }
+        lastState = state
+        lastUpdate = Date()
+        let content = ActivityContent(state: state, staleDate: nil)
+        if state.finished {
+            self.activity = nil
+            pending = Task { await activity.end(content, dismissalPolicy: .after(Date().addingTimeInterval(3600))) }
+        } else {
+            // A short background task, so the update is sent before iOS
+            // suspends the app.
+            let bg = UIApplication.shared.beginBackgroundTask(withName: "live-activity")
+            pending = Task {
+                await activity.update(content)
+                if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
+            }
+        }
+    }
+
+    /// Waits for the last update to be sent (iOS woke the app for finished
+    /// downloads and wants it back asleep soon).
+    func flush() async {
+        await pending?.value
+    }
+
+    private func sample() {
+        let now = Date()
+        let bytes = DownloadManager.shared.active.reduce(Int64(0)) { $0 + $1.received }
+        defer { lastSample = (bytes, now) }
+        guard let last = lastSample else { return }
+        let dt = now.timeIntervalSince(last.at)
+        let db = bytes - last.bytes
+        guard dt > 0.3, db >= 0 else { return }
+        let v = Double(db) / dt
+        speed = speed == 0 ? v : speed * 0.7 + v * 0.3
+    }
+
+    private func makeState() -> DownloadActivityAttributes.ContentState {
+        let dm = DownloadManager.shared
+        let items = batch.compactMap { dm.items[$0] }
+        let done = items.filter { $0.state == .done }.count
+        let failed = items.filter { $0.state == .failed }.count
+        let active = items.filter(\.isActive).sorted { $0.added < $1.added }
+        let total = max(items.count, 1)
+        let bytesTotal = items.reduce(Int64(0)) { $0 + ($1.state == .failed ? 0 : $1.total) }
+        let bytesDone = items.reduce(Int64(0)) { $0 + ($1.state == .done ? $1.total : ($1.isActive ? $1.received : 0)) }
+        // Episodes whose size isn't known yet count by number.
+        let byCount = Double(done) / Double(total)
+        let fraction: Double = bytesTotal > 0 && active.allSatisfy({ $0.total > 0 })
+            ? Double(bytesDone) / Double(bytesTotal) : byCount
+        let finished = active.isEmpty
+        var title: String
+        if finished {
+            title = failed > 0 ? "Скачано \(done) из \(total)" : (done == 1 ? "Серия скачана" : "Скачано \(done) серий")
+        } else {
+            title = total > 1 ? "Скачивание · \(done + 1) из \(total)" : "Скачивание"
+        }
+        if finished && failed > 0 && done == 0 { title = "Не скачалось" }
+        let current = active.first
+        let detail = current.map { "\($0.anime.title) · \($0.episode.title)" }
+            ?? items.first.map { $0.anime.title } ?? ""
+        var start: Date?
+        var end: Date?
+        let left = Double(max(bytesTotal - bytesDone, 0))
+        if !finished, speed > 10_000, fraction < 0.98, left > 0 {
+            let r: Double = left / speed
+            let length: Double = r / max(1 - fraction, 0.02)
+            let now = Date()
+            end = now.addingTimeInterval(r)
+            start = now.addingTimeInterval(r - length)
+        }
+        return .init(title: title, detail: detail, fraction: min(max(fraction, 0), 1), done: done, total: total,
+                     etaStart: start, etaEnd: end, finished: finished, failed: failed)
+    }
+}
