@@ -360,7 +360,6 @@ final class PlayerModel {
 
         record(force: false)
 
-        let d = duration
         if d > 0, t / d >= 0.85, !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
@@ -371,11 +370,17 @@ final class PlayerModel {
     }
 
     private func record(force: Bool) {
-        let (pos, dur): (Double, Double)
+        let pos: Double
+        let dur: Double
         switch mode {
-        case .native: (pos, dur) = (currentTime, duration)
-        case .kodik: (pos, dur) = (kodikPosition, kodikLength)
-        default: return
+        case .native:
+            pos = currentTime
+            dur = duration
+        case .kodik:
+            pos = kodikPosition
+            dur = kodikLength
+        default:
+            return
         }
         guard dur > 0, pos > 0 else { return }
         guard force || Date().timeIntervalSince(lastRecord) > 5 else { return }

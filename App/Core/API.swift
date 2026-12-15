@@ -206,8 +206,13 @@ final class API {
             let count = f["count"].int ?? f["meta"]["count"].int ?? f["bookmarks_count"].int
             return (BookmarkFolder(id: id, name: f["name"].string ?? "Папка \(id)", count: count), sites)
         }
-        log("Списки аккаунта: " + all.map { "\($0.0.name) \($0.0.count.map(String.init) ?? "?") [\($0.1.map(String.init).joined(separator: ","))]" }
-            .joined(separator: "; "))
+        var parts: [String] = []
+        for (folder, sites) in all {
+            let count = folder.count.map { String($0) } ?? "?"
+            let siteList = sites.map { String($0) }.joined(separator: ",")
+            parts.append("\(folder.name) \(count) [\(siteList)]")
+        }
+        log("Списки аккаунта: " + parts.joined(separator: "; "))
         // Lists made for AnimeLib (site 5); lists with no site set show everywhere.
         let mine = all.filter { $0.1.isEmpty || $0.1.contains(Config.siteId) }.map { $0.0 }
         return mine.isEmpty ? all.map { $0.0 } : mine

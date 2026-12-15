@@ -720,7 +720,7 @@ struct KodikView: UIViewRepresentable {
             resumed = true
             model.kodikResume = nil
             log("Kodik: продолжаю с \(Int(at)) с")
-            web.evaluateJavaScript("kodikSeek(\(Int(at)))")
+            web.evaluateJavaScript("kodikSeek(\(Int(at)))", completionHandler: nil)
         }
     }
 
