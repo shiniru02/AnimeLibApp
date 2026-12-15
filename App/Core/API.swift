@@ -135,9 +135,16 @@ final class API {
 
     /// Episode with its translations; `animeId` is the numeric title id.
     func episode(_ id: Int) async throws -> (animeId: Int?, translations: [Translation]) {
+        if let hit = episodeCache.get(id) { return hit }
         let json = try await call("/episodes/\(id)").data
-        return (json["anime_id"].int, json["players"].array.compactMap(Translation.init))
+        let r = (animeId: json["anime_id"].int, translations: json["players"].array.compactMap(Translation.init))
+        episodeCache.set(id, r)
+        return r
     }
+
+    /// Episode answers for a couple of minutes, so the title page can fetch
+    /// the one to continue ahead of the tap, and frames reuse it too.
+    private let episodeCache = EpisodeCache()
 
     private var cachedServers: [VideoServer]?
 
@@ -226,5 +233,23 @@ final class API {
         let json = try await call("/bookmarks", query: q)
         let items = json["data"].array.compactMap { Anime($0["media"]) }
         return (items, json["links"]["next"].string != nil)
+    }
+}
+
+private final class EpisodeCache: @unchecked Sendable {
+    typealias Value = (animeId: Int?, translations: [Translation])
+    private let lock = NSLock()
+    private var items: [Int: (at: Date, value: Value)] = [:]
+
+    func get(_ id: Int) -> Value? {
+        lock.lock(); defer { lock.unlock() }
+        guard let e = items[id], Date().timeIntervalSince(e.at) < 120 else { return nil }
+        return e.value
+    }
+
+    func set(_ id: Int, _ value: Value) {
+        lock.lock(); defer { lock.unlock() }
+        if items.count > 300 { items.removeAll() }
+        items[id] = (Date(), value)
     }
 }

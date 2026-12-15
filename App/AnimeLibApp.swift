@@ -24,6 +24,7 @@ struct RootView: View {
         .task { await Auth.shared.ensureUser() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
+            if phase == .active { PiPManager.shared.endOnReturn() }
         }
     }
 

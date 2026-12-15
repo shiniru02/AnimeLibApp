@@ -57,6 +57,7 @@ final class PlayerModel {
     private var candidateIndex = 0
     private var pendingSeek: Double?
     @ObservationIgnored private var settledAt: Date?
+    @ObservationIgnored private var openedAt = Date()
     private(set) var animeId: Int?
     private var markedViewed: Set<Int> = []
     private var skippedOpening = false
@@ -109,8 +110,10 @@ final class PlayerModel {
             let item = note.object as? AVPlayerItem
             MainActor.assumeIsolated { self?.didEnd(item) }
         }
-        await SiteSync.shared.refresh(anime.slug)
-        await load(episode, resume: true)
+        // The site's spot and the episode's videos are fetched side by side.
+        let slug = anime.slug
+        let site = Task { await SiteSync.shared.refreshIfStale(slug) }
+        await load(episode, resume: true, waitFor: site)
     }
 
     /// The player screen went away. Keep playing while the system full-screen
@@ -150,7 +153,8 @@ final class PlayerModel {
 
     // MARK: Episodes
 
-    func load(_ ep: Episode, resume: Bool) async {
+    func load(_ ep: Episode, resume: Bool, waitFor site: Task<Void, Never>? = nil) async {
+        openedAt = Date()
         record(force: true)
         Store.shared.persist()
         episode = ep
@@ -176,6 +180,7 @@ final class PlayerModel {
 
         do {
             let r = try await API.shared.episode(ep.id)
+            await site?.value
             guard token == loadToken else { return }
             animeId = r.animeId ?? (anime.id > 0 ? anime.id : nil)
             translations = TranslationPicker.sorted(r.translations)
@@ -312,13 +317,14 @@ final class PlayerModel {
                             toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] done in
                     Task { @MainActor in
                         guard let self, item === self.player.currentItem else { return }
-                        log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime))")
+                        log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime)); видео через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с")
                         self.settledAt = Date()
                         self.player.play()
                     }
                 }
             } else {
                 settledAt = Date()
+                log("Видео готово через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
             }
         case .failed:
             log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")

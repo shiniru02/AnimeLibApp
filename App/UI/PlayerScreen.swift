@@ -56,7 +56,10 @@ struct PlayerScreen: View {
     private var video: some View {
         ZStack {
             Color.black
-            // Always in place, so picture in picture survives episode changes.
+            // The same video under the system player: picture in picture
+            // starts from this layer.
+            PlayerLayerView(player: model.player, pip: .full)
+                .opacity(isNative ? 1 : 0)
             SystemPlayer(model: model, canCollapse: !landscape)
                 .opacity(isNative ? 1 : 0)
                 .allowsHitTesting(isNative)
@@ -164,6 +167,18 @@ struct PlayerScreen: View {
                         .contentTransition(.opacity)
                 }
                 Spacer(minLength: 0)
+                if isNative {
+                    Button {
+                        PiPManager.shared.start()
+                    } label: {
+                        Image(systemName: "pip.enter")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(width: 36, height: 36)
+                            .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Картинка в картинке")
+                }
                 Button {
                     nowPlaying.collapse()
                 } label: {
@@ -300,14 +315,15 @@ struct SystemPlayer: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let vc = AVPlayerViewController()
         vc.player = model.player
-        vc.allowsPictureInPicturePlayback = true
-        vc.canStartPictureInPictureAutomaticallyFromInline = true
+        // Picture in picture is run by PiPManager, which can also end it
+        // when the app is opened again; the system player can't.
+        vc.allowsPictureInPicturePlayback = false
+        vc.canStartPictureInPictureAutomaticallyFromInline = false
         vc.entersFullScreenWhenPlaybackBegins = false
         vc.exitsFullScreenWhenPlaybackEnds = false
         vc.updatesNowPlayingInfoCenter = true
         vc.videoGravity = .resizeAspect
         vc.view.backgroundColor = .black
-        vc.delegate = context.coordinator
         context.coordinator.controller = vc
 
         // A downward swipe on the video shrinks the player (the system
@@ -352,9 +368,8 @@ struct SystemPlayer: UIViewControllerRepresentable {
     }
 }
 
-/// Not tied to the main actor in its declaration: AVKit may or may not mark
-/// this delegate so, and its calls always arrive on the main thread.
-final class SystemPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate, UIGestureRecognizerDelegate {
+/// Catches the swipe down on the system player.
+final class SystemPlayerCoordinator: NSObject, UIGestureRecognizerDelegate {
     let model: PlayerModel
     var controller: AVPlayerViewController?
     var canCollapse = true
@@ -388,62 +403,6 @@ final class SystemPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate, U
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         true
-    }
-
-    func playerViewControllerShouldAutomaticallyDismissAtPictureInPictureStart(_ c: AVPlayerViewController) -> Bool {
-        false
-    }
-
-    func playerViewControllerWillStartPictureInPicture(_ c: AVPlayerViewController) {
-        MainActor.assumeIsolated {
-            model.inPictureInPicture = true
-            // Keep the video alive even if the watch screen is closed.
-            PictureInPictureKeeper.shared.hold(self)
-        }
-        log("Картинка в картинке: старт")
-    }
-
-    func playerViewController(_ c: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) {
-        MainActor.assumeIsolated {
-            model.inPictureInPicture = false
-            PictureInPictureKeeper.shared.release(self)
-        }
-        log("Картинка в картинке не запустилась: \(error.localizedDescription)")
-    }
-
-    func playerViewControllerDidStopPictureInPicture(_ c: AVPlayerViewController) {
-        MainActor.assumeIsolated {
-            model.pictureInPictureStopped()
-            PictureInPictureKeeper.shared.release(self)
-        }
-        log("Картинка в картинке: стоп")
-    }
-
-    func playerViewController(_ c: AVPlayerViewController,
-                              restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
-        let open = MainActor.assumeIsolated { () -> Bool in
-            guard !model.isScreenClosed else { return false }
-            // Back from picture in picture: show the full watch screen again.
-            if NowPlaying.shared.model === model { NowPlaying.shared.expand() }
-            return true
-        }
-        completionHandler(open)
-    }
-}
-
-/// Holds the video while picture in picture runs, so closing the watch
-/// screen doesn't stop the floating video.
-@MainActor
-final class PictureInPictureKeeper {
-    static let shared = PictureInPictureKeeper()
-    private var held: [SystemPlayerCoordinator] = []
-
-    func hold(_ c: SystemPlayerCoordinator) {
-        if !held.contains(where: { $0 === c }) { held.append(c) }
-    }
-
-    func release(_ c: SystemPlayerCoordinator) {
-        held.removeAll { $0 === c }
     }
 }
 

@@ -2,8 +2,6 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
-    @AppStorage(Prefs.Key.translationType) private var translationType = 2
-    @AppStorage(Prefs.Key.subtitles) private var subtitles = true
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
     @AppStorage(Prefs.Key.markViewed) private var markViewed = true
@@ -30,14 +28,8 @@ struct SettingsView: View {
                 Section {
                     Picker("Качество", selection: $quality) {
                         Text("Лучшее").tag(0)
-                        ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text("\($0)p").tag($0) }
+                        ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text(verbatim: "\($0)p").tag($0) }
                     }
-                    Picker("Сначала показывать", selection: $translationType) {
-                        Text("Озвучку").tag(2)
-                        Text("Субтитры").tag(1)
-                        Text("Всё подряд").tag(0)
-                    }
-                    Toggle("Показывать субтитры", isOn: $subtitles)
                     Toggle("Пропускать опенинг", isOn: $skipOpening)
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
                     Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)

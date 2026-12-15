@@ -58,12 +58,13 @@ enum Prefs {
     static var quality: Int { UserDefaults.standard.integer(forKey: Key.quality) }
 
     /// 0 = any, 1 = subtitles, 2 = voice-over (ids used by the API).
-    static var translationType: Int {
-        UserDefaults.standard.object(forKey: Key.translationType) as? Int ?? 2
-    }
+    /// Voice-over first for a title watched for the first time; after that
+    /// the team picked for the title decides. (The setting was removed.)
+    static var translationType: Int { 2 }
 
     static var skipOpening: Bool { UserDefaults.standard.bool(forKey: Key.skipOpening) }
     static var markViewed: Bool { UserDefaults.standard.object(forKey: Key.markViewed) as? Bool ?? true }
-    static var subtitles: Bool { UserDefaults.standard.object(forKey: Key.subtitles) as? Bool ?? true }
+    /// Site subtitle files are always drawn when a version has them.
+    static var subtitles: Bool { true }
     static var autoNext: Bool { UserDefaults.standard.object(forKey: Key.autoNext) as? Bool ?? true }
 }

@@ -18,31 +18,37 @@ final class NowPlaying {
         if let m = model, m.anime.slug == anime.slug {
             if m.episode != start { Task { await m.load(start, resume: true) } }
         } else {
+            PiPManager.shared.reset()
             model?.stop()
             model = PlayerModel(anime: anime, episodes: episodes, episode: start)
         }
         drag = 0
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { expanded = true }
+        withAnimation(Self.open) { expanded = true }
     }
+
+    static let open = Animation.spring(response: 0.32, dampingFraction: 0.88)
+    static let shrink = Animation.spring(response: 0.3, dampingFraction: 0.9)
 
     func expand() {
         guard model != nil else { return }
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+        withAnimation(Self.open) {
             drag = 0
             expanded = true
         }
+        PiPManager.shared.updateSource()
     }
 
     func collapse() {
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) {
+        withAnimation(Self.shrink) {
             drag = 0
             expanded = false
         }
+        PiPManager.shared.updateSource()
     }
 
-    /// Closes the player; picture in picture, if on, keeps going by itself.
     func close() {
-        model?.screenDisappeared()
+        PiPManager.shared.reset()
+        model?.stop()
         withAnimation(.easeOut(duration: 0.2)) {
             model = nil
             expanded = false
@@ -50,17 +56,20 @@ final class NowPlaying {
         }
     }
 
+    /// Follows the finger exactly, with no animation of its own.
     func dragChanged(_ dy: CGFloat) {
         guard expanded else { return }
-        drag = max(0, dy)
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { drag = max(0, dy) }
     }
 
     func dragEnded(_ dy: CGFloat, velocity: CGFloat) {
         guard expanded else { return }
-        if dy > 140 || (dy > 40 && velocity > 700) {
+        if dy > 120 || (dy > 30 && velocity > 600) {
             collapse()
         } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { drag = 0 }
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) { drag = 0 }
         }
     }
 }
@@ -71,14 +80,20 @@ struct PlayerHost: View {
 
     var body: some View {
         GeometryReader { geo in
+            // 0 when open, 1 when shrunk into the corner; a finger pulling the
+            // screen down moves it part of the way, so it shrinks under the finger.
+            let full = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+            let p = now.expanded ? min(now.drag / max(full * 0.7, 1), 1) : 1
             ZStack(alignment: .bottomTrailing) {
                 if let model = now.model {
-                    // Kept in place while small, so the system player, its
-                    // picture in picture and Kodik keep running.
+                    // Kept in place while small, so the system player and
+                    // Kodik keep running.
                     PlayerScreen(model: model)
                         .id(ObjectIdentifier(model))
-                        .offset(y: now.expanded ? now.drag : geo.size.height + geo.safeAreaInsets.bottom + 40)
-                        .opacity(now.expanded ? 1 - min(now.drag / 900, 0.35) : 0)
+                        .clipShape(RoundedRectangle(cornerRadius: 40 * p, style: .continuous))
+                        .scaleEffect(1 - 0.55 * p, anchor: UnitPoint(x: 0.96, y: 0.9))
+                        .offset(y: now.expanded ? now.drag * 0.3 : full * 0.15)
+                        .opacity(now.expanded ? 1 - 0.25 * p : 0)
                         .allowsHitTesting(now.expanded)
                         .accessibilityHidden(!now.expanded)
 
@@ -86,7 +101,7 @@ struct PlayerHost: View {
                         MiniPlayer(model: model)
                             .padding(.trailing, 12)
                             .padding(.bottom, 76)
-                            .transition(.scale(scale: 0.6, anchor: .bottomTrailing).combined(with: .opacity))
+                            .transition(.scale(scale: 1.6, anchor: .bottomTrailing).combined(with: .opacity))
                     }
                 }
             }
@@ -106,7 +121,7 @@ struct MiniPlayer: View {
         ZStack {
             Color.black
             if isNative {
-                PlayerLayerView(player: model.player)
+                PlayerLayerView(player: model.player, pip: .mini)
             } else {
                 RemoteImage(url: model.anime.cover)
                     .overlay(Color.black.opacity(0.35))
@@ -189,9 +204,11 @@ struct MiniPlayer: View {
     }
 }
 
-/// A second view of the same video, for the small window.
+/// Another view of the same video: under the system player, where picture
+/// in picture starts from, and in the small window.
 struct PlayerLayerView: UIViewRepresentable {
     let player: AVPlayer
+    var pip: PiPManager.Place? = nil
 
     final class LayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
@@ -204,10 +221,119 @@ struct PlayerLayerView: UIViewRepresentable {
         v.isUserInteractionEnabled = false
         v.playerLayer.videoGravity = .resizeAspect
         v.playerLayer.player = player
+        if let pip { PiPManager.shared.register(v.playerLayer, at: pip) }
         return v
     }
 
     func updateUIView(_ v: LayerView, context: Context) {
         if v.playerLayer.player !== player { v.playerLayer.player = player }
+    }
+
+    static func dismantleUIView(_ v: LayerView, coordinator: ()) {
+        MainActor.assumeIsolated { PiPManager.shared.unregister(v.playerLayer) }
+    }
+}
+
+/// Picture in picture, run by the app itself so that opening the app again
+/// ends it and brings the video back where it was.
+@MainActor
+final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
+    static let shared = PiPManager()
+    enum Place { case full, mini }
+
+    private var controller: AVPictureInPictureController?
+    private weak var fullLayer: AVPlayerLayer?
+    private weak var miniLayer: AVPlayerLayer?
+    private(set) var isActive = false
+    /// Set while the app ends it because the app came back to the screen.
+    private var endingOnReturn = false
+
+    func register(_ layer: AVPlayerLayer, at place: Place) {
+        switch place {
+        case .full: fullLayer = layer
+        case .mini: miniLayer = layer
+        }
+        updateSource()
+    }
+
+    func unregister(_ layer: AVPlayerLayer) {
+        if fullLayer === layer { fullLayer = nil }
+        if miniLayer === layer { miniLayer = nil }
+        updateSource()
+    }
+
+    /// The video on screen now is where picture in picture starts from.
+    func updateSource() {
+        guard !isActive else { return }
+        let expanded = NowPlaying.shared.expanded
+        guard let layer = (expanded ? fullLayer : miniLayer) ?? fullLayer ?? miniLayer else { return }
+        if let c = controller {
+            if c.contentSource?.playerLayer !== layer {
+                c.contentSource = AVPictureInPictureController.ContentSource(playerLayer: layer)
+            }
+        } else {
+            guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
+            let c = AVPictureInPictureController(contentSource: .init(playerLayer: layer))
+            c.delegate = self
+            // Leaving the app while a video plays opens picture in picture.
+            c.canStartPictureInPictureAutomaticallyFromInline = true
+            controller = c
+        }
+    }
+
+    func start() {
+        guard let c = controller else { return }
+        if c.isPictureInPicturePossible {
+            c.startPictureInPicture()
+        } else {
+            log("Картинка в картинке сейчас недоступна")
+        }
+    }
+
+    /// The app is on screen again: the video goes back into it.
+    func endOnReturn() {
+        guard let c = controller, c.isPictureInPictureActive else { return }
+        endingOnReturn = true
+        c.stopPictureInPicture()
+    }
+
+    func reset() {
+        controller?.stopPictureInPicture()
+        controller = nil
+        isActive = false
+    }
+
+    nonisolated func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
+        MainActor.assumeIsolated {
+            isActive = true
+            NowPlaying.shared.model?.inPictureInPicture = true
+        }
+        log("Картинка в картинке: старт")
+    }
+
+    nonisolated func pictureInPictureController(_ c: AVPictureInPictureController,
+                                                failedToStartPictureInPictureWithError error: Error) {
+        MainActor.assumeIsolated { isActive = false }
+        log("Картинка в картинке не запустилась: \(error.localizedDescription)")
+    }
+
+    nonisolated func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+        MainActor.assumeIsolated {
+            isActive = false
+            endingOnReturn = false
+            NowPlaying.shared.model?.inPictureInPicture = false
+            updateSource()
+        }
+        log("Картинка в картинке: стоп")
+    }
+
+    nonisolated func pictureInPictureController(_ c: AVPictureInPictureController,
+                                                restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+        MainActor.assumeIsolated {
+            // The button in the floating window opens the full watch screen;
+            // simply coming back to the app keeps it as it was.
+            if !endingOnReturn { NowPlaying.shared.expand() }
+        }
+        completionHandler(true)
     }
 }

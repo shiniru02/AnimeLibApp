@@ -91,12 +91,22 @@ final class SiteSync {
 
     var enabled: Bool { Auth.shared.isLoggedIn && Prefs.markViewed }
 
+    @ObservationIgnored private var fetchedAt: [String: Date] = [:]
+
+    /// The site's spot, read again only when the last read is older than a
+    /// minute (the title page has usually just read it).
+    func refreshIfStale(_ slug: String) async {
+        if let at = fetchedAt[slug], Date().timeIntervalSince(at) < 60 { return }
+        await refresh(slug)
+    }
+
     @discardableResult
     func refresh(_ slug: String) async -> SiteBookmark? {
         guard Auth.shared.isLoggedIn else { return nil }
         do {
             let b = try await API.shared.siteBookmark(slug)
             bookmarks[slug] = b
+            fetchedAt[slug] = Date()
             if let b {
                 log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))")
             }

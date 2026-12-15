@@ -272,6 +272,13 @@ struct AnimeDetailView: View {
                 details = dd
                 episodes = ee
             }
+            // Ready ahead of the tap on «Продолжить»: the episode's videos and the servers.
+            if let ep = nextEpisode {
+                Task {
+                    _ = try? await API.shared.episode(ep.id)
+                    _ = await API.shared.videoServers()
+                }
+            }
         } catch {
             if details == nil { self.error = error.localizedDescription }
             log("Тайтл \(anime.slug): \(error.localizedDescription)")
