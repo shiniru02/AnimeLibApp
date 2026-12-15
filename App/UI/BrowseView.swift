@@ -11,7 +11,7 @@ struct BrowseView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 24) {
                     ForEach(sorts) { sort in
                         row(sort)
                     }
@@ -22,7 +22,7 @@ struct BrowseView: View {
             .refreshable { await loadAll() }
             .animeDestinations(ns)
         }
-        .task { if rows.isEmpty { await loadAll() } }
+        .task { if rows.count < sorts.count { await loadAll() } }
     }
 
     private func row(_ sort: API.Sort) -> some View {
@@ -42,17 +42,21 @@ struct BrowseView: View {
             .buttonStyle(.plain)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
+                HStack(spacing: 12) {
                     if let items = rows[sort] {
                         ForEach(items) { anime in
                             AnimeLink(anime: anime, namespace: ns)
                                 .frame(width: 118)
                         }
                     } else if let error = errors[sort] {
-                        Text(error)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(height: 177)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(error)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            Button("Повторить") { Task { await load(sort) } }
+                                .font(.footnote.weight(.semibold))
+                        }
+                        .frame(height: 177)
                     } else {
                         ForEach(0..<6, id: \.self) { _ in
                             RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -67,25 +71,31 @@ struct BrowseView: View {
         }
     }
 
+    /// Rows load one after another: four parallel requests at launch
+    /// sometimes left the later rows waiting forever.
     private func loadAll() async {
-        await withTaskGroup(of: (API.Sort, Result<[Anime], Error>).self) { group in
-            for sort in sorts {
-                group.addTask {
-                    do {
-                        return (sort, .success(try await API.shared.catalog(page: 1, query: nil, sort: sort).items))
-                    } catch {
-                        return (sort, .failure(error))
-                    }
-                }
-            }
-            for await (sort, result) in group {
-                switch result {
-                case .success(let items):
-                    withAnimation { rows[sort] = items }
-                    errors[sort] = nil
-                case .failure(let error):
-                    errors[sort] = error.localizedDescription
-                }
+        for sort in sorts where rows[sort] == nil {
+            await load(sort)
+            if Task.isCancelled { return }
+        }
+    }
+
+    private func load(_ sort: API.Sort) async {
+        errors[sort] = nil
+        for attempt in 1...2 {
+            do {
+                let items = try await API.shared.catalog(page: 1, query: nil, sort: sort).items
+                withAnimation { rows[sort] = items }
+                log("Каталог «\(sort.title)»: \(items.count)")
+                return
+            } catch is CancellationError {
+                return
+            } catch let e as URLError where e.code == .cancelled {
+                return
+            } catch {
+                log("Каталог «\(sort.title)», попытка \(attempt): \(error.localizedDescription)")
+                if attempt == 2 { errors[sort] = error.localizedDescription }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
     }

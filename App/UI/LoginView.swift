@@ -21,6 +21,16 @@ struct LoginView: View {
                     ProgressView()
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                Label("Приложение не видит вход в Safari. Google спросит пароль один раз, потом вход запоминается здесь.",
+                      systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.bar)
+            }
             .navigationTitle("Вход в AnimeLib")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -72,7 +82,7 @@ private struct LoginWebView: UIViewRepresentable {
     let onCallback: (URL) -> Void
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         var parent: LoginWebView
         var handled = false
         var loadedURL: URL?
@@ -99,6 +109,15 @@ private struct LoginWebView: UIViewRepresentable {
                 DispatchQueue.main.async { self.parent.onCallback(cb) }
             }
             return true
+        }
+
+        /// "Sign in with Google" may open a pop-up; show it in the same view.
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                     for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if action.targetFrame == nil, let url = action.request.url {
+                if !catchCallback(url) { webView.load(action.request) }
+            }
+            return nil
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -148,9 +167,14 @@ private struct LoginWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> WKWebView {
-        let web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        let config = WKWebViewConfiguration()
+        // Keep Google and lib.social cookies between sign-ins.
+        config.websiteDataStore = .default()
+        config.preferences.javaScriptCanOpenWindowsAutomatically = true
+        let web = WKWebView(frame: .zero, configuration: config)
         web.customUserAgent = Config.userAgent
         web.navigationDelegate = context.coordinator
+        web.uiDelegate = context.coordinator
         context.coordinator.start(web, url)
         return web
     }

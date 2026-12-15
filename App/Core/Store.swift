@@ -39,6 +39,8 @@ final class Store {
     private(set) var history: [HistoryEntry] = []
     private(set) var progress: [Int: EpisodeProgress] = [:]
     private(set) var teams: [String: TeamChoice] = [:]
+    /// Dubs the user picked, most recent first; the first one is the favourite.
+    private(set) var favoriteTeams: [Int] = []
 
     private let defaults = UserDefaults.standard
 
@@ -46,6 +48,7 @@ final class Store {
         history = load("history") ?? []
         progress = load("progress") ?? [:]
         teams = load("teams") ?? [:]
+        favoriteTeams = load("favoriteTeams") ?? []
     }
 
     func record(anime: Anime, episode: Episode, position: Double, duration: Double) {
@@ -74,6 +77,12 @@ final class Store {
     func setTeam(_ t: Translation, for slug: String) {
         teams[slug] = TeamChoice(teamId: t.teamId, typeId: t.typeId, player: t.player)
         save(teams, "teams")
+        if let id = t.teamId {
+            favoriteTeams.removeAll { $0 == id }
+            favoriteTeams.insert(id, at: 0)
+            if favoriteTeams.count > 8 { favoriteTeams.removeLast(favoriteTeams.count - 8) }
+            save(favoriteTeams, "favoriteTeams")
+        }
     }
 
     func removeHistory(_ slug: String) {
@@ -100,13 +109,26 @@ final class Store {
 /// Picks the translation to start with: the one used last time for this title,
 /// else the preferred type (voice-over/subtitles), AnimeLib player before Kodik, then by views.
 enum TranslationPicker {
+    /// AnimeLib player first, then the dubs picked before (favourite on top),
+    /// then the preferred kind (dub or subs), then the most watched.
+    @MainActor
     static func sorted(_ list: [Translation]) -> [Translation] {
         let preferred = Prefs.translationType
+        let favorites = Store.shared.favoriteTeams
+        func rank(_ t: Translation) -> Int {
+            guard let id = t.teamId, let i = favorites.firstIndex(of: id) else { return 99 }
+            return i
+        }
         return list.filter(\.isSupported).sorted { a, b in
-            let ka = (a.isNative ? 0 : 1, preferred == 0 || a.typeId == preferred ? 0 : 1, -a.views)
-            let kb = (b.isNative ? 0 : 1, preferred == 0 || b.typeId == preferred ? 0 : 1, -b.views)
+            let ka = (a.isNative ? 0 : 1, rank(a), preferred == 0 || a.typeId == preferred ? 0 : 1, -a.views)
+            let kb = (b.isNative ? 0 : 1, rank(b), preferred == 0 || b.typeId == preferred ? 0 : 1, -b.views)
             return ka < kb
         }
+    }
+
+    @MainActor
+    static func isFavorite(_ t: Translation) -> Bool {
+        t.teamId != nil && t.teamId == Store.shared.favoriteTeams.first
     }
 
     @MainActor

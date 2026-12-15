@@ -29,7 +29,8 @@ struct PlayerScreen: View {
         .background(vSize == .compact ? Color.black : Color(uiColor: .systemBackground))
         .statusBarHidden(vSize == .compact)
         .task { await model.start() }
-        .onDisappear { model.stop() }
+        .onAppear { model.screenAppeared() }
+        .onDisappear { model.screenDisappeared() }
         .sheet(isPresented: $showLogin, onDismiss: {
             if auth.isLoggedIn { Task { await model.load(model.episode, resume: true) } }
         }) {
@@ -71,7 +72,7 @@ struct PlayerScreen: View {
             case .loading:
                 ProgressView().tint(.white)
             case .native:
-                PlayerControllerView(player: model.player, subtitle: model.subtitleText)
+                PlayerControllerView(model: model, subtitle: model.subtitleText)
             case .kodik(let url):
                 KodikView(url: url)
             case .message(let text):
@@ -239,9 +240,16 @@ struct PlayerScreen: View {
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(t.team)
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(.primary)
+                            HStack(spacing: 5) {
+                                Text(t.team)
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(.primary)
+                                if TranslationPicker.isFavorite(t) {
+                                    Image(systemName: "star.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.yellow)
+                                }
+                            }
                             Text(t.detail)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -269,19 +277,67 @@ struct PlayerScreen: View {
 
 /// System player (PiP, AirPlay, fullscreen) with our subtitles on top of the picture.
 struct PlayerControllerView: UIViewControllerRepresentable {
-    let player: AVPlayer
+    let model: PlayerModel
     let subtitle: String?
 
-    final class Coordinator {
+    @MainActor
+    final class Coordinator: NSObject, AVPlayerViewControllerDelegate {
         var label: UILabel?
+        let model: PlayerModel
+
+        init(model: PlayerModel) { self.model = model }
+
+        func playerViewController(_ vc: AVPlayerViewController,
+                                  willBeginFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator) {
+            model.inSystemFullScreen = true
+        }
+
+        func playerViewController(_ vc: AVPlayerViewController,
+                                  willEndFullScreenPresentationWithAnimationCoordinator coordinator: UIViewControllerTransitionCoordinator) {
+            let wasPlaying = vc.player?.rate ?? 0 > 0
+            coordinator.animate(alongsideTransition: nil) { [model] _ in
+                model.inSystemFullScreen = false
+                // Keep playing in the small player after leaving full screen.
+                if wasPlaying { vc.player?.play() }
+            }
+        }
+
+        func playerViewControllerWillStartPictureInPicture(_ vc: AVPlayerViewController) {
+            model.inPictureInPicture = true
+            PictureInPictureKeeper.shared.controller = vc
+            log("Картинка в картинке: старт")
+        }
+
+        func playerViewController(_ vc: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) {
+            model.inPictureInPicture = false
+            PictureInPictureKeeper.shared.controller = nil
+            log("Картинка в картинке не запустилась: \(error.localizedDescription)")
+        }
+
+        func playerViewControllerDidStopPictureInPicture(_ vc: AVPlayerViewController) {
+            model.pictureInPictureStopped()
+            PictureInPictureKeeper.shared.controller = nil
+            log("Картинка в картинке: стоп")
+        }
+
+        func playerViewControllerShouldAutomaticallyDismissAtPictureInPictureStart(_ vc: AVPlayerViewController) -> Bool {
+            false
+        }
+
+        func playerViewController(_ vc: AVPlayerViewController,
+                                  restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+            completionHandler(!model.isScreenClosed)
+        }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let vc = AVPlayerViewController()
-        vc.player = player
+        vc.player = model.player
+        vc.delegate = context.coordinator
         vc.allowsPictureInPicturePlayback = true
+        vc.updatesNowPlayingInfoCenter = true
         vc.canStartPictureInPictureAutomaticallyFromInline = true
         vc.videoGravity = .resizeAspect
         vc.loadViewIfNeeded()
@@ -305,7 +361,7 @@ struct PlayerControllerView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
-        if vc.player !== player { vc.player = player }
+        if vc.player !== model.player { vc.player = model.player }
         guard let label = context.coordinator.label else { return }
         guard let subtitle else {
             label.attributedText = nil
@@ -377,4 +433,12 @@ struct KodikView: UIViewRepresentable {
         req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
         web.load(req)
     }
+}
+
+/// Holds the player controller while picture in picture runs, so closing the
+/// player screen doesn't stop the floating video.
+@MainActor
+final class PictureInPictureKeeper {
+    static let shared = PictureInPictureKeeper()
+    var controller: AVPlayerViewController?
 }

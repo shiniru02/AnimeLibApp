@@ -30,6 +30,13 @@ final class PlayerModel {
 
     let player = AVPlayer()
 
+    /// The system full-screen player is up. SwiftUI reports the screen as gone
+    /// while it is, so nothing must be torn down then.
+    var inSystemFullScreen = false
+    /// Picture in picture is running; it may outlive this screen.
+    var inPictureInPicture = false
+    private var screenClosed = false
+
     private var cues: [SubtitleCue] = []
     private var timeObserver: Any?
     private var statusObservation: NSKeyValueObservation?
@@ -81,6 +88,28 @@ final class PlayerModel {
         }
         await load(episode, resume: true)
     }
+
+    /// The player screen went away. Keep playing while the system full-screen
+    /// player or picture in picture shows the video.
+    func screenDisappeared() {
+        if inSystemFullScreen { return }
+        if inPictureInPicture {
+            screenClosed = true
+            return
+        }
+        stop()
+    }
+
+    func screenAppeared() {
+        screenClosed = false
+    }
+
+    func pictureInPictureStopped() {
+        inPictureInPicture = false
+        if screenClosed { stop() }
+    }
+
+    var isScreenClosed: Bool { screenClosed }
 
     func stop() {
         record(force: true)
@@ -150,6 +179,7 @@ final class PlayerModel {
     func select(_ t: Translation) async {
         guard t != current else { return }
         Store.shared.setTeam(t, for: anime.slug)
+        translations = TranslationPicker.sorted(translations)
         let position = currentTime
         await play(t, at: position > 5 ? position : nil)
     }
