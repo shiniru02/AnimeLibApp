@@ -293,7 +293,10 @@ final class PlayerModel {
         let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
         let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
         let item = AVPlayerItem(asset: asset)
-        item.preferredForwardBufferDuration = 30
+        // A short buffer and no waiting at the start: the video shows as soon
+        // as there is a picture; both go back to normal once it runs.
+        item.preferredForwardBufferDuration = 8
+        player.automaticallyWaitsToMinimizeStalling = false
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             Task { @MainActor in self?.statusChanged(item) }
         }
@@ -301,6 +304,16 @@ final class PlayerModel {
         // With a spot to continue from, playback starts only once the seek
         // is done, so it never runs from 0:00 first.
         if pendingSeek == nil { player.play() }
+    }
+
+    /// Once the video runs, buffering goes back to the careful defaults.
+    private func afterStart(_ item: AVPlayerItem) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard let self, item === self.player.currentItem else { return }
+            item.preferredForwardBufferDuration = 30
+            self.player.automaticallyWaitsToMinimizeStalling = true
+        }
     }
 
     private func statusChanged(_ item: AVPlayerItem) {
@@ -312,7 +325,9 @@ final class PlayerModel {
                 let d = item.duration.seconds
                 // A spot past the end (another dub can be shorter) starts a bit before it.
                 let target = d.isFinite && d > 0 ? min(seek, d - 3) : seek
-                let tolerance = CMTime(seconds: 1, preferredTimescale: 600)
+                // A few seconds either way lets it jump to the nearest
+                // keyframe, which is much faster than an exact frame.
+                let tolerance = CMTime(seconds: 3, preferredTimescale: 600)
                 player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
                             toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] done in
                     Task { @MainActor in
@@ -320,11 +335,13 @@ final class PlayerModel {
                         log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime)); видео через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с")
                         self.settledAt = Date()
                         self.player.play()
+                        self.afterStart(item)
                     }
                 }
             } else {
                 settledAt = Date()
                 log("Видео готово через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
+                afterStart(item)
             }
         case .failed:
             log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")

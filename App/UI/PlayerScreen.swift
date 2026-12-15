@@ -15,21 +15,31 @@ struct PlayerScreen: View {
 
     private var auth: Auth { Auth.shared }
     private var nowPlaying: NowPlaying { NowPlaying.shared }
-    private var landscape: Bool { vSize == .compact }
+    /// The shrunk player always keeps the upright layout.
+    private var landscape: Bool { vSize == .compact && nowPlaying.expanded }
 
     var body: some View {
         VStack(spacing: 0) {
             video
+                // Shrinks into the small window as the screen is swiped down.
+                .modifier(PlayerGeometryReader(part: .video))
+                .zIndex(1)
             if !landscape {
                 ScrollView {
                     info
                 }
                 .scrollIndicators(.hidden)
+                // Everything under the video fades away on the way down.
+                .modifier(PlayerGeometryReader(part: .info))
             }
         }
-        .background(landscape ? Color.black : Color(uiColor: .systemBackground))
-        .statusBarHidden(landscape && nowPlaying.expanded)
-        .persistentSystemOverlays(landscape && nowPlaying.expanded ? .hidden : .automatic)
+        .background {
+            (landscape ? Color.black : Color(uiColor: .systemBackground))
+                .modifier(PlayerGeometryReader(part: .backdrop))
+                .ignoresSafeArea()
+        }
+        .statusBarHidden(landscape)
+        .persistentSystemOverlays(landscape ? .hidden : .automatic)
         .task { await model.start() }
         .task { await loadRelated() }
         .onAppear { model.screenAppeared() }
@@ -58,9 +68,9 @@ struct PlayerScreen: View {
             Color.black
             // The same video under the system player: picture in picture
             // starts from this layer.
-            PlayerLayerView(player: model.player, pip: .full)
+            PlayerLayerView(player: model.player, pip: true)
                 .opacity(isNative ? 1 : 0)
-            SystemPlayer(model: model, canCollapse: !landscape)
+            SystemPlayer(model: model, canCollapse: !landscape, controls: nowPlaying.expanded)
                 .opacity(isNative ? 1 : 0)
                 .allowsHitTesting(isNative)
             switch model.mode {
@@ -87,7 +97,7 @@ struct PlayerScreen: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if model.inOpening && !Prefs.skipOpening && isNative {
+            if model.inOpening && !Prefs.skipOpening && isNative && nowPlaying.expanded {
                 Button {
                     model.skipOpening()
                 } label: {
@@ -105,7 +115,7 @@ struct PlayerScreen: View {
             }
         }
         .overlay(alignment: .top) {
-            if let notice = model.notice {
+            if let notice = model.notice, nowPlaying.expanded {
                 Text(notice)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.white)
@@ -309,6 +319,8 @@ struct PlayerScreen: View {
 struct SystemPlayer: UIViewControllerRepresentable {
     let model: PlayerModel
     var canCollapse = true
+    /// The system buttons show only on the open screen, not in the small window.
+    var controls = true
 
     func makeCoordinator() -> SystemPlayerCoordinator { SystemPlayerCoordinator(model: model) }
 
@@ -365,6 +377,7 @@ struct SystemPlayer: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
         if vc.player !== model.player { vc.player = model.player }
         context.coordinator.canCollapse = canCollapse
+        if vc.showsPlaybackControls != controls { vc.showsPlaybackControls = controls }
     }
 }
 
