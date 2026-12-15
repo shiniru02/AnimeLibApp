@@ -116,7 +116,10 @@ final class SiteSync {
                 && (b.updated.map { localEntry!.updated > $0.addingTimeInterval(5) } ?? false)
             if !localIsNewer { return (position: b.position, fromSite: true) }
         }
-        if let local, !local.watched, local.position > 10 { return (position: local.position, fromSite: false) }
+        // Where it stopped, even inside the ending; only a played-out episode starts over.
+        if let local, local.position > 10, local.duration - local.position > 5 {
+            return (position: local.position, fromSite: false)
+        }
         return nil
     }
 
@@ -153,7 +156,8 @@ final class SiteSync {
     func push(anime: Anime, episode: Episode, next: Episode?, position: Double, duration: Double,
               translation: Translation?, force: Bool) {
         guard enabled, duration > 0 else { return }
-        let finished = position / duration >= 0.85
+        let finished = WatchRule.isFinished(position: position, duration: duration,
+                                            endingStart: translation?.ending?.from)
         let target = finished ? (next ?? episode) : episode
         let seconds = finished ? (next == nil ? position : 0) : position
         guard finished || position >= 5 else { return }
@@ -171,7 +175,11 @@ final class SiteSync {
             do {
                 try await API.shared.saveSiteProgress(slug: slug, episode: target, seconds: seconds,
                                                       status: status, translation: t)
-                if finished { log("Сайт: серия \(episode.number) просмотрена, дальше \(target.title)") }
+                if finished {
+                    log(next == nil
+                        ? "Сайт: последняя серия \(episode.number) просмотрена (\(Timecode.display(position)) из \(Timecode.display(duration)))"
+                        : "Сайт: серия \(episode.number) просмотрена на \(Timecode.display(position)) из \(Timecode.display(duration)), дальше \(target.title)")
+                }
             } catch {
                 log("Прогресс на сайт не сохранился: \(error.localizedDescription)")
             }

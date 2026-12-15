@@ -201,6 +201,7 @@ struct Translation: Identifiable, Hashable {
     }
 
     var opening: Timecode? { timecodes.first { $0.type == "opening" } }
+    var ending: Timecode? { timecodes.first { $0.type == "ending" } }
 }
 
 struct BookmarkFolder: Identifiable, Hashable {

@@ -24,6 +24,7 @@ actor EpisodeThumbnails {
     private var noVideo: Set<Int> = []
     private var active = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
+    private let slots = 4
 
     nonisolated func cached(_ id: Int) -> UIImage? { thumbCache.object(forKey: id as NSNumber) }
 
@@ -62,9 +63,11 @@ actor EpisodeThumbnails {
             }
             let gen = AVAssetImageGenerator(asset: asset)
             gen.appliesPreferredTrackTransform = true
-            gen.maximumSize = CGSize(width: 400, height: 225)
-            gen.requestedTimeToleranceBefore = CMTime(seconds: 15, preferredTimescale: 600)
-            gen.requestedTimeToleranceAfter = CMTime(seconds: 15, preferredTimescale: 600)
+            gen.maximumSize = CGSize(width: 640, height: 360)
+            // A wide window lets it take the nearest keyframe as is, without
+            // downloading and decoding the frames that follow it.
+            gen.requestedTimeToleranceBefore = CMTime(seconds: 40, preferredTimescale: 600)
+            gen.requestedTimeToleranceAfter = CMTime(seconds: 40, preferredTimescale: 600)
             // A quarter in: past the opening, before the ending.
             let at = length.isFinite && length > 0 ? length * 0.25 : 300
             let (cg, _) = try await gen.image(at: CMTime(seconds: at, preferredTimescale: 600))
@@ -78,14 +81,16 @@ actor EpisodeThumbnails {
         }
     }
 
-    // Two at a time, so a long list doesn't flood the site.
+    // A few at a time, so a long list doesn't flood the site. The newest
+    // request goes first: that is the row on screen now, while older ones
+    // have usually scrolled away (and give up as soon as they get a turn).
     private func acquire() async {
-        if active < 2 { active += 1; return }
+        if active < slots { active += 1; return }
         await withCheckedContinuation { waiting.append($0) }
     }
 
     private func release() {
-        if waiting.isEmpty { active -= 1 } else { waiting.removeFirst().resume() }
+        if waiting.isEmpty { active -= 1 } else { waiting.removeLast().resume() }
     }
 }
 
@@ -119,7 +124,7 @@ struct EpisodeThumb: View {
                 image = c
             } else {
                 // Skip rows that only fly past while scrolling.
-                try? await Task.sleep(nanoseconds: 350_000_000)
+                try? await Task.sleep(nanoseconds: 200_000_000)
                 if Task.isCancelled { return }
                 let img = await EpisodeThumbnails.shared.image(for: episodeId)
                 if Task.isCancelled { return }

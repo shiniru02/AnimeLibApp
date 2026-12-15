@@ -1,10 +1,5 @@
 import SwiftUI
 
-struct PlayRequest: Identifiable {
-    let id = UUID()
-    let episode: Episode
-}
-
 /// Title page laid out like Aidoku's manga page: cover and title on top,
 /// labels, description, tags, a big watch button and the episode list.
 struct AnimeDetailView: View {
@@ -17,7 +12,6 @@ struct AnimeDetailView: View {
     @State private var error: String?
     @State private var descriptionExpanded = false
     @State private var newestFirst = false
-    @State private var playing: PlayRequest?
 
     private var store: Store { Store.shared }
     private var sync: SiteSync { SiteSync.shared }
@@ -60,9 +54,6 @@ struct AnimeDetailView: View {
             if details == nil { await load() }
         }
         .refreshable { await load() }
-        .fullScreenCover(item: $playing) { req in
-            PlayerScreen(anime: shown, episodes: episodes, start: req.episode)
-        }
     }
 
     // MARK: Header
@@ -117,7 +108,7 @@ struct AnimeDetailView: View {
             }
 
             Button {
-                if let ep = nextEpisode { playing = PlayRequest(episode: ep) }
+                if let ep = nextEpisode { play(ep) }
             } label: {
                 if loading && episodes.isEmpty {
                     Text("Загрузка…")
@@ -213,8 +204,11 @@ struct AnimeDetailView: View {
 
     private var multiSeason: Bool { Set(episodes.map(\.season)).count > 1 }
 
+    // A Group, not a VStack: each row becomes its own item of the lazy stack,
+    // so frames load only for the rows on screen, not for the whole list.
+    @ViewBuilder
     private var episodeList: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        Group {
             HStack {
                 Text(episodes.isEmpty ? (loading ? "" : "Нет серий") : "\(episodes.count) \(plural(episodes.count))")
                     .font(.headline)
@@ -239,7 +233,7 @@ struct AnimeDetailView: View {
 
             ForEach(newestFirst ? Array(episodes.reversed()) : episodes) { ep in
                 Button {
-                    playing = PlayRequest(episode: ep)
+                    play(ep)
                 } label: {
                     EpisodeRow(episode: ep, season: multiSeason ? ep.season : nil,
                                progress: store.progress[ep.id],
@@ -252,6 +246,10 @@ struct AnimeDetailView: View {
                 Divider().padding(.leading, 20)
             }
         }
+    }
+
+    private func play(_ ep: Episode) {
+        NowPlaying.shared.open(anime: shown, episodes: episodes, start: ep)
     }
 
     private func plural(_ n: Int) -> String {
@@ -309,7 +307,7 @@ struct EpisodeRow: View {
     var body: some View {
         HStack(spacing: 12) {
             EpisodeThumb(episodeId: episode.id, fallback: fallback, duration: $duration)
-                .frame(width: 112, height: 63)
+                .frame(width: 168, height: 95)
                 .overlay(alignment: .bottomTrailing) {
                     if let duration {
                         Text(Timecode.display(duration))

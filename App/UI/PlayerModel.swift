@@ -56,6 +56,7 @@ final class PlayerModel {
     private var candidates: [URL] = []
     private var candidateIndex = 0
     private var pendingSeek: Double?
+    @ObservationIgnored private var settledAt: Date?
     private(set) var animeId: Int?
     private var markedViewed: Set<Int> = []
     private var skippedOpening = false
@@ -270,6 +271,7 @@ final class PlayerModel {
         guard token == loadToken, current == t else { return }
         candidateIndex = 0
         pendingSeek = position
+        settledAt = nil
         mode = .native
         log("AnimeLib: \(t.team) · \(t.typeLabel) · \(q.quality)p")
         startCandidate()
@@ -291,7 +293,9 @@ final class PlayerModel {
             Task { @MainActor in self?.statusChanged(item) }
         }
         player.replaceCurrentItem(with: item)
-        player.play()
+        // With a spot to continue from, playback starts only once the seek
+        // is done, so it never runs from 0:00 first.
+        if pendingSeek == nil { player.play() }
     }
 
     private func statusChanged(_ item: AVPlayerItem) {
@@ -300,7 +304,21 @@ final class PlayerModel {
         case .readyToPlay:
             if let seek = pendingSeek {
                 pendingSeek = nil
-                player.seek(to: CMTime(seconds: seek, preferredTimescale: 600))
+                let d = item.duration.seconds
+                // A spot past the end (another dub can be shorter) starts a bit before it.
+                let target = d.isFinite && d > 0 ? min(seek, d - 3) : seek
+                let tolerance = CMTime(seconds: 1, preferredTimescale: 600)
+                player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
+                            toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] done in
+                    Task { @MainActor in
+                        guard let self, item === self.player.currentItem else { return }
+                        log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime))")
+                        self.settledAt = Date()
+                        self.player.play()
+                    }
+                }
+            } else {
+                settledAt = Date()
             }
         case .failed:
             log("Видео не открылось: \(item.error?.localizedDescription ?? "неизвестная ошибка")")
@@ -368,10 +386,14 @@ final class PlayerModel {
 
         record(force: false)
 
-        if d > 0, t / d >= 0.85, !markedViewed.contains(episode.id) {
+        // Only after a few seconds of real playback at the new spot, so a
+        // resume or a seek doesn't count as watching.
+        let settled = settledAt.map { Date().timeIntervalSince($0) > 8 } ?? false
+        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: current?.ending?.from),
+           !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
-                log("Отмечаю серию \(episode.number) просмотренной на сайте")
+                log("Отмечаю серию \(episode.number) просмотренной на сайте: \(Timecode.display(t)) из \(Timecode.display(d))")
                 Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }
             }
         }
@@ -427,7 +449,7 @@ final class PlayerModel {
         guard case .kodik = mode, t.isFinite, t >= 0 else { return }
         kodikPosition = t
         record(force: false)
-        if kodikLength > 0, t / kodikLength >= 0.85, !markedViewed.contains(episode.id) {
+        if WatchRule.isFinished(position: t, duration: kodikLength), !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 Task { await API.shared.markViewed(animeId: animeId, translationId: cur.id) }

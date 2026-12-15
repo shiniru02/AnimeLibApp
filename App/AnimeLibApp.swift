@@ -17,6 +17,17 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        ZStack {
+            tabs
+            PlayerHost()
+        }
+        .task { await Auth.shared.ensureUser() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { Store.shared.persist() }
+        }
+    }
+
+    private var tabs: some View {
         TabView {
             Tab("Библиотека", systemImage: "books.vertical.fill") { LibraryView() }
             Tab("Каталог", systemImage: "square.grid.2x2.fill") { BrowseView() }
@@ -26,10 +37,6 @@ struct RootView: View {
             Tab("Поиск", systemImage: "magnifyingglass", role: .search) { SearchView() }
         }
         .modifier(GlassTabBar())
-        .task { await Auth.shared.ensureUser() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { Store.shared.persist() }
-        }
     }
 }
 

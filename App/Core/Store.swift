@@ -21,7 +21,19 @@ struct EpisodeProgress: Codable, Hashable {
     var position: Double
     var duration: Double
     var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
-    var watched: Bool { fraction >= 0.85 }
+    var watched: Bool { WatchRule.isFinished(position: position, duration: duration) }
+}
+
+/// When an episode counts as watched: once only the ending is left.
+enum WatchRule {
+    /// The ending's start from the site when it is known, otherwise the
+    /// last 90 seconds of a normal episode (less for short ones).
+    static func isFinished(position: Double, duration: Double, endingStart: Double? = nil) -> Bool {
+        guard duration > 0, position > 0 else { return false }
+        if let e = endingStart, e > duration * 0.5, e < duration { return position >= e - 2 }
+        let tail = max(20, min(90, duration * 0.08))
+        return duration - position <= tail
+    }
 }
 
 /// Which team/translation type was picked for a title last time.

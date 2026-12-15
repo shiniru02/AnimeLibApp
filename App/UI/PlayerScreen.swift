@@ -5,20 +5,16 @@ import WebKit
 /// Watch screen: the system iOS player on top, then the title, dub and
 /// quality, comments, a row of episodes with frames and other seasons.
 struct PlayerScreen: View {
-    @State private var model: PlayerModel
+    let model: PlayerModel
     @State private var showLogin = false
     @State private var showEpisodes = false
     @State private var showComments = false
     @State private var related: [RelatedTitle] = []
     @State private var openRelated: RelatedTitle?
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var vSize
 
-    init(anime: Anime, episodes: [Episode], start: Episode) {
-        _model = State(initialValue: PlayerModel(anime: anime, episodes: episodes, episode: start))
-    }
-
     private var auth: Auth { Auth.shared }
+    private var nowPlaying: NowPlaying { NowPlaying.shared }
     private var landscape: Bool { vSize == .compact }
 
     var body: some View {
@@ -32,8 +28,8 @@ struct PlayerScreen: View {
             }
         }
         .background(landscape ? Color.black : Color(uiColor: .systemBackground))
-        .statusBarHidden(landscape)
-        .persistentSystemOverlays(landscape ? .hidden : .automatic)
+        .statusBarHidden(landscape && nowPlaying.expanded)
+        .persistentSystemOverlays(landscape && nowPlaying.expanded ? .hidden : .automatic)
         .task { await model.start() }
         .task { await loadRelated() }
         .onAppear { model.screenAppeared() }
@@ -61,7 +57,7 @@ struct PlayerScreen: View {
         ZStack {
             Color.black
             // Always in place, so picture in picture survives episode changes.
-            SystemPlayer(model: model)
+            SystemPlayer(model: model, canCollapse: !landscape)
                 .opacity(isNative ? 1 : 0)
                 .allowsHitTesting(isNative)
             switch model.mode {
@@ -127,6 +123,20 @@ struct PlayerScreen: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: landscape ? .infinity : nil)
         .ignoresSafeArea(edges: landscape ? .all : [])
+        // Kodik, loading and messages: the system player catches the swipe itself.
+        .simultaneousGesture(isNative || landscape ? nil : collapseDrag)
+    }
+
+    /// Swipe down, as in YouTube, to shrink the player into the corner.
+    private var collapseDrag: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .onChanged { v in
+                guard v.translation.height > abs(v.translation.width) else { return }
+                nowPlaying.dragChanged(v.translation.height)
+            }
+            .onEnded { v in
+                nowPlaying.dragEnded(v.translation.height, velocity: v.velocity.height)
+            }
     }
 
     // MARK: Info under the video
@@ -155,10 +165,7 @@ struct PlayerScreen: View {
                 }
                 Spacer(minLength: 0)
                 Button {
-                    // Closing here, not on disappear: the system full-screen
-                    // player also hides this screen for a while.
-                    model.screenDisappeared()
-                    dismiss()
+                    nowPlaying.collapse()
                 } label: {
                     Image(systemName: "chevron.down")
                         .font(.system(size: 15, weight: .semibold))
@@ -166,7 +173,7 @@ struct PlayerScreen: View {
                         .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Закрыть")
+                .accessibilityLabel("Свернуть")
             }
 
             ScrollView(.horizontal) {
@@ -218,7 +225,7 @@ struct PlayerScreen: View {
 
     private func loadRelated() async {
         do {
-            let items = try await API.shared.relations(model.anime.slug)
+            let items = try await API.shared.franchise(of: model.anime)
             withAnimation { related = items }
         } catch {
             log("Связанные тайтлы: \(error.localizedDescription)")
@@ -261,17 +268,18 @@ struct PlayerScreen: View {
     private var qualityMenu: some View {
         if let t = model.current, t.isNative, t.qualities.count > 1 {
             Menu {
-                ForEach(t.qualities, id: \.quality) { q in
-                    Button {
-                        Task { await model.setQuality(q.quality) }
-                    } label: {
-                        if model.quality == q.quality {
-                            Label("\(q.quality)p", systemImage: "checkmark")
-                        } else {
-                            Text("\(q.quality)p")
-                        }
+                // A picker keeps one column for the checkmark, so the labels line up;
+                // verbatim text, so 1080 isn't shown as "1 080".
+                Picker("Качество", selection: Binding(
+                    get: { model.quality ?? 0 },
+                    set: { q in Task { await model.setQuality(q) } }
+                )) {
+                    ForEach(t.qualities, id: \.quality) { q in
+                        Text(verbatim: "\(q.quality)p").tag(q.quality)
                     }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             } label: {
                 PickerChip(icon: "sparkles.tv", title: model.quality.map { "\($0)p" } ?? "Качество")
             }
@@ -285,6 +293,7 @@ struct PlayerScreen: View {
 /// subtitles, picture in picture, AirPlay and full screen come from the system.
 struct SystemPlayer: UIViewControllerRepresentable {
     let model: PlayerModel
+    var canCollapse = true
 
     func makeCoordinator() -> SystemPlayerCoordinator { SystemPlayerCoordinator(model: model) }
 
@@ -300,6 +309,13 @@ struct SystemPlayer: UIViewControllerRepresentable {
         vc.view.backgroundColor = .black
         vc.delegate = context.coordinator
         context.coordinator.controller = vc
+
+        // A downward swipe on the video shrinks the player (the system
+        // controls keep their own taps and the scrubber its sideways drag).
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(SystemPlayerCoordinator.pan(_:)))
+        pan.delegate = context.coordinator
+        pan.cancelsTouchesInView = false
+        vc.view.addGestureRecognizer(pan)
 
         // Subtitles from the site are separate files, so they are drawn over
         // the video here; this layer goes to full screen with the video.
@@ -332,16 +348,47 @@ struct SystemPlayer: UIViewControllerRepresentable {
 
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
         if vc.player !== model.player { vc.player = model.player }
+        context.coordinator.canCollapse = canCollapse
     }
 }
 
 /// Not tied to the main actor in its declaration: AVKit may or may not mark
 /// this delegate so, and its calls always arrive on the main thread.
-final class SystemPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate {
+final class SystemPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate, UIGestureRecognizerDelegate {
     let model: PlayerModel
     var controller: AVPlayerViewController?
+    var canCollapse = true
 
     init(model: PlayerModel) { self.model = model }
+
+    @objc func pan(_ g: UIPanGestureRecognizer) {
+        let dy = g.translation(in: g.view?.window).y
+        MainActor.assumeIsolated {
+            switch g.state {
+            case .changed:
+                NowPlaying.shared.dragChanged(dy)
+            case .ended:
+                NowPlaying.shared.dragEnded(dy, velocity: g.velocity(in: g.view?.window).y)
+            case .cancelled, .failed:
+                NowPlaying.shared.dragEnded(0, velocity: 0)
+            default:
+                break
+            }
+        }
+    }
+
+    func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard canCollapse, let pan = g as? UIPanGestureRecognizer, let view = pan.view,
+              let window = view.window else { return false }
+        // Not in the system full screen, where its own swipe closes full screen.
+        guard view.bounds.height < window.bounds.height * 0.6 else { return false }
+        let v = pan.velocity(in: view)
+        return v.y > 0 && v.y > abs(v.x) * 1.5
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
 
     func playerViewControllerShouldAutomaticallyDismissAtPictureInPictureStart(_ c: AVPlayerViewController) -> Bool {
         false
@@ -374,7 +421,12 @@ final class SystemPlayerCoordinator: NSObject, AVPlayerViewControllerDelegate {
 
     func playerViewController(_ c: AVPlayerViewController,
                               restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
-        let open = MainActor.assumeIsolated { !model.isScreenClosed }
+        let open = MainActor.assumeIsolated { () -> Bool in
+            guard !model.isScreenClosed else { return false }
+            // Back from picture in picture: show the full watch screen again.
+            if NowPlaying.shared.model === model { NowPlaying.shared.expand() }
+            return true
+        }
         completionHandler(open)
     }
 }
@@ -452,7 +504,7 @@ struct EpisodeStrip: View {
             : Store.shared.progress[ep.id].flatMap { $0.watched ? nil : $0.fraction }
         return VStack(alignment: .leading, spacing: 6) {
             EpisodeThumb(episodeId: ep.id, fallback: model.anime.cover)
-                .frame(width: 168, height: 95)
+                .frame(width: 252, height: 142)
                 .overlay(alignment: .topLeading) {
                     if isCurrent {
                         Text("СЕЙЧАС")
@@ -492,7 +544,7 @@ struct EpisodeStrip: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .frame(width: 168)
+        .frame(width: 252)
         .contentShape(Rectangle())
     }
 
@@ -515,59 +567,166 @@ struct EpisodeStrip: View {
 struct RelatedTitle: Identifiable, Hashable {
     let label: String
     let anime: Anime
+    var isCurrent = false
     var id: String { anime.slug }
+}
+
+private struct RelationLink {
+    enum Kind { case prequel, sequel, other }
+    let kind: Kind
+    let label: String
+    let anime: Anime
 }
 
 extension API {
     /// Sequels, prequels and the like: GET /anime/{slug}/relations.
-    func relations(_ slug: String) async throws -> [RelatedTitle] {
+    fileprivate func relationLinks(_ slug: String) async throws -> [RelationLink] {
         let d = try await call("/anime/\(slug)/relations").data
-        return d.array.compactMap { r -> RelatedTitle? in
+        var seen = Set<String>()
+        return d.array.compactMap { r -> RelationLink? in
             let m = r["media"]
             let isAnime = m["model"].string == "anime" || m["site"].int == Config.siteId
-            guard isAnime, let anime = Anime(m) else { return nil }
-            return RelatedTitle(label: r["related_type"]["label"].string ?? "", anime: anime)
+            guard isAnime, let anime = Anime(m), anime.slug != slug else { return nil }
+            let label = r["related_type"]["label"].string ?? ""
+            let id = r["related_type"]["id"].int
+            // The site sends some links twice.
+            guard seen.insert("\(label)|\(anime.slug)").inserted else { return nil }
+            let kind: RelationLink.Kind = id == 3 || label == "Предыстория" ? .prequel
+                : id == 4 || label == "Продолжение" ? .sequel : .other
+            return RelationLink(kind: kind, label: label, anime: anime)
         }
     }
+
+    /// Every season of the franchise in order, with this title among them,
+    /// then the other related titles (films, spin-offs). The site itself only
+    /// links each season to the one before and after it, so the chain is
+    /// walked step by step through those links.
+    func franchise(of anime: Anime) async throws -> [RelatedTitle] {
+        if let cached = await FranchiseCache.shared.get(anime.slug) { return cached }
+        var place: [String: Int] = [anime.slug: 0]
+        var titles: [String: Anime] = [anime.slug: anime]
+        var others: [RelatedTitle] = []
+        var frontier = [anime.slug]
+        var first = true
+
+        while !frontier.isEmpty, titles.count < 30 {
+            let batch = frontier
+            frontier = []
+            var found: [(String, [RelationLink])] = []
+            if first {
+                found = [(anime.slug, try await relationLinks(anime.slug))]
+                first = false
+            } else {
+                found = await withTaskGroup(of: (String, [RelationLink]).self) { group in
+                    for slug in batch {
+                        group.addTask { (slug, (try? await self.relationLinks(slug)) ?? []) }
+                    }
+                    var out: [(String, [RelationLink])] = []
+                    for await r in group { out.append(r) }
+                    return out
+                }
+            }
+            for (slug, links) in found {
+                guard let at = place[slug] else { continue }
+                for l in links {
+                    switch l.kind {
+                    case .prequel, .sequel:
+                        guard place[l.anime.slug] == nil else { continue }
+                        place[l.anime.slug] = at + (l.kind == .sequel ? 1 : -1)
+                        titles[l.anime.slug] = l.anime
+                        frontier.append(l.anime.slug)
+                    case .other:
+                        if slug == anime.slug { others.append(RelatedTitle(label: l.label, anime: l.anime)) }
+                    }
+                }
+            }
+        }
+
+        let chain = titles.values.sorted {
+            let a = place[$0.slug] ?? 0, b = place[$1.slug] ?? 0
+            return a != b ? a < b : ($0.year ?? "") < ($1.year ?? "")
+        }
+        var season = 0
+        var result = chain.map { a -> RelatedTitle in
+            var label = a.type ?? ""
+            if a.type == "TV Сериал" {
+                season += 1
+                label = "Сезон \(season)"
+            }
+            return RelatedTitle(label: label, anime: a, isCurrent: a.slug == anime.slug)
+        }
+        if result.count == 1 { result = [] }
+        result += others.filter { titles[$0.anime.slug] == nil }
+        log("Сезоны \(anime.slug): в цепочке \(chain.count), другое связанное \(others.count)")
+        await FranchiseCache.shared.set(anime.slug, result)
+        return result
+    }
+}
+
+private actor FranchiseCache {
+    static let shared = FranchiseCache()
+    private var items: [String: [RelatedTitle]] = [:]
+    func get(_ slug: String) -> [RelatedTitle]? { items[slug] }
+    func set(_ slug: String, _ value: [RelatedTitle]) { items[slug] = value }
 }
 
 struct RelatedRow: View {
     let items: [RelatedTitle]
     let open: (RelatedTitle) -> Void
 
+    private var hasSeasons: Bool { items.contains(where: \.isCurrent) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Другие сезоны")
+            Text(hasSeasons ? "Все сезоны" : "Связанное")
                 .font(.headline)
                 .padding(.horizontal, 16)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
-                    ForEach(items) { r in
-                        Button { open(r) } label: {
-                            HStack(spacing: 10) {
-                                CoverView(url: r.anime.thumb ?? r.anime.cover, cornerRadius: 6)
-                                    .frame(width: 44)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.anime.title)
-                                        .font(.subheadline.weight(.semibold))
-                                        .lineLimit(2)
-                                    Text([r.label, r.anime.type].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                                .frame(width: 130, alignment: .leading)
-                            }
-                            .padding(10)
-                            .background(Color(uiColor: .secondarySystemBackground),
-                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(items) { r in
+                            Button { open(r) } label: { card(r) }
+                                .buttonStyle(.plain)
+                                .disabled(r.isCurrent)
+                                .id(r.id)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
+                .scrollIndicators(.hidden)
+                .task(id: items.count) {
+                    guard let cur = items.first(where: \.isCurrent) else { return }
+                    try? await Task.sleep(nanoseconds: 80_000_000)
+                    proxy.scrollTo(cur.id, anchor: .center)
+                }
             }
-            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func card(_ r: RelatedTitle) -> some View {
+        HStack(spacing: 10) {
+            CoverView(url: r.anime.thumb ?? r.anime.cover, cornerRadius: 6)
+                .frame(width: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.anime.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                Text(r.isCurrent ? [r.label, "смотрите сейчас"].filter { !$0.isEmpty }.joined(separator: " · ")
+                     : [r.label, r.anime.year ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(r.isCurrent ? Color.accentColor : .secondary)
+                    .lineLimit(1)
+            }
+            .frame(width: 130, alignment: .leading)
+        }
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            if r.isCurrent {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+            }
         }
     }
 }
