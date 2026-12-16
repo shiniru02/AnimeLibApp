@@ -42,9 +42,11 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Аккаунт") {
+                // Both accounts alike: the service as the header, «Аккаунт» and
+                // the name, then the red way out.
+                Section("AnimeLib") {
                     if auth.isLoggedIn {
-                        LabeledContent("Вы вошли как", value: auth.username ?? "…")
+                        LabeledContent("Аккаунт", value: auth.username ?? "…")
                         Button("Выйти", role: .destructive) { confirmLogout = true }
                     } else {
                         Button("Войти в аккаунт AnimeLib") { showLogin = true }
@@ -53,15 +55,7 @@ struct SettingsView: View {
 
                 Section {
                     if kiku.isConnected {
-                        HStack {
-                            Text(kiku.handle.map { "Подключён @\($0)" } ?? "Подключён (\(kiku.accountLabel))")
-                            Spacer()
-                            if let name = kiku.displayName, !name.isEmpty, kiku.handle != nil {
-                                Text(name)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
+                        LabeledContent("Аккаунт", value: kiku.handle.map { "@\($0)" } ?? kiku.accountLabel)
                         Toggle("Отмечать просмотренные серии в Kiku", isOn: $kikuScrobble)
                         Button("Отключить", role: .destructive) { confirmKikuLogout = true }
                     } else {
@@ -98,10 +92,10 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink(value: SettingsRoute.history) {
-                        Label("История просмотра", systemImage: "clock")
+                        Label("История просмотра", systemImage: "clock.arrow.circlepath")
                     }
                     NavigationLink(value: SettingsRoute.backups) {
-                        Label("Резервные копии", systemImage: "externaldrive.badge.timemachine")
+                        Label("Резервные копии", systemImage: "externaldrive")
                     }
                 }
 
@@ -188,6 +182,8 @@ struct SettingsView: View {
                     Text("Неофициальный клиент AnimeLib для личного использования. Внешний вид по мотивам Aidoku.")
                 }
             }
+            // Switches in the app's colour, not the system green.
+            .tint(.accentColor)
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 84, for: .scrollContent)
             // A readable width on an iPad, in the middle, like the system's settings.

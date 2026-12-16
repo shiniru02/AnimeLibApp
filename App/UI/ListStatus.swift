@@ -43,16 +43,17 @@ struct ListStatusButton: View {
                         ProgressView().controlSize(.small)
                     } else {
                         Image(systemName: current == nil ? "bookmark" : "bookmark.fill")
+                            .foregroundStyle(Color.accentColor)
                     }
                     Text(currentName ?? "В список")
                         .lineLimit(1)
                     Image(systemName: "chevron.down")
                         .font(.caption2.weight(.bold))
+                        .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 10)
             }
             .menuStyle(.button)
-            .buttonStyle(ActionButtonStyle())
+            .buttonStyle(CapsuleButtonStyle())
             .disabled(busy)
             .task {
                 if folders.isEmpty { folders = await ListFolders.load() }

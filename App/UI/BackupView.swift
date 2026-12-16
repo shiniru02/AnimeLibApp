@@ -54,10 +54,10 @@ struct BackupView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name)
-                                    .font(.subheadline.weight(.medium))
+                                    .font(.cardTitle)
                                     .lineLimit(1)
                                 Text("\(item.date.formatted(date: .abbreviated, time: .shortened)) · \(ByteText.string(item.size))")
-                                    .font(.caption)
+                                    .font(.meta)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()

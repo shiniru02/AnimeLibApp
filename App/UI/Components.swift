@@ -65,64 +65,33 @@ struct AnimeGridCell: View {
     }
 }
 
-struct LabelView: View {
-    let text: String
-    var background = Color(uiColor: .tertiarySystemFill)
-
-    var body: some View {
-        Text(text)
-            .lineLimit(1)
-            .foregroundStyle(.secondary)
-            .font(.caption2)
-            .padding(.vertical, 4)
-            .padding(.horizontal, 8)
-            .background(background)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-    }
-}
-
-struct TagView: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .lineLimit(1)
-            .foregroundStyle(.secondary)
-            .font(.footnote)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .background(Color(uiColor: .tertiarySystemFill))
-            .clipShape(Capsule())
-    }
-}
-
-/// Square-ish action button from the title header.
-struct ActionButtonStyle: ButtonStyle {
-    var selected = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(selected ? Color.white : Color.accentColor)
-            .opacity(configuration.isPressed ? 0.4 : 1)
-            .font(.system(size: 15, weight: .regular))
-            .frame(minWidth: 40, minHeight: 32)
-            .padding(.horizontal, selected ? 0 : 0)
-            .background(selected ? Color.accentColor : Color(uiColor: .secondarySystemFill))
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-    }
-}
-
-/// Big tinted button ("Смотреть").
+/// The page's main action («Продолжить · Серия 760 с 4:24»): a wide
+/// capsule; how much of the episode is seen shows as a lighter part.
 struct PrimaryButtonStyle: ButtonStyle {
+    var progress: Double?
+    @Environment(\.isEnabled) private var enabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14, weight: .medium))
-            .frame(maxWidth: .infinity)
-            .padding(11)
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .foregroundStyle(.white)
-            .background(Color.accentColor)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Color.accentColor
+                        if let progress, progress > 0.01 {
+                            Color.white.opacity(0.16)
+                                .frame(width: g.size.width * min(progress, 1))
+                        }
+                    }
+                }
+            }
+            .clipShape(Capsule())
+            .opacity(configuration.isPressed ? 0.7 : (enabled ? 1 : 0.5))
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
@@ -133,24 +102,6 @@ struct DarkOverlayButtonStyle: ButtonStyle {
         configuration.label
             .opacity(configuration.isPressed ? 0.6 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-/// Chip used for folders, qualities and episodes.
-struct ChipButtonStyle: ButtonStyle {
-    var selected: Bool
-    var dimmed = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(selected ? .semibold : .regular))
-            .foregroundStyle(selected ? Color.white : (dimmed ? Color.secondary : Color.primary))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill))
-            .clipShape(Capsule())
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .animation(.snappy(duration: 0.2), value: selected)
     }
 }
 
@@ -190,7 +141,7 @@ struct ExpandableText: View {
         if expanded || width <= 0 {
             Text(text).lineLimit(expanded ? nil : Self.lines)
         } else if let cut = Self.cut(Self.flat(text), width: width) {
-            (Text(cut + "… ") + Text(Self.more).foregroundColor(.accentColor).fontWeight(.medium))
+            (Text(cut + "… ") + Text(Self.more).foregroundColor(.accentColor).fontWeight(.semibold))
                 .lineLimit(Self.lines)
         } else {
             Text(Self.flat(text)).lineLimit(Self.lines)

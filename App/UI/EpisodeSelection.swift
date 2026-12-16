@@ -220,7 +220,7 @@ struct SelectionBar: View {
                 if toDownload > 0 || toDelete == 0 {
                     Button(action: download) {
                         Label(downloadTitle, systemImage: "arrow.down.to.line")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 46)
                             .background(Color.accentColor.opacity(toDownload > 0 ? 1 : 0.4), in: Capsule())
@@ -231,7 +231,7 @@ struct SelectionBar: View {
                 if toDelete > 0 {
                     Button(role: .destructive, action: delete) {
                         Label("Удалить \(toDelete)", systemImage: "trash")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.headline)
                             .foregroundStyle(.red)
                             .padding(.horizontal, 16)
                             .frame(maxWidth: toDownload > 0 ? nil : .infinity, minHeight: 46)
@@ -252,12 +252,13 @@ struct SelectionBar: View {
             Text(text)
                 .lineLimit(1)
             Image(systemName: "chevron.down")
-                .font(.system(size: 10, weight: .bold))
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
         }
-        .font(.system(size: 13, weight: .semibold))
+        .font(.chip)
         .foregroundStyle(Color.primary)
-        .padding(.horizontal, 11)
-        .frame(height: 30)
+        .padding(.horizontal, 14)
+        .frame(height: 34)
         .background(Color.primary.opacity(0.08), in: Capsule())
     }
 }

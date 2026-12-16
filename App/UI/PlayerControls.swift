@@ -441,7 +441,7 @@ struct PlayerScrubber: View {
                                 .foregroundStyle(.white.opacity(0.85))
                         }
                     }
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)

@@ -101,7 +101,7 @@ struct CapsuleButtonStyle: ButtonStyle {
             .lineLimit(1)
             .foregroundStyle(prominent ? Color.white : (tinted ? Color.accentColor : Color.primary))
             .padding(.horizontal, 14)
-            .frame(minHeight: 36)
+            .frame(minHeight: 38)
             .background(prominent ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: Capsule())
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.6 : 1)

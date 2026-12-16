@@ -203,7 +203,7 @@ struct PlayerScreen: View {
         .overlay(alignment: .top) {
             if let notice = model.notice, nowPlaying.expanded {
                 Text(notice)
-                    .font(.footnote.weight(.medium))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
@@ -271,7 +271,7 @@ struct PlayerScreen: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.anime.title)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3.bold())
                         .lineLimit(2)
                     Text(episodeLine)
                         .font(.subheadline)
@@ -316,7 +316,7 @@ struct PlayerScreen: View {
                         Spacer()
                     }
                     .padding(12)
-                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -752,18 +752,21 @@ struct EpisodeStrip: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Серии")
-                .font(.headline)
-            Spacer()
-            Button(action: showAll) {
-                Text("\(model.episode.number) из \(model.episodes.count) · Все")
-                    .font(.footnote)
+        SectionHeader("Серии") { allButton }
+            .padding(.horizontal, 16)
+    }
+
+    /// «760 из 1 180  Все ›»: where we are, and the whole list.
+    private var allButton: some View {
+        Button(action: showAll) {
+            HStack(spacing: 8) {
+                Text("\(model.episode.number) из \(model.episodes.count)")
+                    .font(.meta)
                     .foregroundStyle(.secondary)
+                AllLink()
             }
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
     }
 
     /// Scrolled by the column itself, which brings the current one into view.
@@ -788,18 +791,7 @@ struct EpisodeStrip: View {
 
     private var row: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Серии")
-                    .font(.headline)
-                Spacer()
-                Button(action: showAll) {
-                    Text("\(model.episode.number) из \(model.episodes.count) · Все")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 16)
+            header
 
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
@@ -846,11 +838,11 @@ struct EpisodeStrip: View {
         return VStack(alignment: .leading, spacing: 6) {
             thumb(ep, isCurrent: isCurrent, watched: watched, width: 252)
             Text(ep.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.cardTitle)
                 .lineLimit(1)
             Text(status(ep, isCurrent: isCurrent, watched: watched))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.meta)
+                .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
                 .lineLimit(1)
         }
         .frame(width: 252)
@@ -865,10 +857,10 @@ struct EpisodeStrip: View {
             thumb(ep, isCurrent: isCurrent, watched: watched, width: 168)
             VStack(alignment: .leading, spacing: 4) {
                 Text(ep.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.cardTitle)
                     .lineLimit(2)
                 Text(status(ep, isCurrent: isCurrent, watched: watched))
-                    .font(.caption)
+                    .font(.meta)
                     .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
                     .lineLimit(2)
             }
@@ -885,13 +877,7 @@ struct EpisodeStrip: View {
             .frame(width: width, height: (width * 142 / 252).rounded())
             .overlay(alignment: .topLeading) {
                 if isCurrent {
-                    Text("СЕЙЧАС")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 4))
-                        .padding(6)
+                    Badge(text: "СЕЙЧАС").padding(6)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -907,10 +893,10 @@ struct EpisodeStrip: View {
                     .frame(height: 3)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay {
                 if isCurrent {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                         .strokeBorder(Color.accentColor, lineWidth: 2)
                 }
             }
@@ -1239,8 +1225,8 @@ struct SeasonsPreview: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(.primary)
             .padding(12)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
     }
@@ -1429,7 +1415,7 @@ struct PickerChip: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tint)
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.chip)
                 .lineLimit(1)
                 .truncationMode(.tail)
             if showsChevron {
@@ -1440,7 +1426,7 @@ struct PickerChip: View {
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .frame(minHeight: 38)
         .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
         .contentShape(Capsule())
     }

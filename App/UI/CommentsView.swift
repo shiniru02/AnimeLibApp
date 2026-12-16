@@ -93,8 +93,8 @@ struct CommentsPreview: View {
             .frame(maxWidth: .infinity, maxHeight: compact ? .infinity : nil, alignment: .topLeading)
             .foregroundStyle(.primary)
             .padding(12)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
         .task(id: episode.id) {

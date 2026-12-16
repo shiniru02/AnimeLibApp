@@ -6,6 +6,7 @@ import SwiftUI
 struct BrowseView: View {
     @Namespace private var ns
     @State private var query = ""
+    @AppStorage(Prefs.Key.feedAdult) private var adult = true
 
     private var search: SearchState { SearchState.shared }
 
@@ -16,16 +17,21 @@ struct BrowseView: View {
                     .padding(.bottom, 6)
                 Group {
                     if query.isEmpty {
-                        if search.recent.isEmpty {
+                        if search.recent.isEmpty && popular.isEmpty {
                             ContentUnavailableView("Здесь будут недавние запросы",
                                                    systemImage: "magnifyingglass",
                                                    description: Text("Наберите название тайтла внизу."))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         } else {
+                            // Not an empty page: recent searches, then what is
+                            // watched most now (the feed's saved top row).
                             ScrollView {
-                                recent
-                                    .padding(.vertical, 8)
-                                    .padding(.bottom, 84)
+                                VStack(alignment: .leading, spacing: 26) {
+                                    if !search.recent.isEmpty { recent }
+                                    if !popular.isEmpty { popularRow }
+                                }
+                                .padding(.vertical, 8)
+                                .padding(.bottom, 84)
                             }
                             .overlay(alignment: .top) {
                                 TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
@@ -60,9 +66,7 @@ struct BrowseView: View {
     /// Searches sent before, newest first; a tap searches again.
     private var recent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Недавние")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+            SectionHeader("Недавние")
                 .padding(.bottom, 4)
             ForEach(search.recent, id: \.self) { q in
                 HStack(spacing: 10) {
@@ -93,5 +97,29 @@ struct BrowseView: View {
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    /// The feed's «Топ просмотров» as it was last loaded, without 18+ if
+    /// the feed hides them.
+    private var popular: [Anime] {
+        let list = FeedCache.saved?.rows[.views] ?? []
+        return Array(FeedText.withoutRepeats(list)
+            .filter { adult || !($0.ageRestriction ?? "").contains("18") }
+            .prefix(15))
+    }
+
+    private var popularRow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader("Популярное сейчас")
+                .padding(.horizontal, 16)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(popular) { a in
+                        CaptionedCover(anime: a, namespace: ns, caption: a.type)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
     }
 }

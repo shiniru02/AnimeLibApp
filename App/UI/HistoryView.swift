@@ -94,10 +94,10 @@ struct HistoryRow: View {
                 .frame(width: 56)
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.cardTitle)
                     .lineLimit(2)
                 Text("\(entry.episodeLabel) · \(entry.updated.formatted(date: .omitted, time: .shortened))")
-                    .font(.footnote)
+                    .font(.meta)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 ProgressView(value: entry.fraction)

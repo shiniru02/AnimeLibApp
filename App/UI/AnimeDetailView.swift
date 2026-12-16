@@ -124,31 +124,31 @@ struct AnimeDetailView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer(minLength: 0)
                     Text(shown.title)
-                        .font(.system(.title2).weight(.semibold))
+                        .font(.title2.bold())
                         .lineLimit(4)
                         .minimumScaleFactor(0.75)
                         .textSelection(.enabled)
                         .padding(.bottom, 4)
                     if let sub = shown.subtitle {
                         Text(sub)
-                            .font(.callout)
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                             .padding(.bottom, 6)
                     }
-                    labels
-                        .padding(.bottom, 8)
+                    facts
+                        .padding(.bottom, 10)
                     actionButtons
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: 171)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.bottom, 14)
 
             if let summary = details?.summary, !summary.isEmpty {
                 ExpandableText(text: summary, expanded: $descriptionExpanded)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 16)
                     .padding(.bottom, 16)
                     .transition(.opacity)
             }
@@ -162,39 +162,38 @@ struct AnimeDetailView: View {
                     Text(watchButtonTitle)
                 }
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .overlay(alignment: .bottom) {
-                if let f = resumeFraction, f > 0.01 {
-                    GeometryReader { g in
-                        Capsule()
-                            .fill(.white.opacity(0.85))
-                            .frame(width: max(g.size.width * f, 4), height: 3)
-                    }
-                    .frame(height: 3)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 4)
-                    .allowsHitTesting(false)
-                }
-            }
+            .buttonStyle(PrimaryButtonStyle(progress: resumeFraction))
             .disabled(nextEpisode == nil)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
         .animation(.default, value: details != nil)
     }
 
-    private var labels: some View {
-        HStack(spacing: 6) {
-            if let status = shown.status { LabelView(text: status) }
-            if let type = shown.type { LabelView(text: type) }
-            if let year = shown.year { LabelView(text: year) }
-            if let rating = shown.rating {
-                LabelView(text: "★ \(rating)", background: .yellow.opacity(0.25))
-            }
-            if let age = shown.ageRestriction, age.contains("18") {
-                LabelView(text: age, background: .red.opacity(0.3))
-            }
+    /// «Онгоинг · TV Сериал · 1999 · 1 180 серий · ★ 9.5»: one grey line,
+    /// like the lines under covers, not a row of little boxes.
+    private var facts: some View {
+        var parts: [Text] = []
+        if let status = shown.status { parts.append(Text(status)) }
+        if let type = shown.type { parts.append(Text(type)) }
+        if let year = shown.year.flatMap(Self.yearOnly) { parts.append(Text(year)) }
+        if !episodes.isEmpty { parts.append(Text("\(episodes.count) \(plural(episodes.count))")) }
+        if let rating = shown.rating { parts.append(Text("★ \(rating)")) }
+        if let age = shown.ageRestriction, age.contains("18") {
+            parts.append(Text(age).foregroundColor(.red))
         }
+        let line = parts.enumerated().reduce(Text("")) { acc, p in
+            p.offset == 0 ? p.element : acc + Text(" · ") + p.element
+        }
+        return line
+            .font(.meta)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+    }
+
+    /// «20 октября 1999 г.» → «1999».
+    static func yearOnly(_ s: String) -> String? {
+        s.range(of: #"\d{4}"#, options: .regularExpression).map { String(s[$0]) } ?? s
     }
 
     private var actionButtons: some View {
@@ -205,11 +204,11 @@ struct AnimeDetailView: View {
                 Button { showSeasons = true } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "square.stack")
+                            .foregroundStyle(Color.accentColor)
                         Text("Сезоны")
                     }
-                    .padding(.horizontal, 10)
                 }
-                .buttonStyle(ActionButtonStyle())
+                .buttonStyle(CapsuleButtonStyle())
                 .transition(.opacity)
             }
         }
@@ -253,7 +252,7 @@ struct AnimeDetailView: View {
             Group {
                 if selecting { pickHeader } else { listHeader }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.bottom, 10)
             .animation(.snappy(duration: 0.25), value: selecting)
 
@@ -277,7 +276,7 @@ struct AnimeDetailView: View {
             ForEach(visible) { ep in
                 VStack(spacing: 0) {
                     episodeButton(ep, line: line, seasons: seasons)
-                    Divider().padding(.leading, 20)
+                    Divider().padding(.leading, 16)
                 }
             }
             if order == .oldest || order == .unwatched, let upcoming { upcomingRow(upcoming) }
@@ -291,7 +290,7 @@ struct AnimeDetailView: View {
         let number = u.number ?? (episodes.count + 1)
         return VStack(spacing: 0) {
             HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                     .fill(Color(uiColor: .secondarySystemFill))
                     .frame(width: 168, height: 95)
                     .overlay {
@@ -301,16 +300,16 @@ struct AnimeDetailView: View {
                     }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Серия \(number)")
-                        .font(.headline)
+                        .font(.cardTitle)
                     Text(Self.airDay(u.at))
-                        .font(.subheadline)
+                        .font(.meta)
                         .foregroundStyle(Color.accentColor)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            Divider().padding(.leading, 20)
+            Divider().padding(.leading, 16)
         }
     }
 
@@ -345,32 +344,27 @@ struct AnimeDetailView: View {
         }
     }
 
-    /// «13 серий», then the order menu and «Скачать».
+    /// The order menu and «Скачать»; how many there are is in the grey
+    /// line under the title.
     private var listHeader: some View {
         HStack(spacing: 8) {
-            Text(episodes.isEmpty ? (loading ? "" : "Нет серий") : "\(episodes.count) \(plural(episodes.count))")
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            Spacer(minLength: 4)
+            if episodes.isEmpty && !loading {
+                Text("Нет серий")
+                    .font(.sectionTitle)
+            }
             if !episodes.isEmpty {
                 Button { showOrder = true } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "arrow.up.arrow.down")
+                            .foregroundStyle(Color.accentColor)
                         Text(order.short(narrow: headerWidth < 390))
-                            .lineLimit(1)
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
                     }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.primary)
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(Color(uiColor: .secondarySystemFill), in: Capsule())
-                    .contentShape(Capsule())
                     .fixedSize()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CapsuleButtonStyle())
                 .layoutPriority(1)
                 // The same small popover with an arrow as the dub list in the player.
                 .popover(isPresented: $showOrder, arrowEdge: .top) {
@@ -381,18 +375,16 @@ struct AnimeDetailView: View {
                     .presentationCompactAdaptation(.popover)
                 }
                 .accessibilityLabel("Порядок серий: \(order.title)")
+                Spacer(minLength: 8)
                 Button(action: beginSelecting) {
-                    Label("Скачать", systemImage: "arrow.down.to.line")
-                        .font(.system(size: 14, weight: .semibold))
-                        .lineLimit(1)
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.horizontal, 12)
-                        .frame(height: 34)
-                        .background(Color(uiColor: .secondarySystemFill), in: Capsule())
-                        .contentShape(Capsule())
-                        .fixedSize()
+                    HStack(spacing: 5) {
+                        Image(systemName: "arrow.down.to.line")
+                            .foregroundStyle(Color.accentColor)
+                        Text("Скачать")
+                    }
+                    .fixedSize()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CapsuleButtonStyle())
                 .layoutPriority(1)
                 .accessibilityLabel("Выбрать серии для скачивания")
             }
@@ -403,9 +395,11 @@ struct AnimeDetailView: View {
     /// While picking: how many, and quick picks.
     private var pickHeader: some View {
         HStack(spacing: 8) {
+            // The quick picks keep their whole words; the title gives way.
             Text(selected.isEmpty ? "Выберите серии" : "Выбрано \(selected.count)")
                 .font(.headline)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .contentTransition(.numericText())
             Spacer(minLength: 4)
             quickPick("Непросмотренные") {
@@ -426,15 +420,10 @@ struct AnimeDetailView: View {
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
-                .padding(.horizontal, 11)
-                .frame(height: 30)
-                .background(Color(uiColor: .secondarySystemFill), in: Capsule())
-                .contentShape(Capsule())
+                .fixedSize()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CapsuleButtonStyle())
+        .layoutPriority(1)
     }
 
     @ViewBuilder
@@ -754,7 +743,7 @@ private struct KikuLinkSheet: View {
                     Section("Текущая привязка") {
                         HStack {
                             Text(mapped.title)
-                                .font(.subheadline.weight(.medium))
+                                .font(.subheadline.weight(.semibold))
                             Spacer()
                             Text("#\(mapped.id)")
                                 .font(.caption)
@@ -786,7 +775,7 @@ private struct KikuLinkSheet: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(item.title)
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.primary)
                                     let meta = [item.subtitle, item.year.map(String.init), item.format?.uppercased()]
                                         .compactMap { $0 }
@@ -858,9 +847,14 @@ struct EpisodeRow: View {
 
     private var statusLine: String? {
         if watched { return "✓ Просмотрена" }
-        if let at = resumeAt, at > 10 { return "Остановились на \(Timecode.display(at))" }
-        if let p = progress, p.position > 10 { return "Остановились на \(Timecode.display(p.position))" }
-        return nil
+        // «Осталось 19 мин», as under the player and in the feed.
+        guard let at = (resumeAt.flatMap { $0 > 10 ? $0 : nil }) ?? progress.flatMap({ $0.position > 10 ? $0.position : nil })
+        else { return nil }
+        if let d = duration ?? progress?.duration, d > at {
+            let left = Int(((d - at) / 60).rounded())
+            return left > 0 ? "Осталось \(left) мин" : "Заканчивается"
+        }
+        return "Остановились на \(Timecode.display(at))"
     }
 
     var body: some View {
@@ -870,11 +864,11 @@ struct EpisodeRow: View {
                 .overlay(alignment: .bottomTrailing) {
                     if let duration {
                         Text(Timecode.display(duration))
-                            .font(.system(size: 10, weight: .medium).monospacedDigit())
+                            .font(.badge.monospacedDigit())
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 3))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                             .padding(.trailing, 4)
                             .padding(.bottom, fraction != nil ? 6 : 4)
                     }
@@ -890,35 +884,35 @@ struct EpisodeRow: View {
                         .frame(height: 3)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 .overlay {
                     if isLast && !watched {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                             .strokeBorder(Color.accentColor, lineWidth: 2)
                     }
                 }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(episode.title)
-                    .font(.system(size: 15, weight: isLast ? .bold : .medium))
+                    .font(.cardTitle)
                     .foregroundStyle(watched ? .secondary : .primary)
                 let sub = [season.map { "Сезон \($0)" }, episode.shownName(in: animeSlug)].compactMap { $0 }.joined(separator: " · ")
                 if !sub.isEmpty {
                     Text(sub)
-                        .font(.footnote)
+                        .font(.meta)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 if let statusLine {
                     Text(statusLine)
-                        .font(.footnote)
+                        .font(.meta)
                         .foregroundStyle(watched ? Color.secondary : Color.accentColor)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .contentShape(Rectangle())
     }
