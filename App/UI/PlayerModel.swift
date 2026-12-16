@@ -78,6 +78,9 @@ final class PlayerModel {
     private var statusObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var stallObserver: NSObjectProtocol?
+    @ObservationIgnored private var stallWatch: Task<Void, Never>?
+    /// Reopenings after a stall in this episode; the second one tries another server.
+    @ObservationIgnored private var stallReopens = 0
     private var candidates: [URL] = []
     private var candidateIndex = 0
     /// Rounds over all servers again after the network dropped (walking,
@@ -152,9 +155,10 @@ final class PlayerModel {
             let item = note.object as? AVPlayerItem
             MainActor.assumeIsolated {
                 guard let self, self.autoplay, item === self.player.currentItem else { return }
-                log("Видео остановилось, ждёт данных: продолжаю, как только догрузится")
+                log("Видео остановилось, ждёт данных: продолжаю, как только догрузится (\(self.bufferState()))")
                 self.player.automaticallyWaitsToMinimizeStalling = true
                 self.player.play()
+                self.watchStall()
             }
         }
         endObserver = NotificationCenter.default.addObserver(
@@ -509,6 +513,7 @@ final class PlayerModel {
         candidateIndex = 0
         networkRetries = 0
         warmedSpots = []
+        stallReopens = 0
         networkFailed = false
         pendingSeek = start
         settledAt = nil
@@ -673,6 +678,82 @@ final class PlayerModel {
                 self.startCandidate()
             }
         }
+    }
+
+    /// What the player holds around where it stands, for the log.
+    private func bufferState() -> String {
+        guard let item = player.currentItem else { return "нет видео" }
+        let now = item.currentTime().seconds
+        let ranges = item.loadedTimeRanges.map(\.timeRangeValue)
+            .map { "\(Int($0.start.seconds))–\(Int($0.end.seconds))" }.joined(separator: ", ")
+        return "стоит на \(Int(now)), загружено \(ranges.isEmpty ? "ничего" : ranges)"
+    }
+
+    /// A stall that doesn't end: when nothing more arrives for 8 s, the
+    /// connection is taken as dead and the video is opened again from the
+    /// same spot (the second time on another server that has the file).
+    /// Before, the player could wait forever on a dropped connection.
+    private func watchStall() {
+        stallWatch?.cancel()
+        let item = player.currentItem
+        let token = loadToken
+        stallWatch = Task { @MainActor [weak self] in
+            var lastEnd = -1.0
+            var still = 0.0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self, !Task.isCancelled, token == self.loadToken,
+                      let item, item === self.player.currentItem else { return }
+                // Running again, or paused by hand: nothing to do.
+                guard self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate else {
+                    if self.player.timeControlStatus == .playing { log("Видео снова идёт (\(self.bufferState()))") }
+                    return
+                }
+                let end = item.loadedTimeRanges.map { $0.timeRangeValue.end.seconds }.max() ?? 0
+                if end > lastEnd + 0.1 {
+                    lastEnd = end
+                    still = 0
+                    continue
+                }
+                still += 2
+                guard still >= 8 else { continue }
+                self.reopenAfterStall()
+                return
+            }
+        }
+    }
+
+    private func reopenAfterStall() {
+        guard mode == .native, candidateIndex < candidates.count else { return }
+        let at = currentTime
+        stallReopens += 1
+        let url = candidates[candidateIndex]
+        let reason = player.reasonForWaitingToPlay?.rawValue ?? "?"
+        log("Видео стоит 8 с, данные не идут (\(bufferState()), причина: \(reason)) — открываю заново с \(Timecode.display(at)) (\(stallReopens))")
+        pendingSeek = at
+        settledAt = nil
+        openedAt = Date()
+        if stallReopens >= 2, candidates.count > 1 {
+            // Another server, only one that has the file.
+            let rest = candidates.filter { $0 != url }
+            let token = loadToken
+            Task { @MainActor [weak self] in
+                let headers = VideoWarmup.headers
+                let ok = await withTimeout(3) { await VideoWarmup.probeAll(rest, headers: headers) } ?? []
+                guard let self, token == self.loadToken else { return }
+                if let best = ok.min(by: { $0.ms < $1.ms }) {
+                    log("Перехожу на сервер \(best.url.host ?? "?") (ответил за \(best.ms) мс)")
+                    VideoWarmup.shared.forget(url.host)
+                    self.candidates = ok.sorted { $0.ms < $1.ms }.map(\.url) + [url]
+                } else {
+                    log("На других серверах этой серии нет, снова \(url.host ?? "?")")
+                }
+                self.candidateIndex = 0
+                self.startCandidate()
+            }
+            return
+        }
+        startCandidate()
     }
 
     /// Once the video runs, buffering goes back to the careful defaults.
