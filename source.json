@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.27",
-      "versionDate": "2026-12-16T19:26:31Z",
-      "versionDescription": "- Загрузка на экране блокировки и в Dynamic Island снова показывает название, серию и обложку: при установке через GBox iOS рисовала вместо них серые плашки.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.27/AnimeLib.ipa",
-      "size": 2746064,
+      "version": "2.28",
+      "versionDate": "2026-12-16T19:36:20Z",
+      "versionDescription": "- На карточке загрузки (экран блокировки и Dynamic Island) снова есть обложка тайтла, как на макете.\n- Если начать смахивать страницу тайтла назад и передумать, кнопки «назад» и меню больше не пропадают, а серия под пальцем не открывается.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.28/AnimeLib.ipa",
+      "size": 2756988,
       "versions": [
+        {
+          "version": "2.28",
+          "date": "2026-12-16T19:36:20Z",
+          "localizedDescription": "- На карточке загрузки (экран блокировки и Dynamic Island) снова есть обложка тайтла, как на макете.\n- Если начать смахивать страницу тайтла назад и передумать, кнопки «назад» и меню больше не пропадают, а серия под пальцем не открывается.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.28/AnimeLib.ipa",
+          "size": 2756988,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.27",
           "date": "2026-12-16T19:26:31Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: abee2b0d7fbf11f204aa78bbf50e446de56be672\n\nЧто нового в 1.9:\n- Библиотека снова открывает тайтлы (ошибка 422 при загрузке страницы тайтла)\n- Kodik: рабочие озвучки больше не считаются сломанными, нет бесконечного переключения\n- «Все сезоны»: тайтлы из той же вселенной больше не попадают в сезоны (Пожиратель душ у Пожарной бригады)\n- Обложки в полном разрешении\n- Повторное нажатие на текущую вкладку возвращает на её первую страницу\n- Убраны теги под описанием\n- Пауза надёжнее работает при AirPlay\n- Kiku: сезон передаётся только если он 2 и больше\n- iPad: экран просмотра с колонкой серий, сезонов и комментариев справа, полный экран без поворота, настройки по центру",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.9/AnimeLib.ipa",
           "size": 2158395,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.8",
-          "date": "2026-12-15T17:52:17Z",
-          "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: b75b9ae4ffb9192e0aba0f1a1ffe28d7b3b71b31\n\nЧто нового в 1.8:\n- Автоскип опенингов и эндингов через открытые API (AniSkip, AniLibria, Anime-Skip) и метки других переводов, со сдвигом под длину озвучки; автоскип опенинга включён по умолчанию\n- Перемотка как в YouTube: без лагов, блокируется свайп сворачивания при удержании ползунка, время по центру (с названием сегмента), кружок поверх границы видео\n- Лента по макету 1.8: заголовок под часами без лишней плашки, обложки в Подборках\n- Быстрый старт видео и предзагрузка следующей серии; дисковый кэш и повторы для обложек\n- Резервные копии в Настройках с поддержкой общей папки в Файлах / iCloud Drive",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.8/AnimeLib.ipa",
-          "size": 2102615,
           "minOSVersion": "18.0"
         }
       ]
