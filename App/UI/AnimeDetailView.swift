@@ -11,7 +11,8 @@ struct AnimeDetailView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var descriptionExpanded = false
-    @AppStorage(EpisodeOrder.key) private var orderRaw = EpisodeOrder.unwatched.rawValue
+    /// The order picked for this title; each title keeps its own.
+    @State private var orderRaw: String?
     @AppStorage(Prefs.Key.quality) private var downloadQuality = 0
 
     // Picking several episodes to download or delete.
@@ -34,7 +35,9 @@ struct AnimeDetailView: View {
     /// The next episode's day, from Kiku, for titles still coming out.
     @State private var upcoming: (at: Date, number: Int?)?
 
-    private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .unwatched }
+    private var order: EpisodeOrder {
+        EpisodeOrder(rawValue: orderRaw ?? EpisodeOrder.stored(for: anime.slug)) ?? .unwatched
+    }
     private var dm: DownloadManager { DownloadManager.shared }
 
     private var store: Store { Store.shared }
@@ -325,6 +328,7 @@ struct AnimeDetailView: View {
     private var orderBinding: Binding<EpisodeOrder> {
         // A long list changes at once: animating a thousand rows froze the page.
         Binding(get: { order }, set: { o in
+            EpisodeOrder.store(o, for: anime.slug)
             if episodes.count > 150 { orderRaw = o.rawValue } else { withAnimation { orderRaw = o.rawValue } }
         })
     }

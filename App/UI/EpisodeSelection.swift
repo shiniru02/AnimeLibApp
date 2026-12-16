@@ -9,6 +9,19 @@ enum EpisodeOrder: String, CaseIterable, Identifiable {
     /// «Старые» would hide that.
     static let key = "episodeOrder2"
 
+    /// Each title remembers its own order; one never picked shows the
+    /// unwatched episodes.
+    static func stored(for slug: String) -> String {
+        (UserDefaults.standard.dictionary(forKey: "episodeOrderByTitle") as? [String: String])?[slug]
+            ?? EpisodeOrder.unwatched.rawValue
+    }
+
+    static func store(_ o: EpisodeOrder, for slug: String) {
+        var all = UserDefaults.standard.dictionary(forKey: "episodeOrderByTitle") as? [String: String] ?? [:]
+        all[slug] = o.rawValue
+        UserDefaults.standard.set(all, forKey: "episodeOrderByTitle")
+    }
+
     var id: String { rawValue }
 
     var title: String {

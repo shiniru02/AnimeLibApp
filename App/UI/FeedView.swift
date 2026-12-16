@@ -123,12 +123,14 @@ struct FeedView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(watchItems, id: \.anime.slug) { item in
+                    // Out already: green «НОВАЯ»; only announced: violet «СКОРО».
                     let flag = item.fresh.map { f in
                         f.unwatched == 1 ? "НОВАЯ" : "\(f.unwatched) \(FeedText.plural(f.unwatched, "НОВАЯ", "НОВЫЕ", "НОВЫХ"))"
-                    }
+                    } ?? "СКОРО"
                     CaptionedCover(anime: item.anime, namespace: ns,
                                    caption: watchCaption(item.fresh, item.next),
-                                   badge: FeedText.stars(item.anime.rating), flag: flag)
+                                   badge: FeedText.stars(item.anime.rating), flag: flag,
+                                   flagColor: item.fresh == nil ? .accentColor : Color(red: 0.20, green: 0.70, blue: 0.42))
                 }
             }
             .padding(.horizontal, 16)
@@ -138,10 +140,12 @@ struct FeedView: View {
     /// «сер. 11 · AniDUB» for a new one, «сер. 24 · след. завтра» for a coming one.
     private func watchCaption(_ f: FreshForMe?, _ n: NextAir?) -> String? {
         var parts: [String] = []
-        if let f { parts.append(f.caption ?? f.update.caption) }
-        if let n {
-            if f == nil, let num = n.number, num > 1 { parts.append("сер. \(num - 1)") }
-            if f == nil { parts.append(FeedText.shortDay(n.at)) }
+        if let f {
+            parts.append(f.caption ?? (["\(f.update.episode) эп."] + [f.update.at.map(FeedText.ago)].compactMap { $0 }).joined(separator: " · "))
+        } else if let n {
+            // The one coming next and its day: «12 эп. · сегодня».
+            if let num = n.number { parts.append("\(num) эп.") }
+            parts.append(FeedText.shortDay(n.at))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -358,7 +362,7 @@ struct FeedView: View {
                 unwatched = await Self.inFavoriteDub(unwatched, team: team, title: u.anime.title)
             }
             if let last = unwatched.last {
-                let caption = Prefs.favoriteDub.map { "Серия \(last.number) · \(Store.shared.teamNames[$0] ?? "любимая озвучка")" }
+                let caption = Prefs.favoriteDub.map { "\(last.number) эп. · \(Store.shared.teamNames[$0] ?? "любимая озвучка")" }
                 found.append(FreshForMe(anime: u.anime, unwatched: unwatched.count, update: u, caption: caption))
             }
         }

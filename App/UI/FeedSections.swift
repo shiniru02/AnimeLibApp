@@ -277,7 +277,8 @@ struct ContinueWatchingRow: View {
             }
             .padding(.horizontal, 16)
         }
-        .task(id: entries.map(\.episodeId)) { await findNext() }
+        // Marking an episode watched looks for the next one at once.
+        .task(id: entries.map { "\($0.episodeId)\(Self.finished($0))" }) { await findNext() }
     }
 
     private func findNext() async {
@@ -361,8 +362,9 @@ struct CaptionedCover: View {
     let namespace: Namespace.ID
     var caption: String?
     var badge: String?
-    /// A pink tag on the cover's top left: «НОВАЯ».
+    /// A tag on the cover's top left: «НОВАЯ», «СКОРО».
     var flag: String?
+    var flagColor: Color = Color(red: 0.20, green: 0.70, blue: 0.42)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -374,8 +376,7 @@ struct CaptionedCover: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
-                            .background(Color(red: 0.88, green: 0.34, blue: 0.48),
-                                        in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .background(flagColor, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                             .padding(6)
                             .allowsHitTesting(false)
                     }
@@ -385,6 +386,7 @@ struct CaptionedCover: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .padding(.horizontal, 4)
             }
         }
         .frame(width: 118, alignment: .leading)
