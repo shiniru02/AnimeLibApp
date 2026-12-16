@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.10"
+    MARKETING_VERSION: "2.9"
     CURRENT_PROJECT_VERSION: "51"
     DEVELOPMENT_TEAM: ""
 targets:
