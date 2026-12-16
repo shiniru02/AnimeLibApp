@@ -291,4 +291,36 @@ final class VideoWarmup {
     }
 
     static func ms(since d: Date) -> Int { Int(Date().timeIntervalSince(d) * 1000) }
+
+    /// Whether the player already holds the file at this spot.
+    static func bufferedAhead(_ item: AVPlayerItem, at t: Double) -> Bool {
+        item.loadedTimeRanges.map(\.timeRangeValue).contains { r in
+            r.start.seconds <= t && t < r.end.seconds
+        }
+    }
+
+    /// Reads about 3 MB of the file around a spot (by its share of the
+    /// length: the bitrate is near even), so the server has that part
+    /// ready when the player jumps there. The bytes themselves are dropped.
+    nonisolated static func warmSpot(_ url: URL, fraction: Double, label: String, headers: [String: String]) async {
+        // After the start, not competing with it.
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        var head = URLRequest(url: url, timeoutInterval: 10)
+        head.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        for (k, v) in headers { head.setValue(v, forHTTPHeaderField: k) }
+        guard let (_, resp) = try? await URLSession.shared.data(for: head),
+              let range = (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
+              let total = range.split(separator: "/").last.flatMap({ Int64($0) }), total > 4_000_000 else { return }
+        let mid = Int64(Double(total) * min(max(fraction, 0), 1))
+        let from = max(0, mid - 1_000_000)
+        let to = min(total - 1, mid + 2_000_000)
+        var req = URLRequest(url: url, timeoutInterval: 20)
+        req.setValue("bytes=\(from)-\(to)", forHTTPHeaderField: "Range")
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        let start = Date()
+        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return }
+        let ms = Int(Date().timeIntervalSince(start) * 1000)
+        let kb = data.count / 1024
+        await MainActor.run { log("Заранее подгрузил место: \(label), \(kb) КБ за \(ms) мс") }
+    }
 }

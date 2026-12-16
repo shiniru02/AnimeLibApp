@@ -83,6 +83,8 @@ final class PlayerModel {
     /// Rounds over all servers again after the network dropped (walking,
     /// a change of cell); reset as each video opens.
     private var networkRetries = 0
+    /// Skip targets whose stretch of the file was already asked for.
+    @ObservationIgnored private var warmedSpots: Set<Int> = []
     /// The last server failure was the connection, not the file.
     private var networkFailed = false
     @ObservationIgnored private var candidateStarted = Date()
@@ -506,6 +508,7 @@ final class PlayerModel {
         }
         candidateIndex = 0
         networkRetries = 0
+        warmedSpots = []
         networkFailed = false
         pendingSeek = start
         settledAt = nil
@@ -625,18 +628,50 @@ final class PlayerModel {
         return e.domain == AVFoundationErrorDomain && [-11800, -11819, -11863].contains(e.code)
     }
 
-    /// A server that hasn't given the file's start in 5 seconds is skipped
-    /// for the next one, so one slow server never holds the episode up.
-    private func watchCandidate(_ item: AVPlayerItem, index: Int) {
+    /// A server that hasn't given the file's start in 5 seconds: the other
+    /// servers are asked for the file's first bytes, and the episode moves
+    /// to one that answers. When none has the file (a new episode is often
+    /// on one server only), the slow one keeps loading: dropping it and
+    /// coming back to it later started it all over again (12 s once).
+    private func watchCandidate(_ item: AVPlayerItem, index: Int, waited: Double = 0) {
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard let self, item === self.player.currentItem, item.status == .unknown,
-                  self.candidateIndex == index, index + 1 < self.candidates.count else { return }
-            log("Сервер \(self.candidates[index].host ?? "?") не отдал видео за 5 с, пробую следующий")
-            self.networkFailed = true
-            VideoWarmup.shared.forget(self.candidates[index].host)
-            self.candidateIndex += 1
-            self.startCandidate()
+                  self.candidateIndex == index else { return }
+            let host = self.candidates[index].host ?? "?"
+            let rest = Array(self.candidates[(index + 1)...])
+            let token = self.loadToken
+            let answered: [VideoWarmup.Probe]
+            if rest.isEmpty {
+                answered = []
+            } else {
+                let headers = VideoWarmup.headers
+                answered = await withTimeout(2.5) { await VideoWarmup.probeAll(rest, headers: headers) } ?? []
+            }
+            guard token == self.loadToken, item === self.player.currentItem, item.status == .unknown,
+                  self.candidateIndex == index else { return }
+            let total = waited + 5
+            if let best = answered.min(by: { $0.ms < $1.ms }) {
+                log("Сервер \(host) не отдал видео за \(Int(total)) с, перехожу на \(best.url.host ?? "?") (ответил за \(best.ms) мс)")
+                VideoWarmup.shared.forget(self.candidates[index].host)
+                // Only the servers that have the file stay in line, the
+                // fastest first, then the slow one as the last resort.
+                let ok = answered.sorted { $0.ms < $1.ms }.map(\.url)
+                self.candidates = Array(self.candidates[..<index]) + ok + [self.candidates[index]]
+                self.candidateIndex = index
+                self.startCandidate()
+            } else if total < 25 {
+                if waited == 0 {
+                    log("Сервер \(host) долго отдаёт видео, а на других серверах этой серии нет — жду его")
+                }
+                self.watchCandidate(item, index: index, waited: total)
+            } else {
+                log("Сервер \(host) не отдал видео за \(Int(total)) с")
+                self.networkFailed = true
+                VideoWarmup.shared.forget(self.candidates[index].host)
+                self.candidateIndex = self.candidates.count
+                self.startCandidate()
+            }
         }
     }
 
@@ -648,6 +683,7 @@ final class PlayerModel {
             guard let self, item === self.player.currentItem else { return }
             item.preferredForwardBufferDuration = 30
             self.player.automaticallyWaitsToMinimizeStalling = true
+            self.warmSkipTargets()
             if self.autoplay, let nextEp = self.next {
                 // The next episode's marks first: they say where it starts,
                 // then its video is read up to that spot, paused.
@@ -943,10 +979,34 @@ final class PlayerModel {
         jumpTask?.cancel()
         jumpTask = nil
         seekTarget = nil
+        let started = Date()
+        let ahead = player.currentItem.map { VideoWarmup.bufferedAhead($0, at: s.to) } ?? false
         // Never jump backwards into the opening on a keyframe before s.to.
         performSeek(to: s.to, toleranceBefore: 0, toleranceAfter: 2) { [weak self] done in
+            log("\(s.title) → \(Timecode.display(s.to)): \(done ? "готово" : "прервано") за \(String(format: "%.1f", Date().timeIntervalSince(started))) с\(ahead ? " (уже было в буфере)" : "")")
             guard !done, auto else { return }
             self?.autoSkipped.remove(s)
+        }
+    }
+
+    /// The spot a skip jumps to is far ahead of what the player has read;
+    /// the server is asked for that stretch of the file early, while the
+    /// episode runs, so the jump doesn't wait for a cold server.
+    private func warmSkipTargets() {
+        guard mode == .native, let item = player.currentItem, item.status == .readyToPlay,
+              candidateIndex < candidates.count else { return }
+        let url = candidates[candidateIndex]
+        let d = item.duration.seconds
+        guard !url.isFileURL, d.isFinite, d > 60 else { return }
+        let now = currentTime
+        let headers = VideoWarmup.headers
+        for s in skips where s.to > now + 30 && s.to < d - 5 && !warmedSpots.contains(Int(s.to)) {
+            warmedSpots.insert(Int(s.to))
+            let fraction = s.to / d
+            let label = "\(s.title.lowercased()) (\(Timecode.display(s.to)))"
+            Task.detached(priority: .utility) {
+                await VideoWarmup.warmSpot(url, fraction: fraction, label: label, headers: headers)
+            }
         }
     }
 
@@ -996,7 +1056,10 @@ final class PlayerModel {
         let hasStart = site.contains { $0.atStart }
         let hasEnd = site.contains { !$0.atStart }
         let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
-        if !extra.isEmpty { skips = (site + extra).sorted { $0.from < $1.from } }
+        if !extra.isEmpty {
+            skips = (site + extra).sorted { $0.from < $1.from }
+            if let at = settledAt, Date().timeIntervalSince(at) > 4 { warmSkipTargets() }
+        }
         skipStatus = extra.isEmpty && site.isEmpty ? .nothing(problem ?? "общего звука с соседними сериями нет") : .found
     }
 
