@@ -33,10 +33,8 @@ final class NowPlaying {
     private(set) var screen = CGSize(width: 393, height: 852)
     private(set) var safeTop: CGFloat = 59
     @ObservationIgnored private(set) var safeBottom: CGFloat = 34
-    /// Bumped to put the watch screen up again from scratch.
-    private(set) var mount = 0
-    /// Where the watch screen's top is on screen right now.
-    @ObservationIgnored var shownTop: CGFloat = 0
+    /// The model whose watch screen is on screen now.
+    @ObservationIgnored var shownModel: ObjectIdentifier?
 
     /// A player kept ready: made on the title page for «Продолжить», or the
     /// one just closed. Opening the same episode again reuses it at once.
@@ -119,8 +117,15 @@ final class NowPlaying {
 
     func open(anime: Anime, episodes: [Episode], start: Episode) {
         trace("открытие: \(anime.slug), серия id \(start.id)")
+        log("Плеер: открываю \(start.label) (сейчас \(model == nil ? "нет плеера" : "есть плеер"), закрытие: \(dismissal))")
         // A closing that hasn't finished is finished now, so the tap always works.
         if dismissal != .none, let m = model { completeDismiss(m) }
+        if let m = model, !m.started {
+            // Its screen never came up: a fresh one instead.
+            log("Плеер не был запущен — открываю заново")
+            m.stop()
+            withoutAnimation { model = nil }
+        }
         if let m = model, m.anime.slug == anime.slug {
             // The same episode keeps playing as it is; only another one loads.
             if m.episode.id != start.id { Task { await m.load(start, resume: true) } }
@@ -150,23 +155,37 @@ final class NowPlaying {
             model = m
             expanded = true
         }
-        checkShown(m)
+        ensureShown(m)
     }
 
-    /// The open move can get stuck off screen (a tap while a screen was
-    /// sliding back): the video played unseen and the tab bar was gone.
-    /// A moment later the screen must be in place, or it is put up again.
-    private func checkShown(_ m: PlayerModel) {
+    /// The watch screen can fail to come up: the model was set, the tab
+    /// bar hid, but the screen never appeared and so never started the
+    /// player. Then every tap only moved the «now» mark. A moment after
+    /// opening the screen must be up and the player started, or the screen
+    /// is put up again from scratch, and at last the player is started
+    /// directly.
+    private func ensureShown(_ m: PlayerModel, attempt: Int = 1) {
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-            guard let self, self.model === m, self.expanded, self.dismissal == .none,
-                  self.progress < 0.01 else { return }
-            guard abs(self.shownTop) > self.screen.height * 0.25 else { return }
-            log("Плеер не показался (верх на \(Int(self.shownTop))) — показываю заново")
-            self.withoutAnimation {
-                self.mount += 1
-                self.progress = 0
-                self.shift = .zero
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard let self, self.model === m, self.dismissal == .none else { return }
+            let shown = self.shownModel == ObjectIdentifier(m)
+            guard !(shown && m.started) else { return }
+            log("Плеер не показался (экран: \(shown ? "есть" : "нет"), запущен: \(m.started)), попытка \(attempt)")
+            switch attempt {
+            case 1:
+                self.withoutAnimation { self.model = nil }
+                DispatchQueue.main.async {
+                    guard self.model == nil else { return }
+                    self.withoutAnimation {
+                        self.progress = 0
+                        self.shift = .zero
+                        self.model = m
+                        self.expanded = true
+                    }
+                    self.ensureShown(m, attempt: 2)
+                }
+            default:
+                if !m.started { await m.start() }
             }
         }
     }
@@ -224,13 +243,13 @@ final class NowPlaying {
             expanded = true
             progress = 0
         }
-        if let m = model { checkShown(m) }
         updateSourceLater()
     }
 
     func collapse(speed: CGFloat = 0) {
         guard model != nil else { return }
         trace("сворачиваю плеер")
+        log("Плеер: сворачиваю")
         FrameRate.shared.boost()
         let animation: Animation = speed == 0
             ? Self.shrink
@@ -424,10 +443,7 @@ struct PlayerHost: View {
                 // The same screen stays in place while small, so the system
                 // player and Kodik keep running.
                 PlayerScreen(model: model)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
-                        NowPlaying.shared.shownTop = $0
-                    }
-                    .id("\(ObjectIdentifier(model).hashValue)-\(now.mount)")
+                    .id(ObjectIdentifier(model))
                     .accessibilityHidden(!now.expanded)
                     .transition(.move(edge: .bottom))
             }
