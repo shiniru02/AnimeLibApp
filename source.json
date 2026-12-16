@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.35",
-      "versionDate": "2026-12-16T21:30:28Z",
-      "versionDescription": "- Плеер, который открылся, но остался за экраном (видео играло невидимо, нижняя панель пропадала), теперь через секунду показывается заново.\n- Нажатие на карточку «Продолжить просмотр» в конце жеста «назад» больше не запускает серию.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
-      "size": 2794506,
+      "version": "2.36",
+      "versionDate": "2026-12-16T21:43:08Z",
+      "versionDescription": "- Кнопки «назад» и «…» вверху страницы тайтла больше не пропадают, если начать жест «назад» и отпустить.\n- В ленте в ряду «Смотрю» у тайтлов, которые ещё не начаты, нет плашки «СКОРО» и даты — вместо них «вышло 11/26 эп.».",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
+      "size": 2800328,
       "versions": [
+        {
+          "version": "2.36",
+          "date": "2026-12-16T21:43:08Z",
+          "localizedDescription": "- Кнопки «назад» и «…» вверху страницы тайтла больше не пропадают, если начать жест «назад» и отпустить.\n- В ленте в ряду «Смотрю» у тайтлов, которые ещё не начаты, нет плашки «СКОРО» и даты — вместо них «вышло 11/26 эп.».",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
+          "size": 2800328,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.35",
           "date": "2026-12-16T21:30:28Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Лента: китайские (и другие не японские) тайтлы убраны из карусели, «Онгоингов сезона» и «Топа просмотров»; страну берём с AniList, карусель добирается до 10 японскими тайтлами",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.7/AnimeLib.ipa",
           "size": 2475330,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.6",
-          "date": "2026-12-16T10:57:44Z",
-          "localizedDescription": "- «Продолжить просмотр»: после отметки «просмотрено» карточка сразу меняется на следующую серию или пропадает\n- «Смотрю»: зелёная плашка «НОВАЯ» у вышедших серий, фиолетовая «СКОРО» у ожидаемых; подписи вида «12 эп. · сегодня» с отступом от края\n- Фильтр серий на странице тайтла запоминается для каждого тайтла отдельно (по умолчанию «Непросмотренные»)",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.6/AnimeLib.ipa",
-          "size": 2454710,
           "minOSVersion": "18.0"
         }
       ]
