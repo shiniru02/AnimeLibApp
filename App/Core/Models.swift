@@ -92,7 +92,8 @@ struct AnimeDetails {
         self.anime = anime
         summary = Self.text(j["summary"])
         genres = (j["genres"].array + j["tags"].array).compactMap { $0["name"].string }
-        background = URL.lib(j["background"]["url"].string)
+        // Titles without one get the site's grey placeholder: none, then.
+        background = j["background"]["filename"].string == nil ? nil : URL.lib(j["background"]["url"].string)
         otherNames = j["otherNames"].array.compactMap { $0.string }
         shikimoriId = Self.extractShikimoriId(j["shikimori_href"].string)
     }

@@ -121,7 +121,16 @@ struct FeedHeroCarousel: View {
         Color.clear
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .overlay { RemoteImage(url: h.background ?? h.anime.cover) }
+            .overlay {
+                if let bg = h.background, !bg.absoluteString.contains("placeholders") {
+                    RemoteImage(url: bg)
+                } else {
+                    // No wide picture: the cover, blurred behind itself.
+                    RemoteImage(url: h.anime.cover)
+                        .blur(radius: 24)
+                        .overlay(Color.black.opacity(0.25))
+                }
+            }
             .overlay {
                 LinearGradient(
                     stops: [.init(color: .clear, location: 0.3), .init(color: .black.opacity(0.85), location: 1)],

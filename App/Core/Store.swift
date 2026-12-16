@@ -106,6 +106,7 @@ final class Store {
         teams[slug] = TeamChoice(teamId: t.teamId, typeId: t.typeId, player: t.player)
         save(teams, "teams")
         if let id = t.teamId {
+            if teamNames[id] != t.team, !t.team.isEmpty { teamNames[id] = t.team; save(teamNames, "teamNames") }
             favoriteTeams.removeAll { $0 == id }
             favoriteTeams.insert(id, at: 0)
             if favoriteTeams.count > 8 { favoriteTeams.removeLast(favoriteTeams.count - 8) }
@@ -151,8 +152,7 @@ enum TranslationPicker {
     @MainActor
     static func sorted(_ list: [Translation]) -> [Translation] {
         let preferred = Prefs.translationType
-        var favorites = Store.shared.favoriteTeams
-        if Prefs.favoriteDub != 0 { favorites.insert(Prefs.favoriteDub, at: 0) }
+        let favorites = Store.shared.favoriteTeams
         func rank(_ t: Translation) -> Int {
             guard let id = t.teamId, let i = favorites.firstIndex(of: id) else { return 99 }
             return i
@@ -166,8 +166,7 @@ enum TranslationPicker {
 
     @MainActor
     static func isFavorite(_ t: Translation) -> Bool {
-        let favorite = Prefs.favoriteDub != 0 ? Prefs.favoriteDub : Store.shared.favoriteTeams.first
-        return t.teamId != nil && t.teamId == favorite
+        t.teamId != nil && t.teamId == Prefs.favoriteDub
     }
 
     @MainActor

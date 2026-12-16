@@ -266,7 +266,7 @@ struct FeedView: View {
 
     /// The cards on top: the first airing titles with their wide backgrounds.
     private func loadHeroes(from list: [Anime]) async {
-        let picks = Array(FeedText.withoutRepeats(list).prefix(6))
+        let picks = Array(FeedText.withoutRepeats(list).prefix(10))
         let found = await withTaskGroup(of: (Int, FeedHero)?.self) { group in
             for (i, a) in picks.enumerated() {
                 group.addTask {
@@ -276,9 +276,14 @@ struct FeedView: View {
             }
             var out: [(Int, FeedHero)] = []
             for await r in group { if let r { out.append(r) } }
-            return out.sorted { $0.0 < $1.0 }.map(\.1)
+            // Those with a wide picture first.
+            return out.sorted { a, b in
+                let pa = a.1.background == nil ? 1 : 0, pb = b.1.background == nil ? 1 : 0
+                return (pa, a.0) < (pb, b.0)
+            }.map(\.1)
         }
-        if !found.isEmpty, found != heroes { withAnimation { heroes = found } }
+        let six = Array(found.prefix(6))
+        if !six.isEmpty, six != heroes { withAnimation { heroes = six } }
     }
 
     /// Titles in «Смотрю» that got episodes the user hasn't watched yet.
@@ -300,11 +305,11 @@ struct FeedView: View {
                   let i = episodes.firstIndex(where: { $0.id == resume.episode.id }) else { continue }
             let line = SiteSync.shared.watchedLine(slug: u.anime.slug, episodes: episodes)
             var unwatched = Array(episodes[i...].filter { !SiteSync.shared.isWatched($0, line: line) })
-            if Prefs.favoriteDub != 0 {
-                unwatched = await Self.inFavoriteDub(unwatched, title: u.anime.title)
+            if let team = Prefs.favoriteDub {
+                unwatched = await Self.inFavoriteDub(unwatched, team: team, title: u.anime.title)
             }
             if let last = unwatched.last {
-                let caption = Prefs.favoriteDub != 0 ? "Серия \(last.number) · \(Store.shared.teamNames[Prefs.favoriteDub] ?? "озвучка")" : nil
+                let caption = Prefs.favoriteDub.map { "Серия \(last.number) · \(Store.shared.teamNames[$0] ?? "любимая озвучка")" }
                 found.append(FreshForMe(anime: u.anime, unwatched: unwatched.count, update: u, caption: caption))
             }
         }
@@ -314,8 +319,7 @@ struct FeedView: View {
 
     /// The unwatched episodes already out in the favourite dub. Dubs come
     /// out in order, so it looks from the newest back until one has it.
-    private static func inFavoriteDub(_ unwatched: [Episode], title: String) async -> [Episode] {
-        let team = Prefs.favoriteDub
+    private static func inFavoriteDub(_ unwatched: [Episode], team: Int, title: String) async -> [Episode] {
         for (k, ep) in unwatched.enumerated().reversed().prefix(6) {
             guard let r = try? await API.shared.episode(ep.id) else { continue }
             Store.shared.rememberTeams(r.translations)
