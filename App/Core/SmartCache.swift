@@ -44,7 +44,8 @@ final class SmartCache {
     static var cellular: Bool { UserDefaults.standard.object(forKey: Key.cellular) as? Bool ?? true }
     static var limitGB: Double { UserDefaults.standard.object(forKey: Key.limitGB) as? Double ?? 5 }
     static var ahead: Int { UserDefaults.standard.object(forKey: Key.ahead) as? Int ?? 2 }
-    static var limitBytes: Int64 { Int64(limitGB * 1_000_000_000) }
+    /// Episode frames have their own room inside the cache size.
+    static var limitBytes: Int64 { max(Int64(limitGB * 1_000_000_000) - Int64(EpisodeThumbnails.limit), 0) }
 
     private(set) var entries: [Int: Entry] = [:]
     /// The episode being downloaded now and its share done.

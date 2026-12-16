@@ -8,6 +8,7 @@ struct SmartPlaybackView: View {
     @AppStorage(SmartCache.Key.ahead) private var ahead = 2
     @AppStorage(SmartCache.Key.limitGB) private var limitGB = 5.0
     @State private var confirmClear = false
+    @State private var frames = EpisodeThumbnails.usage()
 
     private var cache: SmartCache { SmartCache.shared }
 
@@ -36,18 +37,27 @@ struct SmartPlaybackView: View {
                         LabeledContent("Размер кэша", value: "\(Int(limitGB)) ГБ")
                         Slider(value: $limitGB, in: 1...20, step: 1)
                     }
-                    LabeledContent("Занято", value: ByteText.string(cache.usedBytes))
+                    LabeledContent("Занято", value: ByteText.string(cache.usedBytes + frames.bytes))
+                    framesRow
                     if let a = cache.active, let e = cache.entries[a.id] {
                         LabeledContent("Качается", value: "Серия \(e.episodeNumber) · \(Int(a.fraction * 100))%")
                     } else if let why = cache.pauseReason {
                         LabeledContent("Ждёт", value: why)
                     }
-                    Button("Очистить кэш", role: .destructive) { confirmClear = true }
-                        .disabled(cache.entries.isEmpty)
+                    clearButton
                 } header: {
                     Text("Кэш")
                 } footer: {
-                    Text("Просмотренные удаляются через сутки, неоткрытые — через неделю, при нехватке места — самые старые.")
+                    Text("Просмотренные серии удаляются через сутки, неоткрытые — через неделю. Кадры серий — до 150 МБ.")
+                }
+            } else {
+                Section {
+                    framesRow
+                    clearButton
+                } header: {
+                    Text("Кэш")
+                } footer: {
+                    Text("До 150 МБ, при нехватке места уходят давно не открытые.")
                 }
 
                 if !cache.entries.isEmpty {
@@ -73,9 +83,26 @@ struct SmartPlaybackView: View {
             if !on { cache.stopAll() }
         }
         .onChange(of: limitGB) { _, _ in cache.applyLimit() }
-        .confirmationDialog("Удалить все серии из кэша?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Очистить", role: .destructive) { cache.clear() }
+        .onAppear { frames = EpisodeThumbnails.usage() }
+        .confirmationDialog("Удалить серии и кадры серий из кэша?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Очистить", role: .destructive) {
+                cache.clear()
+                Task {
+                    await EpisodeThumbnails.shared.clearAll()
+                    frames = EpisodeThumbnails.usage()
+                }
+            }
         }
+    }
+
+    private var framesRow: some View {
+        LabeledContent("Кадры серий", value: frames.count == 0 ? "нет"
+            : "\(frames.count) · \(ByteText.string(frames.bytes))")
+    }
+
+    private var clearButton: some View {
+        Button("Очистить кэш", role: .destructive) { confirmClear = true }
+            .disabled(cache.entries.isEmpty && frames.count == 0)
     }
 
     private func detail(_ e: SmartCache.Entry) -> String {

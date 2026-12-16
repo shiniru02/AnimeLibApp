@@ -17,7 +17,8 @@ actor EpisodeThumbnails {
     /// Kept in Application Support, not Caches: iOS empties Caches when the
     /// phone is short of space, and every frame then had to be made again.
     /// A frame is about 35 KB; past `limit` the longest unseen ones go.
-    private let folder: URL = {
+    private var folder: URL { Self.folder }
+    nonisolated static let folder: URL = {
         let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("thumbs", isDirectory: true)
@@ -34,7 +35,24 @@ actor EpisodeThumbnails {
         try? d.setResourceValues(values)
         return dir
     }()
-    static let limit = 150 * 1024 * 1024
+    nonisolated static let limit = 150 * 1024 * 1024
+
+    /// Space the frames take, and how many there are: shown with the cache.
+    nonisolated static func usage() -> (bytes: Int64, count: Int) {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        let bytes = files.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        return (bytes, files.count)
+    }
+
+    /// «Очистить кэш»: the frames go too and are made again when needed.
+    func clearAll() {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        files.forEach { try? FileManager.default.removeItem(at: $0) }
+        thumbCache.removeAllObjects()
+        noVideo.removeAll()
+        log("Кадры серий удалены: \(files.count)")
+    }
     private var savedSinceTrim = 0
     private var durations: [String: Double] = UserDefaults.standard.dictionary(forKey: "episodeDurations") as? [String: Double] ?? [:]
     private var noVideo: Set<Int> = []
