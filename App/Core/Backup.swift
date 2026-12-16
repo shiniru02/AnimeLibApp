@@ -48,6 +48,14 @@ final class BackupManager {
         Prefs.Key.markViewed,
         Prefs.Key.pip,
         Prefs.Key.startTab,
+        Prefs.Key.feedAdult,
+        Prefs.Key.kikuScrobble,
+        SmartCache.Key.enabled,
+        SmartCache.Key.cellular,
+        SmartCache.Key.limitGB,
+        SmartCache.Key.ahead,
+        AutoBackup.enabledKey,
+        AutoBackup.periodKey,
     ]
 
     private init() {
@@ -160,8 +168,25 @@ final class BackupManager {
         )
     }
 
+    /// Made by itself once a day, week or month (Settings → Резервные
+    /// копии), when the app opens or comes back; the last ten such copies
+    /// are kept, the ones made by hand are never touched.
+    func autoBackupIfDue() {
+        guard AutoBackup.enabled else { return }
+        let last = UserDefaults.standard.object(forKey: AutoBackup.lastKey) as? Date ?? .distantPast
+        guard Date().timeIntervalSince(last) >= Double(AutoBackup.periodDays) * 86_400 - 600 else { return }
+        do {
+            try createBackup(includeAuth: true, prefix: "AnimeLib_auto_")
+            UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
+            let autos = items.filter { $0.name.hasPrefix("AnimeLib_auto_") }
+            for old in autos.dropFirst(AutoBackup.keep) { delete(old) }
+        } catch {
+            log("Автобэкап не удался: \(error.localizedDescription)")
+        }
+    }
+
     @discardableResult
-    func createBackup(includeAuth: Bool = true) throws -> Entry {
+    func createBackup(includeAuth: Bool = true, prefix: String = "AnimeLib_") throws -> Entry {
         let payload = makePayload(includeAuth: includeAuth)
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -170,7 +195,7 @@ final class BackupManager {
 
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-        let fileName = "AnimeLib_\(fmt.string(from: Date())).json"
+        let fileName = "\(prefix)\(fmt.string(from: Date())).json"
 
         let target: URL = try withActiveFolder { dir in
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -275,4 +300,15 @@ enum AnyCodable: Codable {
         case .string(let s): try c.encode(s)
         }
     }
+}
+
+/// Automatic backups: on by default, once a day unless set otherwise.
+enum AutoBackup {
+    static let enabledKey = "autoBackup"
+    static let periodKey = "autoBackupDays"
+    static let lastKey = "autoBackupLast"
+    static let keep = 10
+    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    /// 1, 7 or 30.
+    static var periodDays: Int { UserDefaults.standard.object(forKey: periodKey) as? Int ?? 1 }
 }

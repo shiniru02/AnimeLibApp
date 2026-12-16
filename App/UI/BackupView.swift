@@ -5,6 +5,8 @@ struct BackupView: View {
     private var manager: BackupManager { BackupManager.shared }
 
     @State private var includeAuth = true
+    @AppStorage(AutoBackup.enabledKey) private var autoBackup = true
+    @AppStorage(AutoBackup.periodKey) private var autoDays = 1
     @State private var pickingFolder = false
     @State private var pickingFile = false
     @State private var restoreTarget: BackupManager.Entry?
@@ -25,6 +27,22 @@ struct BackupView: View {
             } footer: {
                 Text("Выберите общую папку в «Файлах» или iCloud Drive — тогда разные сборки приложения смогут сохранять и читать бэкапы из одного места.")
             }
+
+            Section {
+                Toggle("Автоматически", isOn: $autoBackup)
+                if autoBackup {
+                    Picker("Как часто", selection: $autoDays) {
+                        Text("Раз в сутки").tag(1)
+                        Text("Раз в неделю").tag(7)
+                        Text("Раз в месяц").tag(30)
+                    }
+                }
+            } header: {
+                Text("Автоматические копии")
+            } footer: {
+                Text("Копия делается сама, когда открываете приложение и подошёл срок. Хранятся последние \(AutoBackup.keep) автоматических копий, созданные вручную не удаляются.")
+            }
+            .onChange(of: autoBackup) { _, on in if on { manager.autoBackupIfDue() } }
 
             Section {
                 Toggle("Включать вход в аккаунт", isOn: $includeAuth)
@@ -83,6 +101,7 @@ struct BackupView: View {
                 Text("Нажмите на любой бэкап, чтобы восстановить историю, прогресс, озвучки, настройки и вход.")
             }
         }
+        .tint(.accentColor)
         .navigationTitle("Резервные копии")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

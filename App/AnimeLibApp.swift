@@ -79,6 +79,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
             if phase == .active {
+                BackupManager.shared.autoBackupIfDue()
                 PiPManager.shared.endOnReturn()
                 SiteSync.shared.flushQueue()
                 KikuSync.shared.flushQueue()
