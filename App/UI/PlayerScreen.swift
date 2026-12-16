@@ -321,23 +321,27 @@ struct PlayerScreen: View {
                 .buttonStyle(.plain)
             }
 
-            CommentsPreview(episode: model.episode) {
-                if wide {
-                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .comments }
-                } else {
-                    showComments = true
-                }
-            }
-
-            if !related.isEmpty {
-                SeasonsPreview(items: related) {
+            // Comments and seasons side by side, two halves of one row.
+            HStack(alignment: .top, spacing: 10) {
+                CommentsPreview(episode: model.episode, compact: !related.isEmpty) {
                     if wide {
-                        withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .seasons }
+                        withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .comments }
                     } else {
-                        showSeasons = true
+                        showComments = true
                     }
                 }
+                if !related.isEmpty {
+                    SeasonsPreview(items: related) {
+                        if wide {
+                            withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .seasons }
+                        } else {
+                            showSeasons = true
+                        }
+                    }
+                    .transition(.opacity)
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             // On a wide iPad the episodes live in the column on the right.
             if !wide, model.episodes.count > 1 {
@@ -1182,30 +1186,54 @@ struct SeasonsPreview: View {
         return parts.joined(separator: " · ")
     }
 
+    /// Up to five covers of the line, the current one ringed.
+    private var covers: [RelatedTitle] {
+        let line = chain.isEmpty ? items : chain
+        guard line.count > 5, let c = line.firstIndex(where: \.isCurrent) else { return Array(line.prefix(5)) }
+        let start = min(max(c - 2, 0), line.count - 5)
+        return Array(line[start..<start + 5])
+    }
+
     var body: some View {
         Button(action: open) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(chain.isEmpty ? "Связанное" : "Все сезоны")
-                            .font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-                    if let current, current.inChain, !current.label.isEmpty {
-                        Text("Сейчас: \(current.label.lowercasedFirst)")
-                            .font(.footnote)
-                            .foregroundStyle(.tint)
-                    }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 4) {
+                    Text(chain.isEmpty ? "Связанное" : "Все сезоны")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                if let current, current.inChain, !current.label.isEmpty {
+                    Text("Сейчас: \(current.label.lowercasedFirst)")
+                        .font(.footnote)
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                } else {
                     Text(summary)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 4) {
+                    ForEach(covers) { r in
+                        RemoteImage(url: r.anime.cover ?? r.poster)
+                            .frame(width: 22, height: 31)
+                            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                            .overlay {
+                                if r.isCurrent {
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                                }
+                            }
+                            .opacity(r.onLib ? 1 : 0.45)
+                    }
+                }
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(.primary)
             .padding(12)
             .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))

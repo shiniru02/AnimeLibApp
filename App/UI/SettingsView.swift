@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
+    @AppStorage(Prefs.Key.feedAdult) private var feedAdult = true
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
@@ -117,6 +118,14 @@ struct SettingsView: View {
                     Text("Плеер")
                 } footer: {
                     Text("Выбранная озвучка запоминается для каждого тайтла. Звёздочка в списке озвучек плеера отмечает любимую (пока её не поставили — последнюю выбранную): она ставится первой, а ряд «Смотрю» в Ленте ждёт серий в ней. Качество «Авто» — лучшее для экрана: на iPhone до 1080p, 4K там не отличить, а запускается он дольше.")
+                }
+
+                Section {
+                    Toggle("18+ в Ленте", isOn: $feedAdult)
+                } header: {
+                    Text("Лента")
+                } footer: {
+                    Text("Тайтлы 18+ в карусели, «Онгоингах сезона» и «Топе просмотров». Ваш ряд «Смотрю» показывается всегда.")
                 }
 
                 Section {

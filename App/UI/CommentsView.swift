@@ -42,15 +42,18 @@ final class CommentsModel {
 /// The card under the video, like YouTube's: title, then the first comment.
 struct CommentsPreview: View {
     let episode: Episode
+    /// Half a row, beside the seasons: no avatar, the text a line longer.
+    var compact = false
     let open: () -> Void
     @State private var model: CommentsModel?
 
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: compact ? 6 : 10) {
                 HStack(spacing: 6) {
                     Text("Комментарии")
                         .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
                     if let m = model, !m.items.isEmpty {
                         Text(m.hasNext ? "\(m.items.count)+" : "\(m.items.count)")
                             .font(.subheadline)
@@ -61,7 +64,14 @@ struct CommentsPreview: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
-                if let first = model?.items.first {
+                if compact, let first = model?.items.first {
+                    Text(first.text)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if let first = model?.items.first {
                     HStack(alignment: .top, spacing: 10) {
                         Avatar(url: first.avatar, name: first.user, size: 26)
                         Text(first.text)
@@ -78,7 +88,9 @@ struct CommentsPreview: View {
                     Text("Пока никто не написал. Будьте первым на сайте.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                if compact { Spacer(minLength: 0) }
             }
+            .frame(maxWidth: .infinity, maxHeight: compact ? .infinity : nil, alignment: .topLeading)
             .foregroundStyle(.primary)
             .padding(12)
             .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))

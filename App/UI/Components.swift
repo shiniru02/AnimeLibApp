@@ -166,7 +166,7 @@ struct ExpandableText: View {
                 Text(text)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(expanded ? nil : 4)
+                    .lineLimit(expanded ? nil : 2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !expanded {

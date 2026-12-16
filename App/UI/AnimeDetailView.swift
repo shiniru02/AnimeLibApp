@@ -28,6 +28,9 @@ struct AnimeDetailView: View {
     @State private var headerWidth: CGFloat = 400
     @State private var loadedDubsFor: String?
     @State private var showKikuLink = false
+    /// Seasons, films and related titles, for the «Сезоны» button.
+    @State private var related: [RelatedTitle] = []
+    @State private var showSeasons = false
     /// The next episode's day, from Kiku, for titles still coming out.
     @State private var upcoming: (at: Date, number: Int?)?
 
@@ -52,6 +55,8 @@ struct AnimeDetailView: View {
             }
             .coordinateSpace(.named(Self.listSpace))
             .padding(.top, 10)
+            // The last episode clear of the floating tab bar.
+            .padding(.bottom, 96)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -88,6 +93,9 @@ struct AnimeDetailView: View {
         }
         .task {
             if details == nil { await load() }
+        }
+        .sheet(isPresented: $showSeasons) {
+            SeasonsList(items: related, onOpen: {})
         }
         .onAppear { if !episodes.isEmpty { prepareNext() } }
         .onDisappear {
@@ -189,11 +197,17 @@ struct AnimeDetailView: View {
     private var actionButtons: some View {
         HStack(spacing: 8) {
             ListStatusButton(anime: shown)
-            if let siteURL {
-                Link(destination: siteURL) { Image(systemName: "safari") }
-                    .buttonStyle(ActionButtonStyle())
-                ShareLink(item: siteURL) { Image(systemName: "square.and.arrow.up") }
-                    .buttonStyle(ActionButtonStyle())
+            // The site and sharing stay in the ⋯ menu at the top.
+            if related.count > 1 {
+                Button { showSeasons = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.stack")
+                        Text("Сезоны")
+                    }
+                    .padding(.horizontal, 10)
+                }
+                .buttonStyle(ActionButtonStyle())
+                .transition(.opacity)
             }
         }
     }
@@ -660,6 +674,13 @@ struct AnimeDetailView: View {
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
             withAnimation { details = dd }
+            if related.isEmpty {
+                Task {
+                    if let items = try? await API.shared.franchise(of: dd.anime) {
+                        withAnimation { related = items }
+                    }
+                }
+            }
             if upcoming == nil, KikuSync.shared.isConnected,
                let status = dd.anime.status?.lowercased(), status.contains("онгоинг") || status.contains("анонс") {
                 Task {

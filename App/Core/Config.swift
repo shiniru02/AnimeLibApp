@@ -56,7 +56,11 @@ enum Prefs {
         /// Covers per row in the grids, upright and on its side; 0 = as fits.
         static let gridColumnsPortrait = "gridColumnsPortrait"
         static let gridColumnsLandscape = "gridColumnsLandscape"
+        /// 18+ titles in the feed (on by default).
+        static let feedAdult = "feedAdult"
     }
+
+    static var feedAdult: Bool { UserDefaults.standard.object(forKey: Key.feedAdult) as? Bool ?? true }
 
     /// The favourite dub: the one with the star in the dub list, the last picked.
     @MainActor

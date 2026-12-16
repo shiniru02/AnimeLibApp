@@ -137,28 +137,47 @@ struct FeedHeroCarousel: View {
 
     private var height: CGFloat { min(max(width * 0.56, 210), 340) }
 
+    /// The cards with the last one again before the first and the first after
+    /// the last: swiping past an end lands there, then jumps to the real one,
+    /// so the cards go round.
+    private var pages: [(tag: String, hero: FeedHero)] {
+        guard items.count > 1, let first = items.first, let last = items.last else {
+            return items.map { ($0.id, $0) }
+        }
+        return [("·head", last)] + items.map { ($0.id, $0) } + [("·tail", first)]
+    }
+
     var body: some View {
         TabView(selection: $current) {
-            ForEach(items) { h in
-                NavigationLink(value: h.anime) {
-                    card(h)
+            ForEach(pages, id: \.tag) { p in
+                NavigationLink(value: p.hero.anime) {
+                    card(p.hero)
                 }
                 .buttonStyle(DarkOverlayButtonStyle())
                 .padding(.horizontal, 16)
-                .tag(Optional(h.id))
+                .tag(Optional(p.tag))
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onAppear { if current == nil || !items.contains(where: { $0.id == current }) { current = items.first?.id } }
-        .onChange(of: items.map(\.id)) { _, ids in if !ids.contains(where: { $0 == current }) { current = ids.first } }
-        // Turns by itself every 6 s; a swipe starts the count again.
+        .onAppear { if current == nil || !pages.contains(where: { $0.tag == current }) { current = items.first?.id } }
+        .onChange(of: items.map(\.id)) { _, ids in if !pages.contains(where: { $0.tag == current }) { current = ids.first } }
         .task(id: current) {
+            // Past an end: once the page has settled, the real card in its place.
+            if current == "·head" || current == "·tail" {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard !Task.isCancelled else { return }
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { current = current == "·head" ? items.last?.id : items.first?.id }
+                return
+            }
+            // Turns by itself every 6 s; a swipe starts the count again.
             try? await Task.sleep(nanoseconds: 6_000_000_000)
             guard !Task.isCancelled, items.count > 1 else { return }
-            let i = items.firstIndex { $0.id == current } ?? 0
-            withAnimation(.easeInOut(duration: 0.5)) { current = items[(i + 1) % items.count].id }
+            let i = pages.firstIndex { $0.tag == current } ?? 1
+            withAnimation(.easeInOut(duration: 0.5)) { current = pages[min(i + 1, pages.count - 1)].tag }
         }
     }
 

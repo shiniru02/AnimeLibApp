@@ -18,6 +18,7 @@ struct FeedView: View {
     /// Shown from the last launch until the fresh rows come.
     @State private var loaded: Set<API.Sort> = []
     @State private var loadedUpdates = false
+    @AppStorage(Prefs.Key.feedAdult) private var adult = true
     private var store = Store.shared
     private var auth = Auth.shared
 
@@ -37,7 +38,7 @@ struct FeedView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 26) {
                         if !heroes.isEmpty {
-                            FeedHeroCarousel(items: heroes, namespace: ns)
+                            FeedHeroCarousel(items: heroes.filter { allowed($0.anime) }, namespace: ns)
                         }
                         if !continuing.isEmpty {
                             section("Продолжить просмотр") { ContinueWatchingRow(entries: continuing) }
@@ -74,6 +75,12 @@ struct FeedView: View {
     }
 
     // MARK: Rows
+
+    /// 18+ titles stay out of the public rows when the setting is off;
+    /// the user's own «Смотрю» keeps them.
+    private func allowed(_ a: Anime) -> Bool {
+        adult || !(a.ageRestriction ?? "").contains("18")
+    }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -159,7 +166,7 @@ struct FeedView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     if let list = seasonTitles {
-                        ForEach(list) { a in
+                        ForEach(list.filter(allowed)) { a in
                             CaptionedCover(anime: a, namespace: ns,
                                            caption: nextAir[a.slug].map { watchCaption(nil, $0) ?? "" } ?? a.type,
                                            badge: FeedText.stars(a.rating))
@@ -179,7 +186,7 @@ struct FeedView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     if let items = rows[sort] {
-                        ForEach(Array(FeedText.withoutRepeats(items).enumerated()), id: \.element.slug) { i, anime in
+                        ForEach(Array(FeedText.withoutRepeats(items).filter(allowed).enumerated()), id: \.element.slug) { i, anime in
                             switch sort {
                             case .views:
                                 // A ranking: the place in big numbers beside the cover.
@@ -291,25 +298,39 @@ struct FeedView: View {
 
     /// The cards on top: the first airing titles with their wide backgrounds.
     private func loadHeroes(from list: [Anime]) async {
-        // Not 18+: a big explicit picture on top of the feed.
-        let picks = Array(FeedText.withoutRepeats(list).filter { !($0.ageRestriction ?? "").contains("18") }.prefix(10))
-        let found = await withTaskGroup(of: (Int, FeedHero)?.self) { group in
+        let picks = Array(FeedText.withoutRepeats(list).prefix(14))
+        // Each with the site's background and its Shikimori id (= MyAnimeList's).
+        let found = await withTaskGroup(of: (Int, FeedHero, String?)?.self) { group in
             for (i, a) in picks.enumerated() {
                 group.addTask {
                     guard let d = try? await API.shared.details(a.slug) else { return nil }
-                    return (i, FeedHero(anime: a, background: d.background, genres: d.genres))
+                    return (i, FeedHero(anime: a, background: d.background, genres: d.genres), d.shikimoriId)
                 }
             }
-            var out: [(Int, FeedHero)] = []
+            var out: [(Int, FeedHero, String?)] = []
             for await r in group { if let r { out.append(r) } }
-            // Those with a wide picture first.
-            return out.sorted { a, b in
-                let pa = a.1.background == nil ? 1 : 0, pb = b.1.background == nil ? 1 : 0
-                return (pa, a.0) < (pb, b.0)
-            }.map(\.1)
+            return out.sorted { $0.0 < $1.0 }
         }
-        let six = Array(found.prefix(6))
-        if !six.isEmpty, six != heroes { withAnimation { heroes = six } }
+        var withArt = found.map(\.1)
+        // No background on the site: AniList's banner, else a Shikimori frame.
+        let missing = withArt.indices.filter { withArt[$0].background == nil }
+        if !missing.isEmpty {
+            let mal = missing.compactMap { found[$0].2.flatMap(Int.init) }
+            let banners = await WideArt.banners(malIds: mal)
+            for i in missing {
+                let sid = found[i].2
+                var art = sid.flatMap(Int.init).flatMap { banners[$0] }
+                if art == nil, let sid { art = await WideArt.screenshot(shikimoriId: sid) }
+                if let art {
+                    withArt[i] = FeedHero(anime: withArt[i].anime, background: art, genres: withArt[i].genres)
+                }
+            }
+            log("Лента: задники для карусели — \(missing.filter { withArt[$0].background != nil }.count) из \(missing.count) найдены на AniList/Shikimori")
+        }
+        // By popularity; those with no wide picture anywhere go last.
+        withArt = withArt.filter { $0.background != nil } + withArt.filter { $0.background == nil }
+        let ten = Array(withArt.prefix(10))
+        if !ten.isEmpty, ten != heroes { withAnimation { heroes = ten } }
     }
 
     /// Titles in «Смотрю» that got episodes the user hasn't watched yet.
