@@ -212,4 +212,29 @@ enum Keychain {
     static func delete() {
         SecItemDelete(query as CFDictionary)
     }
+
+    /// A small value kept in the keychain, which outlives a reinstall
+    /// (the app's own settings go with it).
+    static func setValue(_ data: Data?, for key: String) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: Bundle.main.bundleIdentifier ?? "AnimeLib",
+                                kSecAttrAccount as String: key]
+        SecItemDelete(q as CFDictionary)
+        guard let data else { return }
+        var add = q
+        add[kSecValueData as String] = data
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(add as CFDictionary, nil)
+    }
+
+    static func value(for key: String) -> Data? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: Bundle.main.bundleIdentifier ?? "AnimeLib",
+                                kSecAttrAccount as String: key,
+                                kSecReturnData as String: true,
+                                kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
+    }
 }

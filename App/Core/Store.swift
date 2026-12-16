@@ -79,6 +79,28 @@ final class Store {
         favoriteTeams = load("favoriteTeams") ?? []
         teamNames = load("teamNames") ?? [:]
         favoriteTeam = load("favoriteTeam")
+        if favoriteTeam == nil, defaults.object(forKey: "favoriteTeam") == nil,
+           let kept = Keychain.value(for: "favoriteDub"),
+           let fav = try? JSONDecoder().decode(KeptDub.self, from: kept) {
+            // Reinstalled: the settings went, the keychain kept the star.
+            favoriteTeam = fav.id
+            save(fav.id, "favoriteTeam")
+            if let name = fav.name, teamNames[fav.id] == nil {
+                teamNames[fav.id] = name
+                save(teamNames, "teamNames")
+            }
+            log("Любимая озвучка восстановлена после переустановки: \(fav.name ?? String(fav.id))")
+        } else if favoriteTeam != nil {
+            keepFavorite()  // starred before the keychain copy existed
+        }
+    }
+
+    private struct KeptDub: Codable { var id: Int; var name: String? }
+
+    /// The star, also in the keychain, so a reinstall keeps it.
+    private func keepFavorite() {
+        let data = favoriteTeam.flatMap { try? JSONEncoder().encode(KeptDub(id: $0, name: teamNames[$0])) }
+        Keychain.setValue(data, for: "favoriteDub")
     }
 
     /// The star in the dub list: on for this dub, or off again.
@@ -87,6 +109,7 @@ final class Store {
         favoriteTeam = favoriteTeam == id ? nil : id
         if !t.team.isEmpty { teamNames[id] = t.team; save(teamNames, "teamNames") }
         if let favoriteTeam { save(favoriteTeam, "favoriteTeam") } else { defaults.removeObject(forKey: "favoriteTeam") }
+        keepFavorite()
     }
 
     /// Keeps the names of the dubs met, for the favourite dub setting.
