@@ -4,16 +4,9 @@
 Всё то же, что на сайте, но быстрее и удобнее: видео стартует почти сразу, опенинги
 пропускаются сами, а прогресс синхронизируется с вашим аккаунтом.
 
-<p align="center">
-  <img src="docs/screenshots/feed.jpg" width="230" alt="Лента">
-  <img src="docs/screenshots/title.jpg" width="230" alt="Страница тайтла">
-  <img src="docs/screenshots/player.jpg" width="230" alt="Плеер">
-</p>
-<p align="center">
-  <img src="docs/screenshots/dubs.jpg" width="230" alt="Выбор озвучки">
-  <img src="docs/screenshots/library.jpg" width="230" alt="Библиотека и мини-плеер">
-  <img src="docs/screenshots/smart.jpg" width="230" alt="Умное воспроизведение">
-</p>
+![Лента, страница тайтла и плеер](docs/screenshots/showcase-1.jpg)
+![Озвучки, мини-плеер и умное воспроизведение](docs/screenshots/showcase-2.jpg)
+![Плеер на весь экран](docs/screenshots/showcase-3.jpg)
 
 ## Установка
 
@@ -67,9 +60,6 @@ https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/source.json
 Настройки → Логи: там каждый запрос и ошибки плеера, их можно отправить кнопкой «Поделиться».
 Токены и пароли в лог не пишутся.
 
-## Сборка
-
-Проект SwiftUI из двух целей: приложение и `AnimeLibWidgets` (Live Activity).
-`brew install xcodegen && xcodegen generate`, затем `AnimeLib.xcodeproj` в Xcode.
+---
 
 Внешний вид по мотивам [Aidoku](https://github.com/Aidoku/Aidoku) (GPL-3.0), поэтому проект тоже под GPL-3.0.
