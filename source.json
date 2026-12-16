@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.21",
-      "versionDate": "2026-12-16T15:37:22Z",
-      "versionDescription": "- Все списки долистываются до конца: резервные копии, история, умное воспроизведение, логи, Лента, Библиотека, Поиск, страница тайтла — последний элемент больше не прячется под нижней панелью и под мини-плеером\n- Настройки снова в скруглённых карточках с отступами по краям\n- Описания в настройках стали короче",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.21/AnimeLib.ipa",
-      "size": 2718285,
+      "version": "2.22",
+      "versionDate": "2026-12-16T17:59:32Z",
+      "versionDescription": "- Досмотренная последняя серия считается просмотренной, даже если сайт держит её на последних секундах; кнопка пишет «Смотреть заново» и открывает серию с начала, пока не выйдет новая\n- Убрана надпись «Заканчивается»\n- При включении перевода названий серий система один раз предлагает скачать языки; если отказаться — перевод не включается\n- Короткие английские названия («Gangster») теперь тоже переводятся\n- Если в Kiku уже есть русское название серии, берётся оно, а не перевод",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.22/AnimeLib.ipa",
+      "size": 2724202,
       "versions": [
+        {
+          "version": "2.22",
+          "date": "2026-12-16T17:59:32Z",
+          "localizedDescription": "- Досмотренная последняя серия считается просмотренной, даже если сайт держит её на последних секундах; кнопка пишет «Смотреть заново» и открывает серию с начала, пока не выйдет новая\n- Убрана надпись «Заканчивается»\n- При включении перевода названий серий система один раз предлагает скачать языки; если отказаться — перевод не включается\n- Короткие английские названия («Gangster») теперь тоже переводятся\n- Если в Kiku уже есть русское название серии, берётся оно, а не перевод",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.22/AnimeLib.ipa",
+          "size": 2724202,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.21",
           "date": "2026-12-16T15:37:22Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: 4d0d3534a55763dcd2ce481b3b11b1773e5cf7c4",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.3/AnimeLib.ipa",
           "size": 1573527,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.2",
-          "date": "2026-12-15T12:56:35Z",
-          "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: 44bf9d0efb0feec134c71e00a3da17b3c3106162",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.2/AnimeLib.ipa",
-          "size": 1522315,
           "minOSVersion": "18.0"
         }
       ]
