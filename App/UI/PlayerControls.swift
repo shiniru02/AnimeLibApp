@@ -254,9 +254,11 @@ struct PlayerScrubber: View {
 
     static func color(_ kind: SkipSegment.Kind) -> Color {
         switch kind {
-        case .intro, .outro: return .teal
-        case .opening: return .accentColor
-        case .ending: return .orange
+        // Apart from the app's violet, which shows what was watched.
+        // Neighbours of the violet (#996EEA): orchid and periwinkle, soft lavender for splashes.
+        case .intro, .outro: return Color(red: 0.74, green: 0.70, blue: 0.86)
+        case .opening: return Color(red: 0.85, green: 0.55, blue: 0.85)
+        case .ending: return Color(red: 0.50, green: 0.62, blue: 0.95)
         }
     }
 
@@ -283,7 +285,7 @@ struct PlayerScrubber: View {
                 ZStack(alignment: .leading) {
                     Rectangle().fill(Color.white.opacity(0.28))
                     Rectangle()
-                        .fill(Color.white.opacity(0.85))
+                        .fill(Color.accentColor)
                         .frame(width: w * CGFloat(min(1, max(0, now / length))))
                     ForEach(model.skips, id: \.self) { s in
                         Rectangle()
@@ -297,7 +299,7 @@ struct PlayerScrubber: View {
 
                 if controlsShown || thick {
                     Circle()
-                        .fill(Color.white)
+                        .fill(Color.accentColor)
                         .frame(width: thick ? 16 : 12, height: thick ? 16 : 12)
                         .shadow(color: .black.opacity(0.4), radius: 2)
                         .offset(x: w * CGFloat(min(1, max(0, now / length))) - (thick ? 8 : 6),

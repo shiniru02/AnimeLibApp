@@ -609,6 +609,18 @@ final class KikuSync {
         log("Kiku: «\(anime.title)» теперь в списке \(status)")
     }
 
+    /// When the next episode comes out, by Kiku, and its number.
+    func nextEpisode(for anime: Anime) async -> (at: Date, number: Int?)? {
+        guard isConnected, let id = try? await kikuTitleId(for: anime),
+              let data = try? await authorizedRequest(path: "/titles/\(id)", method: "GET", body: nil),
+              let j = try? JSON.parse(data) else { return nil }
+        let t = j["title"].isObject ? j["title"] : j
+        guard let s = t["nextEpisodeAt"].string,
+              let at = ISO8601DateFormatter.lib.date(from: s) ?? ISO8601DateFormatter().date(from: s),
+              at > Date().addingTimeInterval(-6 * 3600) else { return nil }
+        return (at, t["episodesAired"].int.map { $0 + 1 })
+    }
+
     /// The title's id on Kiku: the one linked before, or found by its Shikimori id.
     private func kikuTitleId(for anime: Anime) async throws -> Int {
         if let m = mappings[anime.slug] { return m.id }

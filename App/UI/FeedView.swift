@@ -102,7 +102,7 @@ struct FeedView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(fresh) { f in
-                    CaptionedCover(anime: f.anime, namespace: ns, caption: f.update.caption,
+                    CaptionedCover(anime: f.anime, namespace: ns, caption: f.caption ?? f.update.caption,
                                    badge: "+\(f.unwatched)")
                 }
             }
@@ -299,11 +299,34 @@ struct FeedView: View {
                   let resume = SiteSync.shared.resumePoint(slug: u.anime.slug, episodes: episodes),
                   let i = episodes.firstIndex(where: { $0.id == resume.episode.id }) else { continue }
             let line = SiteSync.shared.watchedLine(slug: u.anime.slug, episodes: episodes)
-            let left = episodes[i...].filter { !SiteSync.shared.isWatched($0, line: line) }.count
-            if left > 0 { found.append(FreshForMe(anime: u.anime, unwatched: left, update: u)) }
+            var unwatched = Array(episodes[i...].filter { !SiteSync.shared.isWatched($0, line: line) })
+            if Prefs.favoriteDub != 0 {
+                unwatched = await Self.inFavoriteDub(unwatched, title: u.anime.title)
+            }
+            if let last = unwatched.last {
+                let caption = Prefs.favoriteDub != 0 ? "Серия \(last.number) · \(Store.shared.teamNames[Prefs.favoriteDub] ?? "озвучка")" : nil
+                found.append(FreshForMe(anime: u.anime, unwatched: unwatched.count, update: u, caption: caption))
+            }
         }
         log("Лента: новые серии в «Смотрю» — \(found.count) из \(candidates.count)")
         if found != fresh { withAnimation { fresh = found } }
+    }
+
+    /// The unwatched episodes already out in the favourite dub. Dubs come
+    /// out in order, so it looks from the newest back until one has it.
+    private static func inFavoriteDub(_ unwatched: [Episode], title: String) async -> [Episode] {
+        let team = Prefs.favoriteDub
+        for (k, ep) in unwatched.enumerated().reversed().prefix(6) {
+            guard let r = try? await API.shared.episode(ep.id) else { continue }
+            Store.shared.rememberTeams(r.translations)
+            if r.translations.contains(where: { $0.teamId == team }) {
+                return Array(unwatched[...k])
+            }
+        }
+        // More than six unwatched: the older ones are taken to be out.
+        if unwatched.count > 6 { return Array(unwatched.dropLast(6)) }
+        log("Лента: «\(title)» — в любимой озвучке новых серий пока нет")
+        return []
     }
 }
 

@@ -53,6 +53,8 @@ final class Store {
     private(set) var teams: [String: TeamChoice] = [:]
     /// Dubs the user picked, most recent first; the first one is the favourite.
     private(set) var favoriteTeams: [Int] = []
+    /// Dub names by team id, as the episodes gave them.
+    private(set) var teamNames: [Int: String] = [:]
 
     private let defaults = UserDefaults.standard
 
@@ -61,6 +63,18 @@ final class Store {
         progress = load("progress") ?? [:]
         teams = load("teams") ?? [:]
         favoriteTeams = load("favoriteTeams") ?? []
+        teamNames = load("teamNames") ?? [:]
+    }
+
+    /// Keeps the names of the dubs met, for the favourite dub setting.
+    func rememberTeams(_ list: [Translation]) {
+        var changed = false
+        for t in list {
+            guard let id = t.teamId, !t.team.isEmpty, teamNames[id] != t.team else { continue }
+            teamNames[id] = t.team
+            changed = true
+        }
+        if changed { save(teamNames, "teamNames") }
     }
 
     /// `force` also writes to disk, so the spot survives the app being closed.
@@ -137,7 +151,8 @@ enum TranslationPicker {
     @MainActor
     static func sorted(_ list: [Translation]) -> [Translation] {
         let preferred = Prefs.translationType
-        let favorites = Store.shared.favoriteTeams
+        var favorites = Store.shared.favoriteTeams
+        if Prefs.favoriteDub != 0 { favorites.insert(Prefs.favoriteDub, at: 0) }
         func rank(_ t: Translation) -> Int {
             guard let id = t.teamId, let i = favorites.firstIndex(of: id) else { return 99 }
             return i
@@ -151,7 +166,8 @@ enum TranslationPicker {
 
     @MainActor
     static func isFavorite(_ t: Translation) -> Bool {
-        t.teamId != nil && t.teamId == Store.shared.favoriteTeams.first
+        let favorite = Prefs.favoriteDub != 0 ? Prefs.favoriteDub : Store.shared.favoriteTeams.first
+        return t.teamId != nil && t.teamId == favorite
     }
 
     @MainActor

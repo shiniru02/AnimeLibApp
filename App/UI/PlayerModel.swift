@@ -342,6 +342,7 @@ final class PlayerModel {
         do {
             trace("серия \(ep.number): запрашиваю варианты")
             let r = try await API.shared.episode(ep.id)
+            Store.shared.rememberTeams(r.translations)
             if let site {
                 // The site's spot is waited for briefly; without it the
                 // app's own spot is used.

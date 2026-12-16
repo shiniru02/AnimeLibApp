@@ -48,6 +48,8 @@ struct FreshForMe: Hashable, Identifiable {
     let anime: Anime
     let unwatched: Int
     let update: LatestUpdate
+    /// With a favourite dub: its newest episode, which may be behind the site's.
+    var caption: String? = nil
     var id: String { anime.slug }
 }
 
@@ -166,16 +168,50 @@ struct FeedHeroCarousel: View {
 struct ContinueWatchingRow: View {
     let entries: [HistoryEntry]
     @State private var opening: String?
+    /// For an episode seen to the end: the next one (nil: there is none yet,
+    /// the card goes away).
+    @State private var next: [String: Episode?] = [:]
+
+    /// Seen to the end: the app's mark, or under two minutes left.
+    private static func finished(_ e: HistoryEntry) -> Bool {
+        Store.shared.progress[e.episodeId]?.watched == true
+            || (e.duration > 0 && (e.fraction > 0.92 || e.duration - e.position < 120))
+    }
+
+    /// The cards: finished episodes turn into the next one, or drop out.
+    private var cards: [HistoryEntry] {
+        entries.compactMap { e in
+            guard Self.finished(e) else { return e }
+            guard let found = next[e.slug] else { return e }   // still looking
+            guard let ep = found else { return nil }
+            var n = e
+            n.episodeId = ep.id
+            n.episodeLabel = "Серия \(ep.number)"
+            n.position = 0
+            n.duration = 0
+            return n
+        }
+    }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 12) {
-                ForEach(entries) { e in
+                ForEach(cards) { e in
                     Button { open(e) } label: { card(e) }
                         .buttonStyle(DarkOverlayButtonStyle())
                 }
             }
             .padding(.horizontal, 16)
+        }
+        .task(id: entries.map(\.episodeId)) { await findNext() }
+    }
+
+    private func findNext() async {
+        for e in entries where Self.finished(e) && next[e.slug] == nil {
+            guard let episodes = try? await API.shared.episodes(e.slug),
+                  let i = episodes.firstIndex(where: { $0.id == e.episodeId }) else { continue }
+            let following: Episode? = i + 1 < episodes.count ? episodes[i + 1] : nil
+            withAnimation { next[e.slug] = .some(following) }
         }
     }
 
@@ -217,6 +253,7 @@ struct ContinueWatchingRow: View {
     }
 
     private func subtitle(_ e: HistoryEntry) -> String {
+        if e.duration == 0, e.position == 0, next[e.slug] != nil { return "\(e.episodeLabel) · следующая" }
         if Store.shared.progress[e.episodeId]?.watched == true {
             return "\(e.episodeLabel) просмотрена · дальше следующая"
         }
@@ -233,7 +270,9 @@ struct ContinueWatchingRow: View {
             async let site: Void = SiteSync.shared.refreshIfStale(e.slug)
             guard let episodes = try? await API.shared.episodes(e.slug), !episodes.isEmpty else { return }
             await site
-            let start = SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode
+            // A card that turned into the next episode starts that one.
+            let start = (next[e.slug] != nil ? episodes.first { $0.id == e.episodeId } : nil)
+                ?? SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode
                 ?? episodes.first { $0.id == e.episodeId } ?? episodes[0]
             NowPlaying.shared.open(anime: e.anime, episodes: episodes, start: start)
         }

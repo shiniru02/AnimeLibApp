@@ -28,6 +28,8 @@ struct AnimeDetailView: View {
     @State private var headerWidth: CGFloat = 400
     @State private var loadedDubsFor: String?
     @State private var showKikuLink = false
+    /// The next episode's day, from Kiku, for titles still coming out.
+    @State private var upcoming: (at: Date, number: Int?)?
 
     private var order: EpisodeOrder { EpisodeOrder(rawValue: orderRaw) ?? .unwatched }
     private var dm: DownloadManager { DownloadManager.shared }
@@ -254,15 +256,56 @@ struct AnimeDetailView: View {
 
             let line = watchLine
             let seasons = multiSeason
+            if order == .newest, let upcoming { upcomingRow(upcoming) }
             ForEach(visible) { ep in
                 VStack(spacing: 0) {
                     episodeButton(ep, line: line, seasons: seasons)
                     Divider().padding(.leading, 20)
                 }
             }
+            if order == .oldest || order == .unwatched, let upcoming { upcomingRow(upcoming) }
             // Room for the picking bar under the last episode.
             if selecting { Color.clear.frame(height: sel.barHeight + 20) }
         }
+    }
+
+    /// «Серия 12 · пятница, 18 декабря в 18:30», as the site shows it.
+    private func upcomingRow(_ u: (at: Date, number: Int?)) -> some View {
+        let number = u.number ?? (episodes.count + 1)
+        return VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemFill))
+                    .frame(width: 168, height: 95)
+                    .overlay {
+                        Image(systemName: "calendar.badge.clock")
+                            .font(.system(size: 30))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Серия \(number)")
+                        .font(.headline)
+                    Text(Self.airDay(u.at))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.accentColor)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            Divider().padding(.leading, 20)
+        }
+    }
+
+    static func airDay(_ d: Date) -> String {
+        let cal = Calendar.current
+        let time = d.formatted(.dateTime.hour().minute())
+        if cal.isDateInToday(d) { return "Сегодня в \(time)" }
+        if cal.isDateInTomorrow(d) { return "Завтра в \(time)" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ru_RU")
+        f.dateFormat = "EEEE, d MMMM"
+        return "\(f.string(from: d)) в \(time)"
     }
 
     private var orderBinding: Binding<EpisodeOrder> {
@@ -514,6 +557,7 @@ struct AnimeDetailView: View {
     private func loadDubs() async {
         guard sel.dubs.isEmpty, let first = episodes.first,
               let info = try? await API.shared.episode(first.id) else { return }
+        Store.shared.rememberTeams(info.translations)
         let natives = TranslationPicker.sorted(info.translations).filter(\.isNative)
         var seen = Set<String>()
         var list: [DubChoice] = []
@@ -616,6 +660,15 @@ struct AnimeDetailView: View {
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
             withAnimation { details = dd }
+            if upcoming == nil, KikuSync.shared.isConnected,
+               let status = dd.anime.status?.lowercased(), status.contains("онгоинг") || status.contains("анонс") {
+                Task {
+                    if let u = await KikuSync.shared.nextEpisode(for: dd.anime) {
+                        log("Kiku: следующая серия «\(dd.anime.title)» — \(Self.airDay(u.at))")
+                        withAnimation { upcoming = u }
+                    }
+                }
+            }
             // A long list appears at once, without animating every row.
             if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
             prepareNext()

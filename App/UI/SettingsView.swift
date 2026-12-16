@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
+    @AppStorage(Prefs.Key.favoriteDub) private var favoriteDub = 0
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
@@ -28,6 +29,29 @@ struct SettingsView: View {
     @State private var width: CGFloat = 0
     private var auth: Auth { Auth.shared }
     private var kiku: KikuSync { KikuSync.shared }
+
+    /// The names of the dubs picked before this setting came: from the
+    /// episodes watched last.
+    private static func learnDubNames() async {
+        let store = Store.shared
+        guard store.favoriteTeams.contains(where: { store.teamNames[$0] == nil }) else { return }
+        for entry in store.history.prefix(8) {
+            if let r = try? await API.shared.episode(entry.episodeId) { store.rememberTeams(r.translations) }
+            if !store.favoriteTeams.contains(where: { store.teamNames[$0] == nil }) { break }
+        }
+    }
+
+    /// Dubs picked recently, then every other met, by name.
+    private var dubChoices: [(id: Int, name: String)] {
+        let store = Store.shared
+        var ids = store.favoriteTeams
+        if favoriteDub != 0, !ids.contains(favoriteDub) { ids.insert(favoriteDub, at: 0) }
+        let recent = ids.compactMap { id in store.teamNames[id].map { (id: id, name: $0) } }
+        let others = store.teamNames.filter { !ids.contains($0.key) }
+            .map { (id: $0.key, name: $0.value) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return recent + others
+    }
 
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.settings)) {
@@ -109,6 +133,10 @@ struct SettingsView: View {
                         Text("Авто").tag(0)
                         ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text(verbatim: "\($0)p").tag($0) }
                     }
+                    Picker("Любимая озвучка", selection: $favoriteDub) {
+                        Text("Любая").tag(0)
+                        ForEach(dubChoices, id: \.id) { Text($0.name).tag($0.id) }
+                    }
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
                     Toggle("Картинка в картинке", isOn: $pip)
                         .onChange(of: pip) { _, _ in PiPManager.shared.updateSource() }
@@ -116,7 +144,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Плеер")
                 } footer: {
-                    Text("Выбранная озвучка запоминается для каждого тайтла. Качество «Авто» — лучшее для экрана: на iPhone до 1080p, 4K там не отличить, а запускается он дольше.")
+                    Text("Выбранная озвучка запоминается для каждого тайтла. Любимая озвучка ставится первой, а «Новые серии в «Смотрю»» в Ленте ждут серий в ней. Качество «Авто» — лучшее для экрана: на iPhone до 1080p, 4K там не отличить, а запускается он дольше.")
                 }
 
                 Section {
@@ -190,6 +218,7 @@ struct SettingsView: View {
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .toolbar(.hidden, for: .navigationBar)
+            .task { await Self.learnDubNames() }
             .animeDestinations(ns)
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {

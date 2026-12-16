@@ -56,7 +56,11 @@ enum Prefs {
         /// Covers per row in the grids, upright and on its side; 0 = as fits.
         static let gridColumnsPortrait = "gridColumnsPortrait"
         static let gridColumnsLandscape = "gridColumnsLandscape"
+        /// The dub the user waits for (its team id); 0 = any.
+        static let favoriteDub = "favoriteDub"
     }
+
+    static var favoriteDub: Int { UserDefaults.standard.integer(forKey: Key.favoriteDub) }
 
     static let defaultSite = "https://animelib.org"
 
