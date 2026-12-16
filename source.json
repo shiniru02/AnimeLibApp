@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.26",
-      "versionDate": "2026-12-16T19:13:06Z",
-      "versionDescription": "- Кадры серий теперь часть кэша: в «Умном воспроизведении» → «Кэш» видно, сколько их и сколько места занимают, они входят в «Занято», под них отведено до 150 МБ из размера кэша.\n- «Очистить кэш» удаляет и кадры серий.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.26/AnimeLib.ipa",
-      "size": 2744756,
+      "version": "2.27",
+      "versionDate": "2026-12-16T19:26:31Z",
+      "versionDescription": "- Загрузка на экране блокировки и в Dynamic Island снова показывает название, серию и обложку: при установке через GBox iOS рисовала вместо них серые плашки.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.27/AnimeLib.ipa",
+      "size": 2746064,
       "versions": [
+        {
+          "version": "2.27",
+          "date": "2026-12-16T19:26:31Z",
+          "localizedDescription": "- Загрузка на экране блокировки и в Dynamic Island снова показывает название, серию и обложку: при установке через GBox iOS рисовала вместо них серые плашки.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.27/AnimeLib.ipa",
+          "size": 2746064,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.26",
           "date": "2026-12-16T19:13:06Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: b75b9ae4ffb9192e0aba0f1a1ffe28d7b3b71b31\n\nЧто нового в 1.8:\n- Автоскип опенингов и эндингов через открытые API (AniSkip, AniLibria, Anime-Skip) и метки других переводов, со сдвигом под длину озвучки; автоскип опенинга включён по умолчанию\n- Перемотка как в YouTube: без лагов, блокируется свайп сворачивания при удержании ползунка, время по центру (с названием сегмента), кружок поверх границы видео\n- Лента по макету 1.8: заголовок под часами без лишней плашки, обложки в Подборках\n- Быстрый старт видео и предзагрузка следующей серии; дисковый кэш и повторы для обложек\n- Резервные копии в Настройках с поддержкой общей папки в Файлах / iCloud Drive",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.8/AnimeLib.ipa",
           "size": 2102615,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.7",
-          "date": "2026-12-15T15:06:10Z",
-          "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: e1fcedcbc4f14af22633459b96c84782b4dee111",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.7/AnimeLib.ipa",
-          "size": 1813887,
           "minOSVersion": "18.0"
         }
       ]
