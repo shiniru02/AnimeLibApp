@@ -96,14 +96,14 @@ struct LibraryView: View {
             return
         }
         do {
-            let fetched = ListFolders.sorted(try await API.shared.folders(userId: userId))
-            ListFolders.cached = fetched.filter { $0.id != BookmarkFolder.allId }
+            let fetched = try await API.shared.folders(userId: userId).filter { $0.id != BookmarkFolder.allId }
+            ListFolders.cached = ListFolders.sorted(fetched)
+            // «Все» moves and hides like any list.
             let hidden = ListFolders.hidden
-            let lists = fetched.filter { !hidden.contains($0.id) }
-            let counts = lists.compactMap(\.count)
-            let all = BookmarkFolder(id: BookmarkFolder.allId, name: "Все",
-                                     count: counts.isEmpty ? nil : counts.reduce(0, +))
-            folders = [all] + lists
+            let withAll = ListFolders.sorted([ListFolders.all(fetched)] + fetched)
+            folders = withAll.filter { !hidden.contains($0.id) }
+            let lists = folders.filter { $0.id != BookmarkFolder.allId }
+            let all = ListFolders.all(fetched)
             if selected == nil || !folders.contains(where: { $0.id == selected }) {
                 selected = folders.contains(where: { $0.id == savedFolder }) ? savedFolder : lists.first?.id ?? all.id
             }
@@ -142,7 +142,7 @@ struct FolderChipStyle: ButtonStyle {
 /// shows; new lists, and removing the user's own, go to the site.
 struct ListsEditor: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var folders: [BookmarkFolder] = ListFolders.cached
+    @State private var folders: [BookmarkFolder] = ListFolders.sorted([ListFolders.all(ListFolders.cached)] + ListFolders.cached)
     @State private var hidden: Set<Int> = ListFolders.hidden
     @State private var askName = false
     @State private var newName = ""
@@ -166,7 +166,7 @@ struct ListsEditor: View {
                 .onMove { from, to in
                     folders.move(fromOffsets: from, toOffset: to)
                     ListFolders.order = folders.map(\.id)
-                    ListFolders.cached = folders
+                    ListFolders.cached = folders.filter { $0.id != BookmarkFolder.allId }
                 }
                 Button {
                     newName = ""
@@ -186,7 +186,7 @@ struct ListsEditor: View {
             }
             .task {
                 let fresh = await ListFolders.load(force: true)
-                if !fresh.isEmpty { folders = fresh }
+                if !fresh.isEmpty { folders = ListFolders.sorted([ListFolders.all(fresh)] + fresh) }
             }
             .alert("Новый список", isPresented: $askName) {
                 TextField("Название", text: $newName)
@@ -245,9 +245,10 @@ struct ListsEditor: View {
             do {
                 let f = try await API.shared.createFolder(name: name)
                 log("Сайт: создан список «\(f.name)» (\(f.id))")
-                let fresh = await ListFolders.load(force: true)
-                folders = fresh.contains(f) ? fresh : fresh + [f]
-                ListFolders.cached = folders
+                var fresh = await ListFolders.load(force: true)
+                if !fresh.contains(f) { fresh.append(f) }
+                ListFolders.cached = fresh
+                folders = ListFolders.sorted([ListFolders.all(fresh)] + fresh)
             } catch {
                 problem = "Сайт: \(error.localizedDescription)"
             }
@@ -263,7 +264,7 @@ struct ListsEditor: View {
                 try await API.shared.deleteFolder(f.id)
                 log("Сайт: удалён список «\(f.name)» (\(f.id))")
                 withAnimation { folders.removeAll { $0.id == f.id } }
-                ListFolders.cached = folders
+                ListFolders.cached = folders.filter { $0.id != BookmarkFolder.allId }
             } catch {
                 problem = "Сайт: \(error.localizedDescription)"
             }

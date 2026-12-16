@@ -64,6 +64,8 @@ struct AnimeGrid: View {
                 if loading {
                     ProgressView().padding(24)
                 }
+                // The last row clears the floating tab bar.
+                Color.clear.frame(height: 90)
             }
         }
     }

@@ -171,9 +171,15 @@ enum ListFolders {
         }.map(\.element)
     }
 
-    /// The lists every account has on AnimeLib; only the user's own can go.
+    /// The lists every account has on AnimeLib, and «Все»; only the user's own can go.
     static func isBuiltIn(_ f: BookmarkFolder) -> Bool {
-        (1...5).contains(f.id) || (21...27).contains(f.id)
+        f.id == BookmarkFolder.allId || (1...5).contains(f.id) || (21...27).contains(f.id)
+    }
+
+    /// The library's «Все»: every list at once, with their sum.
+    static func all(_ lists: [BookmarkFolder]) -> BookmarkFolder {
+        let counts = lists.compactMap(\.count)
+        return BookmarkFolder(id: BookmarkFolder.allId, name: "Все", count: counts.isEmpty ? nil : counts.reduce(0, +))
     }
 
     /// The same list on Kiku, by the site's name for it.

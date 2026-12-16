@@ -96,7 +96,7 @@ struct ActionButtonStyle: ButtonStyle {
         configuration.label
             .foregroundStyle(selected ? Color.white : Color.accentColor)
             .opacity(configuration.isPressed ? 0.4 : 1)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.system(size: 15, weight: .regular))
             .frame(minWidth: 40, minHeight: 32)
             .padding(.horizontal, selected ? 0 : 0)
             .background(selected ? Color.accentColor : Color(uiColor: .secondarySystemFill))

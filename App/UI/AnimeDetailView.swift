@@ -573,20 +573,41 @@ struct AnimeDetailView: View {
     /// The dubs of the AnimeLib player for this title, from its first
     /// episode; the one chosen for the title comes first and is picked.
     private func loadDubs() async {
-        guard sel.dubs.isEmpty, let first = episodes.first,
-              let info = try? await API.shared.episode(first.id) else { return }
-        Store.shared.rememberTeams(info.translations)
-        let natives = TranslationPicker.sorted(info.translations).filter(\.isNative)
+        guard sel.dubs.isEmpty, !episodes.isEmpty else { return }
+        // Several episodes: the first may have no AnimeLib player at all, or
+        // its request may fail; the newest ones have the most dubs.
+        var probe = [episodes.first, episodes.last, episodes.dropLast().last].compactMap { $0 }
+        probe += episodes.filter { selected.contains($0.id) }.prefix(2)
+        var ids = Set<Int>()
+        probe = probe.filter { ids.insert($0.id).inserted }
+        var natives: [Translation] = []
+        for ep in probe {
+            guard let info = try? await API.shared.episode(ep.id) else { continue }
+            Store.shared.rememberTeams(info.translations)
+            natives += info.translations.filter(\.isNative)
+            if natives.count >= 2 { break }
+        }
+        natives = TranslationPicker.sorted(natives)
         var seen = Set<String>()
         var list: [DubChoice] = []
         for t in natives {
             let d = DubChoice(teamId: t.teamId, name: t.team)
             if seen.insert(d.id).inserted { list.append(d) }
         }
+        log("Скачивание: озвучек для загрузки \(list.count) (проверено серий \(probe.count))")
+        guard !list.isEmpty else { return }
         sel.dubs = list
         loadedDubsFor = anime.slug
-        if sel.dub == nil, let chosen = TranslationPicker.choose(natives, slug: anime.slug) {
-            sel.dub = DubChoice(teamId: chosen.teamId, name: chosen.team)
+        // The favourite dub (★ in the player), else the one last chosen here.
+        let favorite = Prefs.favoriteDub.flatMap { id in list.first { $0.teamId == id } }
+        if sel.dub == nil || !list.contains(sel.dub!) {
+            if let favorite {
+                sel.dub = favorite
+            } else if let chosen = TranslationPicker.choose(natives, slug: anime.slug) {
+                sel.dub = DubChoice(teamId: chosen.teamId, name: chosen.team)
+            } else {
+                sel.dub = list.first
+            }
         }
     }
 

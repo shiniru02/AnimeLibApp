@@ -12,7 +12,7 @@ final class NameTranslator {
     static let shared = NameTranslator()
     static let key = "translateEpisodeNames"
 
-    /// On by default; the switch is in Settings.
+    /// Off by default; the switch is in Settings.
     var enabled: Bool {
         didSet { UserDefaults.standard.set(enabled, forKey: Self.key) }
     }
@@ -41,7 +41,7 @@ final class NameTranslator {
     }
 
     private init() {
-        enabled = UserDefaults.standard.object(forKey: Self.key) as? Bool ?? true
+        enabled = UserDefaults.standard.object(forKey: Self.key) as? Bool ?? false
         target = Locale.Language(identifier: Locale.preferredLanguages.first ?? "ru")
         done = [:]
         if let data = try? Data(contentsOf: file),
