@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.31",
-      "versionDate": "2026-12-16T20:24:01Z",
-      "versionDescription": "- Карточка загрузки на экране блокировки исчезает через две минуты после окончания, а не через час.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.31/AnimeLib.ipa",
-      "size": 2776649,
+      "version": "2.32",
+      "versionDate": "2026-12-16T20:29:05Z",
+      "versionDescription": "- Карточка загрузки на экране блокировки после окончания остаётся с итогом (название, серия, обложка, галочка), пока её не смахнёшь.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.32/AnimeLib.ipa",
+      "size": 2774811,
       "versions": [
+        {
+          "version": "2.32",
+          "date": "2026-12-16T20:29:05Z",
+          "localizedDescription": "- Карточка загрузки на экране блокировки после окончания остаётся с итогом (название, серия, обложка, галочка), пока её не смахнёшь.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.32/AnimeLib.ipa",
+          "size": 2774811,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.31",
           "date": "2026-12-16T20:24:01Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: main, коммит: 1d3ed0c376da88a1574b1bd6058fba0a8402c644\n\nЧто нового — переделанная Лента:\n- Карусель листается сама, тайтлы 18+ в неё не попадают\n- «Смотрю»: тайтлы с новыми сериями помечены «НОВАЯ», у выходящих — день следующей серии (из Kiku); если показать нечего, раздела нет\n- «Онгоинги сезона»: онгоинги, начавшиеся за последние полгода, с оценкой и днём следующей серии\n- «Топ просмотров» остался; «Новые серии», «Сейчас выходят» и «По рейтингу» убраны",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.3/AnimeLib.ipa",
           "size": 2422933,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.2",
-          "date": "2026-12-16T09:11:10Z",
-          "localizedDescription": "- Любимая озвучка — та, что со звёздочкой в списке озвучек тайтла (последняя выбранная); пункт в настройках убран\n- Карусель в Ленте: у тайтлов без своего задника больше нет серого прямоугольника — сначала идут тайтлы с задником, у остальных размытая обложка",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.2/AnimeLib.ipa",
-          "size": 2395508,
           "minOSVersion": "18.0"
         }
       ]
