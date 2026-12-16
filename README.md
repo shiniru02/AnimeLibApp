@@ -8,7 +8,7 @@
 ![Озвучки, мини-плеер и умное воспроизведение](docs/screenshots/showcase-2.jpg)
 ![Плеер на весь экран](docs/screenshots/showcase-3.jpg)
 
-### На iPad
+### Адаптация под iPad
 
 ![Плеер со списком серий и полный экран на iPad](docs/screenshots/showcase-ipad.jpg)
 
@@ -63,7 +63,3 @@ https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/source.json
 
 Настройки → Логи: там каждый запрос и ошибки плеера, их можно отправить кнопкой «Поделиться».
 Токены и пароли в лог не пишутся.
-
----
-
-Внешний вид по мотивам [Aidoku](https://github.com/Aidoku/Aidoku) (GPL-3.0), поэтому проект тоже под GPL-3.0.
