@@ -106,6 +106,7 @@ final class PlayerModel {
     private var lastRecord = Date.distantPast
     private var lastSave = Date.distantPast
     private var started = false
+    var isStarted: Bool { started }
     /// The first episode was unmarked by hand at this spot: the title stays
     /// not begun until it is watched on for a while (30 s), so the player
     /// left open or closed right away doesn't put it back in «Продолжить».
@@ -1465,7 +1466,7 @@ final class PlayerModel {
                 Store.shared.record(anime: anime, episode: episode, position: length, duration: length, force: true,
                                     history: history, seen: true)
             }
-            if Auth.shared.isLoggedIn, let animeId, let cur = current {
+            if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
             }
         } else {

@@ -48,6 +48,7 @@ struct SettingsView: View {
                 Section("AnimeLib") {
                     if auth.isLoggedIn {
                         LabeledContent("Аккаунт", value: auth.username ?? "…")
+                        Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)
                         Button("Выйти", role: .destructive) { confirmLogout = true }
                     } else {
                         Button("Войти в аккаунт AnimeLib") { showLogin = true }
@@ -111,7 +112,6 @@ struct SettingsView: View {
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
                     Toggle("Картинка в картинке", isOn: $pip)
                         .onChange(of: pip) { _, _ in PiPManager.shared.updateSource() }
-                    Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)
                 } header: {
                     Text("Плеер")
                 } footer: {

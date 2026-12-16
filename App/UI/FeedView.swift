@@ -79,6 +79,10 @@ struct FeedView: View {
             }
         }
         .task { await loadAll() }
+        // A title begun or made not begun again elsewhere: «Смотрю» follows.
+        .onChange(of: store.history.count) { _, _ in
+            Task { await loadNotStarted() }
+        }
     }
 
     // MARK: Rows
@@ -280,8 +284,12 @@ struct FeedView: View {
                 for a in chunk {
                     group.addTask { @MainActor in
                         guard let episodes = try? await API.shared.episodes(a.slug), !episodes.isEmpty else { return nil }
-                        await SiteSync.shared.refreshIfStale(a.slug)
-                        let site = SiteSync.shared.bookmarks[a.slug]
+                        // With syncing off the site's spot isn't followed.
+                        var site: SiteBookmark?
+                        if SiteSync.shared.enabled {
+                            await SiteSync.shared.refreshIfStale(a.slug)
+                            site = SiteSync.shared.bookmarks[a.slug]
+                        }
                         let begun = Store.shared.lastEntry(a.slug) != nil
                             || (site?.episodeId).map { $0 != episodes.first?.id || (site?.position ?? 0) >= 5 } ?? false
                         if !begun {

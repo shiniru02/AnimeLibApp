@@ -81,6 +81,7 @@ final class EpisodeSelection {
 /// It slides away while the player is open, as the tab bar does.
 struct SelectionBarHost: View {
     let safeBottom: CGFloat
+    var player: ObjectIdentifier?
     @AppStorage(Prefs.Key.quality) private var quality = 0
     private var sel: EpisodeSelection { EpisodeSelection.shared }
 
@@ -101,7 +102,7 @@ struct SelectionBarHost: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.bottom, AppTabBar.bottomGap(safeBottom))
-                    .modifier(PlayerOpenHiding())
+                    .modifier(PlayerOpenHiding(player: player))
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

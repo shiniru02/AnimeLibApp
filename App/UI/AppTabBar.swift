@@ -33,6 +33,8 @@ struct AppTabBar: View {
 
     let selection: AppTab
     let select: (AppTab) -> Void
+    /// The open player, from the root view.
+    let player: ObjectIdentifier?
     @Namespace private var ns
     @FocusState private var fieldFocused: Bool
 
@@ -84,7 +86,7 @@ struct AppTabBar: View {
         }
         .padding(.horizontal, 14)
         .animation(.spring(duration: 0.42, bounce: 0), value: searching)
-        .modifier(TabBarHiding())
+        .modifier(TabBarHiding(player: player))
         .sensoryFeedback(.selection, trigger: selection)
     }
 
@@ -207,9 +209,12 @@ private struct DownloadsBadge: View {
 /// Reads the player's state only here, so a frame of the player's move
 /// redraws just the bar's position.
 private struct TabBarHiding: ViewModifier {
+    let player: ObjectIdentifier?
+
     func body(content: Content) -> some View {
         let now = NowPlaying.shared
-        let player: CGFloat = now.model == nil ? 1 : min(max(now.progress, 0), 1)
+        let open = player != nil || now.model != nil
+        let player: CGFloat = open ? min(max(now.progress, 0), 1) : 1
         // Picking episodes on a title page: the picking bar takes its place.
         let shown: CGFloat = EpisodeSelection.shared.active ? 0 : player
         content.modifier(TabBarSlide(shown: shown))
@@ -218,9 +223,12 @@ private struct TabBarHiding: ViewModifier {
 
 /// Slides a bottom bar away while the player is open.
 struct PlayerOpenHiding: ViewModifier {
+    var player: ObjectIdentifier?
+
     func body(content: Content) -> some View {
         let now = NowPlaying.shared
-        let shown: CGFloat = now.model == nil ? 1 : min(max(now.progress, 0), 1)
+        let open = player != nil || now.model != nil
+        let shown: CGFloat = open ? min(max(now.progress, 0), 1) : 1
         content.modifier(TabBarSlide(shown: shown))
     }
 }

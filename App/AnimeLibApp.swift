@@ -32,13 +32,18 @@ struct RootView: View {
     @State private var safeBottom: CGFloat = 34
 
     var body: some View {
+        // Read here as well, not only inside the bar and the player: after
+        // a tab switch they could miss the player opening (the screen never
+        // came up, or the bar stayed over it). A new value from here always
+        // redraws them.
+        let player = NowPlaying.shared.model.map(ObjectIdentifier.init)
         ZStack(alignment: .bottom) {
             pages
-            PlayerHost()
+            PlayerHost(current: player)
             // Above the player's small window, which rests over it.
-            SelectionBarHost(safeBottom: safeBottom)
+            SelectionBarHost(safeBottom: safeBottom, player: player)
                 .ignoresSafeArea(.container, edges: .bottom)
-            AppTabBar(selection: tab, select: select)
+            AppTabBar(selection: tab, select: select, player: player)
                 .padding(.bottom, riding && keyboard ? 8 : AppTabBar.bottomGap(safeBottom))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 // Stays at the bottom, behind the keyboard; with the search

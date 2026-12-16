@@ -320,7 +320,10 @@ final class SiteSync {
         } else {
             KikuSync.shared.noteUnwatched(anime: anime, episode: episode)
         }
-        guard Auth.shared.isLoggedIn else { return }
+        guard enabled else {
+            if Auth.shared.isLoggedIn { log("Сайт: синхронизация выключена — отметка только в приложении") }
+            return
+        }
         let target: Episode = watched ? (next ?? episode) : episode
         let endSpot: Double = max(duration, position)
         let seconds: Double = watched ? (next == nil ? endSpot : 0) : position
@@ -405,6 +408,7 @@ final class SiteSync {
 
     /// The site's «серия просмотрена», kept for later when it doesn't go through.
     func markViewed(animeId: Int, translationId: Int, slug: String) {
+        guard enabled else { return }
         Task {
             if await API.shared.markViewedResult(animeId: animeId, translationId: translationId) == false {
                 enqueue(.init(kind: .viewed, slug: slug, animeId: animeId, translationId: translationId, at: Date()))

@@ -33,6 +33,9 @@ final class NowPlaying {
     private(set) var screen = CGSize(width: 393, height: 852)
     private(set) var safeTop: CGFloat = 59
     @ObservationIgnored private(set) var safeBottom: CGFloat = 34
+    /// Where the watch screen is and whether it is up: for the log only.
+    @ObservationIgnored var shownTop: CGFloat?
+    @ObservationIgnored var screenUp = false
 
     /// A player kept ready: made on the title page for «Продолжить», or the
     /// one just closed. Opening the same episode again reuses it at once.
@@ -115,6 +118,7 @@ final class NowPlaying {
 
     func open(anime: Anime, episodes: [Episode], start: Episode) {
         trace("открытие: \(anime.slug), серия id \(start.id)")
+        log("Плеер: открываю \(start.label) (\(model == nil ? "плеера не было" : "плеер уже был"))")
         // A closing that hasn't finished is finished now, so the tap always works.
         if dismissal != .none, let m = model { completeDismiss(m) }
         if let m = model, m.anime.slug == anime.slug {
@@ -145,6 +149,20 @@ final class NowPlaying {
         withAnimation(Self.open) {
             model = m
             expanded = true
+        }
+        checkShown(m)
+    }
+
+    /// The watch screen once didn't come up while the video played: a
+    /// second after opening, the log says where the screen is if it isn't
+    /// in place. Nothing is changed, it is only written down.
+    private func checkShown(_ m: PlayerModel) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard let self, self.model === m, self.expanded, self.dismissal == .none else { return }
+            let top = self.shownTop
+            if self.screenUp, let top, abs(top) < self.screen.height * 0.25 { return }
+            log("Плеер НЕ на экране: экран \(self.screenUp ? "есть" : "нет"), верх \(top.map { String(Int($0)) } ?? "?"), progress \(String(format: "%.2f", self.progress)), запущен \(m.isStarted)")
         }
     }
 
@@ -390,6 +408,8 @@ final class NowPlaying {
 
 /// The watch screen, open or shrunk, over the tabs and under the tab bar.
 struct PlayerHost: View {
+    /// The open player, from the root view: a new one always redraws this.
+    let current: ObjectIdentifier?
     private var now: NowPlaying { NowPlaying.shared }
 
     var body: some View {
@@ -400,6 +420,9 @@ struct PlayerHost: View {
                 // The same screen stays in place while small, so the system
                 // player and Kodik keep running.
                 PlayerScreen(model: model)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
+                        NowPlaying.shared.shownTop = y
+                    }
                     .id(ObjectIdentifier(model))
                     .accessibilityHidden(!now.expanded)
                     .transition(.move(edge: .bottom))
