@@ -13,6 +13,8 @@ struct Anime: Identifiable, Hashable, Codable {
     let type: String?
     let status: String?
     let ageRestriction: String?
+    /// The same title on AniList: where it was made, wide pictures.
+    var anilistId: Int? = nil
 
     var title: String { rusName ?? name }
     var subtitle: String? {
@@ -35,6 +37,7 @@ struct Anime: Identifiable, Hashable, Codable {
         type = j["type"]["label"].string
         status = j["status"]["label"].string
         ageRestriction = j["ageRestriction"]["label"].string
+        anilistId = j["anilist_id"].int
     }
 
     init(slug: String, title: String, cover: URL?, year: String? = nil, type: String? = nil, status: String? = nil) {

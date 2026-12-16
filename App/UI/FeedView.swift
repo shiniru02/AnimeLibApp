@@ -19,6 +19,8 @@ struct FeedView: View {
     @State private var loaded: Set<API.Sort> = []
     @State private var loadedUpdates = false
     @AppStorage(Prefs.Key.feedAdult) private var adult = true
+    /// Chinese and other non-Japanese titles, kept out of the feed.
+    @State private var notAnime: Set<String> = NotAnime.slugs
     private var store = Store.shared
     private var auth = Auth.shared
 
@@ -79,7 +81,7 @@ struct FeedView: View {
     /// 18+ titles stay out of the public rows when the setting is off;
     /// the user's own «Смотрю» keeps them.
     private func allowed(_ a: Anime) -> Bool {
-        adult || !(a.ageRestriction ?? "").contains("18")
+        !notAnime.contains(a.slug) && (adult || !(a.ageRestriction ?? "").contains("18"))
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
@@ -259,6 +261,8 @@ struct FeedView: View {
         for attempt in 1...2 {
             do {
                 let items = try await API.shared.catalog(page: 1, query: nil, sort: sort).items
+                let foreign = await NotAnime.check(items, ids: await API.shared.anilistIds(sort: sort))
+                if foreign != notAnime { withAnimation { notAnime = foreign } }
                 if rows[sort] != items { withAnimation { rows[sort] = items } }
                 loaded.insert(sort)
                 log("Лента «\(sort.title)»: \(items.count)")
@@ -296,13 +300,16 @@ struct FeedView: View {
         guard let list = try? await API.shared.catalog(page: 1, query: nil, sort: .views, airing: true).items,
               !list.isEmpty else { return }
         log("Лента «Сейчас выходят»: \(list.count)")
-        if airing != list { withAnimation { airing = list } }
+        let foreign = await NotAnime.check(list, ids: await API.shared.anilistIds(sort: .views, airing: true))
+        if foreign != notAnime { withAnimation { notAnime = foreign } }
+        // The fresh list: equal titles in the old one may lack AniList ids.
+        withAnimation { airing = list }
         await loadHeroes(from: list)
     }
 
     /// The cards on top: the first airing titles with their wide backgrounds.
     private func loadHeroes(from list: [Anime]) async {
-        let picks = Array(FeedText.withoutRepeats(list).prefix(14))
+        let picks = Array(FeedText.withoutRepeats(list).filter { !notAnime.contains($0.slug) }.prefix(16))
         // Each with the site's background and its Shikimori id (= MyAnimeList's).
         let found = await withTaskGroup(of: (Int, FeedHero, String?)?.self) { group in
             for (i, a) in picks.enumerated() {
@@ -315,14 +322,25 @@ struct FeedView: View {
             for await r in group { if let r { out.append(r) } }
             return out.sorted { $0.0 < $1.0 }
         }
-        var withArt = found.map(\.1)
+        // Titles with no AniList id in the list: their country by MyAnimeList id.
+        let unknown = found.filter { $0.1.anime.anilistId == nil }
+        if !unknown.isEmpty {
+            let (_, byMal) = await WideArt.countries(malIds: unknown.compactMap { $0.2.flatMap(Int.init) })
+            var seen: [String: String] = [:]
+            for f in unknown { if let id = f.2.flatMap(Int.init), let c = byMal[id] { seen[f.1.anime.slug] = c } }
+            NotAnime.note(seen)
+            let foreign = NotAnime.slugs
+            if foreign != notAnime { notAnime = foreign }
+        }
+        let kept = found.filter { !notAnime.contains($0.1.anime.slug) }
+        var withArt = kept.map(\.1)
         // No background on the site: AniList's banner, else a Shikimori frame.
         let missing = withArt.indices.filter { withArt[$0].background == nil }
         if !missing.isEmpty {
-            let mal = missing.compactMap { found[$0].2.flatMap(Int.init) }
+            let mal = missing.compactMap { kept[$0].2.flatMap(Int.init) }
             let banners = await WideArt.banners(malIds: mal)
             for i in missing {
-                let sid = found[i].2
+                let sid = kept[i].2
                 var art = sid.flatMap(Int.init).flatMap { banners[$0] }
                 if art == nil, let sid { art = await WideArt.screenshot(shikimoriId: sid) }
                 if let art {

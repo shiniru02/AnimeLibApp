@@ -123,6 +123,20 @@ final class API {
         return (items, hasNext)
     }
 
+    /// The same catalog page's AniList ids, by slug. The site leaves them
+    /// out for a signed-in user, so this one goes without the token.
+    func anilistIds(page: Int = 1, sort: Sort?, airing: Bool = false) async -> [String: Int] {
+        var q: [(String, String)] = [("page", String(page))]
+        if airing { q.append(("status[]", "1")) }
+        if let sort { q += [("sort_by", sort.rawValue), ("sort_type", "desc")] }
+        guard let json = try? await call("/anime", query: q, auth: false) else { return [:] }
+        var out: [String: Int] = [:]
+        for j in json["data"].array {
+            if let slug = j["slug_url"].string ?? j["slug"].string, let id = j["anilist_id"].int { out[slug] = id }
+        }
+        return out
+    }
+
     /// Titles with freshly added episodes, newest first (15 a page), with
     /// the number of the episode that came.
     func latestUpdates(page: Int) async throws -> [LatestUpdate] {
