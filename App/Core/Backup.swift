@@ -15,6 +15,9 @@ final class BackupManager {
         var progress: [Int: EpisodeProgress]
         var teams: [String: TeamChoice]
         var favoriteTeams: [Int]
+        /// The starred dub and its name (2.33+).
+        var favoriteTeam: Int?
+        var favoriteTeamName: String?
         var prefs: [String: AnyCodable]?
         var token: Token?
         var userId: Int?
@@ -160,6 +163,8 @@ final class BackupManager {
             progress: store.progress,
             teams: store.teams,
             favoriteTeams: store.favoriteTeams,
+            favoriteTeam: store.favoriteTeam,
+            favoriteTeamName: store.favoriteTeam.flatMap { store.teamNames[$0] },
             prefs: prefs,
             token: includeAuth ? Auth.shared.token : nil,
             userId: includeAuth ? Auth.shared.userId : nil,
@@ -246,6 +251,7 @@ final class BackupManager {
         let p = try dec.decode(Payload.self, from: data)
 
         Store.shared.restore(history: p.history, progress: p.progress, teams: p.teams, favoriteTeams: p.favoriteTeams)
+        if let fav = p.favoriteTeam { Store.shared.restoreFavorite(fav, name: p.favoriteTeamName) }
         if let prefs = p.prefs {
             let defaults = UserDefaults.standard
             for (k, v) in prefs {

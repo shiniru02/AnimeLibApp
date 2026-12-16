@@ -95,6 +95,14 @@ final class Store {
         }
     }
 
+    /// The star from a backup.
+    func restoreFavorite(_ id: Int, name: String?) {
+        favoriteTeam = id
+        save(id, "favoriteTeam")
+        if let name, !name.isEmpty { teamNames[id] = name; save(teamNames, "teamNames") }
+        keepFavorite()
+    }
+
     private struct KeptDub: Codable { var id: Int; var name: String? }
 
     /// The star, also in the keychain, so a reinstall keeps it.
