@@ -110,7 +110,7 @@ struct BackupView: View {
         .tabBarRoom()
         .navigationTitle("Резервные копии")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .navigationBarShown()
         .onAppear { manager.reload() }
         .refreshable { manager.reload() }
         .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { res in

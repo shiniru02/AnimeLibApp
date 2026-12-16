@@ -71,7 +71,7 @@ struct FeedView: View {
                     guard page == 1 else { return ([], false) }
                     return (try await API.shared.collection(c.id), false)
                 }
-                .toolbar(.visible, for: .navigationBar)
+                .navigationBarShown()
             }
         }
         .task { await loadAll() }

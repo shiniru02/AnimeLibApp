@@ -298,7 +298,7 @@ struct LogView: View {
         .tabBarRoom()
         .navigationTitle("Логи")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .navigationBarShown()
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

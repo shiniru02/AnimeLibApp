@@ -249,14 +249,14 @@ extension View {
         self
             .navigationDestination(for: Anime.self) { anime in
                 AnimeDetailView(anime: anime, namespace: ns)
-                    .toolbar(.visible, for: .navigationBar)
+                    .navigationBarShown()
                     .zoomDestination(anime.slug, in: ns)
             }
             .navigationDestination(for: CatalogRoute.self) { route in
                 AnimeGridScreen(title: route.sort.title, namespace: ns) { page in
                     try await API.shared.catalog(page: page, query: nil, sort: route.sort)
                 }
-                .toolbar(.visible, for: .navigationBar)
+                .navigationBarShown()
             }
     }
 }
@@ -324,5 +324,61 @@ struct TopFadeBar: View {
         )
         .frame(height: height)
         .allowsHitTesting(false)
+    }
+}
+
+/// A swipe back in progress, or let go of a moment ago. The finger lifts
+/// over whatever row it started on, and that row's button would fire:
+/// an episode opened by a swipe back that was let go of.
+@MainActor
+enum BackSwipe {
+    static var busyUntil = Date.distantPast
+    static var busy: Bool { Date() < busyUntil }
+}
+
+/// The navigation bar on a pushed screen. The tabs' root screens hide it,
+/// and SwiftUI loses the pushed screen's bar when a swipe back is started
+/// and then let go of: the back button and the menu vanished. UIKit is
+/// told to show it again whenever the screen ends up in front.
+private struct NavBarKeeper: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Keeper { Keeper() }
+    func updateUIViewController(_ vc: Keeper, context: Context) {}
+
+    final class Keeper: UIViewController {
+        override func loadView() {
+            view = UIView()
+            view.isUserInteractionEnabled = false
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            guard let nav = navigationController, let coordinator = transitionCoordinator else { return }
+            BackSwipe.busyUntil = .distantFuture
+            coordinator.notifyWhenInteractionChanges { ctx in
+                guard ctx.isCancelled else { return }
+                DispatchQueue.main.async { nav.setNavigationBarHidden(false, animated: false) }
+            }
+            coordinator.animate(alongsideTransition: nil) { ctx in
+                BackSwipe.busyUntil = Date().addingTimeInterval(0.35)
+                guard ctx.isCancelled else { return }
+                nav.setNavigationBarHidden(false, animated: false)
+            }
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            if let nav = navigationController, nav.isNavigationBarHidden {
+                nav.setNavigationBarHidden(false, animated: false)
+            }
+        }
+    }
+}
+
+extension View {
+    /// The navigation bar shown, and kept after a swipe back that was let go of.
+    func navigationBarShown() -> some View {
+        self
+            .toolbar(.visible, for: .navigationBar)
+            .background(NavBarKeeper().frame(width: 0, height: 0))
     }
 }

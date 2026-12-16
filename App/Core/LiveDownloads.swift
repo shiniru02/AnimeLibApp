@@ -176,9 +176,12 @@ final class LiveDownloads {
         let shownAnime = current?.anime ?? items.first?.anime
         let cover = shownAnime.flatMap { coverData($0) }
         let file = shownAnime.flatMap { coverFiles[$0.slug] }
-        return .init(anime: anime, line: line, fraction: min(max(fraction, 0), 1), done: done, total: total,
-                     etaStart: start, etaEnd: end, finished: finished, failed: failed, cover: cover,
-                     coverFile: file)
+        var state = DownloadActivityAttributes.ContentState(
+            anime: anime, line: line, fraction: min(max(fraction, 0), 1), done: done, total: total,
+            etaStart: start, etaEnd: end, finished: finished, failed: failed, cover: cover, coverFile: file)
+        // Over the 4 KB cap iOS drops the update; the shared file still has the cover.
+        if let size = try? JSONEncoder().encode(state).count, size > 3900 { state.cover = nil }
+        return state
     }
 
     /// Makes the island's cover ready ahead of time (called as a download
@@ -191,11 +194,14 @@ final class LiveDownloads {
     /// island is updated once it arrives.
     private func coverData(_ anime: Anime) -> Data? {
         if let d = covers[anime.slug] { return d }
+        if coverFiles[anime.slug] != nil { return nil }
         // The full cover, not the site's small thumbnail: it is shrunk here anyway.
         guard let url = anime.cover ?? anime.thumb else { return nil }
-        if let img = ImageLoader.shared.cached(url), let d = Self.tiny(img) {
+        if let img = ImageLoader.shared.cached(url) {
+            let d = Self.tiny(img)
             covers[anime.slug] = d
             coverFiles[anime.slug] = Self.saveShared(img, slug: anime.slug)
+            if d == nil, coverFiles[anime.slug] == nil { log("Обложка для Dynamic Island не получилась") }
             return d
         }
         guard !loadingCovers.contains(anime.slug) else { return nil }
@@ -212,7 +218,10 @@ final class LiveDownloads {
 
     private func coverArrived(_ slug: String, _ data: Data?, _ file: String?) {
         loadingCovers.remove(slug)
-        guard let data else { return }
+        guard data != nil || file != nil else {
+            log("Обложка для Dynamic Island не получилась")
+            return
+        }
         covers[slug] = data
         coverFiles[slug] = file
         refresh(force: true)
@@ -234,13 +243,18 @@ final class LiveDownloads {
         }
     }
 
-    /// The cover shrunk and squeezed until it is under 1.7 KB. HEIC keeps
+    /// The most the small cover may take: the activity's data is capped at
+    /// 4 KB and the picture goes there as base64 (a third bigger), next to
+    /// the names.
+    nonisolated static let tinyLimit = 2500
+
+    /// The cover shrunk and squeezed until it is under `tinyLimit`. HEIC keeps
     /// about twice the detail of JPEG at this size; JPEG if HEIC fails.
     nonisolated static func tiny(_ image: UIImage) -> Data? {
-        let sizes: [CGSize] = [CGSize(width: 96, height: 136), CGSize(width: 84, height: 119),
+        let sizes: [CGSize] = [CGSize(width: 114, height: 162), CGSize(width: 96, height: 136), CGSize(width: 84, height: 119),
                                CGSize(width: 72, height: 102), CGSize(width: 60, height: 85)]
         let qualities: [CGFloat] = [0.55, 0.4, 0.28]
-        let limit = 1700
+        let limit = Self.tinyLimit
         for size in sizes {
             guard let cg = crop(image, to: size).cgImage else { continue }
             for q in qualities {

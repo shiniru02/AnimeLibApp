@@ -18,7 +18,7 @@ struct DownloadActivityAttributes: ActivityAttributes {
         var etaEnd: Date?
         var finished: Bool
         var failed: Int
-        /// The title's cover as a small picture (under 1.7 KB): the widget
+        /// The title's cover as a small picture (under 2.5 KB): the widget
         /// can't load pictures itself and the whole state has to stay under
         /// 4 KB. Used when the shared file below can't be read.
         var cover: Data?
