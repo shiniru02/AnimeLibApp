@@ -87,7 +87,7 @@ def wide(path, name, title, sub, width=1500, pad=90, top=210):
 
 if len(sys.argv) > 3 and sys.argv[3] == "ipad":
     row([("ipad2", "Плеер и серии рядом", "Большой экран занят целиком"),
-         ("ipad3", "Полный экран", "Без поворота планшета")], "showcase-ipad", phone=1000, gap=110)
+         ("ipad3", "Во весь экран", "В любой ориентации")], "showcase-ipad", phone=1000, gap=110)
     print("done"); sys.exit()
 
 row([("feed", "Лента", "Новые серии и онгоинги"),
