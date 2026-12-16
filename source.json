@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.30",
-      "versionDate": "2026-12-16T20:09:44Z",
-      "versionDescription": "- Серия считается просмотренной за полминуты до начала эндинга; то, что идёт после эндинга, досматривать не нужно.\n- На странице тайтла, пока сериал выходит, под строкой с годом тонкая полоска и «Вышло 11 из 26».\n- Если открыть уже просмотренную серию (например, последнюю вышедшую), закладка на сайте и «Продолжить» больше не откатываются на место внутри неё.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.30/AnimeLib.ipa",
-      "size": 2777123,
+      "version": "2.31",
+      "versionDate": "2026-12-16T20:24:01Z",
+      "versionDescription": "- Карточка загрузки на экране блокировки исчезает через две минуты после окончания, а не через час.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.31/AnimeLib.ipa",
+      "size": 2776649,
       "versions": [
+        {
+          "version": "2.31",
+          "date": "2026-12-16T20:24:01Z",
+          "localizedDescription": "- Карточка загрузки на экране блокировки исчезает через две минуты после окончания, а не через час.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.31/AnimeLib.ipa",
+          "size": 2776649,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.30",
           "date": "2026-12-16T20:09:44Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Любимая озвучка — та, что со звёздочкой в списке озвучек тайтла (последняя выбранная); пункт в настройках убран\n- Карусель в Ленте: у тайтлов без своего задника больше нет серого прямоугольника — сначала идут тайтлы с задником, у остальных размытая обложка",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.2/AnimeLib.ipa",
           "size": 2395508,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.1",
-          "date": "2026-12-16T08:29:19Z",
-          "localizedDescription": "- Полоса плеера в фиолетовом цвете приложения, опенинг и эндинг в спокойных тонах; в полном экране полоса прячется вместе с кнопками\n- Настройка «Любимая озвучка»: «Новые серии в «Смотрю»» показывает только серии, уже вышедшие в ней\n- На странице тайтла в списке серий — день и время выхода следующей серии (из Kiku)\n- «Продолжить просмотр»: вместо досмотренной серии показывается следующая, а если её ещё нет — карточка убирается",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.1/AnimeLib.ipa",
-          "size": 2403688,
           "minOSVersion": "18.0"
         }
       ]
