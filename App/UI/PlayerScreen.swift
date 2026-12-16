@@ -661,7 +661,7 @@ struct DownloadPopover: View {
 
     private func title(_ item: DownloadItem) -> String {
         switch item.state {
-        case .waiting: return "Скоро начнётся"
+        case .waiting: return "В очереди"
         case .downloading: return "Скачивается · \(Int(item.fraction * 100))%"
         case .done: return "Скачано"
         case .failed: return "Не скачалось"

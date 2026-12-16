@@ -56,6 +56,11 @@ final class DownloadManager {
     private let delegate = DownloadDelegate()
     @ObservationIgnored private var session: URLSession!
 
+    /// Episodes downloaded at the same time; the rest wait in a queue. The
+    /// server's limit on connections isn't enough: over HTTP/2 every
+    /// transfer shares one connection.
+    static let atOnce = 2
+
     static var sessionId: String { (Bundle.main.bundleIdentifier ?? "animelib") + ".downloads" }
 
     private init() {
@@ -63,7 +68,7 @@ final class DownloadManager {
         let cfg = URLSessionConfiguration.background(withIdentifier: Self.sessionId)
         cfg.sessionSendsLaunchEvents = true
         cfg.isDiscretionary = false
-        cfg.httpMaximumConnectionsPerHost = 3
+        cfg.httpMaximumConnectionsPerHost = Self.atOnce
         session = URLSession(configuration: cfg, delegate: delegate, delegateQueue: nil)
         // After this object exists: the check reaches DownloadManager.shared.
         DispatchQueue.main.async {
@@ -115,7 +120,7 @@ final class DownloadManager {
         log("Скачивание: \(anime.title), \(episode.label), \(t.team), \(q.quality)p")
         LiveDownloads.shared.prepareCover(anime)
         save()
-        begin(episode.id)
+        pump()
         if !t.subtitles.isEmpty { Task { await fetchSubtitles(episode.id, t) } }
     }
 
@@ -152,14 +157,15 @@ final class DownloadManager {
         session.getAllTasks { all in
             for t in all where t.taskDescription == label { t.cancel() }
         }
-        LiveDownloads.shared.refresh(force: true)
         log("Скачивание серии id \(id) отменено")
+        pump()
     }
 
     func delete(_ id: Int) {
         tasks[id]?.cancel()
         tasks[id] = nil
         remove(id)
+        pump()
     }
 
     func deleteAll() {
@@ -178,10 +184,22 @@ final class DownloadManager {
         i.error = nil
         items[id] = i
         save()
-        begin(id)
+        pump()
     }
 
     // MARK: Transfers
+
+    /// Starts queued episodes, oldest first, while fewer than `atOnce` run.
+    /// Ones that were already loading (before a restart) go first.
+    private func pump() {
+        let queued = items.values
+            .filter { $0.isActive && tasks[$0.id] == nil }
+            .sorted { ($0.state == .downloading ? 0 : 1, $0.added) < ($1.state == .downloading ? 0 : 1, $1.added) }
+        for i in queued where tasks.count < Self.atOnce {
+            begin(i.id)
+        }
+        LiveDownloads.shared.refresh(force: true)
+    }
 
     private func begin(_ id: Int) {
         guard var i = items[id], i.urlIndex < i.urls.count else { return }
@@ -247,12 +265,11 @@ final class DownloadManager {
         for (id, task) in pairs {
             if items[id]?.isActive == true { tasks[id] = task } else { task.cancel() }
         }
-        let lost = items.values.filter { $0.isActive && tasks[$0.id] == nil }
+        let lost = items.values.filter { $0.state == .downloading && tasks[$0.id] == nil }
         for i in lost {
             log("Скачивание серии \(i.episode.number) «\(i.anime.title)» прервалось, запускаю снова")
-            begin(i.id)
         }
-        LiveDownloads.shared.refresh(force: true)
+        pump()
     }
 
     // MARK: Events from the transfer (main thread)
@@ -280,7 +297,7 @@ final class DownloadManager {
         tasks[id] = nil
         save()
         log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))")
-        LiveDownloads.shared.refresh(force: true)
+        pump()
     }
 
     /// The server answered with something that isn't the video.
@@ -299,7 +316,7 @@ final class DownloadManager {
             i.error = "Сервер не отдал видео (HTTP \(status))"
             items[id] = i
             save()
-            LiveDownloads.shared.refresh(force: true)
+            pump()
         }
     }
 
@@ -325,7 +342,7 @@ final class DownloadManager {
         i.error = error.localizedDescription
         items[id] = i
         save()
-        LiveDownloads.shared.refresh(force: true)
+        pump()
     }
 
     fileprivate func finishedEvents() {

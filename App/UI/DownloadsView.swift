@@ -173,7 +173,7 @@ struct DownloadsView: View {
         var parts = [item.translation.team, "\(item.quality)p"]
         switch item.state {
         case .waiting:
-            parts.append("скоро начнётся")
+            parts.append("в очереди")
         case .downloading:
             if item.total > 0 {
                 parts.append("\(DownloadPopover.size(item.received)) из \(DownloadPopover.size(item.total))")
