@@ -680,7 +680,7 @@ struct DownloadPopover: View {
     }
 
     static func size(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        ByteText.string(bytes)
     }
 
     private func row(_ title: String, icon: String, role: ButtonRole? = nil,

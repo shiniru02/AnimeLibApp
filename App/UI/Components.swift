@@ -1,11 +1,11 @@
 import SwiftUI
 
-// Look and feel follows Aidoku: 2:3 covers with rounded corners and a thin border,
-// titles over a bottom gradient, small grey labels and capsule tags.
+// Covers are 2:3 with rounded corners and a thin border; the title and a
+// grey line go under the cover, never over the picture.
 
 struct CoverView: View {
     let url: URL?
-    var cornerRadius: CGFloat = 5
+    var cornerRadius: CGFloat = Radius.cover
 
     var body: some View {
         Color.clear
@@ -19,41 +19,49 @@ struct CoverView: View {
     }
 }
 
-/// Grid cell: cover with the title on a gradient, like Aidoku's library.
+/// A title in a row or a grid: the cover, its badges, the title under it
+/// and, if there is one, a grey line («12 эп. · пт»).
 struct AnimeGridCell: View {
     let anime: Anime
+    /// The rating, on the cover's top right.
     var badge: String?
+    /// «НОВАЯ», «СКОРО», on the top left.
+    var flag: String?
+    var flagColor: Color = .accentColor
+    var caption: String?
+    /// The zoom into the title page starts from the cover.
+    var namespace: Namespace.ID?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            cover
+            VStack(alignment: .leading, spacing: 2) {
+                Text(anime.title)
+                    .font(.cardTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+                if let caption, !caption.isEmpty {
+                    Text(caption)
+                        .font(.meta)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var cover: some View {
         // The thumbnail is 230 px wide: blurry on a 3x screen, so the full cover first.
         CoverView(url: anime.cover ?? anime.thumb)
-            .overlay(alignment: .bottomLeading) {
-                ZStack(alignment: .bottomLeading) {
-                    LinearGradient(
-                        stops: [.init(color: .clear, location: 0.55), .init(color: .black.opacity(0.75), location: 1)],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    Text(anime.title)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                        .padding(8)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .allowsHitTesting(false)
+            .overlay(alignment: .topLeading) {
+                if let flag { Badge(text: flag, color: flagColor).padding(6) }
             }
             .overlay(alignment: .topTrailing) {
-                if let badge {
-                    Text(badge)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .padding(6)
-                }
+                if let badge { Badge(text: badge, color: .black.opacity(0.65)).padding(6) }
             }
+            .zoomSource(anime.slug, in: namespace)
     }
 }
 
@@ -119,19 +127,12 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Covers darken while pressed.
+/// Covers and cards dim while pressed.
 struct DarkOverlayButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var colorScheme
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay {
-                if configuration.isPressed {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(Color.black)
-                        .opacity(colorScheme == .dark ? 0.5 : 0.3)
-                }
-            }
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
@@ -314,11 +315,14 @@ struct AnimeLink: View {
     let anime: Anime
     let namespace: Namespace.ID
     var badge: String?
+    var flag: String?
+    var flagColor: Color = .accentColor
+    var caption: String?
 
     var body: some View {
         NavigationLink(value: anime) {
-            AnimeGridCell(anime: anime, badge: badge)
-                .zoomSource(anime.slug, in: namespace)
+            AnimeGridCell(anime: anime, badge: badge, flag: flag, flagColor: flagColor,
+                          caption: caption, namespace: namespace)
         }
         .buttonStyle(DarkOverlayButtonStyle())
     }

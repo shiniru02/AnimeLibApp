@@ -56,7 +56,7 @@ struct BackupView: View {
                                 Text(item.name)
                                     .font(.subheadline.weight(.medium))
                                     .lineLimit(1)
-                                Text("\(item.date.formatted(date: .abbreviated, time: .shortened)) · \(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))")
+                                Text("\(item.date.formatted(date: .abbreviated, time: .shortened)) · \(ByteText.string(item.size))")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

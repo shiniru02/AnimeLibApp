@@ -17,7 +17,7 @@ struct LibraryView: View {
                 FeedPageHeader("Библиотека") {
                     if auth.isLoggedIn, !folders.isEmpty {
                         Button("Изменить") { editing = true }
-                            .font(.body.weight(.medium))
+                            .font(.body)
                     }
                 }
                 .padding(.bottom, 6)
@@ -75,7 +75,7 @@ struct LibraryView: View {
                                 }
                             }
                         }
-                        .buttonStyle(FolderChipStyle(selected: selected == f.id))
+                        .buttonStyle(CapsuleButtonStyle(prominent: selected == f.id))
                         .id(f.id)
                     }
                 }
@@ -111,30 +111,6 @@ struct LibraryView: View {
         } catch {
             self.error = error.localizedDescription
         }
-    }
-}
-
-/// Chip like Aidoku's source tabs: filled accent when picked, dark capsule otherwise.
-struct FolderChipStyle: ButtonStyle {
-    var selected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.medium))
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
-            .background {
-                if selected {
-                    Capsule().fill(Color.accentColor)
-                } else {
-                    Capsule().fill(Color(uiColor: .secondarySystemFill))
-                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
-                }
-            }
-            .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .animation(.snappy(duration: 0.2), value: selected)
     }
 }
 

@@ -33,8 +33,9 @@ struct DownloadsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 FeedPageHeader("Скачанное") {
                     if hasItems {
-                        Button("Удалить всё") { confirmAll = true }
-                            .font(.subheadline.weight(.medium))
+                        Button("Удалить всё", role: .destructive) { confirmAll = true }
+                            .font(.body)
+                            .tint(.red)
                             // Asked from the button itself: the question comes
                             // out of it with its arrow on it, below it, and
                             // doesn't cover it.
@@ -89,17 +90,18 @@ struct DownloadsView: View {
     }
 
     private func header(_ g: TitleGroup) -> some View {
-        HStack(spacing: 10) {
-            CoverView(url: g.anime.cover, cornerRadius: 4)
-                .frame(width: 28)
+        // A heading, not a caption: white and as big as the rows' titles.
+        HStack(spacing: 12) {
+            CoverView(url: g.anime.cover, cornerRadius: Radius.small)
+                .frame(width: 36)
             Text(g.anime.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                .lineLimit(2)
                 .textCase(nil)
             Spacer(minLength: 0)
         }
-        .padding(.bottom, 2)
+        .padding(.bottom, 4)
     }
 
     private func row(_ item: DownloadItem, group: TitleGroup) -> some View {
@@ -108,14 +110,21 @@ struct DownloadsView: View {
             HStack(spacing: 12) {
                 EpisodeThumb(episodeId: item.id, fallback: item.anime.cover)
                     .frame(width: 96, height: 54)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .overlay(alignment: .bottom) { watchedLine(item) }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.episode.shownLabel(in: item.anime.slug))
-                        .font(.subheadline.weight(.medium))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                // The number, the episode's name, then the voice, quality and size.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.episode.title)
+                        .font(.cardTitle)
                         .lineLimit(1)
+                    if let name = item.episode.shownName(in: item.anime.slug) {
+                        Text(name)
+                            .font(.meta)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                     Text(detail(item))
-                        .font(.caption)
+                        .font(.meta)
                         .foregroundStyle(item.state == .failed ? Color.orange : Color.secondary)
                         .lineLimit(2)
                     if item.isActive {
@@ -140,7 +149,8 @@ struct DownloadsView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Остановить загрузку")
-        } else {
+        } else if item.state == .failed {
+            // A saved one needs no mark here: the whole screen is saved ones.
             DownloadIcon(item: item, available: true)
                 .frame(width: 28, height: 28)
                 .allowsHitTesting(false)
@@ -165,7 +175,6 @@ struct DownloadsView: View {
                 }
             }
             .frame(height: 3)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
     }
 

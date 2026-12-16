@@ -203,7 +203,7 @@ struct FeedHeroCarousel: View {
                 )
             }
             .overlay(alignment: .bottomLeading) { info(h) }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .contentShape(Rectangle())
     }
 
@@ -215,18 +215,18 @@ struct FeedHeroCarousel: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = h.anime.status {
                     Text(status)
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.accentColor)
                 }
                 Text(h.anime.title)
-                    .font(.title3.weight(.bold))
+                    .font(.title2.bold())
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 let facts = ([h.anime.rating.map { "★ \($0)" }] + h.genres.prefix(3).map { Optional($0) }).compactMap { $0 }
                 if !facts.isEmpty {
                     Text(facts.joined(separator: " · "))
-                        .font(.caption)
+                        .font(.meta)
                         .foregroundStyle(.white.opacity(0.75))
                         .lineLimit(1)
                 }
@@ -313,13 +313,13 @@ struct ContinueWatchingRow: View {
                         }
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             Text(e.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.cardTitle)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Text(subtitle(e))
-                .font(.caption)
+                .font(.meta)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
@@ -364,31 +364,13 @@ struct CaptionedCover: View {
     var badge: String?
     /// A tag on the cover's top left: «НОВАЯ», «СКОРО».
     var flag: String?
-    var flagColor: Color = Color(red: 0.20, green: 0.70, blue: 0.42)
+    var flagColor: Color = .fresh
+
+    static let width: CGFloat = 118
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            AnimeLink(anime: anime, namespace: namespace, badge: badge)
-                .overlay(alignment: .topLeading) {
-                    if let flag {
-                        Text(flag)
-                            .font(.system(size: 10, weight: .heavy))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(flagColor, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                            .padding(6)
-                            .allowsHitTesting(false)
-                    }
-                }
-            if let caption {
-                Text(caption)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .padding(.horizontal, 4)
-            }
-        }
-        .frame(width: 118, alignment: .leading)
+        AnimeLink(anime: anime, namespace: namespace, badge: badge,
+                  flag: flag, flagColor: flagColor, caption: caption)
+            .frame(width: Self.width, alignment: .leading)
     }
 }

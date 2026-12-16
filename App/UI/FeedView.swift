@@ -85,9 +85,8 @@ struct FeedView: View {
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.title3.weight(.semibold))
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title)
                 .padding(.horizontal, 16)
             content()
         }
@@ -95,16 +94,10 @@ struct FeedView: View {
 
     private func header<V: Hashable>(_ title: String, value: V) -> some View {
         NavigationLink(value: value) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
+            SectionHeader(title) { AllLink() }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -132,7 +125,7 @@ struct FeedView: View {
                     CaptionedCover(anime: item.anime, namespace: ns,
                                    caption: watchCaption(item.fresh, item.next),
                                    badge: FeedText.stars(item.anime.rating), flag: flag,
-                                   flagColor: item.fresh == nil ? .accentColor : Color(red: 0.20, green: 0.70, blue: 0.42))
+                                   flagColor: item.fresh == nil ? .accentColor : .fresh)
                 }
             }
             .padding(.horizontal, 16)
@@ -165,9 +158,8 @@ struct FeedView: View {
     }
 
     private var seasonRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Онгоинги сезона")
-                .font(.title3.weight(.semibold))
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader("Онгоинги сезона")
                 .padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
@@ -187,7 +179,7 @@ struct FeedView: View {
     }
 
     private func row(_ sort: API.Sort) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             header(sort == .views ? "Топ просмотров" : sort.title, value: CatalogRoute(sort: sort))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
@@ -196,12 +188,14 @@ struct FeedView: View {
                             switch sort {
                             case .views:
                                 // A ranking: the place in big numbers beside the cover.
-                                HStack(alignment: .bottom, spacing: -6) {
+                                // Level with the cover's foot, not the title's.
+                                HStack(alignment: .top, spacing: -4) {
                                     if i < 10 {
                                         Text("\(i + 1)")
-                                            .font(.system(size: 64, weight: .heavy, design: .rounded))
+                                            .font(.system(size: 64, weight: .heavy))
                                             .foregroundStyle(.secondary.opacity(0.5))
-                                            .offset(y: 8)
+                                            .frame(height: CaptionedCover.width * 1.5, alignment: .bottom)
+                                            .offset(y: 10)
                                     }
                                     CaptionedCover(anime: anime, namespace: ns, caption: anime.type)
                                 }
@@ -234,9 +228,9 @@ struct FeedView: View {
 
     private var placeholders: some View {
         ForEach(0..<6, id: \.self) { _ in
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.cover, style: .continuous)
                 .fill(Color(uiColor: .secondarySystemFill))
-                .frame(width: 118, height: 177)
+                .frame(width: CaptionedCover.width, height: CaptionedCover.width * 1.5)
         }
     }
 
@@ -478,12 +472,11 @@ private struct CollectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                     .fill(Color(uiColor: .secondarySystemBackground))
                 ForEach(Array(collection.covers.prefix(3).enumerated()), id: \.offset) { i, url in
                     CoverView(url: url)
                         .frame(width: 84, height: 116)
-                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
                         .offset(x: 14 + CGFloat(i) * 72)
                         .zIndex(Double(3 - i))
@@ -497,7 +490,7 @@ private struct CollectionCard: View {
             }
             .frame(width: 250, height: 140)
             Text(collection.name)
-                .font(.subheadline.weight(.semibold))
+                .font(.cardTitle)
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
