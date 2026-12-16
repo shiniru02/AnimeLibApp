@@ -36,8 +36,8 @@ def framed(path, width):
     im = Image.open(path).convert("RGB")
     h = round(im.height * width / im.width)
     im = im.resize((width, h), Image.LANCZOS)
-    bezel = max(10, width // 34)
-    r = int(min(width, h) * 0.12)
+    bezel = max(10, min(width, h) // 34)
+    r = int(min(width, h) * (0.12 if h > width * 1.5 or width > h * 1.5 else 0.05))
     W, H = width + bezel * 2, h + bezel * 2
     frame = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(frame)
@@ -84,6 +84,12 @@ def wide(path, name, title, sub, width=1500, pad=90, top=210):
     shadowed(canvas, fr, pad, top)
     canvas.convert("RGB").save(f"{OUT}/{name}.jpg", quality=86, optimize=True)
 
+
+if len(sys.argv) > 3 and sys.argv[3] == "ipad":
+    row([("ipad1", "Лента на iPad", "Широкая обложка и больше карточек"),
+         ("ipad2", "Плеер на iPad", "Список серий всегда сбоку")], "showcase-ipad-1", phone=1000, gap=110)
+    wide("ipad3", "showcase-ipad-2", "Библиотека на iPad", "Все списки аккаунта, девять обложек в ряд", width=1500)
+    print("done"); sys.exit()
 
 row([("feed", "Лента", "Новые серии и онгоинги"),
      ("title", "Тайтл", "Дата следующей серии"),

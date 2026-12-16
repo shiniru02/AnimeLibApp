@@ -8,6 +8,13 @@
 ![Озвучки, мини-плеер и умное воспроизведение](docs/screenshots/showcase-2.jpg)
 ![Плеер на весь экран](docs/screenshots/showcase-3.jpg)
 
+### На iPad
+
+Отдельная раскладка под большой экран: плеер со списком серий сбоку, широкая лента и сетка библиотеки.
+
+![Лента и плеер на iPad](docs/screenshots/showcase-ipad-1.jpg)
+![Библиотека на iPad](docs/screenshots/showcase-ipad-2.jpg)
+
 ## Установка
 
 **GBox, ESign, SideStore, AltStore** — добавьте источник, и обновления будут приходить сами:
