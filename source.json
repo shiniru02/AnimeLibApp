@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.22",
-      "versionDate": "2026-12-16T17:59:32Z",
-      "versionDescription": "- Досмотренная последняя серия считается просмотренной, даже если сайт держит её на последних секундах; кнопка пишет «Смотреть заново» и открывает серию с начала, пока не выйдет новая\n- Убрана надпись «Заканчивается»\n- При включении перевода названий серий система один раз предлагает скачать языки; если отказаться — перевод не включается\n- Короткие английские названия («Gangster») теперь тоже переводятся\n- Если в Kiku уже есть русское название серии, берётся оно, а не перевод",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.22/AnimeLib.ipa",
-      "size": 2724202,
+      "version": "2.23",
+      "versionDate": "2026-12-16T18:24:34Z",
+      "versionDescription": "- iPad: в списке серий сбоку от плеера снова видны названия серий, статус («✓ Просмотрена», «Осталось N мин») теперь строкой ниже.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.23/AnimeLib.ipa",
+      "size": 2724861,
       "versions": [
+        {
+          "version": "2.23",
+          "date": "2026-12-16T18:24:34Z",
+          "localizedDescription": "- iPad: в списке серий сбоку от плеера снова видны названия серий, статус («✓ Просмотрена», «Осталось N мин») теперь строкой ниже.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.23/AnimeLib.ipa",
+          "size": 2724861,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.22",
           "date": "2026-12-16T17:59:32Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: e08e36078657356bdaf5863d448efc42d3b2519d",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.4/AnimeLib.ipa",
           "size": 1585257,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.3",
-          "date": "2026-12-15T13:10:05Z",
-          "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: 4d0d3534a55763dcd2ce481b3b11b1773e5cf7c4",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.3/AnimeLib.ipa",
-          "size": 1573527,
           "minOSVersion": "18.0"
         }
       ]
