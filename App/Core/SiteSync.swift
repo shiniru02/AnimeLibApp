@@ -203,10 +203,10 @@ final class SiteSync {
 
     /// Saves the spot on the site. A finished episode moves the site on to the next one.
     func push(anime: Anime, episode: Episode, next: Episode?, position: Double, duration: Double,
-              translation: Translation?, force: Bool) {
+              translation: Translation?, force: Bool, endingStart: Double? = nil) {
         guard duration > 0 else { return }
         let finished = WatchRule.isFinished(position: position, duration: duration,
-                                            endingStart: translation?.ending?.from)
+                                            endingStart: endingStart ?? translation?.ending?.from)
         if finished {
             KikuSync.shared.scrobble(anime: anime, episode: episode, manual: false)
         }

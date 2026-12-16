@@ -1343,7 +1343,7 @@ final class PlayerModel {
         // Only after a few seconds of real playback at the new spot, so a
         // resume or a seek doesn't count as watching.
         let settled = settledAt.map { Date().timeIntervalSince($0) > 8 } ?? false
-        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: skips.first(where: { $0.kind == .ending })?.from),
+        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: endingStart),
            !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if manualWatched == false { manualWatched = nil }
@@ -1375,9 +1375,15 @@ final class PlayerModel {
         let save = force || Date().timeIntervalSince(lastSave) > 20
         lastRecord = Date()
         if save { lastSave = Date() }
-        Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save)
+        let ending = mode == .native ? endingStart : nil
+        Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save, endingStart: ending)
         SiteSync.shared.push(anime: anime, episode: episode, next: next, position: pos, duration: dur,
-                             translation: current, force: force)
+                             translation: current, force: force, endingStart: ending)
+    }
+
+    /// Where this episode's ending starts, from any source the player has.
+    private var endingStart: Double? {
+        skips.first(where: { $0.kind == .ending })?.from ?? current?.ending?.from
     }
 
     // MARK: Watched
@@ -1413,12 +1419,12 @@ final class PlayerModel {
         } else {
             markedViewed.remove(episode.id)
             if length > 0 {
-                let finished = WatchRule.isFinished(position: pos, duration: length)
+                let finished = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
                 Store.shared.record(anime: anime, episode: episode, position: finished ? 0 : pos,
                                     duration: length, force: true)
             }
         }
-        let finishedNow: Bool = WatchRule.isFinished(position: pos, duration: length)
+        let finishedNow: Bool = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
         let sitePosition: Double = watched ? length : (finishedNow ? 0 : pos)
         SiteSync.shared.setWatched(watched, anime: anime, episode: episode, next: next,
                                    position: sitePosition, duration: length, translation: current)

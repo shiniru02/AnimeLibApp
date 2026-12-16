@@ -20,8 +20,12 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
 struct EpisodeProgress: Codable, Hashable {
     var position: Double
     var duration: Double
+    /// Where the ending starts, when the player knew it (the site, AniSkip,
+    /// AniLibria): from there the episode counts as watched, here and in
+    /// the lists, as in the player.
+    var endingStart: Double? = nil
     var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
-    var watched: Bool { WatchRule.isFinished(position: position, duration: duration) }
+    var watched: Bool { WatchRule.isFinished(position: position, duration: duration, endingStart: endingStart) }
 }
 
 /// When an episode counts as watched: once only the ending is left.
@@ -89,10 +93,12 @@ final class Store {
     }
 
     /// `force` also writes to disk, so the spot survives the app being closed.
-    func record(anime: Anime, episode: Episode, position: Double, duration: Double, force: Bool = false) {
+    func record(anime: Anime, episode: Episode, position: Double, duration: Double, force: Bool = false,
+                endingStart: Double? = nil) {
         guard duration > 0 else { return }
         defer { if force { persist() } }
-        progress[episode.id] = EpisodeProgress(position: position, duration: duration)
+        let ending = endingStart ?? progress[episode.id]?.endingStart
+        progress[episode.id] = EpisodeProgress(position: position, duration: duration, endingStart: ending)
         let entry = HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString,
                                  episodeId: episode.id, episodeLabel: episode.label,
                                  position: position, duration: duration, updated: Date())
