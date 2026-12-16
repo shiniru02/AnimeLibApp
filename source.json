@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.36",
-      "versionDate": "2026-12-16T21:43:08Z",
-      "versionDescription": "- Кнопки «назад» и «…» вверху страницы тайтла больше не пропадают, если начать жест «назад» и отпустить.\n- В ленте в ряду «Смотрю» у тайтлов, которые ещё не начаты, нет плашки «СКОРО» и даты — вместо них «вышло 11/26 эп.».",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
-      "size": 2800328,
+      "version": "2.37",
+      "versionDate": "2026-12-16T21:51:56Z",
+      "versionDescription": "- Со страницы тайтла снова всё открывается: блокировка нажатий после жеста «назад» длится не дольше 0,8 с, пропущенные нажатия пишутся в журнал.\n- Восстановление кнопок вверху после отменённого жеста стало мягче и не перестраивает панель.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.37/AnimeLib.ipa",
+      "size": 2795991,
       "versions": [
+        {
+          "version": "2.37",
+          "date": "2026-12-16T21:51:56Z",
+          "localizedDescription": "- Со страницы тайтла снова всё открывается: блокировка нажатий после жеста «назад» длится не дольше 0,8 с, пропущенные нажатия пишутся в журнал.\n- Восстановление кнопок вверху после отменённого жеста стало мягче и не перестраивает панель.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.37/AnimeLib.ipa",
+          "size": 2795991,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.36",
           "date": "2026-12-16T21:43:08Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Списки AnimeLib в приложении: на тайтле «В список» показывает списки в вашем порядке, «Новый список…» создаёт список на сайте, «Убрать из списков» убирает тайтл с сайта и из Kiku\n- Библиотека → «Изменить»: перестановка списков перетаскиванием, глаз скрывает список в приложении, смахиванием удаляются ваши собственные списки (стандартные списки сайта удалить нельзя)",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.8/AnimeLib.ipa",
           "size": 2528723,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.7",
-          "date": "2026-12-16T11:10:06Z",
-          "localizedDescription": "- Лента: китайские (и другие не японские) тайтлы убраны из карусели, «Онгоингов сезона» и «Топа просмотров»; страну берём с AniList, карусель добирается до 10 японскими тайтлами",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.7/AnimeLib.ipa",
-          "size": 2475330,
           "minOSVersion": "18.0"
         }
       ]
