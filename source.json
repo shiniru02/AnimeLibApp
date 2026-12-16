@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.35",
-      "versionDate": "2026-12-16T22:08:15Z",
-      "versionDescription": "- Возврат к 2.34: убраны правки 2.35–2.38 (восстановление кнопок вверху, блокировка нажатий после жеста «назад», перезапуск экрана плеера, счётчик «вышло X/Y эп.» в «Смотрю»). Номер сборки выше, чтобы версия ставилась поверх.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
-      "size": 2789544,
+      "version": "2.36",
+      "versionDate": "2026-12-16T22:16:48Z",
+      "versionDescription": "- В ленте в ряду «Смотрю» у тайтлов, которые ещё не начаты, нет плашки «СКОРО» и даты — вместо них «вышло 11/26 эп.».\n- Если снять отметку «Просмотрено» с первой серии, тайтл снова считается не начатым: он убирается из «Продолжить просмотр», серия начинается с начала, а на странице тайтла кнопка снова «Смотреть», а не «Продолжить».",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
+      "size": 2795784,
       "versions": [
+        {
+          "version": "2.36",
+          "date": "2026-12-16T22:16:48Z",
+          "localizedDescription": "- В ленте в ряду «Смотрю» у тайтлов, которые ещё не начаты, нет плашки «СКОРО» и даты — вместо них «вышло 11/26 эп.».\n- Если снять отметку «Просмотрено» с первой серии, тайтл снова считается не начатым: он убирается из «Продолжить просмотр», серия начинается с начала, а на странице тайтла кнопка снова «Смотреть», а не «Продолжить».",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
+          "size": 2795784,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.35",
           "date": "2026-12-16T22:08:15Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Лента: китайские (и другие не японские) тайтлы убраны из карусели, «Онгоингов сезона» и «Топа просмотров»; страну берём с AniList, карусель добирается до 10 японскими тайтлами",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.7/AnimeLib.ipa",
           "size": 2475330,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.6",
-          "date": "2026-12-16T10:57:44Z",
-          "localizedDescription": "- «Продолжить просмотр»: после отметки «просмотрено» карточка сразу меняется на следующую серию или пропадает\n- «Смотрю»: зелёная плашка «НОВАЯ» у вышедших серий, фиолетовая «СКОРО» у ожидаемых; подписи вида «12 эп. · сегодня» с отступом от края\n- Фильтр серий на странице тайтла запоминается для каждого тайтла отдельно (по умолчанию «Непросмотренные»)",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.6/AnimeLib.ipa",
-          "size": 2454710,
           "minOSVersion": "18.0"
         }
       ]
