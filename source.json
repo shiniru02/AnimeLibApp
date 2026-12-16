@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.34",
-      "versionDate": "2026-12-16T21:03:45Z",
-      "versionDescription": "- Библиотека: список больше не остаётся пустым, если iOS прервала его загрузку (например, после закрытия плеера); загрузка идёт отдельно от экрана и при обрыве повторяется.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.34/AnimeLib.ipa",
-      "size": 2789537,
+      "version": "2.35",
+      "versionDate": "2026-12-16T21:30:28Z",
+      "versionDescription": "- Плеер, который открылся, но остался за экраном (видео играло невидимо, нижняя панель пропадала), теперь через секунду показывается заново.\n- Нажатие на карточку «Продолжить просмотр» в конце жеста «назад» больше не запускает серию.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
+      "size": 2794506,
       "versions": [
+        {
+          "version": "2.35",
+          "date": "2026-12-16T21:30:28Z",
+          "localizedDescription": "- Плеер, который открылся, но остался за экраном (видео играло невидимо, нижняя панель пропадала), теперь через секунду показывается заново.\n- Нажатие на карточку «Продолжить просмотр» в конце жеста «назад» больше не запускает серию.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
+          "size": 2794506,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.34",
           "date": "2026-12-16T21:03:45Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- «Продолжить просмотр»: после отметки «просмотрено» карточка сразу меняется на следующую серию или пропадает\n- «Смотрю»: зелёная плашка «НОВАЯ» у вышедших серий, фиолетовая «СКОРО» у ожидаемых; подписи вида «12 эп. · сегодня» с отступом от края\n- Фильтр серий на странице тайтла запоминается для каждого тайтла отдельно (по умолчанию «Непросмотренные»)",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.6/AnimeLib.ipa",
           "size": 2454710,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.5",
-          "date": "2026-12-16T10:43:45Z",
-          "localizedDescription": "- Страница тайтла: кнопка «Сезоны» рядом со списком; «на сайте» и «поделиться» перенесены в меню ⋯; описание в 2 строки с «Ещё»; список серий долистывается до конца\n- Под плеером «Комментарии» и «Все сезоны» стоят рядом двумя плитками, в плитке сезонов мини-обложки\n- Карусель в Ленте: до 10 тайтлов, листается свайпом по кругу; у тайтлов без задника на сайте — баннер с AniList или кадр с Shikimori\n- Настройки: переключатель «18+ в Ленте»",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.5/AnimeLib.ipa",
-          "size": 2452738,
           "minOSVersion": "18.0"
         }
       ]
