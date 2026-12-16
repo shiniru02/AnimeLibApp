@@ -34,6 +34,7 @@ struct AnimeDetailView: View {
     @State private var showSeasons = false
     /// The next episode's day, from Kiku, for titles still coming out.
     @State private var upcoming: (at: Date, number: Int?)?
+    @State private var movingToCompleted = false
 
     private var order: EpisodeOrder {
         EpisodeOrder(rawValue: orderRaw ?? EpisodeOrder.stored(for: anime.slug)) ?? .unwatched
@@ -98,6 +99,8 @@ struct AnimeDetailView: View {
         .task {
             if details == nil { await load() }
         }
+        // For the «Перенести в «Просмотрено»» button.
+        .task { if ListFolders.cached.isEmpty, Auth.shared.isLoggedIn { _ = await ListFolders.load() } }
         .sheet(isPresented: $showSeasons) {
             SeasonsList(items: related, onOpen: {})
         }
@@ -154,19 +157,9 @@ struct AnimeDetailView: View {
                     .transition(.opacity)
             }
 
-            Button {
-                if let ep = nextEpisode { play(ep) }
-            } label: {
-                if loading && episodes.isEmpty {
-                    Text("Загрузка…")
-                } else {
-                    Text(watchButtonTitle)
-                }
-            }
-            .buttonStyle(PrimaryButtonStyle(progress: resumeFraction))
-            .disabled(nextEpisode == nil)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 20)
+            watchButton
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
         }
         .animation(.default, value: details != nil)
     }
@@ -178,7 +171,13 @@ struct AnimeDetailView: View {
         if let status = shown.status { parts.append(Text(status)) }
         if let type = shown.type { parts.append(Text(type)) }
         if let year = shown.year.flatMap(Self.yearOnly) { parts.append(Text(year)) }
-        if !episodes.isEmpty { parts.append(Text("\(episodes.count) \(plural(episodes.count))")) }
+        if let total = details?.plannedEpisodes, total > episodes.count {
+            // «11 из 26 серий»: out so far, and how many there will be.
+            let of = total % 10 == 1 && total % 100 != 11 ? "серии" : "серий"
+            parts.append(Text(episodes.isEmpty ? "\(total) \(plural(total))" : "\(episodes.count) из \(total) \(of)"))
+        } else if !episodes.isEmpty {
+            parts.append(Text("\(episodes.count) \(plural(episodes.count))"))
+        }
         if let rating = shown.rating { parts.append(Text("★ \(rating)")) }
         if let age = shown.ageRestriction, age.contains("18") {
             parts.append(Text(age).foregroundColor(.red))
@@ -236,14 +235,95 @@ struct AnimeDetailView: View {
     private var watchButtonTitle: String {
         guard let ep = nextEpisode else { return "Серий пока нет" }
         if let r = resume {
-            // The last episode out is watched: until the next one comes out
-            // the button starts it over.
-            if r.position <= 10, sync.isWatched(ep, line: watchLine) || sync.isPlayedOut(ep.id, at: 0) {
-                return "Смотреть заново · \(ep.title)"
-            }
             return r.position > 10 ? "Продолжить · \(ep.title) с \(Timecode.display(r.position))" : "Продолжить · \(ep.title)"
         }
         return "Смотреть · \(ep.title)"
+    }
+
+    /// Every episode out is watched: the button has nothing to continue.
+    private var caughtUp: Bool {
+        // As the list sees it: a spot left inside the last episode on one
+        // device doesn't undo the site having it watched.
+        guard resume != nil, let ep = nextEpisode, ep == episodes.last else { return false }
+        return sync.isWatched(ep, line: watchLine) || sync.isPlayedOut(ep.id, at: 0)
+    }
+
+    /// Out in full: no more episodes are coming.
+    private var complete: Bool {
+        if let total = details?.plannedEpisodes, total > episodes.count { return false }
+        let status = (shown.status ?? "").lowercased()
+        return status.contains("заверш") || status.contains("вышел")
+    }
+
+    /// The account's «Просмотрено» list, and whether the title is in it.
+    private var completedFolder: BookmarkFolder? {
+        ListFolders.cached.first { ListFolders.kikuStatus($0.name) == "completed" }
+    }
+    private var inCompleted: Bool {
+        guard let id = completedFolder?.id else { return false }
+        return sync.bookmarks[anime.slug]?.status == id
+    }
+
+    @ViewBuilder
+    private var watchButton: some View {
+        if loading && episodes.isEmpty {
+            Button {} label: { Text("Загрузка…") }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(true)
+        } else if caughtUp, complete, !inCompleted, Auth.shared.isLoggedIn {
+            // All of it watched: the title goes to «Просмотрено».
+            Button { moveToCompleted() } label: {
+                if movingToCompleted { ProgressView().tint(.white) } else {
+                    Label("Перенести в «Просмотрено»", systemImage: "checkmark")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle(fill: .fresh))
+            .disabled(movingToCompleted)
+        } else if caughtUp, complete {
+            // In «Просмотрено» already: it starts again from the first episode.
+            Button { if let first = episodes.first { play(first) } } label: {
+                Text("Смотреть заново · \(episodes.first?.title ?? "")")
+            }
+            .buttonStyle(PrimaryButtonStyle(fill: Color(uiColor: .tertiarySystemFill), text: .primary))
+        } else if caughtUp {
+            // Watched up to the last episode out: when the next one comes.
+            Button {} label: { Text(nextAirTitle) }
+                .buttonStyle(PrimaryButtonStyle(fill: Color(uiColor: .tertiarySystemFill), text: .secondary))
+                .allowsHitTesting(false)
+        } else {
+            Button {
+                if let ep = nextEpisode { play(ep) }
+            } label: {
+                Text(watchButtonTitle)
+            }
+            .buttonStyle(PrimaryButtonStyle(progress: resumeFraction))
+            .disabled(nextEpisode == nil)
+        }
+    }
+
+    /// «Серия 13 · завтра в 18:30»; without a date, just which one is next.
+    private var nextAirTitle: String {
+        let number = upcoming?.number ?? ((episodes.last.flatMap { Int($0.number) } ?? episodes.count) + 1)
+        guard let at = upcoming?.at else { return "Серия \(number) · дата пока неизвестна" }
+        let day = Self.airDay(at)
+        return "Серия \(number) · \(day.prefix(1).lowercased() + day.dropFirst())"
+    }
+
+    private func moveToCompleted() {
+        guard let folder = completedFolder else { return }
+        movingToCompleted = true
+        Task {
+            defer { movingToCompleted = false }
+            do {
+                try await sync.moveToList(shown, status: folder.id)
+            } catch {
+                log("Перенос в «\(folder.name)»: \(error.localizedDescription)")
+                return
+            }
+            if KikuSync.shared.isConnected {
+                try? await KikuSync.shared.setListStatus(anime: shown, status: "completed")
+            }
+        }
     }
 
     private var multiSeason: Bool { Set(episodes.map(\.season)).count > 1 }

@@ -124,6 +124,11 @@ final class PlayerModel {
     @ObservationIgnored private var lastTickTime: Double = -1
     /// Set by the «Просмотрено» button for this episode; nil goes by the record.
     private(set) var manualWatched: Bool?
+    /// An episode behind the one the title is up to (watched again, or
+    /// skipped then): its
+    /// spot is kept for it, but the site, the title's «Продолжить» and Kiku
+    /// stay where they are. Worked out at the first save of the episode.
+    @ObservationIgnored private var rewatching: Bool?
 
     init(anime: Anime, episodes: [Episode], episode: Episode) {
         self.anime = anime
@@ -338,6 +343,7 @@ final class PlayerModel {
         Store.shared.persist()
         episode = ep
         manualWatched = nil
+        rewatching = nil
         mode = .loading
         translations = []
         current = nil
@@ -493,7 +499,8 @@ final class PlayerModel {
             kodikPosition = position ?? 0
             mode = .kodik(url)
             if kodikLength > 0 {
-                Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: kodikLength, force: true)
+                Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: kodikLength,
+                                    force: true, history: !isRewatch)
             }
             return
         }
@@ -1376,7 +1383,23 @@ final class PlayerModel {
         lastRecord = Date()
         if save { lastSave = Date() }
         let ending = mode == .native ? endingStart : nil
-        Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save, endingStart: ending)
+        saveSpot(pos, dur, force: force, save: save, ending: ending)
+    }
+
+    private var isRewatch: Bool {
+        if let rewatching { return rewatching }
+        let again = SiteSync.shared.isBehind(episode, slug: anime.slug, episodes: episodes)
+        rewatching = again
+        if again { log("Серия \(episode.number) позади той, на которой тайтл: сайт и «Продолжить» остаются на месте") }
+        return again
+    }
+
+    /// The spot here and on the site; an episode watched again keeps only its own.
+    private func saveSpot(_ pos: Double, _ dur: Double, force: Bool, save: Bool, ending: Double?) {
+        let again = isRewatch
+        Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save,
+                            endingStart: ending, history: !again)
+        guard !again else { return }
         SiteSync.shared.push(anime: anime, episode: episode, next: next, position: pos, duration: dur,
                              translation: current, force: force, endingStart: ending)
     }
@@ -1406,12 +1429,24 @@ final class PlayerModel {
             dur = duration
         }
         let length = dur > 0 ? dur : (Store.shared.progress[episode.id]?.duration ?? 0)
+        // The site keeps one spot per title: an episode well behind it is
+        // marked in the app only. Taking the mark off the last one watched
+        // still puts the site back on it.
+        let point = SiteSync.shared.resumePoint(slug: anime.slug, episodes: episodes)?.episode
+        let at = index ?? 0
+        let pointAt = point.flatMap { p in episodes.firstIndex { $0.id == p.id } }
+        let moveSite: Bool = {
+            guard let pointAt else { return true }
+            return watched ? at >= pointAt : at >= pointAt - 1
+        }()
+        let history = moveSite
         manualWatched = watched
         log("Серия \(episode.number): \(watched ? "отмечена просмотренной" : "отметка снята") вручную")
         if watched {
             markedViewed.insert(episode.id)
             if length > 0 {
-                Store.shared.record(anime: anime, episode: episode, position: length, duration: length, force: true)
+                Store.shared.record(anime: anime, episode: episode, position: length, duration: length, force: true,
+                                    history: history, seen: true)
             }
             if Auth.shared.isLoggedIn, let animeId, let cur = current {
                 SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
@@ -1421,13 +1456,14 @@ final class PlayerModel {
             if length > 0 {
                 let finished = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
                 Store.shared.record(anime: anime, episode: episode, position: finished ? 0 : pos,
-                                    duration: length, force: true)
+                                    duration: length, force: true, history: history, seen: false)
             }
         }
         let finishedNow: Bool = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
         let sitePosition: Double = watched ? length : (finishedNow ? 0 : pos)
         SiteSync.shared.setWatched(watched, anime: anime, episode: episode, next: next,
-                                   position: sitePosition, duration: length, translation: current)
+                                   position: sitePosition, duration: length, translation: current,
+                                   moveSite: moveSite)
     }
 
     private func setSubtitle(_ text: String?) {
@@ -1474,9 +1510,7 @@ final class PlayerModel {
     func kodikEnded() {
         guard case .kodik = mode else { return }
         if kodikLength > 0 {
-            Store.shared.record(anime: anime, episode: episode, position: kodikLength, duration: kodikLength, force: true)
-            SiteSync.shared.push(anime: anime, episode: episode, next: next, position: kodikLength,
-                                 duration: kodikLength, translation: current, force: true)
+            saveSpot(kodikLength, kodikLength, force: true, save: true, ending: nil)
         }
         if Prefs.autoNext, let next { Task { await load(next, resume: false) } }
     }
@@ -1487,9 +1521,7 @@ final class PlayerModel {
 
     private func didEnd(_ item: AVPlayerItem?) {
         guard let item, item === player.currentItem else { return }
-        Store.shared.record(anime: anime, episode: episode, position: duration, duration: duration, force: true)
-        SiteSync.shared.push(anime: anime, episode: episode, next: next, position: duration,
-                             duration: duration, translation: current, force: true)
+        saveSpot(duration, duration, force: true, save: true, ending: nil)
         if Prefs.autoNext, let next {
             Task { await load(next, resume: false) }
         }

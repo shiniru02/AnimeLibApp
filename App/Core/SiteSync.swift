@@ -240,6 +240,13 @@ final class SiteSync {
         isWatched(ep, line: watchedLine(slug: slug, episodes: episodes))
     }
 
+    /// An episode behind the one the title is up to (the site's spot, or the
+    /// app's last one): watching or marking it moves nothing back.
+    func isBehind(_ ep: Episode, slug: String, episodes: [Episode]) -> Bool {
+        guard let point = resumePoint(slug: slug, episodes: episodes)?.episode else { return false }
+        return ep.itemNumber < point.itemNumber
+    }
+
     /// Where the site's spot is in the list, looked up once for a whole
     /// list: looking it up for every episode made long series (1000+
     /// episodes) freeze the title page.
@@ -250,6 +257,7 @@ final class SiteSync {
 
     func isWatched(_ ep: Episode, line: Int?) -> Bool {
         if Store.shared.progress[ep.id]?.watched == true { return true }
+        if Store.shared.progress[ep.id]?.unmarked == true { return false }
         if line == ep.itemNumber, let b = bookmarks.values.first(where: { $0.episodeId == ep.id }),
            isPlayedOut(ep.id, at: b.position) { return true }
         if let line { return ep.itemNumber < line }
@@ -299,8 +307,14 @@ final class SiteSync {
     /// The «Просмотрено» button: a watched episode moves the site on to the
     /// next one (the last one stays, at its end); an unwatched one puts the
     /// site back on this episode, at the spot where it is now.
+    /// `moveSite: false` for an episode behind the site's spot: the mark is
+    /// the app's own, and the site stays on the episode it is up to.
     func setWatched(_ watched: Bool, anime: Anime, episode: Episode, next: Episode?, position: Double,
-                    duration: Double, translation: Translation?) {
+                    duration: Double, translation: Translation?, moveSite: Bool = true) {
+        guard moveSite else {
+            log("Сайт: серия \(episode.number) \(watched ? "отмечена" : "снята") только в приложении — сайт уже дальше")
+            return
+        }
         if watched {
             KikuSync.shared.scrobble(anime: anime, episode: episode, manual: true)
         } else {

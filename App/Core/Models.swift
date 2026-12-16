@@ -89,10 +89,13 @@ struct AnimeDetails {
     let background: URL?
     let otherNames: [String]
     let shikimoriId: String?
+    /// How many episodes there will be, when the site knows («11 из 26»).
+    let plannedEpisodes: Int?
 
     init?(_ j: JSON) {
         guard let anime = Anime(j) else { return nil }
         self.anime = anime
+        plannedEpisodes = j["items_count"]["total"].int.flatMap { $0 > 0 ? $0 : nil }
         summary = Self.text(j["summary"])
         genres = (j["genres"].array + j["tags"].array).compactMap { $0["name"].string }
         // Titles without one get the site's grey placeholder: none, then.

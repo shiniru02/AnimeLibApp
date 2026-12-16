@@ -69,6 +69,8 @@ struct AnimeGridCell: View {
 /// capsule; how much of the episode is seen shows as a lighter part.
 struct PrimaryButtonStyle: ButtonStyle {
     var progress: Double?
+    var fill: Color = .accentColor
+    var text: Color = .white
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -76,13 +78,13 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.headline)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(.white)
+            .foregroundStyle(text)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
-                        Color.accentColor
+                        fill
                         if let progress, progress > 0.01 {
                             Color.white.opacity(0.16)
                                 .frame(width: g.size.width * min(progress, 1))

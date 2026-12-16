@@ -249,10 +249,15 @@ struct ContinueWatchingRow: View {
     /// the card goes away).
     @State private var next: [String: Episode?] = [:]
 
-    /// Seen to the end: the app's mark, or under two minutes left.
+    /// Seen to the end, by the same rule as the title page and the player:
+    /// from the ending's start, or the last seconds.
     private static func finished(_ e: HistoryEntry) -> Bool {
-        Store.shared.progress[e.episodeId]?.watched == true
-            || (e.duration > 0 && (e.fraction > 0.92 || e.duration - e.position < 120))
+        if Store.shared.progress[e.episodeId]?.watched == true { return true }
+        // Finished on another device: the site has it at its end.
+        if let b = SiteSync.shared.bookmarks[e.slug], b.episodeId == e.episodeId,
+           SiteSync.shared.isPlayedOut(e.episodeId, at: b.position) { return true }
+        if let p = Store.shared.progress[e.episodeId] { return p.finished }
+        return WatchRule.isFinished(position: e.position, duration: e.duration)
     }
 
     /// The cards: finished episodes turn into the next one, or drop out.
@@ -332,9 +337,7 @@ struct ContinueWatchingRow: View {
 
     private func subtitle(_ e: HistoryEntry) -> String {
         if e.duration == 0, e.position == 0, next[e.slug] != nil { return "\(e.episodeLabel) · следующая" }
-        if Store.shared.progress[e.episodeId]?.watched == true {
-            return "\(e.episodeLabel) просмотрена · дальше следующая"
-        }
+        if Self.finished(e) { return "\(e.episodeLabel) просмотрена" }
         let left = max(Int(((e.duration - e.position) / 60).rounded()), 1)
         return e.duration > 0 ? "\(e.episodeLabel) · осталось \(left) мин" : e.episodeLabel
     }

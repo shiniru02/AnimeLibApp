@@ -24,8 +24,14 @@ struct EpisodeProgress: Codable, Hashable {
     /// AniLibria): from there the episode counts as watched, here and in
     /// the lists, as in the player.
     var endingStart: Double? = nil
+    /// Seen to the end once: it stays watched while it is watched again.
+    /// false: the mark was taken off by hand.
+    var seen: Bool? = nil
     var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
-    var watched: Bool { WatchRule.isFinished(position: position, duration: duration, endingStart: endingStart) }
+    var finished: Bool { WatchRule.isFinished(position: position, duration: duration, endingStart: endingStart) }
+    var watched: Bool { seen == true || finished }
+    /// Unmarked by hand and not seen to the end since.
+    var unmarked: Bool { seen == false && !finished }
 }
 
 /// When an episode counts as watched: once only the ending is left.
@@ -93,12 +99,19 @@ final class Store {
     }
 
     /// `force` also writes to disk, so the spot survives the app being closed.
+    /// `history: false` keeps the title's last spot where it was (an
+    /// episode watched again, behind the one the title is up to).
+    /// `seen` overrides the mark: false when it is taken off by hand.
     func record(anime: Anime, episode: Episode, position: Double, duration: Double, force: Bool = false,
-                endingStart: Double? = nil) {
+                endingStart: Double? = nil, history moveHistory: Bool = true, seen: Bool? = nil) {
         guard duration > 0 else { return }
         defer { if force { persist() } }
-        let ending = endingStart ?? progress[episode.id]?.endingStart
-        progress[episode.id] = EpisodeProgress(position: position, duration: duration, endingStart: ending)
+        let old = progress[episode.id]
+        let ending = endingStart ?? old?.endingStart
+        var p = EpisodeProgress(position: position, duration: duration, endingStart: ending)
+        p.seen = seen ?? (p.finished || old?.seen == true ? true : old?.seen)
+        progress[episode.id] = p
+        guard moveHistory else { return }
         let entry = HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString,
                                  episodeId: episode.id, episodeLabel: episode.label,
                                  position: position, duration: duration, updated: Date())
