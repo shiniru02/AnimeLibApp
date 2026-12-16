@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.24",
-      "versionDate": "2026-12-16T18:58:45Z",
-      "versionDescription": "- Серия, досмотренная на другом устройстве или на сайте, теперь считается просмотренной и на этом телефоне: вместо «Продолжить · Серия 11 с 23:43» будет «Смотреть заново». Раньше так работало, только если телефон уже знал длину серии.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.24/AnimeLib.ipa",
-      "size": 2731522,
+      "version": "2.25",
+      "versionDate": "2026-12-16T19:10:55Z",
+      "versionDescription": "- Кадры серий больше не пропадают: хранятся в постоянной папке приложения (до 150 МБ, это около 4000 серий), при переполнении уходят давно не открытые.\n- На странице тайтла кадры заранее готовятся для 24 серий, которые показывает список — с той, на которой вы остановились, а не с первой серии.\n- Кадры делаются по три одновременно вместо двух.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.25/AnimeLib.ipa",
+      "size": 2737996,
       "versions": [
+        {
+          "version": "2.25",
+          "date": "2026-12-16T19:10:55Z",
+          "localizedDescription": "- Кадры серий больше не пропадают: хранятся в постоянной папке приложения (до 150 МБ, это около 4000 серий), при переполнении уходят давно не открытые.\n- На странице тайтла кадры заранее готовятся для 24 серий, которые показывает список — с той, на которой вы остановились, а не с первой серии.\n- Кадры делаются по три одновременно вместо двух.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.25/AnimeLib.ipa",
+          "size": 2737996,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.24",
           "date": "2026-12-16T18:58:45Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: 79ba78269eb5f085708033e3b35d4ea70448a476",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.6/AnimeLib.ipa",
           "size": 1716653,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "1.5",
-          "date": "2026-12-15T13:51:09Z",
-          "localizedDescription": "Неподписанный .ipa для установки через AltStore, SideStore или Sideloadly.\nВетка: claude/first-version, коммит: e946bf3683ccae7f9052d430f4248f7b7c68995c",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v1.5/AnimeLib.ipa",
-          "size": 1674781,
           "minOSVersion": "18.0"
         }
       ]
