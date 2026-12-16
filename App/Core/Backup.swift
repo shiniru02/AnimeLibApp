@@ -56,6 +56,7 @@ final class BackupManager {
         SmartCache.Key.ahead,
         AutoBackup.enabledKey,
         AutoBackup.periodKey,
+        AutoBackup.keepKey,
     ]
 
     private init() {
@@ -175,14 +176,39 @@ final class BackupManager {
         guard AutoBackup.enabled else { return }
         let last = UserDefaults.standard.object(forKey: AutoBackup.lastKey) as? Date ?? .distantPast
         guard Date().timeIntervalSince(last) >= Double(AutoBackup.periodDays) * 86_400 - 600 else { return }
+        // Nothing changed since the last copy: no new one with the same in it.
+        let fingerprint = contentFingerprint()
+        if let fingerprint, fingerprint == UserDefaults.standard.string(forKey: AutoBackup.fingerprintKey) {
+            UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
+            log("Автобэкап: с прошлой копии ничего не изменилось, новую не делаю")
+            return
+        }
         do {
             try createBackup(includeAuth: true, prefix: "AnimeLib_auto_")
             UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
-            let autos = items.filter { $0.name.hasPrefix("AnimeLib_auto_") }
-            for old in autos.dropFirst(AutoBackup.keep) { delete(old) }
+            UserDefaults.standard.set(fingerprint, forKey: AutoBackup.fingerprintKey)
+            pruneAuto()
         } catch {
             log("Автобэкап не удался: \(error.localizedDescription)")
         }
+    }
+
+    /// Only the last automatic copies are kept, as many as set.
+    func pruneAuto() {
+        let autos = items.filter { $0.name.hasPrefix("AnimeLib_auto_") }
+        for old in autos.dropFirst(AutoBackup.keep) { delete(old) }
+    }
+
+    /// The copy's content without its date, to tell whether anything changed.
+    private func contentFingerprint() -> String? {
+        var p = makePayload(includeAuth: true)
+        p.createdAt = .distantPast
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.sortedKeys]
+        guard let data = try? enc.encode(p) else { return nil }
+        var h: UInt64 = 14_695_981_039_346_656_037
+        for b in data { h = (h ^ UInt64(b)) &* 1_099_511_628_211 }
+        return String(h, radix: 16) + "-\(data.count)"
     }
 
     @discardableResult
@@ -307,7 +333,10 @@ enum AutoBackup {
     static let enabledKey = "autoBackup"
     static let periodKey = "autoBackupDays"
     static let lastKey = "autoBackupLast"
-    static let keep = 10
+    static let keepKey = "autoBackupKeep"
+    static let fingerprintKey = "autoBackupFingerprint"
+    /// How many automatic copies are kept (10 unless set).
+    static var keep: Int { UserDefaults.standard.object(forKey: keepKey) as? Int ?? 10 }
     static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
     /// 1, 7 or 30.
     static var periodDays: Int { UserDefaults.standard.object(forKey: periodKey) as? Int ?? 1 }

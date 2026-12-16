@@ -7,6 +7,7 @@ struct BackupView: View {
     @State private var includeAuth = true
     @AppStorage(AutoBackup.enabledKey) private var autoBackup = true
     @AppStorage(AutoBackup.periodKey) private var autoDays = 1
+    @AppStorage(AutoBackup.keepKey) private var autoKeep = 10
     @State private var pickingFolder = false
     @State private var pickingFile = false
     @State private var restoreTarget: BackupManager.Entry?
@@ -36,11 +37,15 @@ struct BackupView: View {
                         Text("Раз в неделю").tag(7)
                         Text("Раз в месяц").tag(30)
                     }
+                    Stepper(value: $autoKeep, in: 1...30) {
+                        LabeledContent("Хранить копий", value: "\(autoKeep)")
+                    }
+                    .onChange(of: autoKeep) { _, _ in manager.pruneAuto() }
                 }
             } header: {
                 Text("Автоматические копии")
             } footer: {
-                Text("Копия делается сама, когда открываете приложение и подошёл срок. Хранятся последние \(AutoBackup.keep) автоматических копий, созданные вручную не удаляются.")
+                Text("Копия делается сама, когда открываете приложение и подошёл срок. Если с прошлой копии ничего не изменилось, новая не создаётся. Лишние старые автоматические копии удаляются, созданные вручную остаются.")
             }
             .onChange(of: autoBackup) { _, on in if on { manager.autoBackupIfDue() } }
 
