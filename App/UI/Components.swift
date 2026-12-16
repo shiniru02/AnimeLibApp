@@ -157,27 +157,76 @@ struct ChipButtonStyle: ButtonStyle {
 struct ExpandableText: View {
     let text: String
     @Binding var expanded: Bool
+    @State private var width: CGFloat = 0
+
+    private static let lines = 2
+    private static let more = "Ещё"
 
     var body: some View {
         Button {
             withAnimation(.snappy) { expanded.toggle() }
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(text)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(expanded ? nil : 2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if !expanded {
-                    Text("Ещё")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.tint)
+            label
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    GeometryReader { g in
+                        Color.clear
+                            .onAppear { width = g.size.width }
+                            .onChange(of: g.size.width) { _, w in width = w }
+                    }
                 }
-            }
-            .contentShape(Rectangle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Folded: as much as fits in two lines with «… Ещё» closing the second
+    /// one; a text that fits whole has no «Ещё».
+    @ViewBuilder private var label: some View {
+        if expanded || width <= 0 {
+            Text(text).lineLimit(expanded ? nil : Self.lines)
+        } else if let cut = Self.cut(Self.flat(text), width: width) {
+            (Text(cut + "… ") + Text(Self.more).foregroundColor(.accentColor).fontWeight(.medium))
+                .lineLimit(Self.lines)
+        } else {
+            Text(Self.flat(text)).lineLimit(Self.lines)
+        }
+    }
+
+    /// Folded, paragraphs run on: two lines of text, not one and a gap.
+    static func flat(_ s: String) -> String {
+        s.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private static func height(_ s: String, _ width: CGFloat, _ font: UIFont) -> CGFloat {
+        (s as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                                     options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                     attributes: [.font: font], context: nil).height
+    }
+
+    /// The longest start of the text that leaves room for «… Ещё»; nil when
+    /// the whole text fits.
+    static func cut(_ text: String, width: CGFloat) -> String? {
+        let font = UIFont.preferredFont(forTextStyle: .subheadline)
+        // Two lines as the text system lays them out, leading included.
+        let limit = height(Array(repeating: "Ая", count: lines).joined(separator: "\n"), width, font) + 1
+        guard height(text, width, font) > limit else { return nil }
+        let chars = Array(text)
+        var lo = 0, hi = chars.count
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            let candidate = String(chars[0..<mid]) + "… " + more
+            if height(candidate, width, font) <= limit { lo = mid } else { hi = mid - 1 }
+        }
+        // End on a whole word, without trailing spaces or commas.
+        var cut = String(chars[0..<lo])
+        if let space = cut.lastIndex(of: " "), cut.distance(from: space, to: cut.endIndex) < 14 {
+            cut = String(cut[..<space])
+        }
+        return cut.trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:—-\n"))
     }
 }
 
