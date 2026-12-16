@@ -52,8 +52,9 @@ struct FeedView: View {
                         row(.views)
                     }
                     .padding(.top, 8)
-                    .padding(.bottom, 84)
+                    .padding(.bottom, 8)
                 }
+                .tabBarRoom()
                 .refreshable {
                     loaded = []
                     loadedUpdates = false

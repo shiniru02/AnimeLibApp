@@ -30,6 +30,7 @@ struct AnimeGrid: View {
         ScrollView {
             grid
         }
+        .tabBarRoom()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .refreshable { await reload() }
         .task(id: reloadKey) {

@@ -105,10 +105,6 @@ struct RootView: View {
     }
 
     /// Room under each page's content for the bar, so lists scroll clear of it.
-    private var barInset: CGFloat {
-        AppTabBar.height + AppTabBar.bottomGap(safeBottom) - safeBottom + 8
-    }
-
     private var pages: some View {
         ZStack {
             if visited.contains(.feed) { page(.feed) { FeedView() } }
@@ -121,10 +117,8 @@ struct RootView: View {
 
     private func page<V: View>(_ t: AppTab, @ViewBuilder _ content: () -> V) -> some View {
         let on = tab == t
+        // Each screen keeps room for the tab bar itself (`.tabBarRoom()`).
         return content()
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: barInset).allowsHitTesting(false)
-            }
             .opacity(on ? 1 : 0)
             .allowsHitTesting(on)
             .accessibilityHidden(!on)

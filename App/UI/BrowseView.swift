@@ -31,8 +31,8 @@ struct BrowseView: View {
                                     if !popular.isEmpty { popularRow }
                                 }
                                 .padding(.vertical, 8)
-                                .padding(.bottom, 84)
                             }
+                            .tabBarRoom()
                             .overlay(alignment: .top) {
                                 TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                             }

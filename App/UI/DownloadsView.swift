@@ -78,7 +78,7 @@ struct DownloadsView: View {
                     }
                     .listStyle(.insetGrouped)
                     .contentMargins(.top, 8, for: .scrollContent)
-                    .contentMargins(.bottom, 84, for: .scrollContent)
+                    .tabBarRoom()
                     .overlay(alignment: .top) {
                         TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
                     }

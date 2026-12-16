@@ -128,3 +128,32 @@ extension Locale {
     /// Dates and times read in Russian whatever the phone's language.
     static let ru = Locale(identifier: "ru_RU")
 }
+
+/// Room under a screen's scrolling content for the floating tab bar, and
+/// for the small player window when it rests at the bottom, so every list
+/// scrolls to its very end. Put it on each scroll view, list or form that
+/// sits under the tab bar (a pushed page too: the room set around the tab
+/// doesn't reach into its NavigationStack).
+struct TabBarRoom: ViewModifier {
+    @MainActor static var height: CGFloat {
+        let now = NowPlaying.shared
+        let safe = now.safeBottom
+        var h = AppTabBar.height + AppTabBar.bottomGap(safe) - safe + 12
+        if now.model != nil, !now.expanded, !now.padFullScreen,
+           now.corner == .bottomLeading || now.corner == .bottomTrailing {
+            h += now.miniSize.height + 10
+        }
+        return h
+    }
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: Self.height).allowsHitTesting(false)
+        }
+    }
+}
+
+extension View {
+    /// See ``TabBarRoom``.
+    func tabBarRoom() -> some View { modifier(TabBarRoom()) }
+}

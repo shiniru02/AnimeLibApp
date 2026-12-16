@@ -63,6 +63,7 @@ struct HistoryList: View {
                     .listStyle(.plain)
                 }
             }
+            .tabBarRoom()
             .navigationTitle("История")
             .toolbar(.visible, for: .navigationBar)
             .toolbar {

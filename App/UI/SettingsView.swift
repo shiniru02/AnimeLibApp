@@ -88,7 +88,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Kiku")
                 } footer: {
-                    Text("Автоматическая отметка досмотренных серий в трекере Kiku (kiku.moe).")
+                    Text("Досмотренные серии отмечаются в Kiku сами.")
                 }
 
                 Section {
@@ -115,7 +115,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Плеер")
                 } footer: {
-                    Text("Выбранная озвучка запоминается для каждого тайтла. Звёздочка в списке озвучек плеера отмечает любимую (пока её не поставили — последнюю выбранную): она ставится первой, а ряд «Смотрю» в Ленте ждёт серий в ней. Качество «Авто» — лучшее для экрана: на iPhone до 1080p, 4K там не отличить, а запускается он дольше.")
+                    Text("Озвучка запоминается для каждого тайтла, любимая (★ в плеере) идёт первой. «Авто» — до 1080p на iPhone.")
                 }
 
                 Section {
@@ -123,7 +123,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Лента")
                 } footer: {
-                    Text("Тайтлы 18+ в карусели, «Онгоингах сезона» и «Топе просмотров». Ваш ряд «Смотрю» показывается всегда.")
+                    Text("Показывать 18+ в подборках. «Смотрю» видно всегда.")
                 }
 
                 Section {
@@ -138,7 +138,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Обложек в ряд")
                 } footer: {
-                    Text("Для каталога, поиска и библиотеки. «Авто» — сколько помещается по ширине экрана.")
+                    Text("В каталоге, поиске и библиотеке. «Авто» — по ширине экрана.")
                 }
 
                 Section {
@@ -146,7 +146,7 @@ struct SettingsView: View {
                         get: { NameTranslator.shared.enabled },
                         set: { NameTranslator.shared.enabled = $0 }))
                 } footer: {
-                    Text("Названия серий на другом языке переводятся на язык системы встроенным переводчиком Apple, прямо на устройстве. В первый раз система может попросить скачать язык.")
+                    Text("Переводчиком Apple на устройстве. В первый раз может попросить скачать язык.")
                 }
 
                 Section {
@@ -159,7 +159,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Опенинги и эндинги")
                 } footer: {
-                    Text("Сначала берутся отметки с сайта и из открытых баз (AniSkip, AniLibria, Anime-Skip). Если включён поиск по звуку, недостающие отметки дополнительно ищутся по аудио соседних серий.")
+                    Text("Отметки с сайта, AniSkip, AniLibria и Anime-Skip; недостающие — по звуку, если включено.")
                 }
 
                 Section {
@@ -173,7 +173,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Сеть")
                 } footer: {
-                    Text("Если каталог не грузится, попробуйте другой сервер API.")
+                    Text("Если каталог не грузится — смените сервер.")
                 }
 
                 Section("Отладка") {
@@ -183,16 +183,18 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("Версия", value: version)
                 } footer: {
-                    Text("Неофициальный клиент AnimeLib для личного использования. Внешний вид по мотивам Aidoku.")
+                    Text("Неофициальный клиент AnimeLib.")
                 }
             }
             // Switches in the app's colour, not the system green.
             .tint(.accentColor)
             .contentMargins(.top, 8, for: .scrollContent)
-            .contentMargins(.bottom, 84, for: .scrollContent)
             // A readable width on an iPad, in the middle, like the system's settings.
-            .contentMargins(.horizontal, max((width - 720) / 2, 0), for: .scrollContent)
+            // (On a phone the form keeps its own side margins: a zero here
+            // would stretch the cards from edge to edge.)
+            .modifier(ReadableWidth(width: width))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .tabBarRoom()
             .overlay(alignment: .top) {
                 TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
             }
@@ -236,7 +238,7 @@ struct SettingsView: View {
                     }
                 }
             } message: {
-                Text("Создайте токен вида kiku_pat_... в настройках аккаунта на kiku.moe.")
+                Text("Токен kiku_pat_… — в настройках аккаунта на kiku.moe.")
             }
             .alert("Kiku", isPresented: Binding(get: { kikuError != nil }, set: { if !$0 { kikuError = nil } })) {
                 Button("ОК", role: .cancel) { kikuError = nil }
@@ -291,6 +293,7 @@ struct LogView: View {
             .padding(.vertical, 6)
             .background(.bar)
         }
+        .tabBarRoom()
         .navigationTitle("Логи")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -310,6 +313,18 @@ struct LogView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Centres a form at a readable width on a wide screen; leaves it alone on a phone.
+private struct ReadableWidth: ViewModifier {
+    let width: CGFloat
+    func body(content: Content) -> some View {
+        if width > 760 {
+            content.contentMargins(.horizontal, (width - 720) / 2, for: .scrollContent)
+        } else {
+            content
         }
     }
 }

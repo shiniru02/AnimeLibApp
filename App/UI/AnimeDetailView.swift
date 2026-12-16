@@ -58,9 +58,10 @@ struct AnimeDetailView: View {
             }
             .coordinateSpace(.named(Self.listSpace))
             .padding(.top, 10)
-            // The last episode clear of the floating tab bar.
-            .padding(.bottom, 96)
+            .padding(.bottom, 16)
         }
+        // The last episode clear of the floating tab bar.
+        .tabBarRoom()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
