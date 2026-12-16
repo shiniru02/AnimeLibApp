@@ -297,6 +297,17 @@ final class API {
         return mine.isEmpty ? all.map { $0.0 } : mine
     }
 
+    /// A new list of the user's on the site, as the site's «Создать новую папку».
+    func createFolder(name: String) async throws -> BookmarkFolder {
+        let d = try await call("/bookmarks/folder", method: "POST", body: ["name": name]).data
+        guard let id = d["id"].int else { throw APIError(status: 0, message: "Сайт не вернул новый список") }
+        return BookmarkFolder(id: id, name: d["name"].string ?? name, count: 0)
+    }
+
+    func deleteFolder(_ id: Int) async throws {
+        _ = try await call("/bookmarks/folder/\(id)", method: "DELETE")
+    }
+
     func bookmarks(userId: Int, folder: Int, page: Int) async throws -> (items: [Anime], hasNext: Bool) {
         var q: [(String, String)] = [("user_id", String(userId)), ("page", String(page)),
                                      ("sort_by", "updated_at"), ("sort_type", "desc")]

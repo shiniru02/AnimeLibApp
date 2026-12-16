@@ -609,6 +609,15 @@ final class KikuSync {
         log("Kiku: «\(anime.title)» теперь в списке \(status)")
     }
 
+    func removeFromList(anime: Anime) async throws {
+        guard isConnected else { throw KikuError(status: 401, message: "Kiku не подключён") }
+        let id = try await kikuTitleId(for: anime)
+        do {
+            _ = try await authorizedRequest(path: "/list/\(id)", method: "DELETE", body: nil)
+        } catch let e as KikuError where e.status == 404 {}
+        log("Kiku: «\(anime.title)» убран из списков")
+    }
+
     /// When the next episode comes out, by Kiku, and its number.
     func nextEpisode(for anime: Anime) async -> (at: Date, number: Int?)? {
         guard isConnected, let id = try? await kikuTitleId(for: anime),

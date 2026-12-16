@@ -96,6 +96,18 @@ final class SiteSync {
 
     /// The site's spot, read again only when the last read is older than a
     /// minute (the title page has usually just read it).
+    /// Takes the title out of every list on the site, as the site's «Удалить
+    /// из списка»: its bookmark goes.
+    func removeFromLists(_ anime: Anime) async throws {
+        let d = try await API.shared.call("/anime/\(anime.slug)/bookmark").data
+        guard let id = d["id"].int else { bookmarks[anime.slug] = nil; return }
+        _ = try await API.shared.call("/bookmarks/\(id)", query: [("media_type", "anime")], method: "DELETE",
+                                      body: ["media_type": "anime"])
+        bookmarks[anime.slug] = nil
+        fetchedAt[anime.slug] = nil
+        log("Сайт: «\(anime.title)» убран из списков")
+    }
+
     /// Moves the title to another list on the site; where you stopped stays.
     func moveToList(_ anime: Anime, status: Int) async throws {
         let slug = anime.slug

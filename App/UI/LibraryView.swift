@@ -7,14 +7,20 @@ struct LibraryView: View {
     @AppStorage("libraryFolder") private var savedFolder = -1
     @State private var selected: Int?
     @State private var error: String?
+    @State private var editing = false
 
     private var auth: Auth { Auth.shared }
 
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.library)) {
             VStack(alignment: .leading, spacing: 0) {
-                FeedPageHeader("Библиотека")
-                    .padding(.bottom, 6)
+                FeedPageHeader("Библиотека") {
+                    if auth.isLoggedIn, !folders.isEmpty {
+                        Button("Изменить") { editing = true }
+                            .font(.body.weight(.medium))
+                    }
+                }
+                .padding(.bottom, 6)
                 Group {
                     if !auth.isLoggedIn {
                         LoginPrompt()
@@ -45,6 +51,9 @@ struct LibraryView: View {
             .animation(.default, value: selected)
         }
         .task(id: auth.userId) { await loadFolders() }
+        .sheet(isPresented: $editing, onDismiss: { Task { await loadFolders() } }) {
+            ListsEditor()
+        }
     }
 
     /// Aidoku-style slider of the account's own lists, with their counts.
@@ -87,7 +96,10 @@ struct LibraryView: View {
             return
         }
         do {
-            let lists = try await API.shared.folders(userId: userId)
+            let fetched = ListFolders.sorted(try await API.shared.folders(userId: userId))
+            ListFolders.cached = fetched.filter { $0.id != BookmarkFolder.allId }
+            let hidden = ListFolders.hidden
+            let lists = fetched.filter { !hidden.contains($0.id) }
             let counts = lists.compactMap(\.count)
             let all = BookmarkFolder(id: BookmarkFolder.allId, name: "Все",
                                      count: counts.isEmpty ? nil : counts.reduce(0, +))
@@ -123,5 +135,138 @@ struct FolderChipStyle: ButtonStyle {
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(.snappy(duration: 0.2), value: selected)
+    }
+}
+
+/// «Изменить» in the library: the lists' order and which ones the app
+/// shows; new lists, and removing the user's own, go to the site.
+struct ListsEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var folders: [BookmarkFolder] = ListFolders.cached
+    @State private var hidden: Set<Int> = ListFolders.hidden
+    @State private var askName = false
+    @State private var newName = ""
+    @State private var removing: BookmarkFolder?
+    @State private var problem: String?
+    @State private var busy = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                // Hold a row and drag to move it; swipe a list of your own to delete it.
+                ForEach(folders) { f in
+                    row(f)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if !ListFolders.isBuiltIn(f) {
+                                Button("Удалить") { removing = f }
+                                    .tint(.red)
+                            }
+                        }
+                }
+                .onMove { from, to in
+                    folders.move(fromOffsets: from, toOffset: to)
+                    ListFolders.order = folders.map(\.id)
+                    ListFolders.cached = folders
+                }
+                Button {
+                    newName = ""
+                    askName = true
+                } label: {
+                    Label("Новый список…", systemImage: "plus")
+                }
+                .disabled(busy)
+            }
+            .listStyle(.plain)
+            .navigationTitle("Списки")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Готово") { dismiss() }
+                }
+            }
+            .task {
+                let fresh = await ListFolders.load(force: true)
+                if !fresh.isEmpty { folders = fresh }
+            }
+            .alert("Новый список", isPresented: $askName) {
+                TextField("Название", text: $newName)
+                Button("Отмена", role: .cancel) {}
+                Button("Создать") { create() }
+            } message: {
+                Text("Список появится и на сайте.")
+            }
+            .alert("Удалить список «\(removing?.name ?? "")»?", isPresented: Binding(
+                get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+                Button("Отмена", role: .cancel) { removing = nil }
+                Button("Удалить", role: .destructive) { if let f = removing { delete(f) } }
+            } message: {
+                Text("Список удалится на сайте, тайтлы из него пропадут из ваших списков.")
+            }
+            .alert("Не получилось", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(problem ?? "")
+            }
+        }
+    }
+
+    private func row(_ f: BookmarkFolder) -> some View {
+        let shown = !hidden.contains(f.id)
+        return HStack(spacing: 12) {
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(.tertiary)
+            Text(f.name)
+                .foregroundStyle(shown ? Color.primary : Color.secondary)
+            Spacer()
+            if let c = f.count {
+                Text("\(c)").foregroundStyle(.secondary).monospacedDigit()
+            }
+            Button {
+                if shown { hidden.insert(f.id) } else { hidden.remove(f.id) }
+                ListFolders.hidden = hidden
+            } label: {
+                Image(systemName: shown ? "eye.fill" : "eye.slash")
+                    .font(.body)
+                    .foregroundStyle(shown ? Color.accentColor : Color.secondary)
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(shown ? "Скрыть в приложении" : "Показывать в приложении")
+        }
+    }
+
+    private func create() {
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                let f = try await API.shared.createFolder(name: name)
+                log("Сайт: создан список «\(f.name)» (\(f.id))")
+                let fresh = await ListFolders.load(force: true)
+                folders = fresh.contains(f) ? fresh : fresh + [f]
+                ListFolders.cached = folders
+            } catch {
+                problem = "Сайт: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func delete(_ f: BookmarkFolder) {
+        removing = nil
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                try await API.shared.deleteFolder(f.id)
+                log("Сайт: удалён список «\(f.name)» (\(f.id))")
+                withAnimation { folders.removeAll { $0.id == f.id } }
+                ListFolders.cached = folders
+            } catch {
+                problem = "Сайт: \(error.localizedDescription)"
+            }
+        }
     }
 }
