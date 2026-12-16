@@ -154,6 +154,22 @@ final class Store {
         if progress.count > 5000 { progress = progress.filter { !$0.value.watched } }
     }
 
+    /// The mark taken off these episodes, back to the start; returns how
+    /// many had one here.
+    @discardableResult
+    func unmark(_ ids: [Int]) -> Int {
+        var n = 0
+        for id in ids {
+            guard var p = progress[id] else { continue }
+            if p.watched || p.position > 0 { n += 1 }
+            p.position = 0
+            p.seen = false
+            progress[id] = p
+        }
+        if n > 0 { persist() }
+        return n
+    }
+
     /// Writes to disk; called on pause, episode change and when the player closes.
     func persist() {
         save(history, "history")

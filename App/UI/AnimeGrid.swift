@@ -14,6 +14,8 @@ struct AnimeGrid: View {
     @State private var loading = false
     @State private var error: String?
     @State private var loadedKey: String?
+    /// Bumped when a load was cut off, so the spinner tries again.
+    @State private var attempt = 0
 
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
@@ -51,6 +53,15 @@ struct AnimeGrid: View {
             } else if items.isEmpty, !loading, !hasNext {
                 ContentUnavailableView("Ничего не нашлось", systemImage: "magnifyingglass")
                     .padding(.top, 80)
+            } else if items.isEmpty {
+                // Nothing yet: a spinner, never a blank page. A load that was
+                // cut off starts again here.
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 80)
+                    .task(id: attempt) {
+                        if !loading { await loadMore() }
+                    }
             } else {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(items) { anime in
@@ -90,8 +101,15 @@ struct AnimeGrid: View {
             hasNext = r.hasNext && !r.items.isEmpty
             page += 1
         } catch is CancellationError {
+            log("Список: загрузка страницы \(page) прервана")
+            if items.isEmpty { Task { try? await Task.sleep(for: .milliseconds(400)); attempt += 1 } }
         } catch {
-            if (error as? URLError)?.code == .cancelled { return }
+            if (error as? URLError)?.code == .cancelled {
+                log("Список: запрос страницы \(page) отменён")
+                if items.isEmpty { Task { try? await Task.sleep(for: .milliseconds(400)); attempt += 1 } }
+                return
+            }
+            log("Список: страница \(page) не загрузилась — \(error.localizedDescription)")
             self.error = error.localizedDescription
             hasNext = false
         }

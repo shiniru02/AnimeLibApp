@@ -1438,10 +1438,13 @@ final class PlayerModel {
         let point = SiteSync.shared.resumePoint(slug: anime.slug, episodes: episodes)?.episode
         let at = index ?? 0
         let pointAt = point.flatMap { p in episodes.firstIndex { $0.id == p.id } }
+        // Taking the mark off takes it off every episode after this one too:
+        // the site goes back to this one.
         let moveSite: Bool = {
             guard let pointAt else { return true }
-            return watched ? at >= pointAt : at >= pointAt - 1
+            return watched ? at >= pointAt : true
         }()
+        _ = pointAt
         let history = moveSite
         manualWatched = watched
         rewatching = nil
@@ -1457,6 +1460,10 @@ final class PlayerModel {
             }
         } else {
             markedViewed.remove(episode.id)
+            let later = Array(episodes.dropFirst(at + 1))
+            for e in later { markedViewed.remove(e.id) }
+            let n = Store.shared.unmark(later.map(\.id))
+            if !later.isEmpty { log("Отметка снята и с \(later.count) следующих серий (\(n) были отмечены в приложении)") }
             if length > 0 {
                 let finished = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
                 Store.shared.record(anime: anime, episode: episode, position: finished ? 0 : pos,
