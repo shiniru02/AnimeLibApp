@@ -44,6 +44,12 @@ struct FeedHero: Codable, Hashable, Identifiable {
 }
 
 /// A title from «Смотрю» with episodes not watched yet.
+/// When a title's next episode comes out, by Kiku.
+struct NextAir: Hashable {
+    let at: Date
+    let number: Int?
+}
+
 struct FreshForMe: Hashable, Identifiable {
     let anime: Anime
     let unwatched: Int
@@ -66,6 +72,35 @@ enum FeedText {
         f.locale = Locale(identifier: "ru_RU")
         f.dateFormat = "d MMM"
         return f.string(from: date)
+    }
+
+    /// «★ 9.2»; none for a title nobody rated yet.
+    static func stars(_ rating: String?) -> String? {
+        guard let r = rating, let v = Double(r), v > 0 else { return nil }
+        return "★ \(r)"
+    }
+
+    /// «03 октября 2026 г.» or «2026» as a date.
+    static func startDate(_ s: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ru_RU")
+        f.dateFormat = "d MMMM yyyy"
+        let clean = s.replacingOccurrences(of: " г.", with: "").trimmingCharacters(in: .whitespaces)
+        if let d = f.date(from: clean) { return d }
+        guard let r = s.range(of: #"\d{4}"#, options: .regularExpression), let y = Int(s[r]) else { return nil }
+        return Calendar.current.date(from: DateComponents(year: y, month: 1, day: 1))
+    }
+
+    /// «сегодня», «завтра», «пт», «23 дек».
+    static func shortDay(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "сегодня" }
+        if cal.isDateInTomorrow(d) { return "завтра" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ru_RU")
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: d)).day ?? 99
+        f.dateFormat = (0...6).contains(days) ? "EE" : "d MMM"
+        return f.string(from: d).lowercased()
     }
 
     static func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
@@ -98,22 +133,33 @@ struct FeedHeroCarousel: View {
     let items: [FeedHero]
     let namespace: Namespace.ID
     @State private var width: CGFloat = 390
+    @State private var current: String?
 
     private var height: CGFloat { min(max(width * 0.56, 210), 340) }
 
     var body: some View {
-        TabView {
+        TabView(selection: $current) {
             ForEach(items) { h in
                 NavigationLink(value: h.anime) {
                     card(h)
                 }
                 .buttonStyle(DarkOverlayButtonStyle())
                 .padding(.horizontal, 16)
+                .tag(Optional(h.id))
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onAppear { if current == nil || !items.contains(where: { $0.id == current }) { current = items.first?.id } }
+        .onChange(of: items.map(\.id)) { _, ids in if !ids.contains(where: { $0 == current }) { current = ids.first } }
+        // Turns by itself every 6 s; a swipe starts the count again.
+        .task(id: current) {
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard !Task.isCancelled, items.count > 1 else { return }
+            let i = items.firstIndex { $0.id == current } ?? 0
+            withAnimation(.easeInOut(duration: 0.5)) { current = items[(i + 1) % items.count].id }
+        }
     }
 
     private func card(_ h: FeedHero) -> some View {
@@ -296,10 +342,25 @@ struct CaptionedCover: View {
     let namespace: Namespace.ID
     var caption: String?
     var badge: String?
+    /// A pink tag on the cover's top left: «НОВАЯ».
+    var flag: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             AnimeLink(anime: anime, namespace: namespace, badge: badge)
+                .overlay(alignment: .topLeading) {
+                    if let flag {
+                        Text(flag)
+                            .font(.system(size: 10, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color(red: 0.88, green: 0.34, blue: 0.48),
+                                        in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .padding(6)
+                            .allowsHitTesting(false)
+                    }
+                }
             if let caption {
                 Text(caption)
                     .font(.caption)

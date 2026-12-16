@@ -11,13 +11,17 @@ struct FeedView: View {
     @State private var airing: [Anime]? = FeedCache.saved?.airing
     @State private var heroes: [FeedHero] = FeedCache.saved?.heroes ?? []
     @State private var fresh: [FreshForMe] = []
+    /// The «Смотрю» list on the site.
+    @State private var watching: [Anime] = []
+    /// When the next episode airs, by Kiku, per title.
+    @State private var nextAir: [String: NextAir] = [:]
     /// Shown from the last launch until the fresh rows come.
     @State private var loaded: Set<API.Sort> = []
     @State private var loadedUpdates = false
     private var store = Store.shared
     private var auth = Auth.shared
 
-    private static let sorts: [API.Sort] = [.views, .rate_avg]
+    private static let sorts: [API.Sort] = [.views]
 
     /// Titles watched lately, newest first: the «Продолжить просмотр» row.
     private var continuing: [HistoryEntry] {
@@ -38,13 +42,11 @@ struct FeedView: View {
                         if !continuing.isEmpty {
                             section("Продолжить просмотр") { ContinueWatchingRow(entries: continuing) }
                         }
-                        if !fresh.isEmpty {
-                            section("Новые серии в «Смотрю»") { freshRow }
+                        if !watchItems.isEmpty {
+                            section("Смотрю") { watchRow }
                         }
-                        updatesRow
-                        airingRow
+                        seasonRow
                         row(.views)
-                        row(.rate_avg)
                     }
                     .padding(.top, 8)
                     .padding(.bottom, 84)
@@ -98,47 +100,69 @@ struct FeedView: View {
         .buttonStyle(.plain)
     }
 
-    private var freshRow: some View {
+    /// «Смотрю»: titles with new episodes first («НОВАЯ»), then the airing
+    /// ones by the day their next episode comes. Empty: no row at all.
+    private var watchItems: [(anime: Anime, fresh: FreshForMe?, next: NextAir?)] {
+        let freshBySlug = Dictionary(fresh.map { ($0.anime.slug, $0) }, uniquingKeysWith: { a, _ in a })
+        let withNew = fresh.map { (anime: $0.anime, fresh: Optional($0), next: nextAir[$0.anime.slug]) }
+        let coming = watching
+            .filter { freshBySlug[$0.slug] == nil && nextAir[$0.slug] != nil }
+            .map { (anime: $0, fresh: FreshForMe?.none, next: nextAir[$0.slug]) }
+            .sorted { ($0.next?.at ?? .distantFuture) < ($1.next?.at ?? .distantFuture) }
+        return withNew + coming
+    }
+
+    private var watchRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 12) {
-                ForEach(fresh) { f in
-                    CaptionedCover(anime: f.anime, namespace: ns, caption: f.caption ?? f.update.caption,
-                                   badge: "+\(f.unwatched)")
+                ForEach(watchItems, id: \.anime.slug) { item in
+                    let flag = item.fresh.map { f in
+                        f.unwatched == 1 ? "НОВАЯ" : "\(f.unwatched) \(FeedText.plural(f.unwatched, "НОВАЯ", "НОВЫЕ", "НОВЫХ"))"
+                    }
+                    CaptionedCover(anime: item.anime, namespace: ns,
+                                   caption: watchCaption(item.fresh, item.next),
+                                   badge: FeedText.stars(item.anime.rating), flag: flag)
                 }
             }
             .padding(.horizontal, 16)
         }
     }
 
-    private var updatesRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header("Новые серии", value: CatalogRoute(sort: .last_episode_at))
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    if let updates {
-                        ForEach(updates) { u in
-                            CaptionedCover(anime: u.anime, namespace: ns, caption: u.caption)
-                        }
-                    } else {
-                        placeholders
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
+    /// «сер. 11 · AniDUB» for a new one, «сер. 24 · след. завтра» for a coming one.
+    private func watchCaption(_ f: FreshForMe?, _ n: NextAir?) -> String? {
+        var parts: [String] = []
+        if let f { parts.append(f.caption ?? f.update.caption) }
+        if let n {
+            if f == nil, let num = n.number, num > 1 { parts.append("сер. \(num - 1)") }
+            if f == nil { parts.append(FeedText.shortDay(n.at)) }
         }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    private var airingRow: some View {
+    /// Airing titles of the current season, most watched first.
+    private var seasonTitles: [Anime]? {
+        guard let airing else { return nil }
+        // Started in the last half year: this season and a long one from the last.
+        let since = Date().addingTimeInterval(-200 * 86_400)
+        let recent = airing.filter { a in
+            guard let d = a.year.flatMap(FeedText.startDate) else { return false }
+            return d >= since
+        }
+        return FeedText.withoutRepeats(recent.count >= 4 ? recent : airing)
+    }
+
+    private var seasonRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Сейчас выходят")
+            Text("Онгоинги сезона")
                 .font(.title3.weight(.semibold))
                 .padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
-                    if let airing {
-                        ForEach(FeedText.withoutRepeats(airing)) { a in
+                    if let list = seasonTitles {
+                        ForEach(list) { a in
                             CaptionedCover(anime: a, namespace: ns,
-                                           caption: [a.type, a.rating.map { "★ \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                                           caption: nextAir[a.slug].map { watchCaption(nil, $0) ?? "" } ?? a.type,
+                                           badge: FeedText.stars(a.rating))
                         }
                     } else {
                         placeholders
@@ -151,7 +175,7 @@ struct FeedView: View {
 
     private func row(_ sort: API.Sort) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            header(sort.title, value: CatalogRoute(sort: sort))
+            header(sort == .views ? "Топ просмотров" : sort.title, value: CatalogRoute(sort: sort))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     if let items = rows[sort] {
@@ -216,6 +240,7 @@ struct FeedView: View {
         }
         FeedCache.save(rows: rows, collections: nil, updates: updates, heroes: heroes, airing: airing)
         await loadFresh()
+        await loadNextAir()
     }
 
     private func load(_ sort: API.Sort) async {
@@ -266,7 +291,8 @@ struct FeedView: View {
 
     /// The cards on top: the first airing titles with their wide backgrounds.
     private func loadHeroes(from list: [Anime]) async {
-        let picks = Array(FeedText.withoutRepeats(list).prefix(10))
+        // Not 18+: a big explicit picture on top of the feed.
+        let picks = Array(FeedText.withoutRepeats(list).filter { !($0.ageRestriction ?? "").contains("18") }.prefix(10))
         let found = await withTaskGroup(of: (Int, FeedHero)?.self) { group in
             for (i, a) in picks.enumerated() {
                 group.addTask {
@@ -288,13 +314,15 @@ struct FeedView: View {
 
     /// Titles in «Смотрю» that got episodes the user hasn't watched yet.
     private func loadFresh() async {
-        guard let userId = auth.userId, let updates, !updates.isEmpty else { return }
+        guard let userId = auth.userId else { return }
         var watching: [Anime] = []
         for page in 1...3 {
             guard let r = try? await API.shared.bookmarks(userId: userId, folder: SiteSync.watchingFolder, page: page) else { break }
             watching += r.items
             if !r.hasNext { break }
         }
+        if !watching.isEmpty { self.watching = watching }
+        guard let updates, !updates.isEmpty else { return }
         let mine = Set(watching.map(\.slug))
         let candidates = updates.filter { mine.contains($0.anime.slug) }
         var found: [FreshForMe] = []
@@ -315,6 +343,37 @@ struct FeedView: View {
         }
         log("Лента: новые серии в «Смотрю» — \(found.count) из \(candidates.count)")
         if found != fresh { withAnimation { fresh = found } }
+    }
+
+    /// Next episode days from Kiku: for «Смотрю» titles still airing and the
+    /// season's first titles, a few at a time.
+    private func loadNextAir() async {
+        guard KikuSync.shared.isConnected else { return }
+        let airingWatched = watching.filter { a in
+            let s = (a.status ?? "").lowercased()
+            return s.contains("онгоинг") || s.contains("анонс") || fresh.contains { $0.anime.slug == a.slug }
+        }
+        let season = Array((seasonTitles ?? []).prefix(15))
+        var queue: [Anime] = []
+        for a in airingWatched + season where !queue.contains(where: { $0.slug == a.slug }) && nextAir[a.slug] == nil {
+            queue.append(a)
+        }
+        for chunk in stride(from: 0, to: queue.count, by: 4).map({ Array(queue[$0..<min($0 + 4, queue.count)]) }) {
+            let got = await withTaskGroup(of: (String, NextAir)?.self) { group in
+                for a in chunk {
+                    group.addTask {
+                        guard let n = await KikuSync.shared.nextEpisode(for: a) else { return nil }
+                        return (a.slug, NextAir(at: n.at, number: n.number))
+                    }
+                }
+                var out: [(String, NextAir)] = []
+                for await r in group { if let r { out.append(r) } }
+                return out
+            }
+            if Task.isCancelled { return }
+            if !got.isEmpty { withAnimation { for (k, v) in got { nextAir[k] = v } } }
+        }
+        log("Лента: дни следующих серий из Kiku — \(nextAir.count) из \(queue.count)")
     }
 
     /// The unwatched episodes already out in the favourite dub. Dubs come
