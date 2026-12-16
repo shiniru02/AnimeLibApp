@@ -47,6 +47,24 @@ enum ScreenTurn {
     }
 }
 
+/// Press and hold on the video, then slide. A UIKit long press, so the
+/// buttons over the video keep their taps (a SwiftUI long press sequenced
+/// with a drag took them).
+struct HoldToSeek: UIGestureRecognizerRepresentable {
+    let handle: (UIGestureRecognizer.State, CGFloat) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let r = UILongPressGestureRecognizer()
+        r.minimumPressDuration = 0.4
+        r.allowableMovement = 12
+        return r
+    }
+
+    func handleUIGestureRecognizerAction(_ r: UILongPressGestureRecognizer, context: Context) {
+        handle(r.state, context.converter.localLocation.x)
+    }
+}
+
 /// The player's own buttons over the video, as in YouTube: they show on a
 /// tap and hide by themselves while the video plays.
 struct PlayerControls: View {
@@ -56,6 +74,11 @@ struct PlayerControls: View {
     let collapse: () -> Void
 
     @State private var hideTask: Task<Void, Never>?
+    /// The «« 10 с » mark after a double tap: side, seconds so far, when.
+    @State private var flash: (forward: Bool, seconds: Int, at: Date)?
+    @State private var flashTask: Task<Void, Never>?
+    /// Where a long press started a fine seek: the time and finger x.
+    @State private var fineStart: (time: Double, x: CGFloat)?
 
     private var side: CGFloat { landscape ? 44 : 10 }
     /// Above the line under the video, which takes its own touches.
@@ -63,10 +86,22 @@ struct PlayerControls: View {
 
     var body: some View {
         ZStack {
-            // A tap anywhere on the video shows or hides the buttons.
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture { toggle() }
+            // A tap anywhere on the video shows or hides the buttons; a
+            // double tap on a side goes 10 s back or ahead, as in YouTube;
+            // press and hold, then slide, to seek finely.
+            GeometryReader { g in
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2, coordinateSpace: .local) { p in
+                        doubleTap(forward: p.x > g.size.width / 2)
+                    }
+                    .onTapGesture { toggle() }
+                    .gesture(HoldToSeek { phase, x in fineSeek(phase, x: x, width: g.size.width) })
+            }
+
+            if let f = flash {
+                seekFlash(f)
+            }
 
             if shown && !model.isScrubbing {
                 Color.black.opacity(0.32)
@@ -104,6 +139,70 @@ struct PlayerControls: View {
             if active { hideTask?.cancel() } else { hideLater() }
         }
         .onAppear { if !model.isPlaying { shown = true } }
+    }
+
+    private func doubleTap(forward: Bool) {
+        guard model.length > 0 else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        model.jump(forward ? 10 : -10)
+        let soFar = (flash?.forward == forward) ? (flash?.seconds ?? 0) : 0
+        flash = (forward, soFar + 10, Date())
+        flashTask?.cancel()
+        flashTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { flash = nil }
+        }
+    }
+
+    private func seekFlash(_ f: (forward: Bool, seconds: Int, at: Date)) -> some View {
+        HStack {
+            if f.forward { Spacer() }
+            VStack(spacing: 4) {
+                Image(systemName: f.forward ? "forward.fill" : "backward.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                Text("\(f.seconds) с")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(.white)
+            .frame(width: landscape ? 160 : 110)
+            .frame(maxHeight: .infinity)
+            .background(
+                Ellipse()
+                    .fill(Color.white.opacity(0.14))
+                    .frame(width: landscape ? 360 : 240)
+                    .offset(x: f.forward ? 60 : -60)
+            )
+            .clipped()
+            if !f.forward { Spacer() }
+        }
+        .allowsHitTesting(false)
+        .transition(.opacity)
+        .id(f.forward)
+    }
+
+    /// Hold still for a moment, then slide: the time moves as on the line
+    /// under the video (its width is the whole episode), from where it was.
+    private func fineSeek(_ phase: UIGestureRecognizer.State, x: CGFloat, width: CGFloat) {
+        guard model.length > 0, width > 0 else { return }
+        switch phase {
+        case .began:
+            fineStart = (model.position, x)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            model.scrub(to: model.position, final: false)
+        case .changed:
+            guard let start = fineStart else { return }
+            let t = start.time + Double((x - start.x) / width) * model.length
+            model.scrub(to: min(max(0, t), model.length - 0.5), final: false)
+        case .ended:
+            defer { fineStart = nil }
+            guard fineStart != nil, let t = model.scrubbing else { model.scrubbing = nil; return }
+            model.scrub(to: t, final: true)
+        default:
+            fineStart = nil
+            model.scrubbing = nil
+        }
     }
 
     private var skipPart: SkipSegment? {

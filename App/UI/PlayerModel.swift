@@ -109,6 +109,10 @@ final class PlayerModel {
     @ObservationIgnored private var audioActive = false
     @ObservationIgnored private var seeking = false
     @ObservationIgnored private var seekTarget: Double?
+    /// Where a jump or seek was aimed. The player lands on the keyframe
+    /// before it (up to a second or two early); the line stays at the aim
+    /// until the video catches up, so it never springs back.
+    @ObservationIgnored private var heldAim: (at: Double, since: Date)?
     @ObservationIgnored private var seekGeneration = 0
     @ObservationIgnored private var jumpTask: Task<Void, Never>?
     @ObservationIgnored private var seekBufferTask: Task<Void, Never>?
@@ -782,6 +786,7 @@ final class PlayerModel {
         seekBufferTask?.cancel()
         seekBufferTask = nil
         seekTarget = nil
+        heldAim = nil
         seeking = false
         scrubbing = nil
         seekGeneration += 1
@@ -840,7 +845,13 @@ final class PlayerModel {
                 self.seekTarget = nil
                 if done {
                     let actual = self.currentTime
-                    if actual > 0 || clamped == 0 { self.position = actual }
+                    if actual < clamped, clamped - actual < 3 {
+                        self.heldAim = (clamped, Date())
+                        self.position = clamped
+                    } else if actual > 0 || clamped == 0 {
+                        self.heldAim = nil
+                        self.position = actual
+                    }
                 }
                 if shouldResume, item === self.player.currentItem {
                     self.player.playImmediately(atRate: self.speed)
@@ -1092,7 +1103,14 @@ final class PlayerModel {
             }
             lastTickTime = t
         }
-        if !seeking { position = t }
+        if !seeking {
+            if let aim = heldAim, t < aim.at, aim.at - t < 3, Date().timeIntervalSince(aim.since) < 5 {
+                position = aim.at
+            } else {
+                heldAim = nil
+                position = t
+            }
+        }
         let d = duration
         if d != length { length = d }
         let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
