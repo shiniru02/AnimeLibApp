@@ -104,7 +104,8 @@ final class LiveDownloads {
         let content = ActivityContent(state: state, staleDate: nil)
         if state.finished {
             self.activity = nil
-            pending = Task { await activity.end(content, dismissalPolicy: .after(Date().addingTimeInterval(3600))) }
+            // The check stays for two minutes, then the card goes away.
+            pending = Task { await activity.end(content, dismissalPolicy: .after(Date().addingTimeInterval(120))) }
         } else {
             // A short background task, so the update is sent before iOS
             // suspends the app.
