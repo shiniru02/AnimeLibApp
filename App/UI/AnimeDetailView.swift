@@ -718,8 +718,10 @@ struct AnimeDetailView: View {
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 API.shared.warmFranchise(dd.anime)
             }
-            // Frames of the first visible episodes, after the main video has a head start.
-            let first = (order == .newest ? Array(ee.reversed()) : ee).prefix(6).map(\.id)
+            // Frames of the episodes the list shows first (with «Непросмотренные»
+            // that is where you stopped, not episode 1), after the main video
+            // has a head start.
+            let first = visible.prefix(24).map(\.id)
             Task {
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
                 await EpisodeThumbnails.shared.prefetch(first)

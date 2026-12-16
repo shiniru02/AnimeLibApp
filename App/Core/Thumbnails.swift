@@ -14,17 +14,33 @@ private let thumbCache: NSCache<NSNumber, UIImage> = {
 actor EpisodeThumbnails {
     static let shared = EpisodeThumbnails()
 
+    /// Kept in Application Support, not Caches: iOS empties Caches when the
+    /// phone is short of space, and every frame then had to be made again.
+    /// A frame is about 35 KB; past `limit` the longest unseen ones go.
     private let folder: URL = {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let fm = FileManager.default
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("thumbs", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Frames made before move over once.
+        let old = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("thumbs")
+        if let files = try? fm.contentsOfDirectory(at: old, includingPropertiesForKeys: nil) {
+            for f in files { try? fm.moveItem(at: f, to: dir.appendingPathComponent(f.lastPathComponent)) }
+            try? fm.removeItem(at: old)
+        }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var d = dir
+        try? d.setResourceValues(values)
         return dir
     }()
+    static let limit = 150 * 1024 * 1024
+    private var savedSinceTrim = 0
     private var durations: [String: Double] = UserDefaults.standard.dictionary(forKey: "episodeDurations") as? [String: Double] ?? [:]
     private var noVideo: Set<Int> = []
     private var active = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
-    private let slots = 2
+    private let slots = 3
     private var paused = false
     private var pauseWaiters: [CheckedContinuation<Void, Never>] = []
     private var prefetching: [Int: Task<UIImage?, Never>] = [:]
@@ -84,6 +100,8 @@ actor EpisodeThumbnails {
         let file = folder.appendingPathComponent("\(id).jpg")
         if let img = UIImage(contentsOfFile: file.path) {
             thumbCache.setObject(img, forKey: id as NSNumber)
+            // Seen now: the last to go when space runs out.
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
             return img
         }
 
@@ -130,7 +148,11 @@ actor EpisodeThumbnails {
             let at = length.isFinite && length > 0 ? length * 0.25 : 300
             let (cg, _) = try await gen.image(at: CMTime(seconds: at, preferredTimescale: 600))
             let img = UIImage(cgImage: cg)
-            if let jpg = img.jpegData(compressionQuality: 0.8) { try? jpg.write(to: file) }
+            if let jpg = img.jpegData(compressionQuality: 0.8) {
+                try? jpg.write(to: file)
+                savedSinceTrim += 1
+                if savedSinceTrim >= 50 { savedSinceTrim = 0; trim() }
+            }
             thumbCache.setObject(img, forKey: id as NSNumber)
             return img
         } catch {
@@ -153,6 +175,27 @@ actor EpisodeThumbnails {
     }
 
     private func donePrefetch(_ id: Int) { prefetching[id] = nil }
+
+    /// Keeps the frames under `limit`, dropping the longest unseen first.
+    func trim() {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: keys) else { return }
+        var items = files.compactMap { f -> (url: URL, size: Int, at: Date)? in
+            guard let v = try? f.resourceValues(forKeys: Set(keys)) else { return nil }
+            return (f, v.fileSize ?? 0, v.contentModificationDate ?? .distantPast)
+        }
+        var total = items.reduce(0) { $0 + $1.size }
+        guard total > Self.limit else { return }
+        items.sort { $0.at < $1.at }
+        var removed = 0
+        for item in items where total > Self.limit * 9 / 10 {
+            try? FileManager.default.removeItem(at: item.url)
+            total -= item.size
+            removed += 1
+        }
+        log("Кадры серий: убрал \(removed) давно не открытых, осталось \(total / 1_048_576) МБ")
+    }
 
     // A few at a time, so a long list doesn't flood the site. The newest
     // request goes first: that is the row on screen now, while older ones
