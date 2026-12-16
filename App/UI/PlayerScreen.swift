@@ -815,8 +815,11 @@ struct EpisodeStrip: View {
                             .id(ep.id)
                         }
                     }
-                    .padding(.horizontal, 16)
                 }
+                // A margin of the scroll view rather than of its content, so
+                // scrolling to the current card stops 16 pt from the edge
+                // like the rest of the screen, not at the very edge.
+                .contentMargins(.horizontal, 16, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 .task(id: model.episode.id) {
                     try? await Task.sleep(nanoseconds: 80_000_000)

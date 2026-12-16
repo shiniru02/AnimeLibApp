@@ -47,6 +47,32 @@ enum ScreenTurn {
     }
 }
 
+/// The double-tap mark: flat on the video's edge, its other side a curve
+/// bulging toward the middle.
+struct SideBulge: Shape {
+    let leading: Bool
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let inner = r.width * 0.72
+        if leading {
+            p.move(to: CGPoint(x: r.minX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.minX + inner, y: r.minY))
+            p.addQuadCurve(to: CGPoint(x: r.minX + inner, y: r.maxY),
+                           control: CGPoint(x: r.maxX + r.width * 0.28, y: r.midY))
+            p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        } else {
+            p.move(to: CGPoint(x: r.maxX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX - inner, y: r.minY))
+            p.addQuadCurve(to: CGPoint(x: r.maxX - inner, y: r.maxY),
+                           control: CGPoint(x: r.minX - r.width * 0.28, y: r.midY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
 /// Press and hold on the video, then slide. A UIKit long press, so the
 /// buttons over the video keep their taps (a SwiftUI long press sequenced
 /// with a drag took them).
@@ -156,26 +182,25 @@ struct PlayerControls: View {
     }
 
     private func seekFlash(_ f: (forward: Bool, seconds: Int, at: Date)) -> some View {
-        HStack {
-            if f.forward { Spacer() }
-            VStack(spacing: 4) {
-                Image(systemName: f.forward ? "forward.fill" : "backward.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                Text("\(f.seconds) с")
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
-            }
-            .foregroundStyle(.white)
-            .frame(width: landscape ? 160 : 110)
-            .frame(maxHeight: .infinity)
-            .background(
-                Ellipse()
+        GeometryReader { g in
+            // The band reaches from the video's own edge to a curve facing
+            // the middle, as in YouTube: whole, never cut by a frame.
+            let w = min(g.size.width * 0.38, landscape ? 300 : 190)
+            ZStack {
+                SideBulge(leading: !f.forward)
                     .fill(Color.white.opacity(0.14))
-                    .frame(width: landscape ? 360 : 240)
-                    .offset(x: f.forward ? 60 : -60)
-            )
-            .clipped()
-            if !f.forward { Spacer() }
+                VStack(spacing: 4) {
+                    Image(systemName: f.forward ? "forward.fill" : "backward.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                    Text("\(f.seconds) с")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(.white)
+                .offset(x: f.forward ? w * 0.08 : -w * 0.08)
+            }
+            .frame(width: w, height: g.size.height)
+            .frame(maxWidth: .infinity, alignment: f.forward ? .trailing : .leading)
         }
         .allowsHitTesting(false)
         .transition(.opacity)
