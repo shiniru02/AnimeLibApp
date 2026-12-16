@@ -86,9 +86,8 @@ def wide(path, name, title, sub, width=1500, pad=90, top=210):
 
 
 if len(sys.argv) > 3 and sys.argv[3] == "ipad":
-    row([("ipad1", "Лента на iPad", "Широкая обложка и больше карточек"),
-         ("ipad2", "Плеер на iPad", "Список серий всегда сбоку")], "showcase-ipad-1", phone=1000, gap=110)
-    wide("ipad3", "showcase-ipad-2", "Библиотека на iPad", "Все списки аккаунта, девять обложек в ряд", width=1500)
+    row([("ipad2", "Серии всегда под рукой", "Список с названиями сбоку от видео"),
+         ("ipad3", "Полный экран в одно касание", "Без поворота, прямо в руках")], "showcase-ipad", phone=1000, gap=110)
     print("done"); sys.exit()
 
 row([("feed", "Лента", "Новые серии и онгоинги"),

@@ -10,10 +10,7 @@
 
 ### На iPad
 
-Отдельная раскладка под большой экран: плеер со списком серий сбоку, широкая лента и сетка библиотеки.
-
-![Лента и плеер на iPad](docs/screenshots/showcase-ipad-1.jpg)
-![Библиотека на iPad](docs/screenshots/showcase-ipad-2.jpg)
+![Плеер со списком серий и полный экран на iPad](docs/screenshots/showcase-ipad.jpg)
 
 ## Установка
 

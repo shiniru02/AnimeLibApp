@@ -858,11 +858,20 @@ struct EpisodeStrip: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ep.title)
                     .font(.cardTitle)
-                    .lineLimit(2)
-                Text(status(ep, isCurrent: isCurrent, watched: watched))
+                    .lineLimit(1)
+                // There is room here for the name as well as the state.
+                let name = ep.shownName(in: model.anime.slug) ?? ""
+                let state = status(ep, isCurrent: isCurrent, watched: watched)
+                if !name.isEmpty, name != state {
+                    Text(name)
+                        .font(.meta)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Text(state)
                     .font(.meta)
                     .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
             }
             Spacer(minLength: 0)
         }
