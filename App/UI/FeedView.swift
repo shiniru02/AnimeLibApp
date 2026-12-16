@@ -15,6 +15,8 @@ struct FeedView: View {
     @State private var watching: [Anime] = []
     /// When the next episode airs, by Kiku, per title.
     @State private var nextAir: [String: NextAir] = [:]
+    /// «Смотрю» titles not begun yet: how many episodes are out, and of how many.
+    @State private var notStarted: [String: (out: Int, total: Int?)] = [:]
     /// Shown from the last launch until the fresh rows come.
     @State private var loaded: Set<API.Sort> = []
     @State private var loadedUpdates = false
@@ -120,11 +122,14 @@ struct FeedView: View {
             LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(watchItems, id: \.anime.slug) { item in
                     // Out already: green «НОВАЯ»; only announced: violet «СКОРО».
-                    let flag = item.fresh.map { f in
+                    // Not begun: no tag, how many are out.
+                    let begun = notStarted[item.anime.slug]
+                    let flag: String? = begun != nil ? nil : item.fresh.map { f in
                         f.unwatched == 1 ? "НОВАЯ" : "\(f.unwatched) \(FeedText.plural(f.unwatched, "НОВАЯ", "НОВЫЕ", "НОВЫХ"))"
                     } ?? "СКОРО"
                     CaptionedCover(anime: item.anime, namespace: ns,
-                                   caption: watchCaption(item.fresh, item.next),
+                                   caption: begun.map { b in b.total.map { "вышло \(b.out)/\($0) эп." } ?? "вышло \(b.out) эп." }
+                                       ?? watchCaption(item.fresh, item.next),
                                    badge: FeedText.stars(item.anime.rating), flag: flag,
                                    flagColor: item.fresh == nil ? .accentColor : .fresh)
                 }
@@ -249,6 +254,24 @@ struct FeedView: View {
         FeedCache.save(rows: rows, collections: nil, updates: updates, heroes: heroes, airing: airing)
         await loadFresh()
         await loadNextAir()
+        await loadNotStarted()
+    }
+
+    /// A title in «Смотрю» not begun (nothing watched here or on the site)
+    /// gets no «СКОРО» and no day: «вышло 11/26 эп.» instead.
+    private func loadNotStarted() async {
+        var found: [String: (out: Int, total: Int?)] = [:]
+        for a in watchItems.map(\.anime) {
+            if Store.shared.lastEntry(a.slug) != nil { continue }
+            let site = await SiteSync.shared.refresh(a.slug)
+            if site?.episodeId != nil { continue }
+            guard let episodes = try? await API.shared.episodes(a.slug) else { continue }
+            let total = (try? await API.shared.details(a.slug))?.plannedEpisodes
+            found[a.slug] = (episodes.count, total)
+            if Task.isCancelled { return }
+        }
+        if !found.isEmpty { log("Лента: в «Смотрю» не начаты — \(found.count)") }
+        withAnimation { notStarted = found }
     }
 
     private func load(_ sort: API.Sort) async {

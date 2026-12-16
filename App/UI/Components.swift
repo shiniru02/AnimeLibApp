@@ -343,10 +343,18 @@ enum BackSwipe {
 /// and then let go of: the back button and the menu vanished. UIKit is
 /// told to show it again whenever the screen ends up in front.
 private struct NavBarKeeper: UIViewControllerRepresentable {
+    /// Called when the screen is in front again after a swipe back that was
+    /// let go of: SwiftUI's own bar is put up again from scratch.
+    var onReturn: () -> Void = {}
+
     func makeUIViewController(context: Context) -> Keeper { Keeper() }
-    func updateUIViewController(_ vc: Keeper, context: Context) {}
+    func updateUIViewController(_ vc: Keeper, context: Context) { vc.onReturn = onReturn }
 
     final class Keeper: UIViewController {
+        var onReturn: () -> Void = {}
+        /// A leave started and hasn't finished: on coming back it was let go of.
+        private var leaving = false
+
         override func loadView() {
             view = UIView()
             view.isUserInteractionEnabled = false
@@ -354,33 +362,81 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
 
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
-            guard let nav = navigationController, let coordinator = transitionCoordinator else { return }
+            leaving = true
             BackSwipe.busyUntil = .distantFuture
-            coordinator.notifyWhenInteractionChanges { ctx in
-                guard ctx.isCancelled else { return }
-                DispatchQueue.main.async { nav.setNavigationBarHidden(false, animated: false) }
-            }
-            coordinator.animate(alongsideTransition: nil) { ctx in
+            guard let coordinator = transitionCoordinator else {
                 BackSwipe.busyUntil = Date().addingTimeInterval(0.35)
-                guard ctx.isCancelled else { return }
-                nav.setNavigationBarHidden(false, animated: false)
+                return
             }
+            coordinator.animate(alongsideTransition: nil) { [weak self] ctx in
+                BackSwipe.busyUntil = Date().addingTimeInterval(0.35)
+                if ctx.isCancelled { self?.repair("отмена жеста") }
+            }
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            leaving = false
         }
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            if let nav = navigationController, nav.isNavigationBarHidden {
+            BackSwipe.busyUntil = Date().addingTimeInterval(0.2)
+            if leaving {
+                leaving = false
+                repair("вернулись на экран")
+            } else if let nav = navigationController, nav.isNavigationBarHidden {
                 nav.setNavigationBarHidden(false, animated: false)
             }
         }
+
+        /// The bar after a let-go swipe back (the zoom one too): hidden, or
+        /// shown with its buttons faded out. It is put up again.
+        private func repair(_ why: String) {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let nav = self.navigationController else { return }
+                log("Кнопки сверху: восстанавливаю (\(why))")
+                nav.setNavigationBarHidden(true, animated: false)
+                nav.setNavigationBarHidden(false, animated: false)
+                nav.navigationBar.alpha = 1
+                Self.unfade(nav.navigationBar)
+                nav.navigationBar.setNeedsLayout()
+                nav.navigationBar.layoutIfNeeded()
+                self.onReturn()
+            }
+        }
+
+        /// Buttons left see-through by the cancelled move are shown again.
+        private static func unfade(_ v: UIView) {
+            for sub in v.subviews {
+                if sub is UIControl || String(describing: type(of: sub)).contains("Button") {
+                    if sub.alpha < 0.05 { sub.alpha = 1 }
+                }
+                unfade(sub)
+            }
+        }
+    }
+}
+
+/// Shows the bar, and puts SwiftUI's bar up again after a let-go swipe back.
+private struct NavBarShown: ViewModifier {
+    @State private var rebuild = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(rebuild ? .hidden : .visible, for: .navigationBar)
+            .background(NavBarKeeper(onReturn: {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { rebuild = true }
+                DispatchQueue.main.async { withTransaction(t) { rebuild = false } }
+            }).frame(width: 0, height: 0))
     }
 }
 
 extension View {
     /// The navigation bar shown, and kept after a swipe back that was let go of.
     func navigationBarShown() -> some View {
-        self
-            .toolbar(.visible, for: .navigationBar)
-            .background(NavBarKeeper().frame(width: 0, height: 0))
+        modifier(NavBarShown())
     }
 }
