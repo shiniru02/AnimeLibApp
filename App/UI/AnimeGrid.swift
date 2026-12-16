@@ -16,6 +16,7 @@ struct AnimeGrid: View {
     @State private var loadedKey: String?
     /// Bumped when a load was cut off, so the spinner tries again.
     @State private var attempt = 0
+    @State private var retries = 0
 
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
@@ -39,7 +40,10 @@ struct AnimeGrid: View {
             // Coming back from a title must not reset the scroll position.
             guard loadedKey != reloadKey || (items.isEmpty && error == nil) else { return }
             loadedKey = reloadKey
-            await reload()
+            // Its own task: iOS cancels the view's task when the screen
+            // blinks out for a moment (a tab switch, the player closing), and
+            // the list stayed blank.
+            await Task { await reload() }.value
         }
         .animation(.default, value: items.count)
     }
@@ -60,7 +64,7 @@ struct AnimeGrid: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 80)
                     .task(id: attempt) {
-                        if !loading { await loadMore() }
+                        if !loading { await Task { await loadMore() }.value }
                     }
             } else {
                 LazyVGrid(columns: columns, spacing: 12) {
@@ -82,7 +86,19 @@ struct AnimeGrid: View {
         }
     }
 
+    /// A load cut off with nothing on screen: try again shortly, outside the
+    /// view's own task.
+    private func retrySoon() {
+        guard items.isEmpty, retries < 5 else { return }
+        retries += 1
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            if items.isEmpty, !loading { await loadMore() }
+        }
+    }
+
     private func reload() async {
+        retries = 0
         page = 1
         hasNext = true
         error = nil
@@ -102,11 +118,11 @@ struct AnimeGrid: View {
             page += 1
         } catch is CancellationError {
             log("Список: загрузка страницы \(page) прервана")
-            if items.isEmpty { Task { try? await Task.sleep(for: .milliseconds(400)); attempt += 1 } }
+            retrySoon()
         } catch {
             if (error as? URLError)?.code == .cancelled {
                 log("Список: запрос страницы \(page) отменён")
-                if items.isEmpty { Task { try? await Task.sleep(for: .milliseconds(400)); attempt += 1 } }
+                retrySoon()
                 return
             }
             log("Список: страница \(page) не загрузилась — \(error.localizedDescription)")
