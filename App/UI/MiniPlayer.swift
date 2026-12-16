@@ -33,6 +33,10 @@ final class NowPlaying {
     private(set) var screen = CGSize(width: 393, height: 852)
     private(set) var safeTop: CGFloat = 59
     @ObservationIgnored private(set) var safeBottom: CGFloat = 34
+    /// Bumped to put the watch screen up again from scratch.
+    private(set) var mount = 0
+    /// Where the watch screen's top is on screen right now.
+    @ObservationIgnored var shownTop: CGFloat = 0
 
     /// A player kept ready: made on the title page for «Продолжить», or the
     /// one just closed. Opening the same episode again reuses it at once.
@@ -146,6 +150,25 @@ final class NowPlaying {
             model = m
             expanded = true
         }
+        checkShown(m)
+    }
+
+    /// The open move can get stuck off screen (a tap while a screen was
+    /// sliding back): the video played unseen and the tab bar was gone.
+    /// A moment later the screen must be in place, or it is put up again.
+    private func checkShown(_ m: PlayerModel) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard let self, self.model === m, self.expanded, self.dismissal == .none,
+                  self.progress < 0.01 else { return }
+            guard abs(self.shownTop) > self.screen.height * 0.25 else { return }
+            log("Плеер не показался (верх на \(Int(self.shownTop))) — показываю заново")
+            self.withoutAnimation {
+                self.mount += 1
+                self.progress = 0
+                self.shift = .zero
+            }
+        }
     }
 
     /// The title page gets the episode behind «Продолжить» ready while it
@@ -201,6 +224,7 @@ final class NowPlaying {
             expanded = true
             progress = 0
         }
+        if let m = model { checkShown(m) }
         updateSourceLater()
     }
 
@@ -400,7 +424,10 @@ struct PlayerHost: View {
                 // The same screen stays in place while small, so the system
                 // player and Kodik keep running.
                 PlayerScreen(model: model)
-                    .id(ObjectIdentifier(model))
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+                        NowPlaying.shared.shownTop = $0
+                    }
+                    .id("\(ObjectIdentifier(model).hashValue)-\(now.mount)")
                     .accessibilityHidden(!now.expanded)
                     .transition(.move(edge: .bottom))
             }
