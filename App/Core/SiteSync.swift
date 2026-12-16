@@ -150,7 +150,8 @@ final class SiteSync {
     func resume(slug: String, episode: Episode) -> (position: Double, fromSite: Bool)? {
         let local = Store.shared.progress[episode.id]
         let localEntry = Store.shared.lastEntry(slug)
-        if let b = bookmarks[slug], b.episodeId == episode.id, b.position > 10 {
+        if let b = bookmarks[slug], b.episodeId == episode.id, b.position > 10,
+           !isPlayedOut(episode.id, at: b.position) {
             let localIsNewer = localEntry?.episodeId == episode.id
                 && (b.updated.map { localEntry!.updated > $0.addingTimeInterval(5) } ?? false)
             if !localIsNewer { return (position: b.position, fromSite: true) }
@@ -174,12 +175,37 @@ final class SiteSync {
                 fromLocal = (episodes[i], last.position)
             }
         }
-        if let b = bookmarks[slug], let ep = episodes.first(where: { $0.id == b.episodeId }) {
+        if let b = bookmarks[slug], let i = episodes.firstIndex(where: { $0.id == b.episodeId }) {
             let localIsNewer = localEntry.map { l in b.updated.map { l.updated > $0.addingTimeInterval(5) } ?? false } ?? false
-            if !localIsNewer || fromLocal == nil { return (episode: ep, position: b.position, fromSite: true) }
+            if !localIsNewer || fromLocal == nil {
+                // The site keeps the last episode at its very end when there
+                // is no next one yet: that one is watched, not to resume.
+                if let id = b.episodeId, isPlayedOut(id, at: b.position) {
+                    let ep = i + 1 < episodes.count ? episodes[i + 1] : episodes[i]
+                    return (episode: ep, position: 0, fromSite: true)
+                }
+                return (episode: episodes[i], position: b.position, fromSite: true)
+            }
         }
         if let fromLocal { return (episode: fromLocal.0, position: fromLocal.1, fromSite: false) }
         return nil
+    }
+
+    /// The episode's length as far as the app knows it: from playing it, or
+    /// from its frames (read when the list showed it).
+    func knownLength(_ episodeId: Int) -> Double? {
+        if let d = Store.shared.progress[episodeId]?.duration, d > 0 { return d }
+        let cached = UserDefaults.standard.dictionary(forKey: "episodeDurations") as? [String: Double]
+        return cached?[String(episodeId)]
+    }
+
+    /// A spot at the end of the episode: only the ending or the last
+    /// seconds were left.
+    func isPlayedOut(_ episodeId: Int, at position: Double, length: Double? = nil) -> Bool {
+        if Store.shared.progress[episodeId]?.watched == true, position <= 0 { return true }
+        guard position > 0, let d = length ?? knownLength(episodeId), d > 0 else { return false }
+        return WatchRule.isFinished(position: position, duration: d,
+                                    endingStart: Store.shared.progress[episodeId]?.endingStart)
     }
 
     /// Watched by the app's own record, or because the site has moved past it.
@@ -197,6 +223,8 @@ final class SiteSync {
 
     func isWatched(_ ep: Episode, line: Int?) -> Bool {
         if Store.shared.progress[ep.id]?.watched == true { return true }
+        if line == ep.itemNumber, let b = bookmarks.values.first(where: { $0.episodeId == ep.id }),
+           isPlayedOut(ep.id, at: b.position) { return true }
         if let line { return ep.itemNumber < line }
         return false
     }

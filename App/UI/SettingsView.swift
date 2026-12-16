@@ -143,10 +143,12 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Переводить названия серий", isOn: Binding(
-                        get: { NameTranslator.shared.enabled },
-                        set: { NameTranslator.shared.enabled = $0 }))
+                        get: { NameTranslator.shared.enabled || NameTranslator.shared.preparing },
+                        set: { NameTranslator.shared.setOn($0) }))
                 } footer: {
-                    Text("Переводчиком Apple на устройстве. В первый раз может попросить скачать язык.")
+                    Text(NameTranslator.shared.preparing
+                         ? "Скачиваются языки для перевода…"
+                         : "Переводчиком Apple на устройстве. При включении предложит скачать языки.")
                 }
 
                 Section {

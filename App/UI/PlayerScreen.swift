@@ -906,7 +906,7 @@ struct EpisodeStrip: View {
         if isCurrent {
             if model.length > 0 {
                 let left = Int((model.length - model.position) / 60)
-                return left > 0 ? "Осталось \(left) мин" : "Заканчивается"
+                return left > 0 ? "Осталось \(left) мин" : "Смотрите сейчас"
             }
             return "Смотрите сейчас"
         }

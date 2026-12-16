@@ -236,6 +236,11 @@ struct AnimeDetailView: View {
     private var watchButtonTitle: String {
         guard let ep = nextEpisode else { return "Серий пока нет" }
         if let r = resume {
+            // The last episode out is watched: until the next one comes out
+            // the button starts it over.
+            if r.position <= 10, sync.isWatched(ep, line: watchLine) || sync.isPlayedOut(ep.id, at: 0) {
+                return "Смотреть заново · \(ep.title)"
+            }
             return r.position > 10 ? "Продолжить · \(ep.title) с \(Timecode.display(r.position))" : "Продолжить · \(ep.title)"
         }
         return "Смотреть · \(ep.title)"
@@ -839,21 +844,29 @@ struct EpisodeRow: View {
     let animeSlug: String
     @State private var duration: Double?
 
+    /// Watched, or stopped in its last seconds (the site keeps the last
+    /// episode there when no next one is out yet).
+    private var done: Bool {
+        if watched { return true }
+        guard let at = resumeAt ?? progress?.position, let d = duration ?? progress?.duration, d > 0 else { return false }
+        return WatchRule.isFinished(position: at, duration: d, endingStart: progress?.endingStart)
+    }
+
     private var fraction: Double? {
-        if watched { return 1 }
+        if done { return 1 }
         if let p = progress, p.fraction > 0.02 { return p.fraction }
         if let at = resumeAt, let d = duration ?? progress?.duration, d > 0 { return min(at / d, 1) }
         return nil
     }
 
     private var statusLine: String? {
-        if watched { return "✓ Просмотрена" }
+        if done { return "✓ Просмотрена" }
         // «Осталось 19 мин», as under the player and in the feed.
         guard let at = (resumeAt.flatMap { $0 > 10 ? $0 : nil }) ?? progress.flatMap({ $0.position > 10 ? $0.position : nil })
         else { return nil }
         if let d = duration ?? progress?.duration, d > at {
             let left = Int(((d - at) / 60).rounded())
-            return left > 0 ? "Осталось \(left) мин" : "Заканчивается"
+            return "Осталось \(max(left, 1)) мин"
         }
         return "Остановились на \(Timecode.display(at))"
     }
