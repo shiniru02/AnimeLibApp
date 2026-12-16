@@ -315,7 +315,7 @@ struct AnimeDetailView: View {
 
     static func airDay(_ d: Date) -> String {
         let cal = Calendar.current
-        let time = d.formatted(.dateTime.hour().minute())
+        let time = d.formatted(.dateTime.hour().minute().locale(.ru))
         if cal.isDateInToday(d) { return "Сегодня в \(time)" }
         if cal.isDateInTomorrow(d) { return "Завтра в \(time)" }
         let f = DateFormatter()

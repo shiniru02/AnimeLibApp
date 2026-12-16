@@ -135,7 +135,10 @@ struct FeedHeroCarousel: View {
     @State private var width: CGFloat = 390
     @State private var current: String?
 
-    private var height: CGFloat { min(max(width * 0.56, 210), 340) }
+    @Environment(\.verticalSizeClass) private var vertical
+    /// On a phone on its side the card is lower, so the floating tab bar
+    /// never covers its rating and genres.
+    private var height: CGFloat { min(max(width * 0.56, 210), vertical == .compact ? 240 : 340) }
 
     /// The cards with the last one again before the first and the first after
     /// the last: swiping past an end lands there, then jumps to the real one,

@@ -56,7 +56,7 @@ struct BackupView: View {
                                 Text(item.name)
                                     .font(.cardTitle)
                                     .lineLimit(1)
-                                Text("\(item.date.formatted(date: .abbreviated, time: .shortened)) · \(ByteText.string(item.size))")
+                                Text("\(item.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(.ru))) · \(ByteText.string(item.size))")
                                     .font(.meta)
                                     .foregroundStyle(.secondary)
                             }

@@ -81,7 +81,7 @@ struct HistoryList: View {
         let cal = Calendar.current
         if cal.isDateInToday(day) { return "Сегодня" }
         if cal.isDateInYesterday(day) { return "Вчера" }
-        return day.formatted(.dateTime.day().month(.wide).year())
+        return day.formatted(.dateTime.day().month(.wide).year().locale(.ru))
     }
 }
 
@@ -96,7 +96,7 @@ struct HistoryRow: View {
                 Text(entry.title)
                     .font(.cardTitle)
                     .lineLimit(2)
-                Text("\(entry.episodeLabel) · \(entry.updated.formatted(date: .omitted, time: .shortened))")
+                Text("\(entry.episodeLabel) · \(entry.updated.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(.ru)))")
                     .font(.meta)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

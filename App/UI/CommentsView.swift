@@ -198,7 +198,7 @@ struct CommentRow: View {
                         .font(.footnote.weight(.semibold))
                         .lineLimit(1)
                     if let date = comment.date {
-                        Text(date, format: .relative(presentation: .named))
+                        Text(date, format: .relative(presentation: .named).locale(.ru))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

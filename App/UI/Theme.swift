@@ -123,3 +123,8 @@ enum ByteText {
         return "\(f.string(from: NSNumber(value: v)) ?? "\(v)") \(units[i])"
     }
 }
+
+extension Locale {
+    /// Dates and times read in Russian whatever the phone's language.
+    static let ru = Locale(identifier: "ru_RU")
+}

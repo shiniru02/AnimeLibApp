@@ -192,10 +192,21 @@ final class PlayerModel {
                 SystemNowPlaying.shared.refresh()
             }
         }
-        externalObservation = player.observe(\.isExternalPlaybackActive, options: [.new]) { p, _ in
+        externalObservation = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] p, _ in
             let on = p.isExternalPlaybackActive
             log(on ? "AirPlay: видео идёт на другом устройстве" : "AirPlay: видео снова на этом устройстве")
+            Task { @MainActor in self?.airPlayChanged(on) }
         }
+    }
+
+    private func airPlayChanged(_ on: Bool) {
+        guard on, mode == .native, StreamCache.isStream(player.currentItem?.asset),
+              candidateIndex < candidates.count else { return }
+        log("AirPlay: открываю серию напрямую с сервера")
+        forceDirect = true
+        pendingSeek = currentTime
+        settledAt = nil
+        startCandidate()
     }
 
     /// The next episode was read ahead by a player of its own: it takes over
@@ -242,6 +253,7 @@ final class PlayerModel {
         if case .message = mode { return reloadFresh("заранее не получилось") }
         if mode == .native, player.currentItem == nil || failed { return reloadFresh("видео не открылось") }
         let ahead = player.currentItem.map(VideoWarmup.buffered) ?? 0
+        if wasReady { StreamCache.activate(player.currentItem?.asset) }
         log(wasReady ? "Серия была готова заранее (в буфере \(String(format: "%.1f", ahead)) с), запускаю" : "Серия готовилась заранее, догружаю")
         guard mode == .native, player.currentItem != nil else { return }
         waitingFirstFrame = true
@@ -299,6 +311,7 @@ final class PlayerModel {
     var isScreenClosed: Bool { screenClosed }
 
     func stop() {
+        if autoplay { StreamCache.activate(nil) }
         resetSeekState()
         Task { await EpisodeThumbnails.shared.setPaused(false) }
         record(force: true)
@@ -346,6 +359,7 @@ final class PlayerModel {
         notice = nil
         player.replaceCurrentItem(with: nil)
         offlineItem = nil
+        if autoplay { StreamCache.activate(nil) }
         let token = UUID()
         loadToken = token
 
@@ -523,6 +537,7 @@ final class PlayerModel {
         networkRetries = 0
         warmedSpots = []
         stallReopens = 0
+        forceDirect = false
         networkFailed = false
         pendingSeek = start
         settledAt = nil
@@ -583,7 +598,11 @@ final class PlayerModel {
         trace("открываю видео на \(url.host ?? "?")")
         let item: AVPlayerItem
         var adopted = false
-        if !url.isFileURL, !player.isExternalPlaybackActive, !inPictureInPicture,
+        let meta = streamMeta(url)
+        if !url.isFileURL {
+            log(meta != nil ? "Видео идёт через кэш: серия сохраняется на телефон" : "Видео напрямую с сервера (\(streamOffReason()))")
+        }
+        if !url.isFileURL, !player.isExternalPlaybackActive, !inPictureInPicture, meta == nil,
            let pre = VideoWarmup.shared.takePlayer(url), let ready = pre.player.currentItem {
             adopt(pre.player)
             item = ready
@@ -596,9 +615,21 @@ final class PlayerModel {
             }
             log("Серия уже в буфере заранее: \(String(format: "%.1f", pre.buffered)) с видео")
         } else {
-            let ready = url.isFileURL ? nil : VideoWarmup.shared.take(url)
+            // Through the cache, the episode is saved as it plays (an
+            // asset opened ahead without it is left).
+            let ready = url.isFileURL || meta != nil ? nil : VideoWarmup.shared.take(url)
             if ready != nil { log("Видео уже открыто заранее") }
-            item = AVPlayerItem(asset: ready ?? (url.isFileURL ? AVURLAsset(url: url) : VideoWarmup.makeAsset(url)))
+            let asset: AVURLAsset
+            if let ready {
+                asset = ready
+            } else if url.isFileURL {
+                asset = AVURLAsset(url: url)
+            } else if let meta {
+                asset = StreamCache.asset(url, meta: meta, headers: VideoWarmup.headers)
+            } else {
+                asset = VideoWarmup.makeAsset(url)
+            }
+            item = AVPlayerItem(asset: asset)
         }
         candidateStarted = Date()
         // Ordinary stereo: no spatial audio and no head tracking.
@@ -625,6 +656,25 @@ final class PlayerModel {
     }
 
     static let networkRounds = 3
+
+    /// AirPlay can't take a video that comes through the app: from then on
+    /// this episode goes straight from the server.
+    @ObservationIgnored private var forceDirect = false
+
+    private func streamOffReason() -> String {
+        if forceDirect { return "AirPlay" }
+        if player.isExternalPlaybackActive { return "AirPlay" }
+        if offlineItem != nil { return "скачана" }
+        if current == nil || quality == nil { return "нет озвучки" }
+        return SmartCache.shared.whyNoStream
+    }
+
+    private func streamMeta(_ url: URL) -> StreamMeta? {
+        guard !url.isFileURL, !forceDirect, !player.isExternalPlaybackActive, offlineItem == nil,
+              let t = current, let q = quality, SmartCache.shared.streamAllowed else { return nil }
+        return StreamMeta(episodeId: episode.id, translationId: t.id, quality: q, slug: anime.slug,
+                          animeTitle: anime.title, episodeNumber: episode.number, team: t.team)
+    }
 
     /// A lost or slow connection, as opposed to a server refusing the file.
     static func isNetwork(_ e: NSError) -> Bool {
@@ -819,6 +869,7 @@ final class PlayerModel {
         guard item === player.currentItem else { return }
         switch item.status {
         case .readyToPlay:
+            if autoplay { StreamCache.activate(item.asset) }
             log("Плеер прочитал файл через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
             if candidateIndex < candidates.count, !candidates[candidateIndex].isFileURL {
                 VideoWarmup.shared.noteStart(candidates[candidateIndex], seconds: Date().timeIntervalSince(candidateStarted))

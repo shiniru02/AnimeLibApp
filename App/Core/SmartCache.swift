@@ -84,7 +84,7 @@ final class SmartCache {
 
     // MARK: Questions
 
-    static func folder() -> URL {
+    nonisolated static func folder() -> URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("SmartPlayback", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -270,7 +270,42 @@ final class SmartCache {
         if constrained { return "включён режим экономии трафика" }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return "включён режим энергосбережения" }
         if freeSpace() < 2_000_000_000 { return "на телефоне мало места" }
+        if StreamCache.filling { return "сначала докачиваю текущую серию" }
         return nil
+    }
+
+    /// Whether the episode on screen may go through the cache (and be
+    /// fetched whole): the same rules as for the episodes ahead.
+    var streamAllowed: Bool {
+        Self.enabled && SiteSync.shared.online && !(expensive && !Self.cellular) && !constrained
+            && !ProcessInfo.processInfo.isLowPowerModeEnabled && freeSpace() >= 2_000_000_000
+    }
+
+    var whyNoStream: String {
+        if !Self.enabled { return "умное воспроизведение выключено" }
+        if !SiteSync.shared.online { return "нет интернета" }
+        if expensive && !Self.cellular { return "мобильный интернет" }
+        if constrained { return "экономия трафика" }
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return "энергосбережение" }
+        if freeSpace() < 2_000_000_000 { return "мало места" }
+        return "?"
+    }
+
+    /// The episode on screen was fetched whole: it joins the cache, as
+    /// watched (it goes a day later).
+    func registerStream(_ m: StreamMeta, file name: String, size: Int64) {
+        guard Self.enabled else {
+            try? FileManager.default.removeItem(at: Self.folder().appendingPathComponent(name))
+            return
+        }
+        if let old = entries[m.episodeId], old.file != name { remove(m.episodeId) }
+        entries[m.episodeId] = Entry(
+            id: m.episodeId, translationId: m.translationId, quality: m.quality, slug: m.slug,
+            animeTitle: m.animeTitle, episodeNumber: m.episodeNumber, team: m.team, file: name,
+            size: size, received: size, complete: true, added: Date(), lastUsed: Date(), playedAt: Date())
+        keep.insert(m.episodeId)
+        save()
+        evict(toFit: 0)
     }
 
     private func freeSpace() -> Int64 {
@@ -305,6 +340,8 @@ final class SmartCache {
         let have = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
         entry.received = have
         entries[ep.id] = entry
+        // In the index at once: an unfinished file survives a restart.
+        save()
         log("Умное воспроизведение: качаю наперёд серию \(ep.number) (\(t.team), \(q.quality)p)\(have > 0 ? ", продолжаю с \(ByteText.string(have))" : "")")
         let started = Date()
         let startBytes = have
