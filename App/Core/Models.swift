@@ -123,7 +123,8 @@ struct AnimeDetails {
             // Only objects have children; anything else ends the walk.
             guard node.isObject else { return }
             switch node["type"].string {
-            case "text": out += node["text"].string ?? ""
+            // Raw: «Продолжение » followed by an italic piece needs its space.
+            case "text": out += node["text"].rawString ?? ""
             case "hardBreak": out += "\n"
             default: break
             }
@@ -132,7 +133,8 @@ struct AnimeDetails {
         for block in j["content"].array {
             var s = ""
             walk(block, &s)
-            if !s.isEmpty { paragraphs.append(s) }
+            let line = s.trimmingCharacters(in: .whitespaces)
+            if !line.isEmpty { paragraphs.append(line) }
         }
         return paragraphs.joined(separator: "\n")
     }

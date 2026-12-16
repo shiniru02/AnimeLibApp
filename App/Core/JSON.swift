@@ -66,6 +66,13 @@ enum JSON {
         }
     }
 
+    /// The string as it came, spaces at its ends kept (pieces of a text
+    /// that are joined together).
+    var rawString: String? {
+        if case .string(let s) = self { return s }
+        return nil
+    }
+
     var int: Int? {
         switch self {
         case .number(let n): return Self.safeInt(n)
