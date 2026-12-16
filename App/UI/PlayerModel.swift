@@ -1464,14 +1464,22 @@ final class PlayerModel {
             for e in later { markedViewed.remove(e.id) }
             let n = Store.shared.unmark(later.map(\.id))
             if !later.isEmpty { log("Отметка снята и с \(later.count) следующих серий (\(n) были отмечены в приложении)") }
-            if length > 0 {
+            if at == 0 {
+                // The first one unmarked: the title isn't begun any more.
+                if length > 0 {
+                    Store.shared.record(anime: anime, episode: episode, position: 0, duration: length,
+                                        force: true, history: false, seen: false)
+                }
+                Store.shared.removeHistory(anime.slug)
+                log("Тайтл снова не начат: убран из «Продолжить просмотр»")
+            } else if length > 0 {
                 let finished = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
                 Store.shared.record(anime: anime, episode: episode, position: finished ? 0 : pos,
                                     duration: length, force: true, history: history, seen: false)
             }
         }
         let finishedNow: Bool = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
-        let sitePosition: Double = watched ? length : (finishedNow ? 0 : pos)
+        let sitePosition: Double = watched ? length : (at == 0 || finishedNow ? 0 : pos)
         SiteSync.shared.setWatched(watched, anime: anime, episode: episode, next: next,
                                    position: sitePosition, duration: length, translation: current,
                                    moveSite: moveSite)

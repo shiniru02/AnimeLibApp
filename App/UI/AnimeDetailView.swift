@@ -263,7 +263,8 @@ struct AnimeDetailView: View {
 
     private var watchButtonTitle: String {
         guard let ep = nextEpisode else { return "Серий пока нет" }
-        if let r = resume {
+        // The very start of the first episode isn't begun yet.
+        if let r = resume, !(r.episode.id == episodes.first?.id && r.position <= 10) {
             return r.position > 10 ? "Продолжить · \(ep.title) с \(Timecode.display(r.position))" : "Продолжить · \(ep.title)"
         }
         return "Смотреть · \(ep.title)"
