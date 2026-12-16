@@ -53,6 +53,8 @@ final class Store {
     private(set) var teams: [String: TeamChoice] = [:]
     /// Dubs the user picked, most recent first; the first one is the favourite.
     private(set) var favoriteTeams: [Int] = []
+    /// The dub starred in the dub list; nil: the last picked counts.
+    private(set) var favoriteTeam: Int?
     /// Dub names by team id, as the episodes gave them.
     private(set) var teamNames: [Int: String] = [:]
 
@@ -64,6 +66,15 @@ final class Store {
         teams = load("teams") ?? [:]
         favoriteTeams = load("favoriteTeams") ?? []
         teamNames = load("teamNames") ?? [:]
+        favoriteTeam = load("favoriteTeam")
+    }
+
+    /// The star in the dub list: on for this dub, or off again.
+    func toggleFavorite(_ t: Translation) {
+        guard let id = t.teamId else { return }
+        favoriteTeam = favoriteTeam == id ? nil : id
+        if !t.team.isEmpty { teamNames[id] = t.team; save(teamNames, "teamNames") }
+        if let favoriteTeam { save(favoriteTeam, "favoriteTeam") } else { defaults.removeObject(forKey: "favoriteTeam") }
     }
 
     /// Keeps the names of the dubs met, for the favourite dub setting.
@@ -152,7 +163,8 @@ enum TranslationPicker {
     @MainActor
     static func sorted(_ list: [Translation]) -> [Translation] {
         let preferred = Prefs.translationType
-        let favorites = Store.shared.favoriteTeams
+        var favorites = Store.shared.favoriteTeams
+        if let f = Store.shared.favoriteTeam { favorites.removeAll { $0 == f }; favorites.insert(f, at: 0) }
         func rank(_ t: Translation) -> Int {
             guard let id = t.teamId, let i = favorites.firstIndex(of: id) else { return 99 }
             return i

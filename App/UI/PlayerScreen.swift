@@ -467,26 +467,42 @@ struct DubList: View {
                 .padding(.horizontal, 14)
                 .frame(height: Self.headerHeight, alignment: .bottom)
             ForEach(items) { t in
-                Button {
-                    done()
-                    if t != model.current { Task { await model.select(t) } }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tint)
-                            .opacity(t == model.current ? 1 : 0)
-                            .frame(width: 16)
-                        Text(TranslationPicker.isFavorite(t) ? "★ \(t.team)" : t.team)
-                            .font(.body)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
+                HStack(spacing: 0) {
+                    Button {
+                        done()
+                        if t != model.current { Task { await model.select(t) } }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tint)
+                                .opacity(t == model.current ? 1 : 0)
+                                .frame(width: 16)
+                            Text(t.team)
+                                .font(.body)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.leading, 12)
+                        .frame(height: Self.rowHeight)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: Self.rowHeight)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    // The favourite dub: first everywhere, and the one
+                    // «Смотрю» in the feed waits for.
+                    if t.teamId != nil {
+                        let on = TranslationPicker.isFavorite(t)
+                        Button { Store.shared.toggleFavorite(t) } label: {
+                            Image(systemName: on ? "star.fill" : "star")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(on ? Color.yellow : Color.secondary.opacity(0.6))
+                                .frame(width: 44, height: Self.rowHeight)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(on ? "Любимая озвучка" : "Сделать любимой")
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
     }

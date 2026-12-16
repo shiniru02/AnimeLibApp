@@ -60,7 +60,7 @@ enum Prefs {
 
     /// The favourite dub: the one with the star in the dub list, the last picked.
     @MainActor
-    static var favoriteDub: Int? { Store.shared.favoriteTeams.first }
+    static var favoriteDub: Int? { Store.shared.favoriteTeam ?? Store.shared.favoriteTeams.first }
 
     static let defaultSite = "https://animelib.org"
 
