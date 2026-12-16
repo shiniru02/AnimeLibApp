@@ -228,7 +228,7 @@ final class SiteSync {
         guard position > 0 else { return false }
         guard let d = length ?? knownLength(episodeId), d > 0 else {
             // No length yet: the ending's start from the site's timecodes will do.
-            if let e = endings[episodeId] { return position >= e - 2 }
+            if let e = endings[episodeId] { return position >= e - 30 }
             return false
         }
         return WatchRule.isFinished(position: position, duration: d,

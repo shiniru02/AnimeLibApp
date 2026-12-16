@@ -40,7 +40,9 @@ enum WatchRule {
     /// last 90 seconds of a normal episode (less for short ones).
     static func isFinished(position: Double, duration: Double, endingStart: Double? = nil) -> Bool {
         guard duration > 0, position > 0 else { return false }
-        if let e = endingStart, e > duration * 0.5, e < duration { return position >= e - 2 }
+        // Half a minute before the ending is enough; what comes after the
+        // ending (a scene after the credits) is not needed.
+        if let e = endingStart, e > duration * 0.5, e < duration { return position >= e - 30 }
         let tail = max(20, min(90, duration * 0.08))
         return duration - position <= tail
     }

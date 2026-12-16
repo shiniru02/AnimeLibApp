@@ -137,11 +137,15 @@ struct AnimeDetailView: View {
                         Text(sub)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .lineLimit(releaseShown ? 1 : 2)
                             .padding(.bottom, 6)
                     }
                     facts
-                        .padding(.bottom, 10)
+                        .padding(.bottom, releaseShown ? 6 : 10)
+                    if let total = details?.plannedEpisodes, releaseShown {
+                        releaseBar(out: episodes.count, total: total)
+                            .padding(.bottom, 10)
+                    }
                     actionButtons
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -171,10 +175,10 @@ struct AnimeDetailView: View {
         if let status = shown.status { parts.append(Text(status)) }
         if let type = shown.type { parts.append(Text(type)) }
         if let year = shown.year.flatMap(Self.yearOnly) { parts.append(Text(year)) }
-        if let total = details?.plannedEpisodes, total > episodes.count {
-            // «11 из 26 серий»: out so far, and how many there will be.
-            let of = total % 10 == 1 && total % 100 != 11 ? "серии" : "серий"
-            parts.append(Text(episodes.isEmpty ? "\(total) \(plural(total))" : "\(episodes.count) из \(total) \(of)"))
+        if releaseShown {
+            // Out so far and how many there will be: the bar under this line.
+        } else if let total = details?.plannedEpisodes, episodes.isEmpty {
+            parts.append(Text("\(total) \(plural(total))"))
         } else if !episodes.isEmpty {
             parts.append(Text("\(episodes.count) \(plural(episodes.count))"))
         }
@@ -189,6 +193,31 @@ struct AnimeDetailView: View {
             .font(.meta)
             .foregroundStyle(.secondary)
             .lineLimit(2)
+    }
+
+    /// Still coming out: some of the planned episodes are out.
+    private var releaseShown: Bool {
+        guard let total = details?.plannedEpisodes, !episodes.isEmpty else { return false }
+        return total > episodes.count
+    }
+
+    /// How much of the season is out: a thin bar and «Вышло 11 из 26».
+    private func releaseBar(out: Int, total: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(uiColor: .tertiarySystemFill))
+                    Capsule().fill(Color.accentColor)
+                        .frame(width: g.size.width * min(Double(out) / Double(max(total, 1)), 1))
+                }
+            }
+            .frame(height: 4)
+            Text("Вышло \(out) из \(total)")
+                .font(.meta)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Вышло \(out) серий из \(total)")
     }
 
     /// «20 октября 1999 г.» → «1999».

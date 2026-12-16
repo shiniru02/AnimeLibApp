@@ -1388,9 +1388,12 @@ final class PlayerModel {
 
     private var isRewatch: Bool {
         if let rewatching { return rewatching }
+        // Behind the title's spot, or watched already (the last one out,
+        // opened again): the site keeps it as seen to the end.
         let again = SiteSync.shared.isBehind(episode, slug: anime.slug, episodes: episodes)
+            || SiteSync.shared.isWatched(episode, slug: anime.slug, episodes: episodes)
         rewatching = again
-        if again { log("Серия \(episode.number) позади той, на которой тайтл: сайт и «Продолжить» остаются на месте") }
+        if again { log("Серия \(episode.number) уже просмотрена или позади: сайт и «Продолжить» остаются на месте") }
         return again
     }
 
@@ -1441,6 +1444,7 @@ final class PlayerModel {
         }()
         let history = moveSite
         manualWatched = watched
+        rewatching = nil
         log("Серия \(episode.number): \(watched ? "отмечена просмотренной" : "отметка снята") вручную")
         if watched {
             markedViewed.insert(episode.id)
