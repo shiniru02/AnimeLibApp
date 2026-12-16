@@ -57,12 +57,11 @@ def shadowed(canvas, item, x, y):
 
 
 def caption(d, cx, y, title, sub, scale=1.0):
-    t, s = font(int(46 * scale), 700), font(int(30 * scale), 400)
-    d.text((cx, y), title, font=t, fill=(255, 255, 255), anchor="ma")
-    d.text((cx, y + int(62 * scale)), sub, font=s, fill=(190, 180, 215), anchor="ma")
+    # Only the title: the picture says the rest. `sub` is kept for the call sites.
+    d.text((cx, y), title, font=font(int(46 * scale), 700), fill=(255, 255, 255), anchor="ma")
 
 
-def row(items, name, phone=470, gap=90, pad=90, top=210):
+def row(items, name, phone=470, gap=90, pad=90, top=160):
     frames = [framed(f"{SRC}/{f}.png", phone) for f, _, _ in items]
     fw, fh = frames[0].size
     W = pad * 2 + fw * len(frames) + gap * (len(frames) - 1)
@@ -76,7 +75,7 @@ def row(items, name, phone=470, gap=90, pad=90, top=210):
     canvas.convert("RGB").save(f"{OUT}/{name}.jpg", quality=86, optimize=True)
 
 
-def wide(path, name, title, sub, width=1500, pad=90, top=210):
+def wide(path, name, title, sub, width=1500, pad=90, top=160):
     fr = framed(f"{SRC}/{path}.png", width)
     W, H = fr.width + pad * 2, top + fr.height + pad
     canvas = gradient(W, H).convert("RGBA")
