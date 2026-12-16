@@ -80,6 +80,11 @@ final class PlayerModel {
     private var stallObserver: NSObjectProtocol?
     private var candidates: [URL] = []
     private var candidateIndex = 0
+    /// Rounds over all servers again after the network dropped (walking,
+    /// a change of cell); reset as each video opens.
+    private var networkRetries = 0
+    /// The last server failure was the connection, not the file.
+    private var networkFailed = false
     @ObservationIgnored private var candidateStarted = Date()
     /// The download being played, when the episode is on the phone.
     private(set) var offlineItem: DownloadItem?
@@ -496,6 +501,8 @@ final class PlayerModel {
             log("Опенинг в самом начале, начинаю сразу с \(Timecode.display(fresh.spot))")
         }
         candidateIndex = 0
+        networkRetries = 0
+        networkFailed = false
         pendingSeek = start
         settledAt = nil
         mode = .native
@@ -508,6 +515,27 @@ final class PlayerModel {
 
     private func startCandidate() {
         guard candidateIndex < candidates.count else {
+            // The connection dropped rather than the servers refusing: wait
+            // for it and go round the servers again before giving up.
+            if networkFailed, networkRetries < Self.networkRounds, !candidates.isEmpty {
+                networkRetries += 1
+                networkFailed = false
+                let wait = Double(networkRetries) * 2
+                log("Сеть пропала, пробую серверы снова через \(Int(wait)) с (\(networkRetries)/\(Self.networkRounds))")
+                let token = loadToken
+                Task { @MainActor [weak self] in
+                    // Up to 20 s more while iOS sees no internet at all.
+                    var waited = 0.0
+                    repeat {
+                        try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                        waited += wait
+                    } while !SiteSync.shared.online && waited < 20
+                    guard let self, token == self.loadToken else { return }
+                    self.candidateIndex = 0
+                    self.startCandidate()
+                }
+                return
+            }
             // If high quality failed on all servers, fall back once to a lighter quality.
             if let t = current, t.isNative, let curQ = quality,
                let lower = t.qualities.first(where: { $0.quality < curQ && $0.quality >= 480 }) {
@@ -575,6 +603,24 @@ final class PlayerModel {
         if pendingSeek == nil, autoplay { player.play() }
     }
 
+    static let networkRounds = 3
+
+    /// A lost or slow connection, as opposed to a server refusing the file.
+    static func isNetwork(_ e: NSError) -> Bool {
+        var err: NSError? = e
+        while let cur = err {
+            if cur.domain == NSURLErrorDomain {
+                return [NSURLErrorTimedOut, NSURLErrorNetworkConnectionLost, NSURLErrorNotConnectedToInternet,
+                        NSURLErrorCannotConnectToHost, NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed,
+                        NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff, NSURLErrorCallIsActive,
+                        NSURLErrorSecureConnectionFailed].contains(cur.code)
+            }
+            err = cur.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        // AVFoundation's own «can't reach the server» codes.
+        return e.domain == AVFoundationErrorDomain && [-11800, -11819, -11863].contains(e.code)
+    }
+
     /// A server that hasn't given the file's start in 5 seconds is skipped
     /// for the next one, so one slow server never holds the episode up.
     private func watchCandidate(_ item: AVPlayerItem, index: Int) {
@@ -583,6 +629,7 @@ final class PlayerModel {
             guard let self, item === self.player.currentItem, item.status == .unknown,
                   self.candidateIndex == index, index + 1 < self.candidates.count else { return }
             log("Сервер \(self.candidates[index].host ?? "?") не отдал видео за 5 с, пробую следующий")
+            self.networkFailed = true
             VideoWarmup.shared.forget(self.candidates[index].host)
             self.candidateIndex += 1
             self.startCandidate()
@@ -682,6 +729,7 @@ final class PlayerModel {
                 }
                 return
             }
+            if let e = item.error as NSError?, Self.isNetwork(e) { networkFailed = true }
             if candidateIndex < candidates.count { VideoWarmup.shared.forget(candidates[candidateIndex].host) }
             candidateIndex += 1
             startCandidate()
