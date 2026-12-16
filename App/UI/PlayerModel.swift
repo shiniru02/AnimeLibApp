@@ -159,6 +159,7 @@ final class PlayerModel {
                 self.player.automaticallyWaitsToMinimizeStalling = true
                 self.player.play()
                 self.watchStall()
+                SmartCache.shared.yieldToPlayer()
             }
         }
         endObserver = NotificationCenter.default.addObserver(
@@ -497,6 +498,14 @@ final class PlayerModel {
         if let saved, saved.quality == q.quality, let file = DownloadManager.shared.fileURL(saved) {
             offlineItem = saved
             candidates = [file]
+        } else if let cached = SmartCache.shared.file(episode: episode.id, translation: t.id, quality: q.quality) {
+            // Downloaded ahead by «Умное воспроизведение»: from the phone,
+            // the servers only as a fallback.
+            offlineItem = nil
+            SmartCache.shared.markPlayed(episode.id)
+            log("Серия \(episode.number) уже на телефоне (умное воспроизведение), играю из кэша")
+            candidates = [cached] + (await API.shared.videoURLs(t, q))
+            guard token == loadToken, current == t else { return }
         } else {
             offlineItem = nil
             candidates = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
@@ -570,7 +579,7 @@ final class PlayerModel {
             return
         }
         let url = candidates[candidateIndex]
-        log("Открываю видео на \(url.host ?? "?") (\(candidateIndex + 1)/\(candidates.count))")
+        log("Открываю видео \(url.isFileURL ? "с телефона" : "на " + (url.host ?? "?")) (\(candidateIndex + 1)/\(candidates.count))")
         trace("открываю видео на \(url.host ?? "?")")
         let item: AVPlayerItem
         var adopted = false
@@ -765,6 +774,16 @@ final class PlayerModel {
             item.preferredForwardBufferDuration = 30
             self.player.automaticallyWaitsToMinimizeStalling = true
             self.warmSkipTargets()
+            if self.autoplay {
+                SmartCache.shared.playerNeed = { [weak self] in
+                    guard let self, self.mode == .native, let item = self.player.currentItem else { return (60, false) }
+                    let ahead = VideoWarmup.buffered(item)
+                    let left = self.duration > 0 ? self.duration - self.currentTime : 60
+                    let waiting = self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                    return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(12, left - 1))
+                }
+                SmartCache.shared.plan(anime: self.anime, episodes: self.episodes, current: self.episode)
+            }
             if self.autoplay, let nextEp = self.next {
                 // The next episode's marks first: they say where it starts,
                 // then its video is read up to that spot, paused.

@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
     @AppStorage(Prefs.Key.startTab) private var startTab = AppTab.feed.rawValue
     @AppStorage(Prefs.Key.kikuScrobble) private var kikuScrobble = true
+    @AppStorage(SmartCache.Key.enabled) private var smartPlayback = true
 
     @Namespace private var ns
     @State private var showLogin = false
@@ -103,6 +104,9 @@ struct SettingsView: View {
                     Picker("Качество", selection: $quality) {
                         Text("Авто").tag(0)
                         ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text(verbatim: "\($0)p").tag($0) }
+                    }
+                    NavigationLink(value: SettingsRoute.smartPlayback) {
+                        LabeledContent("Умное воспроизведение", value: smartPlayback ? "Вкл" : "Выкл")
                     }
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
                     Toggle("Картинка в картинке", isOn: $pip)
@@ -201,6 +205,7 @@ struct SettingsView: View {
                 case .history: HistoryList(ns: ns)
                 case .backups: BackupView()
                 case .logs: LogView()
+                case .smartPlayback: SmartPlaybackView()
                 }
             }
             .sheet(isPresented: $showLogin) { LoginView() }

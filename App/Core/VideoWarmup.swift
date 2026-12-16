@@ -81,6 +81,8 @@ final class VideoWarmup {
             let list = TranslationPicker.sorted(r.translations)
             guard let t = TranslationPicker.choose(list, slug: slug), t.isNative,
                   let q = t.pick(Prefs.streamQuality) else { return }
+            // Already on the phone: it opens at once without this.
+            if SmartCache.shared.file(episode: episode.id, translation: t.id, quality: q.quality) != nil { return }
             let urls = await fastestFirst(await API.shared.videoURLs(t, q))
             guard let url = urls.first, assets[url] == nil else { return }
             let asset = Self.makeAsset(url)

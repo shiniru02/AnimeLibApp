@@ -1,0 +1,566 @@
+import Foundation
+import Network
+import UIKit
+
+/// «Умное воспроизведение»: while an episode plays, the next ones are
+/// downloaded to the phone one after another, in the dub and quality the
+/// player would pick for them, so they start at once, skip at once and
+/// never freeze on a slow server.
+///
+/// The files live in a cache of their own (not «Скачанное»), up to a size
+/// set in Settings; the oldest go first. An episode watched from the cache
+/// is removed a day later, one never opened after a week.
+@MainActor
+@Observable
+final class SmartCache {
+    static let shared = SmartCache()
+
+    struct Entry: Codable, Identifiable {
+        /// The episode's id: one file per episode.
+        let id: Int
+        let translationId: Int
+        let quality: Int
+        let slug: String
+        let animeTitle: String
+        let episodeNumber: String
+        let team: String
+        let file: String
+        var size: Int64
+        var received: Int64
+        var complete: Bool
+        let added: Date
+        var lastUsed: Date
+        var playedAt: Date?
+    }
+
+    enum Key {
+        static let enabled = "smartPlayback"
+        static let cellular = "smartPlaybackCellular"
+        static let limitGB = "smartPlaybackLimitGB"
+        static let ahead = "smartPlaybackAhead"
+    }
+
+    static var enabled: Bool { UserDefaults.standard.object(forKey: Key.enabled) as? Bool ?? true }
+    static var cellular: Bool { UserDefaults.standard.object(forKey: Key.cellular) as? Bool ?? true }
+    static var limitGB: Double { UserDefaults.standard.object(forKey: Key.limitGB) as? Double ?? 5 }
+    static var ahead: Int { UserDefaults.standard.object(forKey: Key.ahead) as? Int ?? 2 }
+    static var limitBytes: Int64 { Int64(limitGB * 1_000_000_000) }
+
+    private(set) var entries: [Int: Entry] = [:]
+    /// The episode being downloaded now and its share done.
+    private(set) var active: (id: Int, fraction: Double)?
+    /// Why nothing is downloaded now, for the settings page.
+    private(set) var pauseReason: String?
+
+    @ObservationIgnored private var queue: [Job] = []
+    @ObservationIgnored private var worker: Task<Void, Never>?
+    @ObservationIgnored private var workerId = UUID()
+    @ObservationIgnored private var fetcher: RangeFetcher?
+    @ObservationIgnored private var expensive = false
+    @ObservationIgnored private var constrained = false
+    @ObservationIgnored private var monitor: NWPathMonitor?
+
+    struct Job: Equatable {
+        let anime: Anime
+        let episode: Episode
+    }
+
+    private init() {
+        load()
+        let m = NWPathMonitor()
+        m.pathUpdateHandler = { path in
+            let exp = path.isExpensive, con = path.isConstrained
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    SmartCache.shared.expensive = exp
+                    SmartCache.shared.constrained = con
+                }
+            }
+        }
+        m.start(queue: DispatchQueue(label: "smart-cache-net"))
+        monitor = m
+        cleanUp()
+    }
+
+    // MARK: Questions
+
+    static func folder() -> URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("SmartPlayback", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// The whole file for this episode in this dub and quality, if it is here.
+    func file(episode: Int, translation: Int, quality: Int) -> URL? {
+        guard let e = entries[episode], e.complete, e.translationId == translation, e.quality == quality else { return nil }
+        let url = Self.folder().appendingPathComponent(e.file)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            entries[episode] = nil
+            save()
+            return nil
+        }
+        return url
+    }
+
+    /// Any complete file for the episode (for the episode list's mark).
+    func has(_ episode: Int) -> Bool { entries[episode]?.complete == true }
+
+    var usedBytes: Int64 { entries.values.reduce(0) { $0 + $1.received } }
+
+    var sortedEntries: [Entry] {
+        entries.values.sorted { ($0.slug, $0.added) < ($1.slug, $1.added) }
+    }
+
+    // MARK: Player hooks
+
+    /// The episode now playing came from the cache.
+    func markPlayed(_ episode: Int) {
+        guard var e = entries[episode] else { return }
+        e.lastUsed = Date()
+        if e.playedAt == nil { e.playedAt = Date() }
+        entries[episode] = e
+        save()
+    }
+
+    /// The player is waiting for data: the cache pauses for a while so the
+    /// episode on screen gets the whole connection.
+    func yieldToPlayer() {
+        guard let fetcher, !fetcher.isSuspended else { return }
+        fetcher.suspend()
+        log("Умное воспроизведение: плеер ждёт данных, загрузка наперёд на паузе")
+    }
+
+    /// Tells how much the player has ahead and whether it is short of data;
+    /// set by the player, nil when no episode is on.
+    @ObservationIgnored var playerNeed: (@MainActor () -> (ahead: Double, short: Bool))?
+
+    /// While a file comes, the player goes first: the download pauses when
+    /// the player has less than 12 s ahead (or waits) and goes on once it
+    /// has 20 s again. Both share one connection to the internet.
+    private func gate(_ f: RangeFetcher) {
+        Task { @MainActor [weak self] in
+            var pausedAt: Date?
+            while let self, self.fetcher === f {
+                if let need = self.playerNeed?() {
+                    if need.short, !f.isSuspended {
+                        f.suspend()
+                        pausedAt = Date()
+                    } else if !need.short, need.ahead >= 20, f.isSuspended {
+                        f.resume()
+                        if let p = pausedAt, Date().timeIntervalSince(p) > 5 {
+                            log("Умное воспроизведение: у плеера снова запас \(Int(need.ahead)) с, качаю дальше")
+                        }
+                        pausedAt = nil
+                    }
+                } else if f.isSuspended {
+                    f.resume()
+                }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
+    }
+
+    /// An episode started: the next ones of the same title are lined up
+    /// (and only them: what was queued for another title is dropped).
+    func plan(anime: Anime, episodes: [Episode], current: Episode) {
+        guard Self.enabled, let i = episodes.firstIndex(of: current) else { return }
+        // Not finished in time: the player streams it now, the part goes.
+        if let e = entries[current.id], !e.complete {
+            if active?.id == current.id { fetcher?.cancel() }
+            remove(current.id)
+        }
+        let next = episodes.dropFirst(i + 1).prefix(Self.ahead)
+        let jobs = next.map { Job(anime: anime, episode: $0) }
+            .filter { DownloadManager.shared.local($0.episode.id) == nil }
+        // Kept: the files of the episodes just lined up and the current one.
+        keep = Set(next.map(\.id) + [current.id])
+        // Unfinished files no longer lined up are of no use: they go now.
+        for e in entries.values where !e.complete && !keep.contains(e.id) {
+            if active?.id == e.id { fetcher?.cancel() }
+            remove(e.id)
+        }
+        if jobs != queue {
+            queue = jobs
+            if let a = active, !keep.contains(a.id) { fetcher?.cancel() }
+        }
+        guard !jobs.isEmpty else { return }
+        startWorker()
+    }
+
+    /// Settings changed or the user stopped it: nothing more is fetched.
+    func stopAll() {
+        queue = []
+        worker?.cancel()
+        worker = nil
+        fetcher?.cancel()
+        active = nil
+    }
+
+    func clear() {
+        stopAll()
+        for e in entries.values {
+            try? FileManager.default.removeItem(at: Self.folder().appendingPathComponent(e.file))
+        }
+        entries = [:]
+        save()
+        log("Умное воспроизведение: кэш очищен")
+    }
+
+    func remove(_ id: Int) {
+        guard let e = entries[id] else { return }
+        if active?.id == id { fetcher?.cancel() }
+        try? FileManager.default.removeItem(at: Self.folder().appendingPathComponent(e.file))
+        entries[id] = nil
+        save()
+    }
+
+    /// The limit was lowered: the oldest files go now.
+    func applyLimit() {
+        evict(toFit: 0)
+    }
+
+    @ObservationIgnored private var keep: Set<Int> = []
+
+    // MARK: The worker
+
+    /// One episode at a time, in order.
+    private func startWorker() {
+        guard worker == nil else { return }
+        let me = UUID()
+        workerId = me
+        worker = Task { @MainActor [weak self] in
+            // The episode on screen starts first.
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            while let self, !Task.isCancelled, let job = self.queue.first {
+                if let why = self.blocked() {
+                    if self.pauseReason != why {
+                        self.pauseReason = why
+                        log("Умное воспроизведение: жду — \(why)")
+                    }
+                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+                    continue
+                }
+                self.pauseReason = nil
+                let result = await self.fetch(job)
+                guard !Task.isCancelled else { break }
+                switch result {
+                case .some(true):
+                    self.queue.removeAll { $0 == job }
+                case .some(false):
+                    // Failed for good: on to the next one.
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    self.queue.removeAll { $0 == job }
+                case .none:
+                    // Paused (the player needed the connection, or the
+                    // queue changed): the same or the new first job again.
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                }
+            }
+            guard let self, self.workerId == me else { return }
+            self.worker = nil
+            self.active = nil
+        }
+    }
+
+    private func blocked() -> String? {
+        if !Self.enabled { return "выключено" }
+        if !SiteSync.shared.online { return "нет интернета" }
+        if expensive && !Self.cellular { return "мобильный интернет выключен в настройках" }
+        if constrained { return "включён режим экономии трафика" }
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return "включён режим энергосбережения" }
+        if freeSpace() < 2_000_000_000 { return "на телефоне мало места" }
+        return nil
+    }
+
+    private func freeSpace() -> Int64 {
+        let v = try? URL(fileURLWithPath: NSHomeDirectory())
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return v?.volumeAvailableCapacityForImportantUsage ?? .max
+    }
+
+    /// True: here in full (or nothing to fetch); false: failed for good;
+    /// nil: stopped on purpose, to be taken up again.
+    private func fetch(_ job: Job) async -> Bool? {
+        let ep = job.episode
+        guard let r = try? await API.shared.episode(ep.id) else { return false }
+        let list = TranslationPicker.sorted(r.translations)
+        guard let t = TranslationPicker.choose(list, slug: job.anime.slug), t.isNative,
+              let q = t.pick(Prefs.streamQuality) else {
+            log("Умное воспроизведение: серия \(ep.number) — нет видео AnimeLib, пропускаю")
+            return true
+        }
+        if file(episode: ep.id, translation: t.id, quality: q.quality) != nil { return true }
+        // Another dub or quality was saved before: it is replaced.
+        if let old = entries[ep.id], old.translationId != t.id || old.quality != q.quality { remove(ep.id) }
+        let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
+        guard !urls.isEmpty else { return true }
+        let name = "\(ep.id)-\(t.id)-\(q.quality).mp4"
+        var entry = entries[ep.id] ?? Entry(
+            id: ep.id, translationId: t.id, quality: q.quality, slug: job.anime.slug,
+            animeTitle: job.anime.title, episodeNumber: ep.number, team: t.team, file: name,
+            size: 0, received: 0, complete: false, added: Date(), lastUsed: Date(), playedAt: nil)
+        let url = Self.folder().appendingPathComponent(name)
+        // What is on disk counts, whatever the index says.
+        let have = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+        entry.received = have
+        entries[ep.id] = entry
+        log("Умное воспроизведение: качаю наперёд серию \(ep.number) (\(t.team), \(q.quality)p)\(have > 0 ? ", продолжаю с \(ByteText.string(have))" : "")")
+        let started = Date()
+        let startBytes = have
+
+        // Each server up to 3 times (a dropped connection goes on from the
+        // byte it stopped at), then the next one.
+        let tries = urls.flatMap { [$0, $0, $0] }
+        for src in tries {
+            if Task.isCancelled { return nil }
+            let from = entries[ep.id]?.received ?? entry.received
+            let f = RangeFetcher(url: src, file: url, from: from, headers: VideoWarmup.headers)
+            fetcher = f
+            active = (ep.id, 0)
+            gate(f)
+            let outcome = await f.run { [weak self] got, total in
+                guard let self, var e = self.entries[ep.id] else { return }
+                e.received = got
+                if total > 0 { e.size = total }
+                self.entries[ep.id] = e
+                self.active = (ep.id, total > 0 ? Double(got) / Double(total) : 0)
+                // Room for the rest of the file is made early.
+                if total > 0 { self.evict(toFit: total - got) }
+            }
+            fetcher = nil
+            active = nil
+            guard var e = entries[ep.id] else { return nil }
+            switch outcome {
+            case .done(let total):
+                e.size = total
+                e.received = total
+                e.complete = true
+                entries[ep.id] = e
+                save()
+                let secs = Date().timeIntervalSince(started)
+                log("Умное воспроизведение: серия \(ep.number) готова — \(ByteText.string(total - startBytes)) за \(Int(secs)) с (\(src.host ?? "?"))")
+                evict(toFit: 0)
+                return true
+            case .tooBig:
+                log("Умное воспроизведение: серия \(ep.number) больше лимита кэша, пропускаю")
+                remove(ep.id)
+                return true
+            case .cancelled:
+                save()
+                return nil
+            case .failed(let why):
+                save()
+                log("Умное воспроизведение: \(src.host ?? "?") оборвал серию \(ep.number) (\(why)), пробую ещё")
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                continue
+            }
+        }
+        return false
+    }
+
+    // MARK: Room
+
+    /// Removes the oldest files until everything fits under the limit
+    /// with `extra` bytes to spare; files of the episodes lined up stay.
+    private func evict(toFit extra: Int64) {
+        var used = usedBytes
+        let limit = Self.limitBytes
+        guard used + extra > limit else { return }
+        let old = entries.values
+            .filter { !keep.contains($0.id) && $0.id != active?.id }
+            .sorted { $0.lastUsed < $1.lastUsed }
+        for e in old where used + extra > limit {
+            remove(e.id)
+            used -= e.received
+            log("Умное воспроизведение: место в кэше — удалил серию \(e.episodeNumber) «\(e.animeTitle)»")
+        }
+        // Still too much: the queue stops at what fits.
+        if used + extra > limit, let f = fetcher {
+            log("Умное воспроизведение: лимит кэша заполнен, дальше не качаю")
+            queue = []
+            f.cancel()
+        }
+    }
+
+    /// At launch: watched a day ago, never opened for a week, or unfinished
+    /// for a week — removed; files not in the index too.
+    private func cleanUp() {
+        let now = Date()
+        for e in entries.values {
+            let watchedLongAgo = e.playedAt.map { now.timeIntervalSince($0) > 86_400 } ?? false
+            let stale = now.timeIntervalSince(e.lastUsed) > 7 * 86_400
+            if watchedLongAgo || stale { remove(e.id) }
+        }
+        let known = Set(entries.values.map(\.file))
+        let dir = Self.folder()
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !known.contains(name) {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+        }
+        evict(toFit: 0)
+    }
+
+    // MARK: Saving
+
+    private static let indexKey = "smartPlaybackIndex"
+
+    private func load() {
+        guard let d = UserDefaults.standard.data(forKey: Self.indexKey),
+              let list = try? JSONDecoder().decode([Entry].self, from: d) else { return }
+        entries = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    private func save() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(Array(entries.values)), forKey: Self.indexKey)
+    }
+}
+
+/// Downloads a file from a byte onwards into a file on disk, writing each
+/// piece as it comes (no whole file in memory), so a stop is resumed later.
+final class RangeFetcher: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    enum Outcome { case done(Int64), cancelled, failed(String), tooBig }
+
+    private let url: URL
+    private let file: URL
+    private let from: Int64
+    private let headers: [String: String]
+    private var handle: FileHandle?
+    private var got: Int64 = 0
+    private var total: Int64 = 0
+    private var lastReport = Date.distantPast
+    private var progress: (@MainActor (Int64, Int64) -> Void)?
+    private var continuation: CheckedContinuation<Outcome, Never>?
+    private var session: URLSession?
+    private var cancelledByUs = false
+    private var failure: String?
+    private let lock = NSLock()
+
+    init(url: URL, file: URL, from: Int64, headers: [String: String]) {
+        self.url = url
+        self.file = file
+        self.from = from
+        self.headers = headers
+        self.got = from
+    }
+
+    func run(progress: @escaping @MainActor (Int64, Int64) -> Void) async -> Outcome {
+        self.progress = progress
+        return await withCheckedContinuation { c in
+            lock.lock()
+            continuation = c
+            lock.unlock()
+            if !FileManager.default.fileExists(atPath: file.path) {
+                FileManager.default.createFile(atPath: file.path, contents: nil)
+            }
+            handle = try? FileHandle(forWritingTo: file)
+            _ = try? handle?.seekToEnd()
+            let cfg = URLSessionConfiguration.default
+            // Long: a paused transfer sends nothing for a while.
+            cfg.timeoutIntervalForRequest = 180
+            cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
+            cfg.urlCache = nil
+            let s = URLSession(configuration: cfg, delegate: self, delegateQueue: nil)
+            session = s
+            var req = URLRequest(url: url)
+            req.setValue("bytes=\(from)-", forHTTPHeaderField: "Range")
+            for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+            let t = s.dataTask(with: req)
+            task = t
+            t.resume()
+        }
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelledByUs = true
+        lock.unlock()
+        session?.invalidateAndCancel()
+    }
+
+    private var task: URLSessionDataTask?
+    private(set) var isSuspended = false
+
+    /// Stops reading (the server waits; nothing is lost).
+    func suspend() {
+        guard !isSuspended else { return }
+        isSuspended = true
+        task?.suspend()
+    }
+
+    func resume() {
+        guard isSuspended else { return }
+        isSuspended = false
+        task?.resume()
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let http = response as? HTTPURLResponse else { return completionHandler(.cancel) }
+        if http.statusCode == 206 {
+            let range = http.value(forHTTPHeaderField: "Content-Range") ?? ""
+            total = range.split(separator: "/").last.flatMap { Int64($0) } ?? 0
+        } else if http.statusCode == 200 {
+            // The server ignored the range: the file is written from the start.
+            total = http.expectedContentLength
+            try? handle?.truncate(atOffset: 0)
+            got = 0
+        } else if http.statusCode == 416, from > 0 {
+            // Asked past the end: the file is already whole.
+            total = from
+            completionHandler(.cancel)
+            return
+        } else {
+            failure = "HTTP \(http.statusCode)"
+            return completionHandler(.cancel)
+        }
+        if total > SmartCacheLimit.bytes {
+            failure = "too big"
+            return completionHandler(.cancel)
+        }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        handle?.write(data)
+        got += Int64(data.count)
+        if Date().timeIntervalSince(lastReport) > 1 {
+            lastReport = Date()
+            let g = got, t = total, p = progress
+            Task { @MainActor in p?(g, t) }
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        try? handle?.close()
+        handle = nil
+        session.finishTasksAndInvalidate()
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        let byUs = cancelledByUs
+        lock.unlock()
+        let g = got, t = total, p = progress
+        Task { @MainActor in p?(g, t) }
+        let outcome: Outcome
+        if failure == "too big" {
+            outcome = .tooBig
+        } else if t > 0 && g >= t {
+            outcome = .done(t)
+        } else if byUs {
+            outcome = .cancelled
+        } else if let failure {
+            outcome = .failed(failure)
+        } else {
+            outcome = .failed(error?.localizedDescription ?? "оборвалось на \(ByteText.string(g))")
+        }
+        c?.resume(returning: outcome)
+    }
+}
+
+/// The cache limit, readable off the main thread.
+enum SmartCacheLimit {
+    static var bytes: Int64 {
+        let gb = UserDefaults.standard.object(forKey: SmartCache.Key.limitGB) as? Double ?? 5
+        return Int64(gb * 1_000_000_000)
+    }
+}
