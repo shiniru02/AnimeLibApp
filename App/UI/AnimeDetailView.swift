@@ -781,7 +781,6 @@ struct AnimeDetailView: View {
     }
 
     private func play(_ ep: Episode) {
-        log("Нажата \(ep.label)")
         guard !BackSwipe.busy else { return }
         NowPlaying.shared.open(anime: shown, episodes: episodes, start: ep)
     }

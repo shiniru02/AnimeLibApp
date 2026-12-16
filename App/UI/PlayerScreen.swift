@@ -56,13 +56,7 @@ struct PlayerScreen: View {
         .persistentSystemOverlays(landscape ? .hidden : .automatic)
         .task { await model.start() }
         .task { await loadRelated() }
-        .onAppear {
-            nowPlaying.shownModel = ObjectIdentifier(model)
-            model.screenAppeared()
-        }
-        .onDisappear {
-            if nowPlaying.shownModel == ObjectIdentifier(model) { nowPlaying.shownModel = nil }
-        }
+        .onAppear { model.screenAppeared() }
         .sheet(isPresented: $showLogin, onDismiss: {
             if auth.isLoggedIn { Task { await model.load(model.episode, resume: true) } }
         }) {

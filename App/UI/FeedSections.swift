@@ -344,8 +344,7 @@ struct ContinueWatchingRow: View {
 
     /// Plays from where it stopped, as «Продолжить» on the title page does.
     private func open(_ e: HistoryEntry) {
-        // The touch that let go of a swipe back is not a tap on the card.
-        guard opening == nil, !BackSwipe.busy else { return }
+        guard opening == nil else { return }
         opening = e.slug
         Task {
             defer { opening = nil }

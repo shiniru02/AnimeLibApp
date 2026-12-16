@@ -105,7 +105,7 @@ final class PlayerModel {
     private var loadToken = UUID()
     private var lastRecord = Date.distantPast
     private var lastSave = Date.distantPast
-    private(set) var started = false
+    private var started = false
     /// Off while the player is only made ready ahead of time (or kept after
     /// closing): it then loads and seeks but stays paused and records nothing.
     @ObservationIgnored private var autoplay = true
