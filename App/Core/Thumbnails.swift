@@ -42,6 +42,34 @@ actor EpisodeThumbnails {
 
     func duration(_ id: Int) -> Double? { durations[String(id)] }
 
+    /// The episode's length from its AnimeLib video, without taking a frame:
+    /// for an episode whose frame was kept from before lengths were.
+    func length(for id: Int) async -> Double? {
+        if let d = durations[String(id)] { return d }
+        if noVideo.contains(id) { return nil }
+        do {
+            let asset: AVURLAsset
+            let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
+            if FileManager.default.fileExists(atPath: saved.path) {
+                asset = AVURLAsset(url: saved)
+            } else {
+                let r = try await API.shared.episode(id)
+                guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
+                      let q = t.qualities.last, let url = await API.shared.videoURLs(t, q).first else { return nil }
+                let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
+                asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+            }
+            let length = try await asset.load(.duration).seconds
+            guard length.isFinite, length > 0 else { return nil }
+            durations[String(id)] = length
+            UserDefaults.standard.set(durations, forKey: "episodeDurations")
+            return length
+        } catch {
+            log("Длина серии \(id): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     /// A frame of the episode, or nil when it has no AnimeLib video.
     func image(for id: Int) async -> UIImage? {
         if let img = cached(id) { return img }

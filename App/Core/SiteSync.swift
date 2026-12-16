@@ -88,6 +88,26 @@ final class SiteSync {
     static let watchingFolder = 21
 
     private(set) var bookmarks: [String: SiteBookmark] = [:]
+    /// Lengths and ending starts of episodes the site's spot is on, looked up
+    /// when the phone has not played them: without them a spot at 23:43 of a
+    /// watched episode reads as "stopped at 23:43".
+    private var lengths: [Int: Double] = [:]
+    private var endings: [Int: Double] = [:]
+    @ObservationIgnored private var lookingUp: Set<Int> = []
+
+    private func learnLength(_ id: Int) {
+        guard knownLength(id) == nil, endings[id] == nil, !lookingUp.contains(id) else { return }
+        lookingUp.insert(id)
+        Task {
+            if let r = try? await API.shared.episode(id),
+               let e = r.translations.compactMap({ $0.ending?.from }).max(), e > 0 {
+                endings[id] = e
+            }
+            if let d = await EpisodeThumbnails.shared.length(for: id) { lengths[id] = d }
+            log("Длина серии \(id) для закладки сайта: \(lengths[id].map { Timecode.display($0) } ?? "нет"), эндинг с \(endings[id].map { Timecode.display($0) } ?? "нет")")
+            lookingUp.remove(id)
+        }
+    }
     @ObservationIgnored private var lastPush: [String: (episode: Int, position: Double, at: Date)] = [:]
 
     var enabled: Bool { Auth.shared.isLoggedIn && Prefs.markViewed }
@@ -136,6 +156,7 @@ final class SiteSync {
             let b = try await API.shared.siteBookmark(slug)
             bookmarks[slug] = b
             fetchedAt[slug] = Date()
+            if let id = b?.episodeId, let at = b?.position, at > 0 { learnLength(id) }
             if let b {
                 log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))")
             }
@@ -195,6 +216,7 @@ final class SiteSync {
     /// from its frames (read when the list showed it).
     func knownLength(_ episodeId: Int) -> Double? {
         if let d = Store.shared.progress[episodeId]?.duration, d > 0 { return d }
+        if let d = lengths[episodeId] { return d }
         let cached = UserDefaults.standard.dictionary(forKey: "episodeDurations") as? [String: Double]
         return cached?[String(episodeId)]
     }
@@ -203,7 +225,12 @@ final class SiteSync {
     /// seconds were left.
     func isPlayedOut(_ episodeId: Int, at position: Double, length: Double? = nil) -> Bool {
         if Store.shared.progress[episodeId]?.watched == true, position <= 0 { return true }
-        guard position > 0, let d = length ?? knownLength(episodeId), d > 0 else { return false }
+        guard position > 0 else { return false }
+        guard let d = length ?? knownLength(episodeId), d > 0 else {
+            // No length yet: the ending's start from the site's timecodes will do.
+            if let e = endings[episodeId] { return position >= e - 2 }
+            return false
+        }
         return WatchRule.isFinished(position: position, duration: d,
                                     endingStart: Store.shared.progress[episodeId]?.endingStart)
     }
