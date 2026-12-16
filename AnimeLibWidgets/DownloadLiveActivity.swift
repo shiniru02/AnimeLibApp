@@ -17,7 +17,11 @@ private let accent = Color(red: 0.6, green: 0.431, blue: 0.918)
 struct DownloadLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DownloadActivityAttributes.self) { context in
+            // iOS can show the activity as a grey placeholder (bars instead of
+            // words, as on a sideloaded install); nothing here is private,
+            // so it is always drawn as is.
             LockScreenView(state: context.state)
+                .unredacted()
                 .activityBackgroundTint(Color.black.opacity(0.6))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
@@ -31,23 +35,36 @@ struct DownloadLiveActivity: Widget {
                         PercentRing(state: s, size: 46, line: 4, font: 13)
                     }
                     .padding(.horizontal, 8)
+                    .unredacted()
                 }
             } compactLeading: {
-                if s.cover != nil || s.coverFile != nil {
-                    Cover(state: s, width: 18, height: 24, radius: 4)
-                        .padding(.leading, 2)
-                } else {
-                    Image(systemName: s.finished ? (s.done > 0 ? "checkmark" : "exclamationmark") : "arrow.down")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(s.finished && s.done == 0 ? Color.orange : accent)
-                        .padding(.leading, 4)
-                }
+                CompactLeading(state: s).unredacted()
             } compactTrailing: {
-                PercentRing(state: s, size: 22, line: 2.5, font: 8)
+                PercentRing(state: s, size: 22, line: 2.5, font: 8).unredacted()
             } minimal: {
-                PercentRing(state: s, size: 22, line: 2.5, font: 8)
+                PercentRing(state: s, size: 22, line: 2.5, font: 8).unredacted()
             }
             .keylineTint(accent)
+        }
+    }
+}
+
+/// The cover at the island's left, or an arrow without one.
+private struct CompactLeading: View {
+    let state: DownloadActivityAttributes.ContentState
+
+    var body: some View {
+        let s = state
+        Group {
+            if s.cover != nil || s.coverFile != nil {
+                Cover(state: s, width: 18, height: 24, radius: 4)
+                    .padding(.leading, 2)
+            } else {
+                Image(systemName: s.finished ? (s.done > 0 ? "checkmark" : "exclamationmark") : "arrow.down")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(s.finished && s.done == 0 ? Color.orange : accent)
+                    .padding(.leading, 4)
+            }
         }
     }
 }
