@@ -106,6 +106,10 @@ final class PlayerModel {
     private var lastRecord = Date.distantPast
     private var lastSave = Date.distantPast
     private var started = false
+    /// The first episode was unmarked by hand at this spot: the title stays
+    /// not begun until it is watched on for a while (30 s), so the player
+    /// left open or closed right away doesn't put it back in «Продолжить».
+    @ObservationIgnored private var notBegunAt: Double?
     /// Off while the player is only made ready ahead of time (or kept after
     /// closing): it then loads and seeks but stays paused and records nothing.
     @ObservationIgnored private var autoplay = true
@@ -342,6 +346,7 @@ final class PlayerModel {
         record(force: true)
         Store.shared.persist()
         episode = ep
+        notBegunAt = nil
         manualWatched = nil
         rewatching = nil
         mode = .loading
@@ -1378,6 +1383,11 @@ final class PlayerModel {
             return
         }
         guard dur > 0, pos > 0 else { return }
+        if let from = notBegunAt {
+            guard abs(pos - from) >= 30 else { return }
+            notBegunAt = nil
+            log("Серия \(episode.number): смотрят дальше — тайтл снова начат")
+        }
         guard force || Date().timeIntervalSince(lastRecord) > 5 else { return }
         let save = force || Date().timeIntervalSince(lastSave) > 20
         lastRecord = Date()
@@ -1471,6 +1481,7 @@ final class PlayerModel {
                                         force: true, history: false, seen: false)
                 }
                 Store.shared.removeHistory(anime.slug)
+                notBegunAt = pos
                 log("Тайтл снова не начат: убран из «Продолжить просмотр»")
             } else if length > 0 {
                 let finished = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
