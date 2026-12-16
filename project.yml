@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.26"
-    CURRENT_PROJECT_VERSION: "69"
+    MARKETING_VERSION: "2.27"
+    CURRENT_PROJECT_VERSION: "70"
     DEVELOPMENT_TEAM: ""
 targets:
   AnimeLib:
