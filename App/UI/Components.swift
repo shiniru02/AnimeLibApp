@@ -335,7 +335,11 @@ struct TopFadeBar: View {
 @MainActor
 enum BackSwipe {
     static var busyUntil = Date.distantPast
-    static var busy: Bool { Date() < busyUntil }
+    static var busy: Bool {
+        guard Date() < busyUntil else { return false }
+        log("Нажатие пропущено: только что был жест «назад»")
+        return true
+    }
 }
 
 /// The navigation bar on a pushed screen. The tabs' root screens hide it,
@@ -363,7 +367,9 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
             leaving = true
-            BackSwipe.busyUntil = .distantFuture
+            // Never for good: if iOS doesn't report the end of the move, the
+            // taps work again a moment later anyway.
+            BackSwipe.busyUntil = Date().addingTimeInterval(0.8)
             guard let coordinator = transitionCoordinator else {
                 BackSwipe.busyUntil = Date().addingTimeInterval(0.35)
                 return
@@ -396,8 +402,7 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let nav = self.navigationController else { return }
                 log("Кнопки сверху: восстанавливаю (\(why))")
-                nav.setNavigationBarHidden(true, animated: false)
-                nav.setNavigationBarHidden(false, animated: false)
+                if nav.isNavigationBarHidden { nav.setNavigationBarHidden(false, animated: false) }
                 nav.navigationBar.alpha = 1
                 Self.unfade(nav.navigationBar)
                 nav.navigationBar.setNeedsLayout()
@@ -418,19 +423,12 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
     }
 }
 
-/// Shows the bar, and puts SwiftUI's bar up again after a let-go swipe back.
+/// Shows the bar, and keeps it after a let-go swipe back.
 private struct NavBarShown: ViewModifier {
-    @State private var rebuild = false
-
     func body(content: Content) -> some View {
         content
-            .toolbar(rebuild ? .hidden : .visible, for: .navigationBar)
-            .background(NavBarKeeper(onReturn: {
-                var t = Transaction()
-                t.disablesAnimations = true
-                withTransaction(t) { rebuild = true }
-                DispatchQueue.main.async { withTransaction(t) { rebuild = false } }
-            }).frame(width: 0, height: 0))
+            .toolbar(.visible, for: .navigationBar)
+            .background(NavBarKeeper().frame(width: 0, height: 0))
     }
 }
 
