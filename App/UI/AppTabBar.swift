@@ -163,8 +163,12 @@ struct AppTabBar: View {
                 .frame(height: Self.height - 10)
                 .background {
                     if on {
+                        // Filled with the accent and white on it, as the
+                        // app's chosen buttons are: a purple label on the
+                        // see-through bar got lost over purple posters.
                         Capsule()
-                            .fill(Color.primary.opacity(0.09))
+                            .fill(Color.accentColor)
+                            .shadow(color: .black.opacity(0.25), radius: 4, y: 1)
                             .matchedGeometryEffect(id: "selected", in: ns)
                     }
                 }
@@ -186,7 +190,7 @@ struct AppTabBar: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
-        .foregroundStyle(on ? Color.accentColor : Color.primary)
+        .foregroundStyle(on ? Color.white : Color.primary)
     }
 }
 
@@ -201,6 +205,8 @@ private struct DownloadsBadge: View {
                 .padding(.horizontal, 5)
                 .frame(minWidth: 16, minHeight: 16)
                 .background(Color.accentColor, in: Capsule())
+                // Seen on the chosen tab's purple too.
+                .overlay(Capsule().stroke(Color.white.opacity(0.9), lineWidth: 1.5))
                 .offset(x: -10, y: -2)
         }
     }
