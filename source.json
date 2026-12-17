@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.40",
-      "versionDate": "2026-12-17T09:26:04Z",
-      "versionDescription": "- Озвучки из Kodik теперь играют в плеере приложения: те же кнопки, перемотка, полный экран, мини-плеер, пропуск опенинга. Качество (360p/480p/720p) выбирается кнопкой приложения. Если видео Kodik не открывается в плеере приложения, серия, как раньше, запускается в веб-плеере Kodik.\n- Пока открыт список скоростей («…»), кнопки плеера не прячутся. После выбора они прячутся сами, как обычно.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.40/AnimeLib.ipa",
-      "size": 2832629,
+      "version": "2.41",
+      "versionDate": "2026-12-17T10:54:32Z",
+      "versionDescription": "- Открытая вкладка в нижней панели теперь залита фиолетовым, а значок и подпись на ней белые. Раньше фиолетовая подпись терялась на прозрачной панели над яркими обложками.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.41/AnimeLib.ipa",
+      "size": 2833793,
       "versions": [
+        {
+          "version": "2.41",
+          "date": "2026-12-17T10:54:32Z",
+          "localizedDescription": "- Открытая вкладка в нижней панели теперь залита фиолетовым, а значок и подпись на ней белые. Раньше фиолетовая подпись терялась на прозрачной панели над яркими обложками.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.41/AnimeLib.ipa",
+          "size": 2833793,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.40",
           "date": "2026-12-17T09:26:04Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Плеер: после перемотки на ±10 с ползунок больше не отскакивает назад\n- Плеер: двойной тап по левой или правой части видео перематывает на 10 с назад или вперёд, как в YouTube; повторные тапы суммируются\n- Плеер: если зажать видео и вести палец, перемотка будет точной, как при перетаскивании точки ползунка",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.12/AnimeLib.ipa",
           "size": 2569097,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.11",
-          "date": "2026-12-16T11:54:44Z",
-          "localizedDescription": "- Описание тайтла: пробелы между частями текста больше не теряются (было «ПродолжениеТокийских мстителей»)",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.11/AnimeLib.ipa",
-          "size": 2551443,
           "minOSVersion": "18.0"
         }
       ]
