@@ -378,13 +378,13 @@ struct PlayerScreen: View {
 
     @ViewBuilder
     private var qualityMenu: some View {
-        if let t = model.current, t.isNative, t.qualities.count > 1 {
+        if model.current != nil, model.qualityChoices.count > 1 {
             Button { showQualities = true } label: {
                 PickerChip(icon: "sparkles.tv", title: model.quality.map { "\($0)p" } ?? "Качество")
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showQualities, arrowEdge: .top) {
-                QualityList(model: model, qualities: t.qualities.map(\.quality)) { showQualities = false }
+                QualityList(model: model, qualities: model.qualityChoices) { showQualities = false }
                     .presentationCompactAdaptation(.popover)
             }
         }
@@ -604,7 +604,7 @@ struct DownloadPopover: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                Text("Kodik работает как веб-плеер, его серии скачать нельзя. Выберите озвучку из плеера AnimeLib.")
+                Text("Серии из Kodik скачать нельзя. Чтобы скачать, выберите озвучку из плеера AnimeLib.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

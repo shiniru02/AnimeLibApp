@@ -19,6 +19,13 @@ final class PlayerModel {
     private(set) var translations: [Translation] = []
     private(set) var current: Translation?
     private(set) var quality: Int?
+    /// The qualities Kodik gave for the episode playing from it.
+    private(set) var kodikQualities: [Int] = []
+    /// What the quality button offers for the current dub.
+    var qualityChoices: [Int] {
+        guard let t = current else { return [] }
+        return t.isKodik ? kodikQualities : t.qualities.map(\.quality)
+    }
     private(set) var mode: Mode = .loading
     private(set) var subtitleText: String?
     /// Parts to skip: the site's marks, else what was found by sound.
@@ -72,6 +79,8 @@ final class PlayerModel {
     @ObservationIgnored var kodikResume: Double?
     @ObservationIgnored private var kodikPosition: Double = 0
     @ObservationIgnored private var kodikLength: Double = 0
+    /// Kodik's files didn't open for this episode: its web player instead.
+    @ObservationIgnored private var kodikWebOnly = false
 
     private var cues: [SubtitleCue] = []
     private var timeObserver: Any?
@@ -368,6 +377,7 @@ final class PlayerModel {
         length = 0
         kodikPosition = 0
         kodikLength = 0
+        kodikWebOnly = false
         notice = nil
         player.replaceCurrentItem(with: nil)
         offlineItem = nil
@@ -479,11 +489,28 @@ final class PlayerModel {
         setSubtitle(nil)
         statusObservation = nil
 
+        kodikQualities = []
+        var kodikStream: (quality: Int, url: URL)?
         if t.isKodik, let src = t.src, let url = URL.lib(src) {
+            let token = loadToken
+            // Kodik's video files, played here like AnimeLib's; its web
+            // player only when they can't be had.
+            if !kodikWebOnly, let links = await KodikStream.shared.links(url), !links.isEmpty {
+                guard token == loadToken, current == t else { return }
+                let have = links.keys.sorted(by: >)
+                let limit = Prefs.streamQuality
+                let q = wanted.flatMap { w in have.first { $0 == w } }
+                    ?? (limit == 0 ? have.first : (have.first { $0 <= limit } ?? have.last))!
+                kodikQualities = have
+                kodikStream = (q, links[q]!)
+                log("Kodik: \(t.team) · \(t.typeLabel) · \(q)p в плеере приложения")
+            }
+        }
+        if t.isKodik, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
             player.pause()
             player.replaceCurrentItem(with: nil)
             quality = nil
-            log("Kodik: \(t.team) · \(t.typeLabel)")
+            log("Kodik: \(t.team) · \(t.typeLabel) · веб-плеер Kodik")
             let token = loadToken
             mode = .loading
             if !(await Self.kodikPageWorks(url)) {
@@ -513,7 +540,8 @@ final class PlayerModel {
 
         // A downloaded episode keeps the quality it was saved in.
         let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
-        let q = wanted.flatMap { w in t.qualities.first { $0.quality == w } }
+        let q = kodikStream.map { Translation.Quality(href: $0.url.absoluteString, quality: $0.quality) }
+            ?? wanted.flatMap { w in t.qualities.first { $0.quality == w } }
             ?? saved.flatMap { d in t.qualities.first { $0.quality == d.quality } }
             ?? t.pick(Prefs.streamQuality)
         guard let q else {
@@ -522,7 +550,10 @@ final class PlayerModel {
         }
         quality = q.quality
         let token = loadToken
-        if let saved, saved.quality == q.quality, let file = DownloadManager.shared.fileURL(saved) {
+        if let kodikStream {
+            offlineItem = nil
+            candidates = [kodikStream.url]
+        } else if let saved, saved.quality == q.quality, let file = DownloadManager.shared.fileURL(saved) {
             offlineItem = saved
             candidates = [file]
         } else if let cached = SmartCache.shared.file(episode: episode.id, translation: t.id, quality: q.quality) {
@@ -556,7 +587,7 @@ final class PlayerModel {
         settledAt = nil
         mode = .native
         if autoplay { Task { await EpisodeThumbnails.shared.setPaused(true) } }
-        log("AnimeLib: \(t.team) · \(t.typeLabel) · \(q.quality)p")
+        if !t.isKodik { log("AnimeLib: \(t.team) · \(t.typeLabel) · \(q.quality)p") }
         startCandidate()
         if !t.subtitles.isEmpty { Task { await loadSubtitles(t) } }
         findSkips(t)
@@ -598,6 +629,13 @@ final class PlayerModel {
                     self.candidateIndex = 0
                     self.startCandidate()
                 }
+                return
+            }
+            if let t = current, t.isKodik, !kodikWebOnly, SiteSync.shared.online {
+                log("Видео Kodik не открылось в плеере приложения, включаю веб-плеер Kodik")
+                kodikWebOnly = true
+                let at = currentTime
+                Task { await play(t, at: at > 5 ? at : nil) }
                 return
             }
             Task { await EpisodeThumbnails.shared.setPaused(false) }
@@ -679,12 +717,13 @@ final class PlayerModel {
         if player.isExternalPlaybackActive { return "AirPlay" }
         if offlineItem != nil { return "скачана" }
         if current == nil || quality == nil { return "нет озвучки" }
+        if current?.isKodik == true { return "Kodik" }
         return SmartCache.shared.whyNoStream
     }
 
     private func streamMeta(_ url: URL) -> StreamMeta? {
         guard !url.isFileURL, !forceDirect, !player.isExternalPlaybackActive, offlineItem == nil,
-              let t = current, let q = quality, SmartCache.shared.streamAllowed else { return nil }
+              let t = current, !t.isKodik, let q = quality, SmartCache.shared.streamAllowed else { return nil }
         return StreamMeta(episodeId: episode.id, translationId: t.id, quality: q, slug: anime.slug,
                           animeTitle: anime.title, episodeNumber: episode.number, team: t.team)
     }
