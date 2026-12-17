@@ -100,6 +100,8 @@ struct PlayerControls: View {
     let collapse: () -> Void
 
     @State private var hideTask: Task<Void, Never>?
+    /// The speed list is open: the controls wait for it to close.
+    @State private var menuOpen = false
     /// The «« 10 с » mark after a double tap: side, seconds so far, when.
     @State private var flash: (forward: Bool, seconds: Int, at: Date)?
     @State private var flashTask: Task<Void, Never>?
@@ -310,18 +312,15 @@ struct PlayerControls: View {
     }
 
     private var speedMenu: some View {
-        Menu {
-            Picker("Скорость", selection: Binding(get: { model.speed }, set: { model.setSpeed($0) })) {
-                ForEach([Float(0.5), 0.75, 1, 1.25, 1.5, 2], id: \.self) { s in
-                    Text(s == 1 ? "Обычная" : "\(s.formatted())×").tag(s)
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 15, weight: .bold))
-                .frame(width: 34, height: 34)
-                .contentShape(Rectangle())
-        }
+        // UIKit's menu button, because only it says when its menu opens and
+        // closes: while the list is open the controls stay on screen.
+        SpeedMenuButton(speed: model.speed,
+                        pick: { model.setSpeed($0) },
+                        opened: { open in
+                            menuOpen = open
+                            if open { hideTask?.cancel(); shown = true } else { hideLater() }
+                        })
+            .frame(width: 34, height: 34)
     }
 
     private func round(_ icon: String, size: CGFloat, weight: Font.Weight = .semibold, action: @escaping () -> Void) -> some View {
@@ -349,9 +348,57 @@ struct PlayerControls: View {
         guard shown else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing else { return }
+            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen else { return }
             shown = false
         }
+    }
+}
+
+/// The «…» button with the speed list. It tells when the list opens and
+/// closes, so the controls don't hide from under it.
+struct SpeedMenuButton: UIViewRepresentable {
+    let speed: Float
+    let pick: (Float) -> Void
+    let opened: (Bool) -> Void
+
+    final class Button: UIButton {
+        var opened: (Bool) -> Void = { _ in }
+
+        override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                             willDisplayMenuFor configuration: UIContextMenuConfiguration,
+                                             animator: UIContextMenuInteractionAnimating?) {
+            super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
+            opened(true)
+        }
+
+        override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                             willEndFor configuration: UIContextMenuConfiguration,
+                                             animator: UIContextMenuInteractionAnimating?) {
+            super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+            opened(false)
+        }
+    }
+
+    func makeUIView(context: Context) -> Button {
+        let b = Button(type: .system)
+        b.setImage(UIImage(systemName: "ellipsis",
+                           withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold)), for: .normal)
+        b.tintColor = .white
+        b.showsMenuAsPrimaryAction = true
+        b.accessibilityLabel = "Скорость"
+        update(b)
+        return b
+    }
+
+    func updateUIView(_ b: Button, context: Context) { update(b) }
+
+    private func update(_ b: Button) {
+        b.opened = opened
+        let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+        let items = speeds.map { s in
+            UIAction(title: s == 1 ? "Обычная" : "\(s.formatted())×", state: s == speed ? .on : .off) { _ in pick(s) }
+        }
+        b.menu = UIMenu(title: "Скорость", options: .singleSelection, children: items)
     }
 }
 
