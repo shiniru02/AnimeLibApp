@@ -1,0 +1,62 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "B7833947-649D-4D1B-A218-345A0F40263F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "cancel-swipe_0_A4B77BF5-AEA7-46B1-8272-D8C3F60D7093.png",
+        "timestamp" : 1797618723.021
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCancelledBackSwipeKeepsButtons()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledBackSwipeKeepsButtons"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "BE5A6EA5-E45A-471B-B00E-C49D4CFD31D0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "cancel-zoom_0_DBB94F5A-E66B-4DE5-B23B-46CE4D8EF985.png",
+        "timestamp" : 1797618767.269
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCancelledZoomDismissKeepsButtons()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledZoomDismissKeepsButtons"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "B7400C8E-F0EB-4D46-84E7-FA0AFD1BE2AA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "mini_0_0D854E33-98CB-4B39-98A0-AF81820032B1.png",
+        "timestamp" : 1797618816.952
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "1EA16C6C-43D8-45CF-9C2B-E095F77D69B2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "player_0_518DAE06-2ADE-4358-A0D0-FAFE25DD4E25.png",
+        "timestamp" : 1797618858.817
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testOpenEpisodeShowsPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer"
+  }
+]

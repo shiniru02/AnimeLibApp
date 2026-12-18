@@ -1,0 +1,444 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project AnimeLib.xcodeproj -scheme AnimeLib -configuration Debug -destination "platform=iOS Simulator,id=15ADD702-F910-4481-A923-7A030B0B44DB" -derivedDataPath build -resultBundlePath results.xcresult
+
+Writing result bundle at path:
+	/Users/runner/work/AnimeLibApp/AnimeLibApp/results.xcresult
+
+18:30:48 Запуск 2.41 (88), API https://api.cdnlibs.org, сайт https://animelib.org
+18:30:54 Бэкап создан: AnimeLib_auto_2026-12-18_18-30-54.json (0 КБ)
+2026-12-18 18:30:54.763646+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-18 18:30:54.854998+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+18:30:54 GET /api/latest-updates?page=1 → 403 (474 мс)
+18:30:54 Лента «Новые серии»: 0 обновлений
+2026-12-18 18:30:54.866215+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-18 18:30:54.957584+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+18:30:54 GET /api/anime?page=1&status%5B%5D=1&sort_by=views&sort_type=desc&fields%5B%5D=rate_avg&fields% → 403 (94 мс)
+2026-12-18 18:30:54.962156+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-18 18:30:55.053397+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+18:30:55 GET /api/anime?page=1&sort_by=views&sort_type=desc&fields%5B%5D=rate_avg&fields%5B%5D=rate&fiel → 403 (95 мс)
+18:30:57 ЗАВИСАНИЕ: приложение не отвечает уже 3 с. Последние шаги: 
+18:30:58 Лента «Популярные», попытка 1: forbidden (HTTP 403)
+18:30:58 Приложение снова отвечает (стояло около 4 с)
+Test Suite 'All tests' started at 2026-12-18 18:30:59.202.
+Test Suite 'AnimeLibTests.xctest' started at 2026-12-18 18:30:59.204.
+Test Suite 'BackupCodingTests' started at 2026-12-18 18:30:59.204.
+Test Case '-[AnimeLibTests.BackupCodingTests testBrokenValueFailsTheDecode]' started.
+Test Case '-[AnimeLibTests.BackupCodingTests testBrokenValueFailsTheDecode]' passed (0.011 seconds).
+Test Case '-[AnimeLibTests.BackupCodingTests testFromUserDefaults]' started.
+Test Case '-[AnimeLibTests.BackupCodingTests testFromUserDefaults]' passed (0.016 seconds).
+Test Case '-[AnimeLibTests.BackupCodingTests testOtherTypesAreLeftOut]' started.
+Test Case '-[AnimeLibTests.BackupCodingTests testOtherTypesAreLeftOut]' passed (0.010 seconds).
+Test Case '-[AnimeLibTests.BackupCodingTests testRoundTrip]' started.
+Test Case '-[AnimeLibTests.BackupCodingTests testRoundTrip]' passed (0.011 seconds).
+Test Case '-[AnimeLibTests.BackupCodingTests testWholeDoubleComesBackAsTheSameNumber]' started.
+Test Case '-[AnimeLibTests.BackupCodingTests testWholeDoubleComesBackAsTheSameNumber]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.BackupCodingTests testWrapsWhatSettingsHold]' started.
+Test Case '-[AnimeLibTests.BackupCodingTests testWrapsWhatSettingsHold]' passed (0.005 seconds).
+Test Suite 'BackupCodingTests' passed at 2026-12-18 18:30:59.271.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.056 (0.066) seconds
+Test Suite 'JSONTests' started at 2026-12-18 18:30:59.272.
+Test Case '-[AnimeLibTests.JSONTests testBooleansAreNotNumbers]' started.
+Test Case '-[AnimeLibTests.JSONTests testBooleansAreNotNumbers]' passed (0.006 seconds).
+Test Case '-[AnimeLibTests.JSONTests testDataUnwrap]' started.
+Test Case '-[AnimeLibTests.JSONTests testDataUnwrap]' passed (0.005 seconds).
+Test Case '-[AnimeLibTests.JSONTests testFindAnimeInCatalog]' started.
+Test Case '-[AnimeLibTests.JSONTests testFindAnimeInCatalog]' passed (0.013 seconds).
+Test Case '-[AnimeLibTests.JSONTests testFindAnimeLimit]' started.
+Test Case '-[AnimeLibTests.JSONTests testFindAnimeLimit]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.JSONTests testFindAnimeSkipsRootAndRepeats]' started.
+Test Case '-[AnimeLibTests.JSONTests testFindAnimeSkipsRootAndRepeats]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.JSONTests testParseCatalog]' started.
+Test Case '-[AnimeLibTests.JSONTests testParseCatalog]' passed (0.004 seconds).
+Test Case '-[AnimeLibTests.JSONTests testParseEmptyAndBroken]' started.
+Test Case '-[AnimeLibTests.JSONTests testParseEmptyAndBroken]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.JSONTests testTypesReadLoosely]' started.
+Test Case '-[AnimeLibTests.JSONTests testTypesReadLoosely]' passed (0.007 seconds).
+Test Suite 'JSONTests' passed at 2026-12-18 18:30:59.362.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.043 (0.090) seconds
+Test Suite 'KodikSkipParseTests' started at 2026-12-18 18:30:59.362.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testCloseMarksJoin]' started.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testCloseMarksJoin]' passed (0.006 seconds).
+Test Case '-[AnimeLibTests.KodikSkipParseTests testEndingByPlaceInTheEpisode]' started.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testEndingByPlaceInTheEpisode]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.KodikSkipParseTests testHoursAndPlainSeconds]' started.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testHoursAndPlainSeconds]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.KodikSkipParseTests testNoMarks]' started.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testNoMarks]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.KodikSkipParseTests testSavedPage]' started.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testSavedPage]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.KodikSkipParseTests testTooShortAndBrokenPartsAreSkipped]' started.
+Test Case '-[AnimeLibTests.KodikSkipParseTests testTooShortAndBrokenPartsAreSkipped]' passed (0.002 seconds).
+Test Suite 'KodikSkipParseTests' passed at 2026-12-18 18:30:59.391.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.018 (0.029) seconds
+Test Suite 'ListFoldersTests' started at 2026-12-18 18:30:59.392.
+Test Case '-[AnimeLibTests.ListFoldersTests testAllSumsTheCounts]' started.
+Test Case '-[AnimeLibTests.ListFoldersTests testAllSumsTheCounts]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.ListFoldersTests testBuiltInLists]' started.
+Test Case '-[AnimeLibTests.ListFoldersTests testBuiltInLists]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.ListFoldersTests testKikuStatusBySiteName]' started.
+Test Case '-[AnimeLibTests.ListFoldersTests testKikuStatusBySiteName]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.ListFoldersTests testKikuStatusIgnoresCase]' started.
+Test Case '-[AnimeLibTests.ListFoldersTests testKikuStatusIgnoresCase]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.ListFoldersTests testOwnListsHaveNoKikuStatus]' started.
+Test Case '-[AnimeLibTests.ListFoldersTests testOwnListsHaveNoKikuStatus]' passed (0.002 seconds).
+Test Suite 'ListFoldersTests' passed at 2026-12-18 18:30:59.426.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.012 (0.034) seconds
+Test Suite 'ShikimoriIdTests' started at 2026-12-18 18:30:59.429.
+Test Case '-[AnimeLibTests.ShikimoriIdTests testDetailsReadIt]' started.
+Test Case '-[AnimeLibTests.ShikimoriIdTests testDetailsReadIt]' passed (0.004 seconds).
+Test Case '-[AnimeLibTests.ShikimoriIdTests testDigitsInTheHostDoNotCount]' started.
+Test Case '-[AnimeLibTests.ShikimoriIdTests testDigitsInTheHostDoNotCount]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.ShikimoriIdTests testFromLinks]' started.
+Test Case '-[AnimeLibTests.ShikimoriIdTests testFromLinks]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.ShikimoriIdTests testNothing]' started.
+Test Case '-[AnimeLibTests.ShikimoriIdTests testNothing]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.ShikimoriIdTests testOtherShapes]' started.
+Test Case '-[AnimeLibTests.ShikimoriIdTests testOtherShapes]' passed (0.002 seconds).
+Test Suite 'ShikimoriIdTests' passed at 2026-12-18 18:30:59.626.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.011 (0.197) seconds
+Test Suite 'TimecodeTests' started at 2026-12-18 18:30:59.627.
+Test Case '-[AnimeLibTests.TimecodeTests testDisplay]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testDisplay]' passed (0.006 seconds).
+Test Case '-[AnimeLibTests.TimecodeTests testDisplayNeverBreaks]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testDisplayNeverBreaks]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.TimecodeTests testSecondsFromNothing]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testSecondsFromNothing]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.TimecodeTests testSecondsFromSiteText]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testSecondsFromSiteText]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.TimecodeTests testSiteText]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testSiteText]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.TimecodeTests testSiteTextNeverBreaks]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testSiteTextNeverBreaks]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.TimecodeTests testSiteTextReadsBack]' started.
+Test Case '-[AnimeLibTests.TimecodeTests testSiteTextReadsBack]' passed (0.227 seconds).
+Test Suite 'TimecodeTests' passed at 2026-12-18 18:30:59.877.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.244 (0.251) seconds
+Test Suite 'TranslationQualityTests' started at 2026-12-18 18:30:59.878.
+Test Case '-[AnimeLibTests.TranslationQualityTests testBestNotAboveTheLimit]' started.
+Test Case '-[AnimeLibTests.TranslationQualityTests testBestNotAboveTheLimit]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.TranslationQualityTests testLimitAboveAll]' started.
+Test Case '-[AnimeLibTests.TranslationQualityTests testLimitAboveAll]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.TranslationQualityTests testLimitBelowAllTakesTheLowest]' started.
+Test Case '-[AnimeLibTests.TranslationQualityTests testLimitBelowAllTakesTheLowest]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.TranslationQualityTests testNoLimitTakesTheBest]' started.
+Test Case '-[AnimeLibTests.TranslationQualityTests testNoLimitTakesTheBest]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.TranslationQualityTests testNoQualities]' started.
+Test Case '-[AnimeLibTests.TranslationQualityTests testNoQualities]' passed (0.005 seconds).
+Test Case '-[AnimeLibTests.TranslationQualityTests testQualitiesSortedBestFirst]' started.
+Test Case '-[AnimeLibTests.TranslationQualityTests testQualitiesSortedBestFirst]' passed (0.003 seconds).
+Test Suite 'TranslationQualityTests' passed at 2026-12-18 18:30:59.906.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.019 (0.028) seconds
+Test Suite 'WatchRuleTests' started at 2026-12-18 18:30:59.907.
+Test Case '-[AnimeLibTests.WatchRuleTests testEndingAtOrAfterTheEndIsIgnored]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testEndingAtOrAfterTheEndIsIgnored]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.WatchRuleTests testEndingBeforeTheMiddleIsIgnored]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testEndingBeforeTheMiddleIsIgnored]' passed (0.004 seconds).
+Test Case '-[AnimeLibTests.WatchRuleTests testHalfAMinuteBeforeTheEnding]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testHalfAMinuteBeforeTheEnding]' passed (0.005 seconds).
+Test Case '-[AnimeLibTests.WatchRuleTests testNothingWatchedOrNoLength]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testNothingWatchedOrNoLength]' passed (0.002 seconds).
+Test Case '-[AnimeLibTests.WatchRuleTests testProgressUsesTheRule]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testProgressUsesTheRule]' passed (0.003 seconds).
+Test Case '-[AnimeLibTests.WatchRuleTests testShortEpisodes]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testShortEpisodes]' passed (0.001 seconds).
+Test Case '-[AnimeLibTests.WatchRuleTests testWithoutEndingTheLast90Seconds]' started.
+Test Case '-[AnimeLibTests.WatchRuleTests testWithoutEndingTheLast90Seconds]' passed (0.002 seconds).
+Test Suite 'WatchRuleTests' passed at 2026-12-18 18:31:00.139.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.020 (0.232) seconds
+Test Suite 'AnimeLibTests.xctest' passed at 2026-12-18 18:31:00.139.
+	 Executed 50 tests, with 0 failures (0 unexpected) in 0.423 (0.936) seconds
+Test Suite 'All tests' passed at 2026-12-18 18:31:00.140.
+	 Executed 50 tests, with 0 failures (0 unexpected) in 0.423 (0.938) seconds
+2026-12-18 18:31:00.142961+0000 AnimeLib[24266:70034] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-18 18:31:04.389851+0000 AnimeLibUITests-Runner[25029:71492] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-18 18:31:20.606.
+Test Suite 'AnimeLibUITests.xctest' started at 2026-12-18 18:31:20.608.
+Test Suite 'AnimeLibUITests' started at 2026-12-18 18:31:20.612.
+Test Case '-[AnimeLibUITests.AnimeLibUITests testCancelledBackSwipeKeepsButtons]' started.
+    t =     0.00s Start Test at 2026-12-18 18:31:20.618
+    t =     0.67s Set Up
+    t =     0.68s     Open io.github.shiniru02.animelib
+    t =     0.68s         Launch io.github.shiniru02.animelib
+    t =     3.24s             Setting up automation session
+    t =    11.37s             Wait for io.github.shiniru02.animelib to idle
+    t =    16.02s Waiting 20.0s for "anime.cell" Button to exist
+    t =    17.04s     Checking `Expect predicate `existsNoRetry == 1` for object "anime.cell" Button`
+    t =    17.04s         Checking existence of `"anime.cell" Button`
+    t =    20.64s Get number of matches for: Elements matching predicate '"anime.cell" IN identifiers'
+    t =    20.98s Find the "anime.cell" Button
+    t =    21.88s Find the "anime.cell" Button
+    t =    22.65s Tap "anime.cell" Button
+    t =    22.65s     Wait for io.github.shiniru02.animelib to idle
+    t =    22.68s     Find the "anime.cell" Button
+    t =    23.06s     Check for interrupting elements affecting "anime.cell" Button
+    t =    23.91s     Synthesize event
+    t =    24.43s     Wait for io.github.shiniru02.animelib to idle
+    t =    26.12s Waiting 10.0s for "title.menu" Button to exist
+    t =    27.18s     Checking `Expect predicate `existsNoRetry == 1` for object "title.menu" Button`
+    t =    27.19s         Checking existence of `"title.menu" Button`
+    t =    32.40s Waiting 10.0s for "episode.row" Button to exist
+    t =    33.46s     Checking `Expect predicate `existsNoRetry == 1` for object "episode.row" Button`
+    t =    33.47s         Checking existence of `"episode.row" Button`
+    t =    34.91s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "title.menu" Button`
+    t =    34.91s     Checking existence of `"title.menu" Button`
+    t =    35.07s     Find the "title.menu" Button
+    t =    35.32s Press Target Application 'io.github.shiniru02.animelib'[0.01, 0.50] for 0.1 seconds, then drag to Target Application 'io.github.shiniru02.animelib'[0.35, 0.50] with velocity of 250.00 pixels per second, and then hold for 0.2 seconds 
+    t =    35.32s     Wait for io.github.shiniru02.animelib to idle
+    t =    35.33s     Find the Target Application 'io.github.shiniru02.animelib'
+    t =    35.49s     Check for interrupting elements affecting "AnimeLib" Application
+    t =    35.63s     Synthesize event
+    t =    35.64s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    35.82s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    35.96s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    36.09s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    36.27s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    37.49s     Wait for io.github.shiniru02.animelib to idle
+    t =    39.45s Find the Target Application 'io.github.shiniru02.animelib'
+    t =    42.41s Added attachment named 'cancel-swipe'
+    t =    42.41s Checking existence of `"episode.row" Button`
+    t =    42.80s Checking existence of `"BackButton" Button`
+    t =    43.01s Checking existence of `Button (First Match)`
+    t =    43.43s Checking existence of `"title.menu" Button`
+    t =    43.56s Checking existence of `Button (First Match)`
+    t =    44.19s Checking existence of `Button (First Match)`
+    t =    44.61s Checking existence of `"title.menu" Button`
+STAGE1 back swipe: back exists=false hittable=false; menu exists=false hittable=false; bug reproduced=true
+XCTExpectFailure: matcher accepted Assertion Failure at AnimeLibUITests.swift:137: XCTAssertTrue failed - back swipe: the back button is there and can be pressed
+AnimeLibUITests.swift:137: Expected failure in -[AnimeLibUITests.AnimeLibUITests testCancelledBackSwipeKeepsButtons]: XCTAssertTrue failed - back swipe: the back button is there and can be pressedReason: (кнопки после отменённого свайпа, чинится в этапе 2)
+    t =    50.57s Tear Down
+    t =    50.58s     Terminate io.github.shiniru02.animelib:26238
+Test Case '-[AnimeLibUITests.AnimeLibUITests testCancelledBackSwipeKeepsButtons]' passed (54.178 seconds).
+Test Case '-[AnimeLibUITests.AnimeLibUITests testCancelledZoomDismissKeepsButtons]' started.
+    t =     0.00s Start Test at 2026-12-18 18:32:14.797
+    t =     0.03s Set Up
+    t =     0.03s     Open io.github.shiniru02.animelib
+    t =     0.03s         Launch io.github.shiniru02.animelib
+    t =     1.21s             Setting up automation session
+    t =     5.71s             Wait for io.github.shiniru02.animelib to idle
+    t =    14.74s Waiting 20.0s for "anime.cell" Button to exist
+    t =    15.75s     Checking `Expect predicate `existsNoRetry == 1` for object "anime.cell" Button`
+    t =    15.75s         Checking existence of `"anime.cell" Button`
+    t =    16.69s Get number of matches for: Elements matching predicate '"anime.cell" IN identifiers'
+    t =    17.12s Find the "anime.cell" Button
+    t =    17.30s Tap "anime.cell" Button
+    t =    17.30s     Wait for io.github.shiniru02.animelib to idle
+    t =    17.31s     Find the "anime.cell" Button
+    t =    17.51s     Check for interrupting elements affecting "anime.cell" Button
+    t =    17.70s     Synthesize event
+    t =    18.03s     Wait for io.github.shiniru02.animelib to idle
+    t =    21.49s Waiting 10.0s for "title.menu" Button to exist
+    t =    22.53s     Checking `Expect predicate `existsNoRetry == 1` for object "title.menu" Button`
+    t =    22.54s         Checking existence of `"title.menu" Button`
+    t =    23.98s Waiting 10.0s for "episode.row" Button to exist
+    t =    25.02s     Checking `Expect predicate `existsNoRetry == 1` for object "episode.row" Button`
+    t =    25.02s         Checking existence of `"episode.row" Button`
+    t =    26.55s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "title.menu" Button`
+    t =    26.55s     Checking existence of `"title.menu" Button`
+    t =    26.69s     Find the "title.menu" Button
+    t =    26.89s Press Target Application 'io.github.shiniru02.animelib'[0.50, 0.50] for 0.1 seconds, then drag to Target Application 'io.github.shiniru02.animelib'[0.50, 0.60] with velocity of 250.00 pixels per second, and then hold for 0.5 seconds 
+    t =    26.89s     Wait for io.github.shiniru02.animelib to idle
+    t =    26.90s     Find the Target Application 'io.github.shiniru02.animelib'
+    t =    27.02s     Check for interrupting elements affecting "AnimeLib" Application
+    t =    27.25s     Synthesize event
+    t =    27.25s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    27.34s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    27.46s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    27.57s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    27.84s         Find the Target Application 'io.github.shiniru02.animelib'
+    t =    29.15s     Wait for io.github.shiniru02.animelib to idle
+    t =    31.61s Find the Target Application 'io.github.shiniru02.animelib'
+    t =    32.47s Added attachment named 'cancel-zoom'
+    t =    32.51s Checking existence of `"episode.row" Button`
+    t =    33.83s Checking existence of `"BackButton" Button`
+    t =    33.98s Checking existence of `Button (First Match)`
+    t =    34.90s Checking existence of `"title.menu" Button`
+    t =    35.24s Checking existence of `Button (First Match)`
+    t =    35.61s Checking existence of `Button (First Match)`
+    t =    36.13s Checking existence of `"title.menu" Button`
+STAGE1 zoom dismiss: back exists=false hittable=false; menu exists=false hittable=false; bug reproduced=true
+XCTExpectFailure: matcher accepted Assertion Failure at AnimeLibUITests.swift:137: XCTAssertTrue failed - zoom dismiss: the back button is there and can be pressed
+AnimeLibUITests.swift:137: Expected failure in -[AnimeLibUITests.AnimeLibUITests testCancelledZoomDismissKeepsButtons]: XCTAssertTrue failed - zoom dismiss: the back button is there and can be pressedReason: (кнопки после отменённого свайпа, чинится в этапе 2)
+    t =    36.44s Tear Down
+    t =    36.44s     Terminate io.github.shiniru02.animelib:27821
+Test Case '-[AnimeLibUITests.AnimeLibUITests testCancelledZoomDismissKeepsButtons]' passed (38.395 seconds).
+Test Case '-[AnimeLibUITests.AnimeLibUITests testCollapseToMiniAndBack]' started.
+    t =     0.00s Start Test at 2026-12-18 18:32:53.193
+    t =     0.03s Set Up
+    t =     0.04s     Open io.github.shiniru02.animelib
+    t =     0.04s         Launch io.github.shiniru02.animelib
+    t =     5.20s             Setting up automation session
+    t =    11.30s             Wait for io.github.shiniru02.animelib to idle
+    t =    17.60s Waiting 20.0s for "anime.cell" Button to exist
+    t =    18.62s     Checking `Expect predicate `existsNoRetry == 1` for object "anime.cell" Button`
+    t =    18.62s         Checking existence of `"anime.cell" Button`
+    t =    19.37s Get number of matches for: Elements matching predicate '"anime.cell" IN identifiers'
+    t =    19.73s Find the "anime.cell" Button
+    t =    20.10s Tap "anime.cell" Button
+    t =    20.10s     Wait for io.github.shiniru02.animelib to idle
+    t =    20.11s     Find the "anime.cell" Button
+    t =    20.31s     Check for interrupting elements affecting "anime.cell" Button
+    t =    20.50s     Synthesize event
+    t =    20.84s     Wait for io.github.shiniru02.animelib to idle
+    t =    23.85s Waiting 10.0s for "title.menu" Button to exist
+    t =    24.90s     Checking `Expect predicate `existsNoRetry == 1` for object "title.menu" Button`
+    t =    24.91s         Checking existence of `"title.menu" Button`
+    t =    25.51s Waiting 10.0s for "episode.row" Button to exist
+    t =    26.55s     Checking `Expect predicate `existsNoRetry == 1` for object "episode.row" Button`
+    t =    26.55s         Checking existence of `"episode.row" Button`
+    t =    28.02s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "title.menu" Button`
+    t =    28.02s     Checking existence of `"title.menu" Button`
+    t =    28.18s     Find the "title.menu" Button
+    t =    29.49s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "episode.row" Button`
+    t =    29.49s     Checking existence of `"episode.row" Button`
+    t =    29.85s     Find the "episode.row" Button
+    t =    30.17s Tap "episode.row" Button
+    t =    30.17s     Wait for io.github.shiniru02.animelib to idle
+    t =    30.19s     Find the "episode.row" Button
+    t =    30.62s     Check for interrupting elements affecting "episode.row" Button
+    t =    30.86s     Synthesize event
+    t =    31.19s     Wait for io.github.shiniru02.animelib to idle
+    t =    35.59s Waiting 10.0s for "player.screen" Any to exist
+    t =    36.62s     Checking `Expect predicate `existsNoRetry == 1` for object "player.screen" Any`
+    t =    36.62s         Checking existence of `"player.screen" Any`
+    t =    37.60s Press "player.screen" Any[0.50, 0.12] for 0.1 seconds, then drag to "player.screen" Any[0.50, 0.90] with velocity of 750.00 pixels per second, and then hold for 0.0 seconds 
+    t =    37.60s     Wait for io.github.shiniru02.animelib to idle
+    t =    37.62s     Find the "player.screen" Any
+    t =    37.95s     Check for interrupting elements affecting "player.screen" Other
+    t =    38.15s     Synthesize event
+    t =    38.15s         Find the "player.screen" Other
+    t =    38.37s         Find the "player.screen" Other
+    t =    38.81s         Find the "player.screen" Any
+    t =    39.41s         Find the "player.screen" Other
+    t =    39.69s         Find the "player.screen" Other
+    t =    41.20s     Wait for io.github.shiniru02.animelib to idle
+    t =    42.42s Checking existence of `"player.mini" Any`
+    t =    42.65s Find the "player.mini" Any
+    t =    42.92s Find the "player.mini" Button
+    t =    43.10s Find the Target Application 'io.github.shiniru02.animelib'
+    t =    43.21s Find the Target Application 'io.github.shiniru02.animelib'
+    t =    43.76s Added attachment named 'mini'
+    t =    43.77s Tap "player.mini" Button
+    t =    43.77s     Wait for io.github.shiniru02.animelib to idle
+    t =    43.78s     Find the "player.mini" Button
+    t =    43.95s     Check for interrupting elements affecting "player.mini" Button
+    t =    44.10s     Synthesize event
+    t =    44.30s         Scroll element to visible
+    t =    44.31s         Find the "player.mini" Button
+    t =    44.98s         Computed hit point {-1, -1} after scrolling to visible
+    t =    45.34s     Wait for io.github.shiniru02.animelib to idle
+    t =    46.47s Checking existence of `"player.mini" Button`
+    t =    46.78s Find the "player.mini" Button
+    t =    47.17s Find the "player.mini" Button
+    t =    47.57s Find the Target Application 'io.github.shiniru02.animelib'
+    t =    47.83s Checking existence of `"player.screen" Any`
+    t =    48.15s Tear Down
+    t =    48.15s     Terminate io.github.shiniru02.animelib:29010
+Test Case '-[AnimeLibUITests.AnimeLibUITests testCollapseToMiniAndBack]' passed (49.947 seconds).
+Test Case '-[AnimeLibUITests.AnimeLibUITests testOpenEpisodeShowsPlayer]' started.
+    t =     0.00s Start Test at 2026-12-18 18:33:43.142
+    t =     0.03s Set Up
+    t =     0.03s     Open io.github.shiniru02.animelib
+    t =     0.03s         Launch io.github.shiniru02.animelib
+    t =     1.68s             Setting up automation session
+    t =     5.99s             Wait for io.github.shiniru02.animelib to idle
+    t =    11.79s Waiting 20.0s for "anime.cell" Button to exist
+    t =    12.80s     Checking `Expect predicate `existsNoRetry == 1` for object "anime.cell" Button`
+    t =    12.80s         Checking existence of `"anime.cell" Button`
+    t =    13.38s Get number of matches for: Elements matching predicate '"anime.cell" IN identifiers'
+    t =    15.24s Find the "anime.cell" Button
+    t =    16.03s Tap "anime.cell" Button
+    t =    16.03s     Wait for io.github.shiniru02.animelib to idle
+    t =    16.04s     Find the "anime.cell" Button
+    t =    16.60s     Check for interrupting elements affecting "anime.cell" Button
+    t =    16.96s     Synthesize event
+    t =    17.33s     Wait for io.github.shiniru02.animelib to idle
+    t =    19.17s Waiting 10.0s for "title.menu" Button to exist
+    t =    20.17s     Checking `Expect predicate `existsNoRetry == 1` for object "title.menu" Button`
+    t =    20.24s         Checking existence of `"title.menu" Button`
+    t =    24.68s Waiting 10.0s for "episode.row" Button to exist
+    t =    25.74s     Checking `Expect predicate `existsNoRetry == 1` for object "episode.row" Button`
+    t =    25.74s         Checking existence of `"episode.row" Button`
+    t =    28.27s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "title.menu" Button`
+    t =    28.27s     Checking existence of `"title.menu" Button`
+    t =    28.62s     Find the "title.menu" Button
+    t =    29.94s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "episode.row" Button`
+    t =    29.94s     Checking existence of `"episode.row" Button`
+    t =    30.35s     Find the "episode.row" Button
+    t =    30.98s Tap "episode.row" Button
+    t =    30.98s     Wait for io.github.shiniru02.animelib to idle
+    t =    31.00s     Find the "episode.row" Button
+    t =    31.43s     Check for interrupting elements affecting "episode.row" Button
+    t =    31.68s     Synthesize event
+    t =    32.04s     Wait for io.github.shiniru02.animelib to idle
+    t =    33.54s Waiting 10.0s for "player.screen" Any to exist
+    t =    34.55s     Checking `Expect predicate `existsNoRetry == 1` for object "player.screen" Any`
+    t =    34.56s         Checking existence of `"player.screen" Any`
+    t =    34.83s Find the Target Application 'io.github.shiniru02.animelib'
+    t =    35.68s Added attachment named 'player'
+    t =    35.68s Tear Down
+    t =    35.68s     Terminate io.github.shiniru02.animelib:30863
+Test Case '-[AnimeLibUITests.AnimeLibUITests testOpenEpisodeShowsPlayer]' passed (38.106 seconds).
+Test Case '-[AnimeLibUITests.AnimeLibUITests testOpenTitleAndBack]' started.
+    t =     0.00s Start Test at 2026-12-18 18:34:21.249
+    t =     0.04s Set Up
+    t =     0.04s     Open io.github.shiniru02.animelib
+    t =     0.04s         Launch io.github.shiniru02.animelib
+    t =     0.72s             Setting up automation session
+    t =     5.93s             Wait for io.github.shiniru02.animelib to idle
+    t =    10.58s Waiting 20.0s for "anime.cell" Button to exist
+    t =    11.58s     Checking `Expect predicate `existsNoRetry == 1` for object "anime.cell" Button`
+    t =    11.59s         Checking existence of `"anime.cell" Button`
+    t =    12.07s Get number of matches for: Elements matching predicate '"anime.cell" IN identifiers'
+    t =    12.69s Find the "anime.cell" Button
+    t =    13.02s Tap "anime.cell" Button
+    t =    13.02s     Wait for io.github.shiniru02.animelib to idle
+    t =    13.03s     Find the "anime.cell" Button
+    t =    13.19s     Check for interrupting elements affecting "anime.cell" Button
+    t =    13.34s     Synthesize event
+    t =    13.67s     Wait for io.github.shiniru02.animelib to idle
+    t =    14.92s Waiting 10.0s for "title.menu" Button to exist
+    t =    15.97s     Checking `Expect predicate `existsNoRetry == 1` for object "title.menu" Button`
+    t =    15.97s         Checking existence of `"title.menu" Button`
+    t =    19.73s Waiting 10.0s for "episode.row" Button to exist
+    t =    20.76s     Checking `Expect predicate `existsNoRetry == 1` for object "episode.row" Button`
+    t =    20.76s         Checking existence of `"episode.row" Button`
+    t =    22.48s Checking `Expect predicate `exists == 1 AND hittable == 1` for object "title.menu" Button`
+    t =    22.48s     Checking existence of `"title.menu" Button`
+    t =    22.63s     Find the "title.menu" Button
+    t =    22.85s Checking existence of `"BackButton" Button`
+    t =    23.00s Waiting 5.0s for "BackButton" Button to exist
+    t =    24.03s     Checking `Expect predicate `existsNoRetry == 1` for object "BackButton" Button`
+    t =    24.03s         Checking existence of `"BackButton" Button`
+    t =    24.28s Tap "BackButton" Button
+    t =    24.28s     Wait for io.github.shiniru02.animelib to idle
+    t =    24.29s     Find the "BackButton" Button
+    t =    24.49s     Check for interrupting elements affecting "BackButton" Button
+    t =    24.73s     Synthesize event
+    t =    25.15s     Wait for io.github.shiniru02.animelib to idle
+    t =    26.54s Waiting 5.0s for "title.menu" Button to not exist
+    t =    27.56s     Checking `Expect predicate `existsNoRetry == 0` for object "title.menu" Button`
+    t =    27.56s         Checking existence of `"title.menu" Button`
+    t =    27.90s Waiting 5.0s for "anime.cell" Button to exist
+    t =    28.91s     Checking `Expect predicate `existsNoRetry == 1` for object "anime.cell" Button`
+    t =    28.92s         Checking existence of `"anime.cell" Button`
+    t =    29.20s Checking existence of `"tab.feed" Button`
+    t =    29.36s Tear Down
+    t =    29.36s     Terminate io.github.shiniru02.animelib:31693
+Test Case '-[AnimeLibUITests.AnimeLibUITests testOpenTitleAndBack]' passed (31.486 seconds).
+Test Suite 'AnimeLibUITests' passed at 2026-12-18 18:34:52.735.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 212.113 (212.124) seconds
+Test Suite 'AnimeLibUITests.xctest' passed at 2026-12-18 18:34:52.737.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 212.113 (212.129) seconds
+Test Suite 'All tests' passed at 2026-12-18 18:34:52.739.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 212.113 (212.133) seconds
+2026-12-18 18:34:53.823 xcodebuild[20937:61152] [MT] IDETestOperationsObserverDebug: 296.098 elapsed -- Testing started completed.
+2026-12-18 18:34:53.824 xcodebuild[20937:61152] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 18:34:53.824 xcodebuild[20937:61152] [MT] IDETestOperationsObserverDebug: 296.098 sec, +296.098 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/AnimeLibApp/AnimeLibApp/results.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
