@@ -40,10 +40,11 @@ final class AnimeLibUITests: XCTestCase {
 
     func testCancelledZoomDismissKeepsButtons() throws {
         try openTitle()
-        // Pull the page down from the middle by a quarter of the screen, let go.
+        // Pull the page down from the middle a little, stop, let go. A quarter
+        // of the screen already closes the page (seen in the first run).
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         Thread.sleep(forTimeInterval: 1)
         attachScreenshot("cancel-zoom")
         XCTAssertTrue(onTitlePage, "the pull was let go early, the title page must still be open")
@@ -61,12 +62,24 @@ final class AnimeLibUITests: XCTestCase {
         let video = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
         let down = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
         video.press(forDuration: 0.05, thenDragTo: down, withVelocity: .fast, thenHoldForDuration: 0)
-        XCTAssertTrue(waitGone(playerScreen), "the big player went away")
+        // The screen stays in the tree while small (it holds the small window),
+        // so the small window's own size tells which state it is in.
         let mini = app.descendants(matching: .any)["player.mini"]
-        XCTAssertTrue(mini.waitForExistence(timeout: 5), "the small window is there")
+        XCTAssertTrue(wait({ self.isSmall(mini) }), "the player shrank into the small window")
         attachScreenshot("mini")
         mini.tap()
-        XCTAssertTrue(playerScreen.waitForExistence(timeout: 5), "the player opened again")
+        XCTAssertTrue(wait({ !self.isSmall(mini) }), "the player opened again")
+        XCTAssertTrue(playerScreen.exists, "the player screen is shown")
+    }
+
+    /// The small window is on screen at its own size, not blown up over the video.
+    private func isSmall(_ mini: XCUIElement) -> Bool {
+        mini.exists && mini.frame.width > 0 && mini.frame.width < app.frame.width * 0.7
+    }
+
+    private func wait(_ check: @escaping () -> Bool, timeout: TimeInterval = 5) -> Bool {
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in check() }, object: nil)
+        return XCTWaiter().wait(for: [done], timeout: timeout) == .completed
     }
 
     // MARK: Steps

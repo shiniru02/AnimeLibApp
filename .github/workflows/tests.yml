@@ -5,6 +5,8 @@ name: Tests
 on:
   push:
     branches: [stage1-tests]
+    # The report and screenshots alone need no new run.
+    paths-ignore: ['mockups/**']
   workflow_dispatch:
 
 permissions:
@@ -49,9 +51,17 @@ jobs:
           xcrun simctl boot "$UDID" || true
 
       - name: Generate project
+        # The release build of XcodeGen: brew took 18 minutes on the Intel runner.
         run: |
-          brew install xcodegen
-          xcodegen generate
+          if curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+               https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip \
+             && unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" \
+             && "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version; then
+            "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+            xcodegen generate
+          fi
 
       - name: Build for testing
         run: |
