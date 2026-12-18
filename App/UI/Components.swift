@@ -278,6 +278,7 @@ struct AnimeLink: View {
                           caption: caption, namespace: namespace)
         }
         .buttonStyle(DarkOverlayButtonStyle())
+        .accessibilityIdentifier("anime.cell")
     }
 }
 

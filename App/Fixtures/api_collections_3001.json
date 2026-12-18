@@ -1,0 +1,154 @@
+{
+ "data": {
+  "id": 3001,
+  "name": "Тестовая подборка",
+  "items_count": 3,
+  "previews": [
+   {
+    "filename": "90001.jpg",
+    "thumbnail": "https://cover.example.invalid/uploads/anime/90001/thumb.jpg",
+    "default": "https://cover.example.invalid/uploads/anime/90001/cover.jpg",
+    "md": "https://cover.example.invalid/uploads/anime/90001/md.jpg"
+   },
+   {
+    "filename": "90002.jpg",
+    "thumbnail": "https://cover.example.invalid/uploads/anime/90002/thumb.jpg",
+    "default": "https://cover.example.invalid/uploads/anime/90002/cover.jpg",
+    "md": "https://cover.example.invalid/uploads/anime/90002/md.jpg"
+   },
+   {
+    "filename": "90003.jpg",
+    "thumbnail": "https://cover.example.invalid/uploads/anime/90003/thumb.jpg",
+    "default": "https://cover.example.invalid/uploads/anime/90003/cover.jpg",
+    "md": "https://cover.example.invalid/uploads/anime/90003/md.jpg"
+   }
+  ],
+  "blocks": [
+   {
+    "name": "Главное",
+    "items": [
+     {
+      "related": {
+       "id": 90001,
+       "slug": "test-spring-rain",
+       "slug_url": "90001--test-spring-rain",
+       "name": "Haru no Ame",
+       "rus_name": "Весенний дождь (тест)",
+       "eng_name": "Spring Rain (test)",
+       "model": "anime",
+       "site": 5,
+       "cover": {
+        "filename": "90001.jpg",
+        "thumbnail": "https://cover.example.invalid/uploads/anime/90001/thumb.jpg",
+        "default": "https://cover.example.invalid/uploads/anime/90001/cover.jpg",
+        "md": "https://cover.example.invalid/uploads/anime/90001/md.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "12+"
+       },
+       "type": {
+        "id": 16,
+        "label": "TV сериал"
+       },
+       "status": {
+        "id": 1,
+        "label": "Онгоинг"
+       },
+       "releaseDate": "2026-10-03",
+       "releaseDateString": "2026 г.",
+       "rating": {
+        "average": "8.71",
+        "averageFormated": "8.71",
+        "votes": 1000,
+        "votesFormated": "1K",
+        "user": 0
+       }
+      },
+      "comment": ""
+     },
+     {
+      "related": {
+       "id": 90002,
+       "slug": "test-night-train",
+       "slug_url": "90002--test-night-train",
+       "name": "Yoru no Ressha",
+       "rus_name": "Ночной поезд (тест)",
+       "eng_name": "Night Train (test)",
+       "model": "anime",
+       "site": 5,
+       "cover": {
+        "filename": "90002.jpg",
+        "thumbnail": "https://cover.example.invalid/uploads/anime/90002/thumb.jpg",
+        "default": "https://cover.example.invalid/uploads/anime/90002/cover.jpg",
+        "md": "https://cover.example.invalid/uploads/anime/90002/md.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "12+"
+       },
+       "type": {
+        "id": 16,
+        "label": "TV сериал"
+       },
+       "status": {
+        "id": 1,
+        "label": "Онгоинг"
+       },
+       "releaseDate": "2026-10-03",
+       "releaseDateString": "2026 г.",
+       "rating": {
+        "average": "8.42",
+        "averageFormated": "8.42",
+        "votes": 1000,
+        "votesFormated": "1K",
+        "user": 0
+       }
+      },
+      "comment": ""
+     },
+     {
+      "related": {
+       "id": 90003,
+       "slug": "test-paper-sky",
+       "slug_url": "90003--test-paper-sky",
+       "name": "Kami no Sora",
+       "rus_name": "Бумажное небо (тест)",
+       "eng_name": "Paper Sky (test)",
+       "model": "anime",
+       "site": 5,
+       "cover": {
+        "filename": "90003.jpg",
+        "thumbnail": "https://cover.example.invalid/uploads/anime/90003/thumb.jpg",
+        "default": "https://cover.example.invalid/uploads/anime/90003/cover.jpg",
+        "md": "https://cover.example.invalid/uploads/anime/90003/md.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "12+"
+       },
+       "type": {
+        "id": 16,
+        "label": "TV сериал"
+       },
+       "status": {
+        "id": 1,
+        "label": "Онгоинг"
+       },
+       "releaseDate": "2026-10-03",
+       "releaseDateString": "2026 г.",
+       "rating": {
+        "average": "7.95",
+        "averageFormated": "7.95",
+        "votes": 1000,
+        "votesFormated": "1K",
+        "user": 0
+       }
+      },
+      "comment": ""
+     }
+    ]
+   }
+  ]
+ }
+}

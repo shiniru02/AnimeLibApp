@@ -2,7 +2,6 @@ name: Tests
 
 # Unit and UI tests on a simulator (stage 1 of the rebuild). Runs on the
 # test branch and by hand; releases are still built on the owner's Mac.
-# A commit whose message has [fixtures] only takes fresh API answers.
 on:
   push:
     branches: [stage1-tests]
@@ -19,28 +18,7 @@ env:
   RESULTS_BRANCH: stage1-ci-results
 
 jobs:
-  fixtures:
-    if: contains(github.event.head_commit.message, '[fixtures]')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Take the API answers
-        run: python3 Tests/tools/fetch-fixtures.py "$RUNNER_TEMP/fx"
-      - name: Keep them on the results branch
-        run: |
-          DEST="fixtures/${{ github.run_id }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "$RESULTS_BRANCH" && git checkout -B "$RESULTS_BRANCH" "origin/$RESULTS_BRANCH" \
-            || git checkout --orphan "$RESULTS_BRANCH"
-          git rm -rq --cached . 2>/dev/null || true
-          git clean -fdq -e "$RUNNER_TEMP"
-          mkdir -p "$DEST" && cp -R "$RUNNER_TEMP/fx/." "$DEST/"
-          git add fixtures && git commit -qm "Fixtures ${{ github.run_id }}"
-          for i in 1 2 3; do git push origin "$RESULTS_BRANCH" && break; git pull --rebase origin "$RESULTS_BRANCH"; done
-
   test:
-    if: ${{ !contains(github.event.head_commit.message, '[fixtures]') }}
     runs-on: macos-15
     timeout-minutes: 60
     steps:

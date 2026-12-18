@@ -1,0 +1,29 @@
+{
+ "data": [
+  {
+   "id": 3001,
+   "name": "Тестовая подборка",
+   "items_count": 3,
+   "previews": [
+    {
+     "filename": "90001.jpg",
+     "thumbnail": "https://cover.example.invalid/uploads/anime/90001/thumb.jpg",
+     "default": "https://cover.example.invalid/uploads/anime/90001/cover.jpg",
+     "md": "https://cover.example.invalid/uploads/anime/90001/md.jpg"
+    },
+    {
+     "filename": "90002.jpg",
+     "thumbnail": "https://cover.example.invalid/uploads/anime/90002/thumb.jpg",
+     "default": "https://cover.example.invalid/uploads/anime/90002/cover.jpg",
+     "md": "https://cover.example.invalid/uploads/anime/90002/md.jpg"
+    },
+    {
+     "filename": "90003.jpg",
+     "thumbnail": "https://cover.example.invalid/uploads/anime/90003/thumb.jpg",
+     "default": "https://cover.example.invalid/uploads/anime/90003/cover.jpg",
+     "md": "https://cover.example.invalid/uploads/anime/90003/md.jpg"
+    }
+   ]
+  }
+ ]
+}

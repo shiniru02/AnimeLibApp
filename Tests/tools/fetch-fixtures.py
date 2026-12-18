@@ -2,8 +2,9 @@
 """Takes the API answers the UI tests play back (App/Fixtures) and the
 pages the unit tests read (Tests/Unit/Resources) from the real site.
 
-Only public requests, without signing in. Run it by hand (or in the
-stage 1 workflow) when the site's answers change shape:
+Only public requests, without signing in. Run it by hand on the Mac
+when the site's answers change shape (the site refuses GitHub's servers
+with 403, so it can't run in the workflow):
 
     python3 Tests/tools/fetch-fixtures.py OUT_DIR
 

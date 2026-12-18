@@ -1,0 +1,76 @@
+{
+ "data": {
+  "id": 90006,
+  "slug": "test-last-lantern",
+  "slug_url": "90006--test-last-lantern",
+  "name": "Saigo no Chouchin",
+  "rus_name": "Последний фонарь (тест)",
+  "eng_name": "Last Lantern (test)",
+  "model": "anime",
+  "site": 5,
+  "cover": {
+   "filename": "90006.jpg",
+   "thumbnail": "https://cover.example.invalid/uploads/anime/90006/thumb.jpg",
+   "default": "https://cover.example.invalid/uploads/anime/90006/cover.jpg",
+   "md": "https://cover.example.invalid/uploads/anime/90006/md.jpg"
+  },
+  "ageRestriction": {
+   "id": 2,
+   "label": "12+"
+  },
+  "type": {
+   "id": 16,
+   "label": "TV сериал"
+  },
+  "status": {
+   "id": 1,
+   "label": "Онгоинг"
+  },
+  "releaseDate": "2026-10-03",
+  "releaseDateString": "2026 г.",
+  "rating": {
+   "average": "8.05",
+   "averageFormated": "8.05",
+   "votes": 1000,
+   "votesFormated": "1K",
+   "user": 0
+  },
+  "summary": "Тестовое описание: этого тайтла нет на сайте, ответ собран для UI-тестов.",
+  "genres": [
+   {
+    "id": 1,
+    "name": "Драма"
+   },
+   {
+    "id": 2,
+    "name": "Повседневность"
+   }
+  ],
+  "tags": [
+   {
+    "id": 10,
+    "name": "Школа"
+   }
+  ],
+  "background": {
+   "filename": "bg90006.jpg",
+   "url": "https://cover.example.invalid/uploads/anime/90006/bg.jpg"
+  },
+  "otherNames": [
+   "Saigo no Chouchin",
+   "Last Lantern (test)"
+  ],
+  "shikimori_href": "https://shikimori.example.invalid/animes/z90006-test",
+  "items_count": {
+   "uploaded": 10,
+   "total": 10
+  },
+  "episodes_count": 10,
+  "teams": [
+   {
+    "id": 701,
+    "name": "Тестовая озвучка"
+   }
+  ]
+ }
+}

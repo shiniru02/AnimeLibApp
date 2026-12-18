@@ -1,0 +1,22 @@
+{
+ "data": {
+  "videoServers": [
+   {
+    "id": "main",
+    "label": "Основной",
+    "url": "https://video1.example.invalid/",
+    "site_ids": [
+     5
+    ]
+   },
+   {
+    "id": "secondary_1",
+    "label": "Запасной",
+    "url": "https://video2.example.invalid/",
+    "site_ids": [
+     5
+    ]
+   }
+  ]
+ }
+}

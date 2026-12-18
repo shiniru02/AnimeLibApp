@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Kodik test page</title>
+<!-- Made by hand for the unit tests: the shape of a Kodik player page
+     around the skip marks, not a saved copy of a real one. -->
+</head>
+<body>
+<div class="main-box"><div id="player"></div></div>
+<script type="text/javascript">
+  var playerSettings = {"autoplay": false, "translation": 610};
+  $(function() {
+    parseSkipButton("1:30-3:00,21:30-23:00");
+    initPlayer(playerSettings);
+  });
+</script>
+</body>
+</html>

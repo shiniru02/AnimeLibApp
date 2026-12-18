@@ -1,0 +1,76 @@
+{
+ "data": {
+  "id": 90004,
+  "slug": "test-quiet-forest",
+  "slug_url": "90004--test-quiet-forest",
+  "name": "Shizuka na Mori",
+  "rus_name": "Тихий лес (тест)",
+  "eng_name": "Quiet Forest (test)",
+  "model": "anime",
+  "site": 5,
+  "cover": {
+   "filename": "90004.jpg",
+   "thumbnail": "https://cover.example.invalid/uploads/anime/90004/thumb.jpg",
+   "default": "https://cover.example.invalid/uploads/anime/90004/cover.jpg",
+   "md": "https://cover.example.invalid/uploads/anime/90004/md.jpg"
+  },
+  "ageRestriction": {
+   "id": 2,
+   "label": "12+"
+  },
+  "type": {
+   "id": 16,
+   "label": "TV сериал"
+  },
+  "status": {
+   "id": 1,
+   "label": "Онгоинг"
+  },
+  "releaseDate": "2025-10-03",
+  "releaseDateString": "2025 г.",
+  "rating": {
+   "average": "8.10",
+   "averageFormated": "8.10",
+   "votes": 1000,
+   "votesFormated": "1K",
+   "user": 0
+  },
+  "summary": "Тестовое описание: этого тайтла нет на сайте, ответ собран для UI-тестов.",
+  "genres": [
+   {
+    "id": 1,
+    "name": "Драма"
+   },
+   {
+    "id": 2,
+    "name": "Повседневность"
+   }
+  ],
+  "tags": [
+   {
+    "id": 10,
+    "name": "Школа"
+   }
+  ],
+  "background": {
+   "filename": "bg90004.jpg",
+   "url": "https://cover.example.invalid/uploads/anime/90004/bg.jpg"
+  },
+  "otherNames": [
+   "Shizuka na Mori",
+   "Quiet Forest (test)"
+  ],
+  "shikimori_href": "https://shikimori.example.invalid/animes/z90004-test",
+  "items_count": {
+   "uploaded": 13,
+   "total": 13
+  },
+  "episodes_count": 13,
+  "teams": [
+   {
+    "id": 701,
+    "name": "Тестовая озвучка"
+   }
+  ]
+ }
+}

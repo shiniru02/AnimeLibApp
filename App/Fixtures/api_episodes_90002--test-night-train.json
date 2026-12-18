@@ -1,0 +1,340 @@
+{
+ "data": [
+  {
+   "id": 9000201,
+   "anime_id": 90002,
+   "name": null,
+   "number": "1",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 1,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000202,
+   "anime_id": 90002,
+   "name": null,
+   "number": "2",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 2,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000203,
+   "anime_id": 90002,
+   "name": null,
+   "number": "3",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 3,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000204,
+   "anime_id": 90002,
+   "name": null,
+   "number": "4",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 4,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000205,
+   "anime_id": 90002,
+   "name": null,
+   "number": "5",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 5,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000206,
+   "anime_id": 90002,
+   "name": null,
+   "number": "6",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 6,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000207,
+   "anime_id": 90002,
+   "name": null,
+   "number": "7",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 7,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000208,
+   "anime_id": 90002,
+   "name": null,
+   "number": "8",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 8,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000209,
+   "anime_id": 90002,
+   "name": null,
+   "number": "9",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 9,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000210,
+   "anime_id": 90002,
+   "name": null,
+   "number": "10",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 10,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000211,
+   "anime_id": 90002,
+   "name": null,
+   "number": "11",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 11,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000212,
+   "anime_id": 90002,
+   "name": null,
+   "number": "12",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 12,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000213,
+   "anime_id": 90002,
+   "name": null,
+   "number": "13",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 13,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000214,
+   "anime_id": 90002,
+   "name": null,
+   "number": "14",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 14,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000215,
+   "anime_id": 90002,
+   "name": null,
+   "number": "15",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 15,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000216,
+   "anime_id": 90002,
+   "name": null,
+   "number": "16",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 16,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000217,
+   "anime_id": 90002,
+   "name": null,
+   "number": "17",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 17,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000218,
+   "anime_id": 90002,
+   "name": null,
+   "number": "18",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 18,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000219,
+   "anime_id": 90002,
+   "name": null,
+   "number": "19",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 19,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000220,
+   "anime_id": 90002,
+   "name": null,
+   "number": "20",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 20,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000221,
+   "anime_id": 90002,
+   "name": null,
+   "number": "21",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 21,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000222,
+   "anime_id": 90002,
+   "name": null,
+   "number": "22",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 22,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000223,
+   "anime_id": 90002,
+   "name": null,
+   "number": "23",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 23,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  },
+  {
+   "id": 9000224,
+   "anime_id": 90002,
+   "name": null,
+   "number": "24",
+   "number_secondary": "",
+   "season": "1",
+   "item_number": 24,
+   "status": {
+    "id": 1,
+    "label": "Опубликовано"
+   },
+   "created_at": "2026-12-01T12:00:00.000000Z"
+  }
+ ]
+}

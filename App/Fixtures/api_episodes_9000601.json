@@ -1,0 +1,54 @@
+{
+ "data": {
+  "id": 9000601,
+  "anime_id": 90006,
+  "number": "1",
+  "season": "1",
+  "item_number": 1,
+  "players": [
+   {
+    "id": 90006011,
+    "player": "Animelib",
+    "episode_id": 9000601,
+    "views": 1200,
+    "team": {
+     "id": 701,
+     "name": "Тестовая озвучка"
+    },
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "video_domain": "main",
+    "video": {
+     "id": 9000601,
+     "quality": [
+      {
+       "href": "/test/90006/1_1080.mp4",
+       "quality": 1080,
+       "bitrate": 0
+      },
+      {
+       "href": "/test/90006/1_720.mp4",
+       "quality": 720,
+       "bitrate": 0
+      }
+     ]
+    },
+    "subtitles": [],
+    "timecode": [
+     {
+      "type": "opening",
+      "from": 90,
+      "to": 179
+     },
+     {
+      "type": "ending",
+      "from": 1290,
+      "to": 1379
+     }
+    ]
+   }
+  ]
+ }
+}
