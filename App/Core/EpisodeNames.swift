@@ -44,7 +44,7 @@ final class EpisodeNames {
         guard loading.insert(slug).inserted else { return }
         defer { loading.remove(slug) }
         var sid = shikimoriId
-        if sid == nil { sid = await API.shared.kikuTitleMeta(slug)?.shikimoriId }
+        if sid == nil { sid = await SitePriority.background { await API.shared.kikuTitleMeta(slug)?.shikimoriId } }
         guard let sid else { return }
 
         var c = URLComponents(string: Config.kikuAPIBase + "/titles/by-external")!

@@ -51,6 +51,18 @@ final class AnimeLibUITests: XCTestCase {
         checkButtonsAfterCancel("zoom dismiss")
     }
 
+    /// The site refused the episode list: that is said, not «Серий пока нет».
+    func testRefusedEpisodesAreNotNoEpisodes() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestRefuseEpisodes"]
+        app.launch()
+        try openTitle(episodes: false)
+        XCTAssertTrue(app.buttons["Повторить"].waitForExistence(timeout: 20), "the page offers to try again")
+        attachScreenshot("refused-episodes")
+        XCTAssertFalse(app.buttons["Серий пока нет"].exists, "nothing says the title has no episodes")
+        XCTAssertFalse(app.staticTexts["Нет серий"].exists)
+    }
+
     func testOpenEpisodeShowsPlayer() throws {
         try openPlayer()
         attachScreenshot("player")
@@ -132,14 +144,16 @@ final class AnimeLibUITests: XCTestCase {
         return app.navigationBars.buttons.matching(NSPredicate(format: "identifier != 'title.menu'")).firstMatch
     }
 
-    private func openTitle() throws {
+    private func openTitle(episodes: Bool = true) throws {
         XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
         let cells = app.buttons.matching(identifier: "anime.cell")
         let cell = (0..<min(cells.count, 12)).map { cells.element(boundBy: $0) }.first { $0.isHittable } ?? firstCell
         cell.tap()
         XCTAssertTrue(titleMenu.waitForExistence(timeout: 10), "the title page opened")
-        XCTAssertTrue(app.buttons.matching(identifier: "episode.row").firstMatch.waitForExistence(timeout: 10),
-                      "the episodes came")
+        if episodes {
+            XCTAssertTrue(app.buttons.matching(identifier: "episode.row").firstMatch.waitForExistence(timeout: 10),
+                          "the episodes came")
+        }
         // The opening animation is over.
         XCTAssertTrue(waitHittable(titleMenu), "the menu button can be pressed")
     }

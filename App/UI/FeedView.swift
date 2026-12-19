@@ -81,7 +81,7 @@ struct FeedView: View {
         .task { await loadAll() }
         // A title begun or made not begun again elsewhere: «Смотрю» follows.
         .onChange(of: store.history.count) { _, _ in
-            Task { await loadNotStarted() }
+            Task { await SitePriority.background { await loadNotStarted() } }
         }
     }
 
@@ -264,9 +264,12 @@ struct FeedView: View {
             if Task.isCancelled { return }
         }
         FeedCache.save(rows: rows, collections: nil, updates: updates, heroes: heroes, airing: airing)
-        await loadFresh()
-        await loadNextAir()
-        await loadNotStarted()
+        // Little signs on the covers: they give way to what the user opens.
+        await SitePriority.background {
+            await loadFresh()
+            await loadNextAir()
+            await loadNotStarted()
+        }
     }
 
     /// A title in «Смотрю» not begun (nothing watched here; on the site at
@@ -375,7 +378,7 @@ struct FeedView: View {
         if foreign != notAnime { withAnimation { notAnime = foreign } }
         // The fresh list: equal titles in the old one may lack AniList ids.
         withAnimation { airing = list }
-        await loadHeroes(from: list)
+        await SitePriority.background { await loadHeroes(from: list) }
     }
 
     /// The cards on top: the first airing titles with their wide backgrounds.
@@ -385,7 +388,7 @@ struct FeedView: View {
         let found = await withTaskGroup(of: (Int, FeedHero, String?)?.self) { group in
             for (i, a) in picks.enumerated() {
                 group.addTask {
-                    guard let d = try? await API.shared.details(a.slug) else { return nil }
+                    guard let d = await HeroInfo.get(a.slug) else { return nil }
                     return (i, FeedHero(anime: a, background: d.background, genres: d.genres), d.shikimoriId)
                 }
             }
@@ -504,6 +507,38 @@ struct FeedView: View {
         if unwatched.count > 6 { return Array(unwatched.dropLast(6)) }
         log("Лента: «\(title)» — в любимой озвучке новых серий пока нет")
         return []
+    }
+}
+
+/// What the cards on top need from a title's page, kept for a day: sixteen
+/// pages read at every launch were a sixth of what the site allows a minute.
+actor HeroInfo {
+    struct Info: Codable {
+        var background: URL?
+        var genres: [String]
+        var shikimoriId: String?
+        var at: Date
+    }
+    private static let shared = HeroInfo()
+    private let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("heroes.json")
+    private var items: [String: Info]
+
+    private init() {
+        let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Info].self, from: $0) } ?? [:]
+        items = saved.filter { Date().timeIntervalSince($0.value.at) < 86_400 }
+    }
+
+    static func get(_ slug: String) async -> Info? {
+        if let known = await shared.items[slug] { return known }
+        guard let d = try? await API.shared.details(slug) else { return nil }
+        let info = Info(background: d.background, genres: d.genres, shikimoriId: d.shikimoriId, at: Date())
+        await shared.keep(slug, info)
+        return info
+    }
+
+    private func keep(_ slug: String, _ info: Info) {
+        items[slug] = info
+        if let data = try? JSONEncoder().encode(items) { try? data.write(to: file, options: .atomic) }
     }
 }
 

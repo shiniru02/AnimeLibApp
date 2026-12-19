@@ -291,7 +291,7 @@ struct ContinueWatchingRow: View {
 
     private func findNext() async {
         for e in entries where Self.finished(e) && next[e.slug] == nil {
-            guard let episodes = try? await API.shared.episodes(e.slug),
+            guard let episodes = try? await SitePriority.background({ try await API.shared.episodes(e.slug) }),
                   let i = episodes.firstIndex(where: { $0.id == e.episodeId }) else { continue }
             let following: Episode? = i + 1 < episodes.count ? episodes[i + 1] : nil
             withAnimation { next[e.slug] = .some(following) }

@@ -99,7 +99,7 @@ final class SiteSync {
         guard knownLength(id) == nil, endings[id] == nil, !lookingUp.contains(id) else { return }
         lookingUp.insert(id)
         Task {
-            if let r = try? await API.shared.episode(id),
+            if let r = try? await SitePriority.background({ try await API.shared.episode(id) }),
                let e = r.translations.compactMap({ $0.ending?.from }).max(), e > 0 {
                 endings[id] = e
             }
@@ -443,7 +443,7 @@ final class SiteSync {
                                                               status: p.status, translation: p.translation)
                         bookmarks[p.slug] = SiteBookmark(episodeId: ep.id, position: p.seconds, status: p.status,
                                                          updated: Date())
-                    } catch let e as APIError where e.status >= 400 && e.status < 500 {
+                    } catch let e as APIError where e.status >= 400 && e.status < 500 && e.status != 429 {
                         log("Сайт отказал в сохранении (\(e.localizedDescription)), убираю из очереди")
                     } catch {
                         ok = false

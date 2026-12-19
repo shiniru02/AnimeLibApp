@@ -131,7 +131,7 @@ final class DownloadManager {
         log("Скачивание нескольких серий: \(anime.title), \(picks.count) шт.")
         for ep in picks {
             if let i = items[ep.id], i.isActive || i.state == .done { continue }
-            guard let info = try? await API.shared.episode(ep.id) else {
+            guard let info = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
                 log("Серия \(ep.number): не удалось узнать озвучки, пропускаю")
                 continue
             }

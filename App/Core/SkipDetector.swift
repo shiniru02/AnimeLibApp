@@ -292,7 +292,7 @@ actor SkipDetector {
         for j in order {
             if candidates.count >= 2 || Task.isCancelled { break }
             let ep = episodes[j]
-            guard let r = try? await API.shared.episode(ep.id) else {
+            guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
                 failed = true
                 continue
             }

@@ -370,7 +370,7 @@ extension PlayerModel {
                 self.applySkips(combined.isEmpty ? found : combined, problem: why, site: site, token: token, translation: t)
             }
             guard token == self.loadToken, let nextEp,
-                  let r = try? await API.shared.episode(nextEp.id),
+                  let r = try? await SitePriority.background({ try await API.shared.episode(nextEp.id) }),
                   let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
             else { return }
             _ = await SkipDetector.shared.segments(slug: slug, anime: titleAnime, episodes: list, episode: nextEp, translation: same)

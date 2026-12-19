@@ -3,7 +3,10 @@ import Foundation
 struct APIError: LocalizedError {
     let status: Int
     let message: String
-    var errorDescription: String? { status > 0 ? "\(message) (HTTP \(status))" : message }
+    var errorDescription: String? {
+        if status == 429 { return "Сайт просит подождать: слишком много запросов. Попробуйте через минуту." }
+        return status > 0 ? "\(message) (HTTP \(status))" : message
+    }
 }
 
 /// Client for the API the website itself uses (`/api` on the *LIB hosts).
@@ -39,38 +42,57 @@ final class API {
         ]
     }
 
-    /// GET/POST with the token, one refresh on 401 and one wait on 429.
+    private let answers = SiteAnswers()
+
+    /// GET/POST with the token, one refresh on 401; after a 429 the queue
+    /// waits and asks again.
     func call(_ path: String, query: [(String, String)] = [], method: String = "GET",
               body: [String: Any]? = nil, auth: Bool = true) async throws -> JSON {
         let target = url(path, query)
+        // A change is always what the user just did, whoever sends it.
+        let priority: SitePriority = method == "GET" ? SitePriority.current : .screen
         var token: String?
         if auth { token = await Auth.shared.accessToken() }
-        var (data, status, response) = try await send(target, method: method, body: body, token: token)
+        let key = method == "GET" && body == nil ? (token == nil ? "- " : "+ ") + target.absoluteString : nil
+        let kept = key.flatMap { SiteAnswers.keeps(path) ? $0 : nil }
+        if let kept, priority == .background, let data = answers.get(kept, maxAge: SiteAnswers.fresh),
+           let json = try? JSON.parse(data) { return json }
+        let last = kept.flatMap { answers.get($0) }
+        let payload = try body.map { try JSONSerialization.data(withJSONObject: $0) }
 
-        if status == 401, token != nil {
-            if (try? await Auth.shared.refresh()) != nil {
-                token = await Auth.shared.accessToken()
-                (data, status, response) = try await send(target, method: method, body: body, token: token)
+        func ask(_ token: String?) async throws -> SiteQueue.Answer {
+            try await SiteQueue.shared.run(key: key, priority: priority, patient: last == nil) {
+                var a = try await self.send(target, method: method, body: payload, token: token)
+                // Requests without the account have a count of their own on the site.
+                if !auth { a.left = nil }
+                return a
             }
         }
-        if status == 429 {
-            let wait = min(max(Int(response?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 5, 1), 15)
-            log("429, жду \(wait) с")
-            try await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000_000)
-            (data, status, response) = try await send(target, method: method, body: body, token: token)
+        var answer = try await ask(token)
+        if answer.status == 401, token != nil, (try? await Auth.shared.refresh()) != nil {
+            token = await Auth.shared.accessToken()
+            answer = try await ask(token)
+        }
+        if answer.status == 429, let last, let json = try? JSON.parse(last) {
+            log("Сайт отказал (429), показываю прошлый ответ: \(path)")
+            return json
         }
 
-        let json = (try? JSON.parse(data)) ?? .null
-        if status >= 400 {
-            let message = json["message"].string ?? json["error"].string ?? HTTPURLResponse.localizedString(forStatusCode: status)
-            throw APIError(status: status, message: message)
+        let json = (try? JSON.parse(answer.data)) ?? .null
+        if answer.status >= 400 {
+            let message = json["message"].string ?? json["error"].string ?? HTTPURLResponse.localizedString(forStatusCode: answer.status)
+            throw APIError(status: answer.status, message: message)
         }
+        if let kept { answers.set(kept, answer.data) }
         return json
     }
 
-    private func send(_ url: URL, method: String, body: [String: Any]?, token: String?) async throws -> (Data, Int, HTTPURLResponse?) {
+    private func send(_ url: URL, method: String, body: Data?, token: String?) async throws -> SiteQueue.Answer {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-UITestFixtures") { return Self.fixture(url, method: method) }
+        if ProcessInfo.processInfo.arguments.contains("-UITestFixtures") {
+            let (data, status, _) = Self.fixture(url, method: method)
+            return SiteQueue.Answer(data: data, status: status, retryAfter: status == 429 ? 1 : nil)
+        }
         #endif
         // 15 seconds, not the system's minute: a stuck request never holds a screen up.
         var req = URLRequest(url: url, timeoutInterval: 15)
@@ -79,16 +101,18 @@ final class API {
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+            req.httpBody = body
         }
         let started = Date()
         do {
             let (data, response) = try await session.data(for: req)
             let http = response as? HTTPURLResponse
             let status = http?.statusCode ?? 0
+            let left = http?.value(forHTTPHeaderField: "X-RateLimit-Remaining").flatMap { Int($0) }
             let ms = Int(Date().timeIntervalSince(started) * 1000)
-            log("\(method) \(url.path)\(url.query.map { "?" + $0.prefix(80) } ?? "") → \(status) (\(ms) мс\(token != nil ? ", с входом" : ""))")
-            return (data, status, http)
+            log("\(method) \(url.path)\(url.query.map { "?" + $0.prefix(80) } ?? "") → \(status) (\(ms) мс\(token != nil ? ", с входом" : "")\(left.map { ", ещё \($0)" } ?? ""))")
+            return SiteQueue.Answer(data: data, status: status, left: left,
+                                    retryAfter: http?.value(forHTTPHeaderField: "Retry-After").flatMap { Double($0) })
         } catch {
             log("\(method) \(url.path) → ошибка: \(error.localizedDescription)")
             throw error
@@ -103,6 +127,10 @@ final class API {
             .replacingOccurrences(of: "/", with: "_")
         if let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .first(where: { $0.name == "anime_id" })?.value { name += "_" + id }
+        // The site refusing episode lists, as when too much was asked of it.
+        if ProcessInfo.processInfo.arguments.contains("-UITestRefuseEpisodes"), url.path == "/api/episodes" {
+            return (Data("{}".utf8), 429, nil)
+        }
         guard method == "GET", let file = Bundle.main.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: file) else {
             log("Фикстура: нет \(method) \(name)")
@@ -234,7 +262,10 @@ final class API {
 
     private func fetchServers() async -> [VideoServer] {
         do {
-            let json = try await call("/constants", query: [("fields[]", "videoServers")], auth: false)
+            // Whoever asked first, a video may be waiting for it.
+            let json = try await SitePriority.$current.withValue(.screen) {
+                try await call("/constants", query: [("fields[]", "videoServers")], auth: false)
+            }
             let servers = json.data["videoServers"].array.compactMap { s -> VideoServer? in
                 guard let id = s["id"].string, let url = s["url"].string else { return nil }
                 let sites = s["site_ids"].array.compactMap { $0.int }
@@ -280,7 +311,7 @@ final class API {
         do {
             _ = try await call("/anime/\(animeId)/players/\(translationId)/view", method: "POST", body: [:])
             return true
-        } catch let e as APIError {
+        } catch let e as APIError where e.status != 429 {
             log("Отметка просмотра: \(e.localizedDescription)")
             return nil
         } catch {

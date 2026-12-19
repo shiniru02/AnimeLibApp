@@ -97,7 +97,7 @@ enum NotAnime {
         }
         var mal: [String: Int] = [:]
         for a in bare {
-            if let sid = try? await API.shared.details(a.slug).shikimoriId, let m = Int(sid) { mal[a.slug] = m }
+            if let sid = try? await SitePriority.background({ try await API.shared.details(a.slug).shikimoriId }), let m = Int(sid) { mal[a.slug] = m }
         }
         if !mal.isEmpty {
             let (_, byMal) = await WideArt.countries(malIds: Array(mal.values))

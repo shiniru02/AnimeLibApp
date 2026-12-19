@@ -50,7 +50,7 @@ struct AnimeDetailView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 header
-                if let error, details == nil {
+                if let error, details == nil || episodes.isEmpty {
                     ErrorView(message: error) { Task { await load() } }
                         .padding(.top, 40)
                 } else {
@@ -162,9 +162,12 @@ struct AnimeDetailView: View {
                     .transition(.opacity)
             }
 
-            watchButton
-                .padding(.horizontal, 16)
-                .padding(.bottom, 20)
+            // Not loaded isn't «no episodes»: «Повторить» below is the button then.
+            if error == nil || !episodes.isEmpty {
+                watchButton
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 20)
+            }
         }
         .animation(.default, value: details != nil)
     }
@@ -805,10 +808,12 @@ struct AnimeDetailView: View {
         _ = await site
         await shared
         do {
-            let (dd, ee) = try await (d, e)
+            let dd = try await d
+            // What came is shown even when the episodes didn't.
+            withAnimation { details = dd }
+            let ee = try await e
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
-            withAnimation { details = dd }
             if related.isEmpty {
                 Task {
                     if let items = try? await API.shared.franchise(of: dd.anime) {
@@ -842,7 +847,7 @@ struct AnimeDetailView: View {
                 await EpisodeThumbnails.shared.prefetch(first)
             }
         } catch {
-            if details == nil { self.error = error.localizedDescription }
+            if details == nil || episodes.isEmpty { self.error = error.localizedDescription }
             log("Тайтл \(anime.slug): \(error.localizedDescription)")
         }
         loading = false

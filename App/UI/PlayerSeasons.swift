@@ -72,7 +72,7 @@ extension API {
 
     /// Starts finding the seasons in the background, for the player.
     func warmFranchise(_ anime: Anime) {
-        Task(priority: .utility) { _ = try? await self.franchise(of: anime) }
+        Task(priority: .utility) { _ = try? await SitePriority.background { try await self.franchise(of: anime) } }
     }
 
     private func walkFranchise(_ anime: Anime) async throws -> [RelatedTitle] {

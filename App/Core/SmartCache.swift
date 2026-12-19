@@ -319,7 +319,7 @@ final class SmartCache {
     /// nil: stopped on purpose, to be taken up again.
     private func fetch(_ job: Job) async -> Bool? {
         let ep = job.episode
-        guard let r = try? await API.shared.episode(ep.id) else { return false }
+        guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else { return false }
         let list = TranslationPicker.sorted(r.translations)
         guard let t = TranslationPicker.choose(list, slug: job.anime.slug), t.isNative,
               let q = t.pick(Prefs.streamQuality) else {

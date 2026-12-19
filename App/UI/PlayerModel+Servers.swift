@@ -303,7 +303,7 @@ extension PlayerModel {
                 let nextAnime = self.anime
                 let curTeam = self.current
                 Task {
-                    if let r = try? await API.shared.episode(nextEp.id) {
+                    if let r = try? await SitePriority.background({ try await API.shared.episode(nextEp.id) }) {
                         let kodiks = r.translations.filter(\.isKodik)
                         _ = await OpenSkips.shared.segments(anime: nextAnime, episode: nextEp, target: curTeam, kodikCandidates: kodiks)
                     }

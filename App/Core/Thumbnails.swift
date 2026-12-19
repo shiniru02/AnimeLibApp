@@ -87,7 +87,7 @@ actor EpisodeThumbnails {
             if FileManager.default.fileExists(atPath: saved.path) {
                 asset = AVURLAsset(url: saved)
             } else {
-                let r = try await API.shared.episode(id)
+                let r = try await SitePriority.background { try await API.shared.episode(id) }
                 guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
                       let q = t.qualities.last, let url = await API.shared.videoURLs(t, q).first else { return nil }
                 let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
@@ -135,7 +135,7 @@ actor EpisodeThumbnails {
             if FileManager.default.fileExists(atPath: saved.path) {
                 asset = AVURLAsset(url: saved)
             } else {
-                let r = try await API.shared.episode(id)
+                let r = try await SitePriority.background { try await API.shared.episode(id) }
                 guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
                       let q = t.qualities.last else {
                     noVideo.insert(id)
