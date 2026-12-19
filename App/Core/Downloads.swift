@@ -832,6 +832,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
         do {
             try? fm.removeItem(at: dest)
             try fm.moveItem(at: location, to: dest)
+            try? fm.removeItem(at: DownloadManager.part(id))
             main { DownloadManager.shared.saved(id, file: name, bytes: bytes) }
         } catch {
             main { DownloadManager.shared.failed(id, task: nil, error: error, resumeData: nil) }
