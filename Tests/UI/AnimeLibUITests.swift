@@ -58,10 +58,7 @@ final class AnimeLibUITests: XCTestCase {
 
     func testCollapseToMiniAndBack() throws {
         try openPlayer()
-        // Swipe the video down: the player shrinks into the small window.
-        let video = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
-        let down = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
-        video.press(forDuration: 0.05, thenDragTo: down, withVelocity: .fast, thenHoldForDuration: 0)
+        shrink()
         // The screen stays in the tree while small (it holds the small window),
         // so the small window's own size tells which state it is in.
         let mini = app.descendants(matching: .any)["player.mini"]
@@ -70,6 +67,45 @@ final class AnimeLibUITests: XCTestCase {
         mini.tap()
         XCTAssertTrue(wait({ !self.isSmall(mini) }), "the player opened again")
         XCTAssertTrue(playerScreen.exists, "the player screen is shown")
+    }
+
+    /// Closing the player and opening another episode at once: the second
+    /// screen must come up, not be swept away by the end of the closing.
+    func testReopenRightAfterClose() throws {
+        try openPlayer()
+        shrink()
+        let mini = app.descendants(matching: .any)["player.mini"]
+        XCTAssertTrue(wait({ self.isSmall(mini) }), "the player shrank into the small window")
+        let first = mini.label
+        // Both spots are found first, so nothing comes between the two taps.
+        let rows = app.buttons.matching(identifier: "episode.row")
+        XCTAssertTrue(waitHittable(rows.element(boundBy: 1)), "another episode can be pressed")
+        let another = spot(rows.element(boundBy: 1))
+        // The small window is one button for the test, so its X is found by place.
+        let window = mini.frame
+        let cross = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: window.maxX - 22, dy: window.minY + 22))
+        cross.tap()
+        another.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player screen is shown")
+        // Longer than the closing and its safety net (0.9 s) together.
+        Thread.sleep(forTimeInterval: 2)
+        attachScreenshot("reopened")
+        XCTAssertTrue(playerScreen.exists, "the player screen stayed")
+        XCTAssertFalse(isSmall(mini), "it is open, not small")
+        XCTAssertNotEqual(mini.label, first, "it is the other episode")
+    }
+
+    private func spot(_ e: XCUIElement) -> XCUICoordinate {
+        let f = e.frame
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY))
+    }
+
+    /// Swipes the video down: the player shrinks into the small window.
+    private func shrink() {
+        let video = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        let down = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        video.press(forDuration: 0.05, thenDragTo: down, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     /// The small window is on screen at its own size, not blown up over the video.
