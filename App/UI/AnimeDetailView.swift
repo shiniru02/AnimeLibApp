@@ -680,8 +680,8 @@ struct AnimeDetailView: View {
         pickMode = nil
     }
 
-    /// The dubs of the AnimeLib player for this title, from its first
-    /// episode; the one chosen for the title comes first and is picked.
+    /// The dubs of this title, AnimeLib's player first, then Kodik's, from
+    /// its first episode; the one chosen for the title comes first and is picked.
     private func loadDubs() async {
         guard sel.dubs.isEmpty, !episodes.isEmpty else { return }
         // Several episodes: the first may have no AnimeLib player at all, or
@@ -690,17 +690,17 @@ struct AnimeDetailView: View {
         probe += episodes.filter { selected.contains($0.id) }.prefix(2)
         var ids = Set<Int>()
         probe = probe.filter { ids.insert($0.id).inserted }
-        var natives: [Translation] = []
+        var found: [Translation] = []
         for ep in probe {
             guard let info = try? await API.shared.episode(ep.id) else { continue }
             Store.shared.rememberTeams(info.translations)
-            natives += info.translations.filter(\.isNative)
-            if natives.count >= 2 { break }
+            found += info.translations.filter(\.isSupported)
+            if found.count >= 2 { break }
         }
-        natives = TranslationPicker.sorted(natives)
+        found = TranslationPicker.sorted(found)
         var seen = Set<String>()
         var list: [DubChoice] = []
-        for t in natives {
+        for t in found {
             let d = DubChoice(teamId: t.teamId, name: t.team)
             if seen.insert(d.id).inserted { list.append(d) }
         }
@@ -713,7 +713,7 @@ struct AnimeDetailView: View {
         if sel.dub == nil || !list.contains(sel.dub!) {
             if let favorite {
                 sel.dub = favorite
-            } else if let chosen = TranslationPicker.choose(natives, slug: anime.slug) {
+            } else if let chosen = TranslationPicker.choose(found, slug: anime.slug) {
                 sel.dub = DubChoice(teamId: chosen.teamId, name: chosen.team)
             } else {
                 sel.dub = list.first

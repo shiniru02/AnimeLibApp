@@ -395,6 +395,12 @@ extension PlayerModel {
                 }
                 return
             }
+            if offlineItem != nil, current?.isKodik == true {
+                log("Скачанный файл не открылся, беру видео у Kodik")
+                offlineItem = nil
+                renewKodikLink("файл на телефоне не открылся", paused: !autoplay || openPaused)
+                return
+            }
             if let e = item.error as NSError?, Self.isNetwork(e) { networkFailed = true }
             // Broke off on the way: the next try goes on from the same spot.
             if settledAt != nil, pendingSeek == nil {

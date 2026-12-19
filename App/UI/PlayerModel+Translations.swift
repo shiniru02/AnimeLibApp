@@ -32,9 +32,12 @@ extension PlayerModel {
         cutOff = false
         openPaused = false
 
-        kodikQualities = []
+        // On the phone already: no need to ask Kodik for links.
+        let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
+        let kodikSaved = t.isKodik ? saved.flatMap { d in wanted == nil || wanted == d.quality ? d : nil } : nil
+        kodikQualities = kodikSaved.map { [$0.quality] } ?? []
         var kodikStream: (quality: Int, url: URL)?
-        if t.isKodik, let src = t.src, let url = URL.lib(src) {
+        if t.isKodik, kodikSaved == nil, let src = t.src, let url = URL.lib(src) {
             let token = loadToken
             // Kodik's video files, played here like AnimeLib's; its web
             // player only when they can't be had.
@@ -49,14 +52,14 @@ extension PlayerModel {
                 log("Kodik: \(t.team) · \(t.typeLabel) · \(q)p в плеере приложения")
             }
         }
-        if t.isKodik, kodikStream == nil, !kodikWebOnly, Self.isAway {
+        if t.isKodik, kodikSaved == nil, kodikStream == nil, !kodikWebOnly, Self.isAway {
             // iOS cuts requests of an app in the background: not Kodik's fault.
             log("Kodik: приложение свёрнуто, ссылка не получена — открою при возврате")
             cutOff = true
             cutOffSpot = position
             return
         }
-        if t.isKodik, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
+        if t.isKodik, kodikSaved == nil, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
             player.pause()
             player.replaceCurrentItem(with: nil)
             quality = nil
@@ -89,11 +92,12 @@ extension PlayerModel {
         }
 
         // A downloaded episode keeps the quality it was saved in.
-        let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
-        let q = kodikStream.map { Translation.Quality(href: $0.url.absoluteString, quality: $0.quality) }
+        let q = kodikSaved.map { Translation.Quality(href: "", quality: $0.quality) }
+            ?? kodikStream.map { Translation.Quality(href: $0.url.absoluteString, quality: $0.quality) }
             ?? wanted.flatMap { w in t.qualities.first { $0.quality == w } }
             ?? saved.flatMap { d in t.qualities.first { $0.quality == d.quality } }
             ?? t.pick(Prefs.streamQuality)
+        if kodikSaved != nil { Task { await otherKodikQualities(t) } }
         guard let q else {
             mode = .message("У этого варианта нет видео.")
             return
@@ -141,6 +145,13 @@ extension PlayerModel {
         startCandidate()
         if !t.subtitles.isEmpty { Task { await loadSubtitles(t) } }
         findSkips(t)
+    }
+
+    /// A saved Kodik episode offers the other qualities too, with internet.
+    private func otherKodikQualities(_ t: Translation) async {
+        guard let page = t.src.flatMap({ URL.lib($0) }), let links = await Self.kodikLinks(page, false),
+              !links.isEmpty, current == t, mode == .native else { return }
+        kodikQualities = Set(links.keys).union(kodikQualities).sorted(by: >)
     }
 
     private func loadSubtitles(_ t: Translation) async {

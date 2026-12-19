@@ -395,7 +395,7 @@ struct PlayerScreen: View {
     /// Saves the episode on the phone for watching without internet.
     private var downloadButton: some View {
         let item = DownloadManager.shared.item(model.episode.id)
-        let available = model.current?.isNative == true
+        let available = !model.qualityChoices.isEmpty
         return Button { showDownload = true } label: {
             DownloadIcon(item: item, available: available)
                 .frame(width: 38, height: 38)

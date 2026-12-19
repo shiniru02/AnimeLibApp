@@ -67,6 +67,14 @@ actor KodikStream {
         return links
     }
 
+    /// The whole file behind a stream: its address is the stream's without
+    /// the «:hls:» tail. nil when the address looks different.
+    static func file(_ stream: URL) -> URL? {
+        let s = stream.absoluteString
+        if let r = s.range(of: ".mp4:hls:") { return URL(string: String(s[..<r.lowerBound]) + ".mp4") }
+        return stream.pathExtension == "mp4" ? stream : nil
+    }
+
     /// The script says where to post, base64-encoded; "/ftor" when it can't be read.
     private func endpoint(page: String, base: String) async -> String {
         guard let script = Self.match(#"src="(/assets/js/app\.player[^"]*\.js)""#, page) else { return "/ftor" }

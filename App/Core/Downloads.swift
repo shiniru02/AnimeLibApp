@@ -50,6 +50,10 @@ final class DownloadManager {
     private(set) var titles: [String: DownloadTitle] = [:]
 
     @ObservationIgnored private var tasks: [Int: URLSessionDownloadTask] = [:]
+    /// Kodik episodes a new address is being asked for, and when each was
+    /// last given one: a file refused right after that has failed.
+    @ObservationIgnored private var renewing: Set<Int> = []
+    @ObservationIgnored private var renewedAt: [Int: Date] = [:]
     /// Given by iOS when it woke the app for finished downloads; called once
     /// everything is saved, so iOS can put the app back to sleep.
     @ObservationIgnored var backgroundCompletion: (() -> Void)?
@@ -105,23 +109,46 @@ final class DownloadManager {
     /// Starts downloading an episode in the given dub and quality.
     func start(anime: Anime, animeId: Int?, episodes: [Episode], episode: Episode,
                translation t: Translation, quality: Int) async {
-        guard t.isNative, items[episode.id]?.isActive != true,
-              let q = t.qualities.first(where: { $0.quality == quality }) ?? t.pick(quality) else { return }
-        let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
-        guard !urls.isEmpty else { return }
+        guard items[episode.id]?.isActive != true, let source = await Self.source(t, quality: quality),
+              items[episode.id]?.isActive != true else { return }
         removeFiles(episode.id)
         var title = titles[anime.slug] ?? DownloadTitle(anime: anime, animeId: animeId, episodes: episodes)
         if !episodes.isEmpty { title.episodes = episodes }
         if title.animeId == nil { title.animeId = animeId }
         titles[anime.slug] = title
         items[episode.id] = DownloadItem(id: episode.id, anime: anime, animeId: animeId, episode: episode,
-                                         translation: t, quality: q.quality, state: .waiting,
-                                         urls: urls, added: Date())
-        log("Скачивание: \(anime.title), \(episode.label), \(t.team), \(q.quality)p")
+                                         translation: t, quality: source.quality, state: .waiting,
+                                         urls: source.urls, added: Date())
+        log("Скачивание: \(anime.title), \(episode.label), \(t.team), \(source.quality)p\(t.isKodik ? ", Kodik" : "")")
+        if source.urls.isEmpty { noFile(episode.id) }
         LiveDownloads.shared.prepareCover(anime)
         save()
         pump()
         if !t.subtitles.isEmpty { Task { await fetchSubtitles(episode.id, t) } }
+    }
+
+    /// Where a dub's file is, in this quality or the nearest to it: on
+    /// AnimeLib's servers, or the file Kodik gives. No addresses: Kodik
+    /// didn't give them now.
+    static func source(_ t: Translation, quality: Int, fresh: Bool = false) async -> (quality: Int, urls: [URL])? {
+        if t.isNative {
+            guard let q = t.qualities.first(where: { $0.quality == quality }) ?? t.pick(quality) else { return nil }
+            let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
+            return urls.isEmpty ? nil : (q.quality, urls)
+        }
+        guard t.isKodik, let page = t.src.flatMap({ URL.lib($0) }) else { return nil }
+        let files = (await PlayerModel.kodikLinks(page, fresh) ?? [:]).compactMapValues(KodikStream.file)
+        let have = files.keys.sorted(by: >)
+        let limit = quality == 0 ? Int.max : quality
+        guard let q = have.first(where: { $0 <= limit }) ?? have.last, let url = files[q] else { return (quality, []) }
+        return (q, [url])
+    }
+
+    /// The dub for one of several episodes: the one picked, AnimeLib's
+    /// player before Kodik, else the one this title is watched in.
+    static func dub(_ list: [Translation], teamId: Int?, slug: String) -> Translation? {
+        let sorted = TranslationPicker.sorted(list)
+        return teamId.flatMap { id in sorted.first { $0.teamId == id } } ?? TranslationPicker.choose(sorted, slug: slug)
     }
 
     /// Several episodes at once, one after another: each in the dub picked
@@ -135,15 +162,12 @@ final class DownloadManager {
                 log("Серия \(ep.number): не удалось узнать озвучки, пропускаю")
                 continue
             }
-            let natives = TranslationPicker.sorted(info.translations).filter(\.isNative)
-            let sameTeam = teamId.flatMap { id in natives.first { $0.teamId == id } }
-            guard let t = sameTeam ?? TranslationPicker.choose(natives, slug: anime.slug),
-                  let q = t.pick(quality) else {
-                log("Серия \(ep.number): нет озвучки из плеера AnimeLib, пропускаю")
+            guard let t = Self.dub(info.translations, teamId: teamId, slug: anime.slug) else {
+                log("Серия \(ep.number): нет озвучки, пропускаю")
                 continue
             }
             await start(anime: anime, animeId: animeId ?? info.animeId, episodes: all, episode: ep,
-                        translation: t, quality: q.quality)
+                        translation: t, quality: quality)
         }
     }
 
@@ -195,11 +219,48 @@ final class DownloadManager {
 
     func retry(_ id: Int) {
         guard var i = items[id], i.state == .failed else { return }
-        i.state = .waiting
         i.error = nil
+        // Kodik's address lives a few hours: a new one for every try.
+        if i.translation.isKodik {
+            items[id] = i
+            renew(id)
+            return
+        }
+        i.state = .waiting
         items[id] = i
         save()
         pump()
+    }
+
+    /// Asks Kodik for the file's address again and downloads from it.
+    private func renew(_ id: Int) {
+        guard var i = items[id], !renewing.contains(id) else { return }
+        renewing.insert(id)
+        // Waiting, but not for its turn: pump leaves it alone.
+        i.state = .waiting
+        items[id] = i
+        log("Скачивание серии \(i.episode.number): прошу у Kodik новую ссылку")
+        Task {
+            let source = await Self.source(i.translation, quality: i.quality, fresh: true)
+            renewing.remove(id)
+            guard var now = items[id], now.isActive else { return }
+            now.urls = source?.urls ?? []
+            now.urlIndex = 0
+            now.received = 0
+            items[id] = now
+            try? FileManager.default.removeItem(at: Self.folder().appendingPathComponent("\(id).resume"))
+            if now.urls.isEmpty { noFile(id) } else { save() }
+            pump()
+        }
+    }
+
+    private func noFile(_ id: Int) {
+        guard var i = items[id] else { return }
+        log("Скачивание серии \(i.episode.number): Kodik не дал файл")
+        i.state = .failed
+        i.error = "Kodik не дал файл, попробуйте ещё раз"
+        items[id] = i
+        save()
     }
 
     // MARK: Transfers
@@ -208,7 +269,7 @@ final class DownloadManager {
     /// Ones that were already loading (before a restart) go first.
     private func pump() {
         let queued = items.values
-            .filter { $0.isActive && tasks[$0.id] == nil }
+            .filter { $0.isActive && tasks[$0.id] == nil && !renewing.contains($0.id) }
             .sorted { ($0.state == .downloading ? 0 : 1, $0.added) < ($1.state == .downloading ? 0 : 1, $1.added) }
         for i in queued where tasks.count < Self.atOnce {
             begin(i.id)
@@ -320,6 +381,12 @@ final class DownloadManager {
         tasks[id] = nil
         guard var i = items[id] else { return }
         log("Скачивание серии id \(id): сервер \(i.urls[safe: i.urlIndex]?.host ?? "?") ответил \(status)")
+        if i.translation.isKodik, renewedAt[id].map({ Date().timeIntervalSince($0) > 60 }) ?? true {
+            renewedAt[id] = Date()
+            renew(id)
+            pump()
+            return
+        }
         VideoWarmup.shared.forget(i.urls[safe: i.urlIndex]?.host)
         if i.urlIndex + 1 < i.urls.count {
             i.urlIndex += 1

@@ -145,13 +145,13 @@ struct DownloadPopover: View {
         VStack(alignment: .leading, spacing: 0) {
             if let item {
                 saved(item)
-            } else if let t = model.current, t.isNative {
+            } else if let t = model.current, !model.qualityChoices.isEmpty {
                 Text("Скачать серию")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 14)
                     .frame(height: 30, alignment: .bottom)
-                ForEach(t.qualities.map(\.quality), id: \.self) { q in
+                ForEach(model.qualityChoices, id: \.self) { q in
                     Button {
                         done()
                         Task {
@@ -175,7 +175,7 @@ struct DownloadPopover: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                Text("Серии из Kodik скачать нельзя. Чтобы скачать, выберите озвучку из плеера AnimeLib.")
+                Text("Kodik не дал файл этой серии. Выберите другую озвучку или попробуйте позже.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
