@@ -1,6 +1,31 @@
 import AVFoundation
 import Foundation
 
+/// What a video has loaded, kept up to date as the player reports it. Asking
+/// the item itself on a tap waits for the player's own threads: when those
+/// were stuck, the whole screen froze.
+final class BufferWatch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ranges: [CMTimeRange] = []
+    private var observation: NSKeyValueObservation?
+
+    init(_ item: AVPlayerItem) {
+        observation = item.observe(\.loadedTimeRanges, options: [.initial, .new]) { [weak self] _, change in
+            guard let self, let new = change.newValue else { return }
+            self.lock.lock()
+            self.ranges = new.map(\.timeRangeValue)
+            self.lock.unlock()
+        }
+    }
+
+    /// Seconds of video loaded from this spot on.
+    func buffered(from now: Double) -> Double {
+        lock.lock()
+        defer { lock.unlock() }
+        return VideoWarmup.buffered(ranges, from: now)
+    }
+}
+
 /// Gets the video behind «Продолжить» ready while the title page is still on
 /// screen, and finds which video server answers fastest.
 ///
@@ -15,7 +40,7 @@ final class VideoWarmup {
     private var assets: [URL: (asset: AVURLAsset, at: Date)] = [:]
     /// The next episode, read up to where it starts by a silent player of
     /// its own, paused: the switch to it then plays what is already here.
-    private var prerolled: (url: URL, player: AVPlayer, start: Double?, at: Date)?
+    private var prerolled: (url: URL, player: AVPlayer, buffer: BufferWatch, start: Double?, at: Date)?
     private var prerolling: AVPlayer?
     private var order: [String: (urls: [URL], at: Date)] = [:]
     private var warming: Set<Int> = []
@@ -44,9 +69,9 @@ final class VideoWarmup {
     }
 
     /// The episode read ahead for this address, with the spot it waits at
-    /// and how many seconds of video it holds.
+    /// and what it has loaded.
     /// Its player is handed over: an item can't move to another player.
-    func takePlayer(_ url: URL) -> (player: AVPlayer, start: Double?, buffered: Double)? {
+    func takePlayer(_ url: URL) -> (player: AVPlayer, buffer: BufferWatch, start: Double?)? {
         guard let p = prerolled, p.url == url, let item = p.player.currentItem else { return nil }
         prerolled = nil
         assets[url] = nil
@@ -55,14 +80,17 @@ final class VideoWarmup {
             return nil
         }
         p.player.isMuted = false
-        return (p.player, p.start, Self.buffered(item))
+        return (p.player, p.buffer, p.start)
     }
 
     /// Seconds of video loaded from where the item stands.
     static func buffered(_ item: AVPlayerItem) -> Double {
-        let now = item.currentTime().seconds
+        buffered(item.loadedTimeRanges.map(\.timeRangeValue), from: item.currentTime().seconds)
+    }
+
+    nonisolated static func buffered(_ ranges: [CMTimeRange], from now: Double) -> Double {
         // A seek with tolerance can stand a little before the loaded range.
-        for r in item.loadedTimeRanges.map(\.timeRangeValue)
+        for r in ranges
         where r.end.seconds > now && r.start.seconds <= now + 3 {
             return r.end.seconds - max(now, r.start.seconds)
         }
@@ -109,6 +137,7 @@ final class VideoWarmup {
         let item = AVPlayerItem(asset: asset)
         item.allowedAudioSpatializationFormats = []
         item.preferredForwardBufferDuration = 6
+        let buffer = BufferWatch(item)
         prerolled?.player.replaceCurrentItem(with: nil)
         prerolled = nil
         prerolling?.replaceCurrentItem(with: nil)
@@ -133,7 +162,7 @@ final class VideoWarmup {
         if p.status == .readyToPlay { _ = await p.preroll(atRate: 1) }
         guard prerolling === p else { return }
         prerolling = nil
-        prerolled = (url, p, start, Date())
+        prerolled = (url, p, buffer, start, Date())
         try? await Task.sleep(nanoseconds: 3_000_000_000)
         guard prerolled?.player === p else { return }
         log("Серия \(episode.number) ждёт в буфере\(start.map { " с \(Timecode.display($0))" } ?? ""): \(String(format: "%.1f", Self.buffered(item))) с видео")

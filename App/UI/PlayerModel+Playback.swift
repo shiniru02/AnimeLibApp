@@ -357,6 +357,7 @@ extension PlayerModel {
 
     func tick(_ t: Double) {
         guard t.isFinite, mode == .native else { return }
+        playerTime = t
         // The first moment the picture really moves (the player can say it
         // plays before the file is even read).
         if waitingFirstFrame, autoplay, settledAt != nil, player.rate > 0 {

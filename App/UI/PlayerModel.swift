@@ -136,6 +136,10 @@ final class PlayerModel {
     @ObservationIgnored var jumpTask: Task<Void, Never>?
     @ObservationIgnored var seekBufferTask: Task<Void, Never>?
     @ObservationIgnored var lastTickTime: Double = -1
+    /// Where the player stands and what it has loaded, as it last reported:
+    /// a tap reads these instead of waiting for the player.
+    @ObservationIgnored var playerTime: Double = 0
+    @ObservationIgnored var buffer: BufferWatch?
     /// Set by the «Просмотрено» button for this episode; nil goes by the record.
     var manualWatched: Bool?
     /// An episode behind the one the title is up to (watched again, or
@@ -274,12 +278,12 @@ final class PlayerModel {
         let failed = player.currentItem?.status == .failed
         if case .message = mode { return reloadFresh("заранее не получилось") }
         if mode == .native, player.currentItem == nil || failed { return reloadFresh("видео не открылось") }
-        let ahead = player.currentItem.map(VideoWarmup.buffered) ?? 0
+        let ahead = buffer?.buffered(from: playerTime) ?? 0
         if wasReady { StreamCache.activate(player.currentItem?.asset) }
         log(wasReady ? "Серия была готова заранее (в буфере \(String(format: "%.1f", ahead)) с), запускаю" : "Серия готовилась заранее, догружаю")
         guard mode == .native, player.currentItem != nil else { return }
         waitingFirstFrame = true
-        lastTickTime = currentTime
+        lastTickTime = playerTime
         // Still opening or seeking: it starts by itself once that is done.
         // Ready: at once, with what is buffered, without waiting for a long
         // buffer first (it waited 5 s that way); normal buffering after.
@@ -349,6 +353,7 @@ final class PlayerModel {
         rateObservation = nil
         externalObservation = nil
         player.replaceCurrentItem(with: nil)
+        buffer = nil
         subtitleText = nil
     }
 }

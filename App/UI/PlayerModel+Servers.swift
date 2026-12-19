@@ -75,7 +75,9 @@ extension PlayerModel {
             } else if pendingSeek == nil, pre.start != nil {
                 pendingSeek = 0
             }
-            log("Серия уже в буфере заранее: \(String(format: "%.1f", pre.buffered)) с видео")
+            buffer = pre.buffer
+            playerTime = pre.start ?? 0
+            log("Серия уже в буфере заранее: \(String(format: "%.1f", pre.buffer.buffered(from: playerTime))) с видео")
         } else {
             // Through the cache, the episode is saved as it plays (an
             // asset opened ahead without it is left).
@@ -92,6 +94,8 @@ extension PlayerModel {
                 asset = VideoWarmup.makeAsset(url)
             }
             item = AVPlayerItem(asset: asset)
+            buffer = BufferWatch(item)
+            playerTime = 0
         }
         candidateStarted = Date()
         // Ordinary stereo: no spatial audio and no head tracking.
@@ -347,7 +351,8 @@ extension PlayerModel {
                     Task { @MainActor in
                         guard let self, item === self.player.currentItem else { return }
                         self.seeking = false
-                        log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.currentTime)); видео через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с")
+                        self.playerTime = self.currentTime
+                        log("Перемотка на \(Timecode.display(target)): \(done ? "готово" : "прервана"), сейчас \(Timecode.display(self.playerTime)); видео через \(String(format: "%.1f", Date().timeIntervalSince(self.openedAt))) с")
                         self.settledAt = Date()
                         // Made ready ahead of time: it waits, paused, at the
                         // spot, with its first seconds read.
