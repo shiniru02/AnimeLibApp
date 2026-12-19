@@ -17,19 +17,21 @@ struct BackupView: View {
         Form {
             Section {
                 LabeledContent("Папка", value: manager.folderName)
-                if manager.isCustomFolder, let at = ProgressSync.shared.lastExchange {
+                if manager.isShared, let at = ProgressSync.shared.lastExchange {
                     LabeledContent("Место просмотра", value: "обновлено в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
                 }
                 Button("Выбрать папку…") { pickingFolder = true }
                 if manager.isCustomFolder {
-                    Button("Сбросить на папку приложения", role: .destructive) {
+                    Button("Вернуть папку приложения", role: .destructive) {
                         manager.resetFolder()
                     }
                 }
             } header: {
-                Text("Общая папка")
+                Text("Где хранить")
             } footer: {
-                Text("\(FolderOffer.path). Сделайте так на каждом устройстве: копии и место, где вы остановились, станут общими.")
+                Text(manager.isShared && !manager.isCustomFolder
+                     ? "Копии и место, где вы остановились, общие для всех ваших устройств."
+                     : "Выберите одну и ту же папку на каждом устройстве: копии и место, где вы остановились, станут общими.")
             }
 
             Section {
@@ -164,5 +166,23 @@ struct BackupView: View {
         } message: {
             Text(message ?? "")
         }
+    }
+}
+
+private extension View {
+    /// The system's folder picker, opened at iCloud Drive where it can be;
+    /// the picked folder becomes the shared one.
+    func folderPicker(isPresented: Binding<Bool>, done: @escaping (Result<Void, Error>) -> Void) -> some View {
+        fileImporter(isPresented: isPresented, allowedContentTypes: [.folder]) { res in
+            Task {
+                do {
+                    try await BackupManager.shared.setFolder(res.get())
+                    done(.success(()))
+                } catch {
+                    done(.failure(error))
+                }
+            }
+        }
+        .fileDialogDefaultDirectory(SharedFolder.iCloudDrive)
     }
 }

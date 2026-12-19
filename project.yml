@@ -34,9 +34,9 @@ targets:
         # The UI tests' saved API answers stay out of the release build.
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: "api_*.json"
-    # The build is unsigned; this signs it ad hoc with the app group, so the
-    # tool that installs it (AltStore, SideStore, Sideloadly) sees the group
-    # and grants it. The widget reads the island's covers from that group.
+    # The build is unsigned; this signs it ad hoc with the app group and
+    # iCloud, so the tool that installs it (AltStore, SideStore, Sideloadly)
+    # sees them and grants what it can. The widget reads the island's covers from that group.
     postBuildScripts:
       - name: Ad hoc signature with the app group
         basedOnDependencyAnalysis: false
@@ -47,7 +47,11 @@ targets:
             codesign --force --sign - --entitlements "$SRCROOT/AnimeLibWidgets/AnimeLibWidgets.entitlements" "$EXT" \
               || echo "warning: the widget was left without the app group"
           fi
-          codesign --force --sign - --entitlements "$SRCROOT/App/AnimeLib.entitlements" "$APP" \
+          ENT="$SRCROOT/App/AnimeLib.entitlements"
+          # A simulator does not start an ad hoc signed app that asks for
+          # iCloud: there it gets the app group only, like the widget.
+          [ "$PLATFORM_NAME" = iphonesimulator ] && ENT="$SRCROOT/AnimeLibWidgets/AnimeLibWidgets.entitlements"
+          codesign --force --sign - --entitlements "$ENT" "$APP" \
             || echo "warning: the app was left without the app group"
     info:
       path: App/Info.plist
@@ -65,6 +69,12 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # The app's folder in iCloud is seen in Files as «AnimeLib».
+        NSUbiquitousContainers:
+          iCloud.io.github.shiniru02.animelib:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: AnimeLib
+            NSUbiquitousContainerSupportedFolderLevels: Any
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: io.github.shiniru02.animelib

@@ -102,12 +102,36 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertFalse(BackupManager.isOwnAuto("AnimeLib_2026-12-19_21-00-00", prefix: own))
     }
 
-    func testFolderIsOfferedTwiceAtMost() {
-        let now = t0, week = 7 * 86_400.0
-        XCTAssertTrue(FolderOffer.isDue(chosen: false, count: 0, last: nil, now: now))
-        XCTAssertFalse(FolderOffer.isDue(chosen: true, count: 0, last: nil, now: now))
-        XCTAssertFalse(FolderOffer.isDue(chosen: false, count: 1, last: now.addingTimeInterval(-week + 60), now: now))
-        XCTAssertTrue(FolderOffer.isDue(chosen: false, count: 1, last: now.addingTimeInterval(-week - 60), now: now))
-        XCTAssertFalse(FolderOffer.isDue(chosen: false, count: 2, last: .distantPast, now: now))
+    /// The app's own folder in iCloud: asked for once, then remembered.
+    func testCloudFolderIsFoundOnce() {
+        let asked = Counter()
+        let cloud = CloudFolder { asked.add(); return URL(fileURLWithPath: "/cloud/Documents") }
+        XCTAssertNil(cloud.folder)
+        XCTAssertFalse(cloud.isMissing, "not known yet")
+        XCTAssertEqual(cloud.find()?.path, "/cloud/Documents")
+        XCTAssertEqual(cloud.find(), cloud.folder)
+        XCTAssertEqual(asked.count, 1)
     }
+
+    /// Without iCloud it is asked again only after a return to the app.
+    func testMissingCloudFolderIsAskedAgainOnReturn() {
+        let asked = Counter()
+        let cloud = CloudFolder { asked.add(); return asked.count == 1 ? nil : URL(fileURLWithPath: "/cloud") }
+        XCTAssertNil(cloud.find())
+        XCTAssertNil(cloud.find())
+        XCTAssertTrue(cloud.isMissing)
+        XCTAssertEqual(asked.count, 1)
+        cloud.recheck()
+        XCTAssertNotNil(cloud.find())
+    }
+
+    func testCloudFolderTitle() {
+        let documents = URL(fileURLWithPath: "/private/var/mobile/Library/Mobile Documents/iCloud~x~animelib/Documents")
+        XCTAssertEqual(SharedFolder.title(of: documents), "iCloud Drive / AnimeLib")
+    }
+}
+
+private final class Counter: @unchecked Sendable {
+    private(set) var count = 0
+    func add() { count += 1 }
 }

@@ -82,7 +82,7 @@ final class ProgressSync {
 
     /// Writes this device's file, if anything changed since the last time.
     func push() {
-        guard SharedFolder.isChosen, let device = Self.device else { return }
+        guard SharedFolder.mayBeShared, let device = Self.device else { return }
         let revision = Store.shared.spotsRevision
         guard written != revision else { return }
         written = revision
@@ -98,8 +98,12 @@ final class ProgressSync {
                         return true
                     }
                 }
-                if done == nil { throw CocoaError(.fileNoSuchFile) }
-                lastExchange = Date()
+                if done == nil {
+                    written = nil
+                    if SharedFolder.isPicked { throw CocoaError(.fileNoSuchFile) }
+                } else {
+                    lastExchange = Date()
+                }
             } catch {
                 written = nil
                 log("Общая папка: место просмотра не записалось: \(error.localizedDescription)")
@@ -114,7 +118,7 @@ final class ProgressSync {
             .appendingPathComponent("\(device).json")
     }
 
-    /// The folder was picked or dropped: everything is exchanged anew.
+    /// Another folder is in use now: everything is exchanged anew.
     func folderChanged() {
         written = nil
         pulledAt = .distantPast
@@ -129,7 +133,7 @@ final class ProgressSync {
     /// slower answer from iCloud is still taken in when it comes.
     /// `returning`: the app came back, so a paused player moves along too.
     func pull(maxAge: TimeInterval = 0, within: TimeInterval = 1.5, returning: Bool = false) async {
-        guard SharedFolder.isChosen else { return }
+        guard SharedFolder.mayBeShared else { return }
         if pulling == nil {
             guard Date().timeIntervalSince(pulledAt) > maxAge else { return }
             pulling = Task {
@@ -167,11 +171,13 @@ final class ProgressSync {
             }
         }
         guard let files else {
-            log("Общая папка недоступна")
+            if SharedFolder.isPicked { log("Общая папка недоступна") }
             return
         }
         pulledAt = Date()
         lastExchange = pulledAt
+        // This device's own file is there from the first launch on.
+        defer { if written == nil { push() } }
         let fresh = SpotMerge.fresher(than: Store.shared.spots(), in: files)
         let before = Store.shared.take(fresh)
         guard !before.isEmpty else { return }

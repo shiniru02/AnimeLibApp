@@ -3,7 +3,7 @@ import Observation
 import UIKit
 
 /// Full app backup (history, episode progress, dubs, settings, optional login token),
-/// saved to a shared user-picked folder (or Documents/Backups by default), Aidoku-style.
+/// saved to the shared folder (iCloud or a picked one), or to Documents/Backups without it.
 @MainActor
 @Observable
 final class BackupManager {
@@ -37,7 +37,10 @@ final class BackupManager {
 
     private(set) var items: [Entry] = []
     private(set) var folderName: String = BackupManager.ownFolderName
+    /// A folder picked in the settings instead of the app's own.
     private(set) var isCustomFolder: Bool = false
+    /// The folder is common to the user's devices.
+    private(set) var isShared: Bool = false
 
     private static let prefKeys = [
         Prefs.Key.apiHost,
@@ -81,31 +84,40 @@ final class BackupManager {
     func setFolder(_ url: URL) async throws {
         try await files.run { try SharedFolder.choose(url) }
         await load()
-        log("Общая папка: \(folderName)")
-        ProgressSync.shared.folderChanged()
-        // The new folder gets a copy at once, not a day later.
-        UserDefaults.standard.removeObject(forKey: AutoBackup.lastKey)
-        UserDefaults.standard.removeObject(forKey: AutoBackup.fingerprintKey)
-        autoBackupIfDue()
+        folderChanged()
     }
 
+    /// Back to the app's own folder: in iCloud, or on the device without it.
     func resetFolder() {
         SharedFolder.forget()
-        reload()
+        Task {
+            await load()
+            folderChanged()
+        }
+    }
+
+    private func folderChanged() {
+        log("Папка копий: \(folderName)")
+        ProgressSync.shared.folderChanged()
+        UserDefaults.standard.removeObject(forKey: AutoBackup.sharedKey)
+        autoBackupIfDue()
     }
 
     func reload() { Task { await load() } }
 
     private func load() async {
         let (name, found) = await files.run { () -> (String, [Entry]) in
-            guard SharedFolder.isChosen else { return (Self.ownFolderName, Self.entries(in: [Self.defaultFolder])) }
-            // Copies made before 2.45 lie beside «AnimeLib», not in it.
+            let picked = SharedFolder.isPicked
             return SharedFolder.withRoot { root in
                 let app = SharedFolder.appFolder(in: root)
-                return (SharedFolder.title(of: root), Self.entries(in: app == root ? [root] : [app, root]))
-            } ?? ("Недоступна, выберите заново", [])
+                // Copies made before 2.45 lie beside «AnimeLib» in a picked
+                // folder, or on the device.
+                let old = picked ? root : Self.defaultFolder
+                return (SharedFolder.title(of: root), Self.entries(in: app == old ? [app] : [app, old]))
+            } ?? (picked ? ("Недоступна, выберите заново", []) : (Self.ownFolderName, Self.entries(in: [Self.defaultFolder])))
         }
-        isCustomFolder = SharedFolder.isChosen
+        isCustomFolder = SharedFolder.isPicked
+        isShared = SharedFolder.isShared
         folderName = name
         items = found
     }
@@ -147,28 +159,38 @@ final class BackupManager {
     /// копии), when the app opens or comes back; the last ten such copies
     /// are kept, the ones made by hand are never touched.
     func autoBackupIfDue() {
-        guard AutoBackup.enabled else { return }
-        let last = UserDefaults.standard.object(forKey: AutoBackup.lastKey) as? Date ?? .distantPast
-        guard Date().timeIntervalSince(last) >= Double(AutoBackup.periodDays) * 86_400 - 600 else { return }
-        // Nothing changed since the last copy: no new one with the same in it.
-        let fingerprint = contentFingerprint()
-        if let fingerprint, fingerprint == UserDefaults.standard.string(forKey: AutoBackup.fingerprintKey) {
-            UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
-            log("Автобэкап: с прошлой копии ничего не изменилось, новую не делаю")
-            return
-        }
-        guard !autoRunning else { return }
+        guard AutoBackup.enabled, !autoRunning else { return }
         autoRunning = true
         Task {
             defer { autoRunning = false }
-            do {
-                try await createBackup(includeAuth: true, prefix: Self.autoPrefix)
-                UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
-                UserDefaults.standard.set(fingerprint, forKey: AutoBackup.fingerprintKey)
-                pruneAuto()
-            } catch {
-                log("Автобэкап не удался: \(error.localizedDescription)")
-            }
+            // Asks for the folder first: the first copy goes into a new
+            // shared folder at once, not a day later.
+            let shared = await files.run { SharedFolder.withRoot { _ in true } ?? false }
+            let first = shared && !UserDefaults.standard.bool(forKey: AutoBackup.sharedKey)
+            if await autoBackup(evenIfNotDue: first) { UserDefaults.standard.set(shared, forKey: AutoBackup.sharedKey) }
+        }
+    }
+
+    /// True when a copy was made.
+    private func autoBackup(evenIfNotDue first: Bool) async -> Bool {
+        let last = UserDefaults.standard.object(forKey: AutoBackup.lastKey) as? Date ?? .distantPast
+        guard first || Date().timeIntervalSince(last) >= Double(AutoBackup.periodDays) * 86_400 - 600 else { return false }
+        // Nothing changed since the last copy: no new one with the same in it.
+        let fingerprint = contentFingerprint()
+        if !first, let fingerprint, fingerprint == UserDefaults.standard.string(forKey: AutoBackup.fingerprintKey) {
+            UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
+            log("Автобэкап: с прошлой копии ничего не изменилось, новую не делаю")
+            return false
+        }
+        do {
+            try await createBackup(includeAuth: true, prefix: Self.autoPrefix)
+            UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
+            UserDefaults.standard.set(fingerprint, forKey: AutoBackup.fingerprintKey)
+            pruneAuto()
+            return true
+        } catch {
+            log("Автобэкап не удался: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -219,15 +241,13 @@ final class BackupManager {
         let fileName = "\(prefix)\(fmt.string(from: Date())).json"
 
         let target: URL = try await files.run {
-            if SharedFolder.isChosen {
-                let url = try SharedFolder.withRoot { root in
-                    let url = SharedFolder.appFolder(in: root).appendingPathComponent(fileName)
-                    try SharedFolder.write(data, to: url)
-                    return url
-                }
-                guard let url else { throw CocoaError(.fileNoSuchFile) }
+            let shared: URL? = try SharedFolder.withRoot { root in
+                let url = SharedFolder.appFolder(in: root).appendingPathComponent(fileName)
+                try SharedFolder.write(data, to: url)
                 return url
             }
+            if let shared { return shared }
+            if SharedFolder.isPicked { throw CocoaError(.fileNoSuchFile) }
             let url = Self.defaultFolder.appendingPathComponent(fileName)
             try data.write(to: url, options: .atomic)
             return url
@@ -344,6 +364,8 @@ enum AutoBackup {
     static let lastKey = "autoBackupLast"
     static let keepKey = "autoBackupKeep"
     static let fingerprintKey = "autoBackupFingerprint"
+    /// The last copy went to a shared folder, not to the device.
+    static let sharedKey = "autoBackupShared"
     /// How many automatic copies are kept (10 unless set).
     static var keep: Int { UserDefaults.standard.object(forKey: keepKey) as? Int ?? 10 }
     static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }

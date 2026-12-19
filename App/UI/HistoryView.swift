@@ -77,7 +77,7 @@ struct HistoryList: View {
             .confirmationDialog("Очистить всю историю просмотра?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Очистить", role: .destructive) { withAnimation { store.clearHistory() } }
             } message: {
-                if SharedFolder.isChosen { Text("Она очистится и на других устройствах с общей папкой.") }
+                if SharedFolder.isShared { Text("Она очистится и на других ваших устройствах.") }
             }
     }
 

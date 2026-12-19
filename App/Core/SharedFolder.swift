@@ -1,7 +1,8 @@
 import Foundation
 
-/// The folder the user picked once (iCloud Drive or any other): the app makes
-/// its own «AnimeLib» inside and keeps backups and the watching spots there.
+/// Where backups and the watching spots are kept for all the user's devices:
+/// the app's own folder in iCloud, or another one picked in the settings.
+/// «AnimeLib» is made inside.
 /// Nothing here may run on the main thread: iCloud can take its time.
 enum SharedFolder {
     static let bookmarkKey = "backupFolderBookmark"
@@ -11,7 +12,13 @@ enum SharedFolder {
     static let iCloudDrive = URL(fileURLWithPath: "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs",
                                  isDirectory: true)
 
-    static var isChosen: Bool { UserDefaults.standard.data(forKey: bookmarkKey) != nil }
+    static var isPicked: Bool { UserDefaults.standard.data(forKey: bookmarkKey) != nil }
+    /// A folder common to the devices is in use: the picked one or iCloud's.
+    static var isShared: Bool { isPicked || cloud.folder != nil }
+    /// False only when it is known that there is none.
+    static var mayBeShared: Bool { isPicked || !cloud.isMissing }
+
+    static let cloud = CloudFolder()
 
     /// Remembers the picked folder and makes «AnimeLib» in it.
     static func choose(_ url: URL) throws {
@@ -24,7 +31,7 @@ enum SharedFolder {
 
     static func forget() { UserDefaults.standard.removeObject(forKey: bookmarkKey) }
 
-    static func resolve() -> URL? {
+    private static func resolve() -> URL? {
         guard let data = UserDefaults.standard.data(forKey: bookmarkKey) else { return nil }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
@@ -50,6 +57,10 @@ enum SharedFolder {
     /// «iCloud Drive / AnimeLib» for the settings.
     static func title(of root: URL) -> String {
         let parts = appFolder(in: root).pathComponents
+        // The app's own folder: «Mobile Documents/<container>/Documents/AnimeLib».
+        if let i = parts.firstIndex(of: "Mobile Documents"), parts.count > i + 2, parts[i + 2] == "Documents" {
+            return (["iCloud Drive"] + parts[(i + 3)...]).joined(separator: " / ")
+        }
         if let i = parts.firstIndex(of: "com~apple~CloudDocs") {
             return (["iCloud Drive"] + parts[(i + 1)...]).joined(separator: " / ")
         }
@@ -59,9 +70,10 @@ enum SharedFolder {
         return parts.suffix(2).joined(separator: " / ")
     }
 
-    /// Runs with the picked folder open; nil when none is picked or it is gone.
+    /// Runs with the shared folder open; nil when there is none or the picked
+    /// one is gone.
     static func withRoot<T>(_ body: (URL) throws -> T) rethrows -> T? {
-        guard let root = resolve() else { return nil }
+        guard let root = isPicked ? resolve() : cloud.find() else { return nil }
         let accessing = root.startAccessingSecurityScopedResource()
         defer { if accessing { root.stopAccessingSecurityScopedResource() } }
         return try body(root)
@@ -111,6 +123,54 @@ enum SharedFolder {
         guard let result else { throw CocoaError(.fileWriteUnknown) }
         try result.get()
     }
+}
+
+/// The app's own folder in iCloud. The system finds (and makes) it when
+/// asked, which can take time; the answer is kept.
+final class CloudFolder: @unchecked Sendable {
+    private enum Answer { case unknown, missing, found(URL) }
+    private let lock = NSLock()
+    private var answer = Answer.unknown
+    private var logged: Bool?
+    private let ask: @Sendable () -> URL?
+
+    init(ask: @escaping @Sendable () -> URL? = CloudFolder.system) { self.ask = ask }
+
+    private static let system: @Sendable () -> URL? = {
+        #if DEBUG
+        // Two simulators can be given one folder of the Mac instead of iCloud.
+        if let path = UserDefaults.standard.string(forKey: "UITestCloudFolder") {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
+        return FileManager.default.url(forUbiquityContainerIdentifier: nil)?
+            .appendingPathComponent("Documents", isDirectory: true)
+    }
+
+    var folder: URL? {
+        lock.withLock { if case .found(let url) = answer { return url } else { return nil } }
+    }
+
+    var isMissing: Bool {
+        lock.withLock { if case .missing = answer { return true } else { return false } }
+    }
+
+    /// Not on the main thread.
+    func find() -> URL? {
+        if let folder { return folder }
+        if isMissing { return nil }
+        let url = ask()
+        let news = lock.withLock {
+            answer = url.map(Answer.found) ?? .missing
+            defer { logged = url != nil }
+            return logged != (url != nil)
+        }
+        if news { log(url == nil ? "Папка в iCloud недоступна, копии остаются на устройстве" : "Папка в iCloud готова") }
+        return url
+    }
+
+    /// iCloud may have been turned on or off since: the next `find` asks again.
+    func recheck() { lock.withLock { answer = .unknown } }
 }
 
 extension DispatchQueue {
