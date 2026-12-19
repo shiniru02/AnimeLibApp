@@ -123,20 +123,9 @@ final class AnimeLibUITests: XCTestCase {
     }
 
     /// After a swipe let go early, both buttons on top must still work.
-    /// The bug is known: fixed in stage 2, until then the test expects it.
     private func checkButtonsAfterCancel(_ what: String) {
-        let back = backButton
-        let backOK = back.exists && back.isHittable
-        let menuOK = titleMenu.exists && titleMenu.isHittable
-        // In the log, so the report can say whether the bug showed up.
-        print("STAGE1 \(what): back exists=\(back.exists) hittable=\(back.exists && back.isHittable); "
-              + "menu exists=\(titleMenu.exists) hittable=\(menuOK); bug reproduced=\(!(backOK && menuOK))")
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        XCTExpectFailure("кнопки после отменённого свайпа, чинится в этапе 2", options: options) {
-            XCTAssertTrue(backOK, "\(what): the back button is there and can be pressed")
-            XCTAssertTrue(menuOK, "\(what): the ⋯ button is there and can be pressed")
-        }
+        XCTAssertTrue(waitHittable(backButton), "\(what): the back button is there and can be pressed")
+        XCTAssertTrue(waitHittable(titleMenu), "\(what): the ⋯ button is there and can be pressed")
     }
 
     private func attachScreenshot(_ name: String) {

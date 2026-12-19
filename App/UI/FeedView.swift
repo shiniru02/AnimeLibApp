@@ -39,8 +39,6 @@ struct FeedView: View {
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.feed)) {
             VStack(alignment: .leading, spacing: 0) {
-                FeedPageHeader("Лента")
-                    .padding(.bottom, 6)
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 26) {
                         if !heroes.isEmpty {
@@ -68,7 +66,7 @@ struct FeedView: View {
                     TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .tabTitle("Лента")
             .logsScreen("Лента")
             .animeDestinations(ns)
             .navigationDestination(for: FeedCollection.self) { c in

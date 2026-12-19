@@ -283,34 +283,6 @@ struct AnimeLink: View {
     }
 }
 
-/// Top section title styled to match the Feed ("Лента") header across all tabs.
-struct FeedPageHeader<Trailing: View>: View {
-    let title: String
-    @ViewBuilder var trailing: Trailing
-
-    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
-        self.title = title
-        self.trailing = trailing()
-    }
-
-    init(_ title: String) where Trailing == EmptyView {
-        self.title = title
-        self.trailing = EmptyView()
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text(title)
-                .font(.largeTitle.bold())
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            trailing
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-    }
-}
-
 /// Soft top fade so scrolled rows blend smoothly beneath a section header.
 struct TopFadeBar: View {
     var color = Color(uiColor: .systemBackground)
@@ -391,10 +363,56 @@ extension View {
         onAppear { log("Экран: \(name)") }
     }
 
+    /// A tab's title, in the system bar: the system places it the same way on
+    /// every tab and device. The bar is never hidden: a pushed page lost its
+    /// buttons after a swipe back let go of when the tab under it had no bar.
+    func tabTitle(_ title: String, color: Color = Color(uiColor: .systemBackground)) -> some View {
+        self
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { TabTitle(title: title) }
+            .toolbarBackground(color, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+    }
+
     /// The navigation bar shown, and kept after a swipe back that was let go of.
     func navigationBarShown() -> some View {
         self
             .toolbar(.visible, for: .navigationBar)
             .background(NavBarKeeper().frame(width: 0, height: 0))
+    }
+}
+
+/// The title itself: large on the left, also while the page scrolls.
+private struct TabTitle: ToolbarContent {
+    let title: String
+
+    var body: some ToolbarContent {
+        PlainBarItem(.topBarLeading) {
+            Text(title)
+                .font(.largeTitle.bold())
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// Text in the top bar as it is, without the system's glass around it.
+struct PlainBarItem<Content: View>: ToolbarContent {
+    let placement: ToolbarItemPlacement
+    let content: Content
+
+    init(_ placement: ToolbarItemPlacement, @ViewBuilder content: () -> Content) {
+        self.placement = placement
+        self.content = content()
+    }
+
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: placement) { content }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: placement) { content }
+        }
     }
 }

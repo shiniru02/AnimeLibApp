@@ -13,8 +13,6 @@ struct BrowseView: View {
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.catalog)) {
             VStack(alignment: .leading, spacing: 0) {
-                FeedPageHeader("Поиск")
-                    .padding(.bottom, 6)
                 Group {
                     if query.isEmpty {
                         if search.recent.isEmpty && popular.isEmpty {
@@ -51,7 +49,7 @@ struct BrowseView: View {
             // Scrolling the results puts the keyboard away; the field
             // stays in the bar.
             .scrollDismissesKeyboard(.immediately)
-            .toolbar(.hidden, for: .navigationBar)
+            .tabTitle("Поиск")
             .logsScreen("Поиск")
             .task(id: search.text) {
                 // Search while typing, after a short pause.

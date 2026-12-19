@@ -35,8 +35,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.settings)) {
             VStack(alignment: .leading, spacing: 0) {
-                FeedPageHeader("Настройки")
-                    .padding(.bottom, 6)
                 Form {
                 Section("Приложение") {
                     Picker("Вкладка при запуске", selection: $startTab) {
@@ -214,7 +212,7 @@ struct SettingsView: View {
             }
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .toolbar(.hidden, for: .navigationBar)
+            .tabTitle("Настройки", color: Color(uiColor: .systemGroupedBackground))
             .logsScreen("Настройки")
             .animeDestinations(ns)
             .navigationDestination(for: SettingsRoute.self) { route in

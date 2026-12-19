@@ -14,13 +14,6 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack(path: TabRouter.shared.path(.library)) {
             VStack(alignment: .leading, spacing: 0) {
-                FeedPageHeader("Библиотека") {
-                    if auth.isLoggedIn, !folders.isEmpty {
-                        Button("Изменить") { editing = true }
-                            .font(.body)
-                    }
-                }
-                .padding(.bottom, 6)
                 Group {
                     if !auth.isLoggedIn {
                         LoginPrompt()
@@ -46,7 +39,16 @@ struct LibraryView: View {
                     }
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .tabTitle("Библиотека")
+            .toolbar {
+                if auth.isLoggedIn, !folders.isEmpty {
+                    PlainBarItem(.topBarTrailing) {
+                        Button("Изменить") { editing = true }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+            }
             .logsScreen("Библиотека")
             .animeDestinations(ns)
             .animation(.default, value: selected)

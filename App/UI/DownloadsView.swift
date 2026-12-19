@@ -31,22 +31,6 @@ struct DownloadsView: View {
         let hasItems = !dm.items.isEmpty
         NavigationStack(path: TabRouter.shared.path(.downloads)) {
             VStack(alignment: .leading, spacing: 0) {
-                FeedPageHeader("Скачанное") {
-                    if hasItems {
-                        Button("Удалить всё", role: .destructive) { confirmAll = true }
-                            .font(.body)
-                            .tint(.red)
-                            // Asked from the button itself: the question comes
-                            // out of it with its arrow on it, below it, and
-                            // doesn't cover it.
-                            .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
-                                                titleVisibility: .visible) {
-                                Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
-                            }
-                    }
-                }
-                .padding(.bottom, 6)
-
                 if !hasItems {
                     ContentUnavailableView {
                         Label("Пока ничего не скачано", systemImage: "arrow.down.circle")
@@ -85,7 +69,29 @@ struct DownloadsView: View {
                 }
             }
             .background(hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
-            .toolbar(.hidden, for: .navigationBar)
+            .tabTitle("Скачанное", color: hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
+            .toolbar {
+                if hasItems {
+                    PlainBarItem(.topBarTrailing) {
+                        Button("Удалить всё", role: .destructive) { confirmAll = true }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.red)
+                    }
+                }
+            }
+            // The question comes out from under the button with its arrow
+            // on it, and doesn't cover it. (With a narrower place to point
+            // at, it stood beside it, over the title.)
+            .overlay(alignment: .topTrailing) {
+                Color.clear
+                    .frame(width: 180, height: 1)
+                    .padding(.trailing, 16)
+                    .allowsHitTesting(false)
+                    .confirmationDialog("Удалить все скачанные серии с телефона?", isPresented: $confirmAll,
+                                        titleVisibility: .visible) {
+                        Button("Удалить всё", role: .destructive) { withAnimation { dm.deleteAll() } }
+                    }
+            }
             .logsScreen("Скачанное")
         }
     }
