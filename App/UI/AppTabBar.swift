@@ -138,17 +138,10 @@ struct AppTabBar: View {
         .glass(Capsule())
     }
 
-    /// Brings the keyboard up every time search opens, however quickly it
-    /// was closed and opened again. Focus is dropped first: after a quick
-    /// close it may still read as focused, and setting it again did nothing.
+    /// Brings the keyboard up every time search opens: when the field comes
+    /// in, or on a new request while it is still there after a quick close.
     private func callKeyboard() {
-        fieldFocused = false
-        for delay in [0.05, 0.35] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard SearchState.shared.active, !fieldFocused else { return }
-                fieldFocused = true
-            }
-        }
+        fieldFocused = true
     }
 
     private func item(_ tab: AppTab, title: String, icon: String) -> some View {
