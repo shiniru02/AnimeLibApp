@@ -84,6 +84,7 @@ extension PlayerModel {
             kodikResume = position
             kodikPosition = position ?? 0
             mode = .kodik(url)
+            SystemNowPlaying.shared.refresh()
             if kodikLength > 0 {
                 Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: kodikLength,
                                     force: true, history: !isRewatch)

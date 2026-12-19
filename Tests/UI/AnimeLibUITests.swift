@@ -81,6 +81,34 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(playerScreen.exists, "the player screen is shown")
     }
 
+    /// The button on AirPods: the system's own play/pause command, sent the
+    /// way a headset sends it, reaches the player inside the app and behind it.
+    func testHeadsetButtonPausesAndPlays() throws {
+        try openPlayer()
+        shrink()
+        // The small window's button says what the player is doing.
+        let pause = app.buttons["Пауза"].firstMatch, play = app.buttons["Смотреть"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 30), "the video plays")
+        try pressHeadsetButton()
+        XCTAssertTrue(play.waitForExistence(timeout: 5), "one press pauses")
+        try pressHeadsetButton()
+        XCTAssertTrue(pause.waitForExistence(timeout: 5), "another one plays")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        try pressHeadsetButton()
+        app.activate()
+        XCTAssertTrue(play.waitForExistence(timeout: 5), "a press outside the app pauses too")
+        attachScreenshot("headset")
+    }
+
+    /// What iOS itself calls when a headset's button is pressed.
+    private func pressHeadsetButton() throws {
+        typealias Send = @convention(c) (Int, NSDictionary?) -> Bool
+        let lib = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW)
+        let f = try XCTUnwrap(dlsym(lib, "MRMediaRemoteSendCommand"), "no system command in this iOS")
+        XCTAssertTrue(unsafeBitCast(f, to: Send.self)(2, nil), "the system took the command")
+    }
+
     /// Closing the player and opening another episode at once: the second
     /// screen must come up, not be swept away by the end of the closing.
     func testReopenRightAfterClose() throws {

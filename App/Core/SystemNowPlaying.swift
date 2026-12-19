@@ -5,13 +5,15 @@ import UIKit
 /// The system's «Сейчас играет» card (Dynamic Island, lock screen, Control
 /// Center). It shows only while the app is in the background and the video
 /// keeps playing there without picture in picture. Inside the app and in
-/// picture in picture nothing is published, so iOS has no card to show.
+/// picture in picture nothing is published, so iOS has no card to show;
+/// the buttons of AirPods and headsets work everywhere.
 @MainActor
 final class SystemNowPlaying {
     static let shared = SystemNowPlaying()
 
     private var inBackground = false
     private var shown = false
+    private var listening = false
     private var artworkURL: URL?
     private var artwork: MPMediaItemArtwork?
 
@@ -24,6 +26,11 @@ final class SystemNowPlaying {
     /// Called when playback, picture in picture or the app's state changes.
     func refresh() {
         let pip = PiPManager.shared.isActive
+        // Kodik's web player answers headset buttons itself.
+        listen(NowPlaying.shared.model.map { m in
+            guard !m.isPrepared else { return false }
+            return m.mode == .native ? m.isPlaying || listening : m.mode == .loading && listening
+        } ?? false)
         guard inBackground, !pip, let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
               m.isPlaying || shown else {
             hide()
@@ -64,42 +71,56 @@ final class SystemNowPlaying {
         shown = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         let c = MPRemoteCommandCenter.shared()
-        for cmd in [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.skipForwardCommand,
-                    c.skipBackwardCommand, c.changePlaybackPositionCommand] as [MPRemoteCommand] {
-            cmd.removeTarget(nil)
-            cmd.isEnabled = false
-        }
+        turnOff([c.skipForwardCommand, c.skipBackwardCommand, c.changePlaybackPositionCommand])
         log("Карточка «Сейчас играет» убрана")
     }
 
+    private func turnOff(_ commands: [MPRemoteCommand]) {
+        for cmd in commands {
+            cmd.removeTarget(nil)
+            cmd.isEnabled = false
+        }
+    }
+
+    /// Play and pause from AirPods, a headset or a keyboard: from the moment
+    /// a video plays until the player is closed, wherever the app is.
+    private func listen(_ on: Bool) {
+        guard on != listening else { return }
+        listening = on
+        let c = MPRemoteCommandCenter.shared()
+        let commands: [MPRemoteCommand] = [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand]
+        guard on else { return turnOff(commands) }
+        for cmd in commands { cmd.isEnabled = true }
+        c.playCommand.addTarget { _ in Self.onMain("пуск") { if !$0.playsOrWaits { $0.togglePlay() } } }
+        c.pauseCommand.addTarget { _ in Self.onMain("пауза") { $0.pause() } }
+        c.togglePlayPauseCommand.addTarget { _ in Self.onMain("пауза/пуск") { $0.togglePlay() } }
+        log("Кнопки наушников управляют плеером")
+    }
+
+    /// The card's own buttons.
     private func addCommands() {
         let c = MPRemoteCommandCenter.shared()
         c.skipForwardCommand.preferredIntervals = [10]
         c.skipBackwardCommand.preferredIntervals = [10]
-        for cmd in [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.skipForwardCommand,
-                    c.skipBackwardCommand, c.changePlaybackPositionCommand] as [MPRemoteCommand] {
+        for cmd in [c.skipForwardCommand, c.skipBackwardCommand, c.changePlaybackPositionCommand] as [MPRemoteCommand] {
             cmd.isEnabled = true
         }
-        c.playCommand.addTarget { _ in Self.onMain { $0.player.play() } }
-        c.pauseCommand.addTarget { _ in Self.onMain { $0.pause() } }
-        c.togglePlayPauseCommand.addTarget { _ in
-            Self.onMain { $0.togglePlay() }
-        }
-        c.skipForwardCommand.addTarget { _ in Self.onMain { $0.seek($0.currentTime + 10) } }
-        c.skipBackwardCommand.addTarget { _ in Self.onMain { $0.seek(max($0.currentTime - 10, 0)) } }
+        c.skipForwardCommand.addTarget { _ in Self.onMain("+10 с") { $0.seek($0.currentTime + 10) } }
+        c.skipBackwardCommand.addTarget { _ in Self.onMain("−10 с") { $0.seek(max($0.currentTime - 10, 0)) } }
         c.changePlaybackPositionCommand.addTarget { event in
             guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             let t = e.positionTime
-            return Self.onMain { $0.seek(t) }
+            return Self.onMain("перемотка") { $0.seek(t) }
         }
     }
 
     /// Remote commands may arrive off the main thread; the player is moved
     /// on it, and the card is brought up to date afterwards.
-    nonisolated private static func onMain(_ body: @escaping @MainActor (PlayerModel) -> Void) -> MPRemoteCommandHandlerStatus {
+    nonisolated private static func onMain(_ name: String, _ body: @escaping @MainActor (PlayerModel) -> Void) -> MPRemoteCommandHandlerStatus {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 guard let m = NowPlaying.shared.model else { return }
+                log("Команда с наушников или карточки: \(name)")
                 body(m)
                 SystemNowPlaying.shared.refresh()
             }

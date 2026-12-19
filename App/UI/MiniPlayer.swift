@@ -304,6 +304,7 @@ final class NowPlaying {
             dismiss = 0
             dismissal = .none
         }
+        SystemNowPlaying.shared.refresh()
     }
 
     /// Made ready the moment the app opens: the episode «Продолжить» would
