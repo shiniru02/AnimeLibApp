@@ -24,6 +24,17 @@ struct KodikView: UIViewRepresentable {
             return .allow
         }
 
+        /// iOS took the page's memory while the app was away: it is made again
+        /// and goes on from where it stood.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            log("Kodik: iOS выгрузила веб-плеер, открываю его снова с \(Timecode.display(model.kodikPosition))")
+            model.kodikResume = model.kodikPosition
+            resumed = false
+            reload?()
+        }
+
+        var reload: (() -> Void)?
+
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             nil
@@ -113,7 +124,9 @@ struct KodikView: UIViewRepresentable {
         }
         </script></body></html>
         """
-        web.loadHTMLString(html, baseURL: URL(string: Prefs.site + "/"))
+        let base = URL(string: Prefs.site + "/")
+        web.loadHTMLString(html, baseURL: base)
+        context.coordinator.reload = { [weak web] in web?.loadHTMLString(html, baseURL: base) }
     }
 }
 

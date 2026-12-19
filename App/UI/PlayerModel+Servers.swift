@@ -6,6 +6,11 @@ import Foundation
 extension PlayerModel {
     func startCandidate() {
         guard candidateIndex < candidates.count else {
+            // Kodik's link ran out: a new one, unless there is no internet.
+            if SiteSync.shared.online || !networkFailed, mayRenewLink {
+                renewKodikLink("видео не открылось", paused: openPaused)
+                return
+            }
             // The connection dropped rather than the servers refusing: wait
             // for it and go round the servers again before giving up.
             if networkFailed, networkRetries < Self.networkRounds, !candidates.isEmpty {
@@ -45,7 +50,7 @@ extension PlayerModel {
             if let t = current, t.isKodik, !kodikWebOnly, SiteSync.shared.online {
                 log("Видео Kodik не открылось в плеере приложения, включаю веб-плеер Kodik")
                 kodikWebOnly = true
-                let at = currentTime
+                let at = spotNow
                 Task { await play(t, at: at > 5 ? at : nil) }
                 return
             }
@@ -118,7 +123,7 @@ extension PlayerModel {
         }
         // With a spot to continue from, playback starts only once the seek
         // is done, so it never runs from 0:00 first.
-        if pendingSeek == nil, autoplay { player.play() }
+        if pendingSeek == nil, autoplay, !openPaused { player.play() }
     }
 
     static let networkRounds = 3
@@ -247,6 +252,10 @@ extension PlayerModel {
 
     private func reopenAfterStall() {
         guard mode == .native, candidateIndex < candidates.count else { return }
+        if mayRenewLink {
+            renewKodikLink("видео стоит 8 с, данные не идут", paused: false)
+            return
+        }
         let at = currentTime
         stallReopens += 1
         let url = candidates[candidateIndex]
@@ -356,14 +365,16 @@ extension PlayerModel {
                         self.settledAt = Date()
                         // Made ready ahead of time: it waits, paused, at the
                         // spot, with its first seconds read.
-                        if self.autoplay { self.player.play() } else { self.prerollPaused() }
+                        if self.autoplay, !self.openPaused { self.player.play() } else { self.prerollPaused() }
+                        self.openPaused = false
                         self.afterStart(item)
                     }
                 }
             } else {
                 settledAt = Date()
                 log("Видео готово через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
-                if autoplay { player.play() } else { prerollPaused() }
+                if autoplay, !openPaused { player.play() } else { prerollPaused() }
+                openPaused = false
                 afterStart(item)
             }
         case .failed:
@@ -385,6 +396,11 @@ extension PlayerModel {
                 return
             }
             if let e = item.error as NSError?, Self.isNetwork(e) { networkFailed = true }
+            // Broke off on the way: the next try goes on from the same spot.
+            if settledAt != nil, pendingSeek == nil {
+                pendingSeek = spotNow
+                openPaused = pausedByHand
+            }
             if candidateIndex < candidates.count { VideoWarmup.shared.forget(candidates[candidateIndex].host) }
             candidateIndex += 1
             startCandidate()

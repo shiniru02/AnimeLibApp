@@ -91,6 +91,7 @@ struct RootView: View {
                 BackupManager.shared.autoBackupIfDue()
                 DownloadManager.shared.removeWatched()
                 PiPManager.shared.endOnReturn()
+                NowPlaying.shared.model?.returnedToApp()
                 SiteSync.shared.flushQueue()
                 KikuSync.shared.flushQueue()
             }

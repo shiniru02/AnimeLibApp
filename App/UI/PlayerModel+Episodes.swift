@@ -35,6 +35,8 @@ extension PlayerModel {
         kodikPosition = 0
         kodikLength = 0
         kodikWebOnly = false
+        cutOff = false
+        openPaused = false
         notice = nil
         player.replaceCurrentItem(with: nil)
         offlineItem = nil
@@ -50,7 +52,7 @@ extension PlayerModel {
 
         do {
             trace("серия \(ep.number): запрашиваю варианты")
-            let r = try await API.shared.episode(ep.id)
+            let r = try await askEpisode(ep)
             Store.shared.rememberTeams(r.translations)
             if let site {
                 // The site's spot is waited for briefly; without it the
@@ -73,9 +75,23 @@ extension PlayerModel {
             await play(t, at: resumeSpot(ep, resume: resume))
         } catch {
             guard token == loadToken else { return }
+            log("Серия \(ep.number) не открылась: \(error.localizedDescription)")
+            // Cut off by iOS or without internet: opened again on return.
+            cutOff = Self.isCancelled(error) || Self.isOffline(error)
+            if Self.isCancelled(error), Self.isAway { return }
             mode = .message(Self.isOffline(error)
                 ? "Нет интернета. Без сети открываются только скачанные серии."
                 : error.localizedDescription)
+        }
+    }
+
+    /// A request iOS cut off is simply asked again.
+    private func askEpisode(_ ep: Episode) async throws -> (animeId: Int?, translations: [Translation]) {
+        do {
+            return try await API.shared.episode(ep.id)
+        } catch where Self.isCancelled(error) && !Task.isCancelled && !Self.isAway {
+            log("Серия \(ep.number): запрос оборвался, повторяю")
+            return try await API.shared.episode(ep.id)
         }
     }
 

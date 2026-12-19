@@ -29,6 +29,8 @@ extension PlayerModel {
         cues = []
         setSubtitle(nil)
         statusObservation = nil
+        cutOff = false
+        openPaused = false
 
         kodikQualities = []
         var kodikStream: (quality: Int, url: URL)?
@@ -36,7 +38,7 @@ extension PlayerModel {
             let token = loadToken
             // Kodik's video files, played here like AnimeLib's; its web
             // player only when they can't be had.
-            if !kodikWebOnly, let links = await KodikStream.shared.links(url), !links.isEmpty {
+            if !kodikWebOnly, let links = await Self.kodikLinks(url, false), !links.isEmpty {
                 guard token == loadToken, current == t else { return }
                 let have = links.keys.sorted(by: >)
                 let limit = Prefs.streamQuality
@@ -46,6 +48,13 @@ extension PlayerModel {
                 kodikStream = (q, links[q]!)
                 log("Kodik: \(t.team) · \(t.typeLabel) · \(q)p в плеере приложения")
             }
+        }
+        if t.isKodik, kodikStream == nil, !kodikWebOnly, Self.isAway {
+            // iOS cuts requests of an app in the background: not Kodik's fault.
+            log("Kodik: приложение свёрнуто, ссылка не получена — открою при возврате")
+            cutOff = true
+            cutOffSpot = position
+            return
         }
         if t.isKodik, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
             player.pause()

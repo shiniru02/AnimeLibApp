@@ -81,11 +81,23 @@ final class PlayerModel {
     @ObservationIgnored var kodikLength: Double = 0
     /// Kodik's files didn't open for this episode: its web player instead.
     @ObservationIgnored var kodikWebOnly = false
+    /// Asks Kodik for the video's links (true: new ones, not the kept ones).
+    @ObservationIgnored static var kodikLinks: (URL, Bool) async -> [Int: URL]? = { await KodikStream.shared.links($0, fresh: $1) }
+    @ObservationIgnored var refreshingLink = false
+    @ObservationIgnored var linkRenewals: [Date] = []
+    /// Opening was cut off while the app was away: taken up again on return.
+    @ObservationIgnored var cutOff = false
+    @ObservationIgnored var cutOffSpot: Double?
+    /// Paused by the user, as opposed to a video that broke off.
+    @ObservationIgnored var pausedByHand = false
+    /// The video being opened stays paused at its spot.
+    @ObservationIgnored var openPaused = false
 
     var cues: [SubtitleCue] = []
     private var timeObserver: Any?
     var statusObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
+    private var brokeObserver: NSObjectProtocol?
     private var stallObserver: NSObjectProtocol?
     @ObservationIgnored var stallWatch: Task<Void, Never>?
     /// Reopenings after a stall in this episode; the second one tries another server.
@@ -197,6 +209,17 @@ final class PlayerModel {
             let item = note.object as? AVPlayerItem
             MainActor.assumeIsolated { self?.didEnd(item) }
         }
+        brokeObserver = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let item = note.object as? AVPlayerItem
+            let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
+            MainActor.assumeIsolated {
+                guard let self, let item, item === self.player.currentItem, self.mayRenewLink else { return }
+                log("Видео Kodik оборвалось: \(error?.localizedDescription ?? "?") [\(error?.domain ?? "?"):\(error?.code ?? 0)]")
+                self.renewKodikLink("видео оборвалось", paused: false)
+            }
+        }
         // The site's spot and the episode's videos are fetched side by side.
         let slug = anime.slug
         let site = Task {
@@ -224,6 +247,12 @@ final class PlayerModel {
                 if playing, !self.autoplay, NowPlaying.shared.model === self { self.autoplay = true }
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
+                if playing {
+                    self.openPaused = false
+                    self.pausedByHand = false
+                } else if let item = p.currentItem {
+                    self.pausedByHand = item.status == .readyToPlay && item.error == nil && !item.isPlaybackBufferEmpty
+                }
                 self.isWaiting = status == .waitingToPlayAtSpecifiedRate
                 SystemNowPlaying.shared.refresh()
             }
@@ -357,6 +386,8 @@ final class PlayerModel {
         timeObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
+        if let brokeObserver { NotificationCenter.default.removeObserver(brokeObserver) }
+        brokeObserver = nil
         if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
         stallObserver = nil
         statusObservation = nil

@@ -13,8 +13,9 @@ actor KodikStream {
     private var endpoints: [String: String] = [:]
 
     /// Quality (360, 480, 720…) → HLS address; nil when Kodik didn't give them.
-    func links(_ embed: URL) async -> [Int: URL]? {
-        if let hit = cache[embed], Date().timeIntervalSince(hit.at) < 30 * 60 { return hit.links }
+    /// `fresh`: the kept ones stopped working.
+    func links(_ embed: URL, fresh: Bool = false) async -> [Int: URL]? {
+        if !fresh, let hit = cache[embed], Date().timeIntervalSince(hit.at) < 30 * 60 { return hit.links }
         guard let host = embed.host, let page = await text(embed, referer: Prefs.site + "/") else {
             log("Kodik: страница плеера не открылась")
             return nil
