@@ -33,6 +33,8 @@ extension PlayerModel {
         openPaused = false
 
         // On the phone already: no need to ask Kodik for links.
+        // Another dub or quality picked on pause plays, as any newly opened video.
+        held = false
         let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
         let kodikSaved = t.isKodik ? saved.flatMap { d in wanted == nil || wanted == d.quality ? d : nil } : nil
         kodikQualities = kodikSaved.map { [$0.quality] } ?? []

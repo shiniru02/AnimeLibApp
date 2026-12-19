@@ -69,6 +69,22 @@ final class PauseTests: XCTestCase {
         await wait("the video plays on") { self.m.player.rate > 0 }
     }
 
+    /// Another dub picked while on pause starts, as it always did.
+    func testAnotherDubPickedOnPausePlays() async throws {
+        let keep = PlayerModel.kodikLinks
+        defer { PlayerModel.kodikLinks = keep }
+        let good = video!
+        PlayerModel.kodikLinks = { page, fresh in page.host == "kodik.invalid" ? [720: good] : await keep(page, fresh) }
+        let t = try XCTUnwrap(Translation(try JSON.parse(Data(
+            #"{"id":1,"player":"Kodik","src":"//kodik.invalid/x","team":{"id":7,"name":"Тест"}}"#.utf8))))
+        m.togglePlay()
+        m.togglePlay()
+        XCTAssertFalse(m.playsOrWaits)
+        m.translations = [t]
+        await m.play(t, at: 20)
+        await wait("the new dub plays") { self.m.settledAt != nil && self.m.player.rate > 0 }
+    }
+
     /// The video ran out of data and pause was pressed: new data must not start it.
     func testPauseDuringStallHolds() async {
         m.togglePlay()
