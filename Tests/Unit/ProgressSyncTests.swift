@@ -131,7 +131,7 @@ final class ProgressSyncTests: XCTestCase {
     }
 }
 
-private final class Counter: @unchecked Sendable {
+final class Counter: @unchecked Sendable {
     private(set) var count = 0
     func add() { count += 1 }
 }

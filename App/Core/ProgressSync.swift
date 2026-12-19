@@ -72,6 +72,7 @@ final class ProgressSync {
     private(set) var lastExchange: Date?
 
     @ObservationIgnored private var written: Int?
+    @ObservationIgnored private var sentToDrive: Int?
     @ObservationIgnored private var pulling: Task<Void, Never>?
     @ObservationIgnored private var pulledAt = Date.distantPast
     @ObservationIgnored private let reading = DispatchQueue(label: "progress.read", qos: .userInitiated)
@@ -84,7 +85,10 @@ final class ProgressSync {
     func push() {
         guard SharedFolder.mayBeShared, let device = Self.device else { return }
         let revision = Store.shared.spotsRevision
-        guard written != revision else { return }
+        guard written != revision else {
+            sendToDrive(device)
+            return
+        }
         written = revision
         let file = ProgressFile(device: device, titles: Store.shared.spots())
         // Leaving the app: the system gives a moment to finish writing.
@@ -103,12 +107,25 @@ final class ProgressSync {
                     if SharedFolder.isPicked { throw CocoaError(.fileNoSuchFile) }
                 } else {
                     lastExchange = Date()
+                    sendToDrive(device)
                 }
             } catch {
                 written = nil
                 log("Общая папка: место просмотра не записалось: \(error.localizedDescription)")
             }
             UIApplication.shared.endBackgroundTask(task)
+        }
+    }
+
+    /// The spot goes to Google at once when the watching stops (a pause, the
+    /// player closed, the app left), and now and then while it goes on.
+    private func sendToDrive(_ device: String) {
+        guard SharedFolder.isDrive, GoogleAuth.shared.isConnected else { return }
+        let watching = NowPlaying.shared.model?.playsOrWaits == true && UIApplication.shared.applicationState == .active
+        let revision = written
+        guard sentToDrive != revision else { return }
+        Task {
+            if await DriveSync.shared.sendOwn(device: device, now: !watching) { sentToDrive = revision }
         }
     }
 
@@ -121,6 +138,7 @@ final class ProgressSync {
     /// Another folder is in use now: everything is exchanged anew.
     func folderChanged() {
         written = nil
+        sentToDrive = nil
         pulledAt = .distantPast
         lastExchange = nil
         Task {
@@ -151,6 +169,9 @@ final class ProgressSync {
 
     private func read(returning: Bool) async {
         let own = Self.device
+        if SharedFolder.isDrive, GoogleAuth.shared.isConnected, let own, await DriveSync.shared.sync(device: own) {
+            BackupManager.shared.reload()
+        }
         let files: [ProgressFile]? = await reading.run {
             SharedFolder.withRoot { root in
                 let dir = SharedFolder.appFolder(in: root).appendingPathComponent(Self.folder, isDirectory: true)

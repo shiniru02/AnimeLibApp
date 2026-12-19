@@ -1,8 +1,8 @@
 import Foundation
 
 /// Where backups and the watching spots are kept for all the user's devices:
-/// the app's own folder in iCloud, or another one picked in the settings.
-/// «AnimeLib» is made inside.
+/// the app's own folder in iCloud, the app's hidden one on Google Drive, or
+/// another one picked in the settings. «AnimeLib» is made inside.
 /// Nothing here may run on the main thread: iCloud can take its time.
 enum SharedFolder {
     static let bookmarkKey = "backupFolderBookmark"
@@ -12,11 +12,26 @@ enum SharedFolder {
     static let iCloudDrive = URL(fileURLWithPath: "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs",
                                  isDirectory: true)
 
-    static var isPicked: Bool { UserDefaults.standard.data(forKey: bookmarkKey) != nil }
+    /// What the user chose in the settings.
+    enum Place: String { case cloud, drive, folder }
+    static let placeKey = "syncPlace"
+
+    /// Before 2.47 only a picked folder was remembered.
+    static var place: Place {
+        let kept = UserDefaults.standard.string(forKey: placeKey).flatMap(Place.init)
+        let hasFolder = UserDefaults.standard.data(forKey: bookmarkKey) != nil
+        if kept == .folder, !hasFolder { return .cloud }
+        return kept ?? (hasFolder ? .folder : .cloud)
+    }
+
+    static func use(_ place: Place) { UserDefaults.standard.set(place.rawValue, forKey: placeKey) }
+
+    static var isPicked: Bool { place == .folder }
+    static var isDrive: Bool { place == .drive }
     /// A folder common to the devices is in use: the picked one or iCloud's.
-    static var isShared: Bool { isPicked || cloud.folder != nil }
+    static var isShared: Bool { isPicked || isDrive || cloud.folder != nil }
     /// False only when it is known that there is none.
-    static var mayBeShared: Bool { isPicked || !cloud.isMissing }
+    static var mayBeShared: Bool { isPicked || isDrive || !cloud.isMissing }
 
     static let cloud = CloudFolder()
 
@@ -27,9 +42,13 @@ enum SharedFolder {
         try FileManager.default.createDirectory(at: appFolder(in: url), withIntermediateDirectories: true)
         let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
         UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
+        use(.folder)
     }
 
-    static func forget() { UserDefaults.standard.removeObject(forKey: bookmarkKey) }
+    static func forget() {
+        UserDefaults.standard.removeObject(forKey: bookmarkKey)
+        use(.cloud)
+    }
 
     private static func resolve() -> URL? {
         guard let data = UserDefaults.standard.data(forKey: bookmarkKey) else { return nil }
@@ -56,6 +75,7 @@ enum SharedFolder {
 
     /// «iCloud Drive / AnimeLib» for the settings.
     static func title(of root: URL) -> String {
+        if root == DriveSync.mirror { return "Google Drive" }
         let parts = appFolder(in: root).pathComponents
         // The app's own folder: «Mobile Documents/<container>/Documents/AnimeLib».
         if let i = parts.firstIndex(of: "Mobile Documents"), parts.count > i + 2, parts[i + 2] == "Documents" {
@@ -73,7 +93,12 @@ enum SharedFolder {
     /// Runs with the shared folder open; nil when there is none or the picked
     /// one is gone.
     static func withRoot<T>(_ body: (URL) throws -> T) rethrows -> T? {
-        guard let root = isPicked ? resolve() : cloud.find() else { return nil }
+        let found: URL? = switch place {
+        case .folder: resolve()
+        case .drive: DriveSync.mirror
+        case .cloud: cloud.find()
+        }
+        guard let root = found else { return nil }
         let accessing = root.startAccessingSecurityScopedResource()
         defer { if accessing { root.stopAccessingSecurityScopedResource() } }
         return try body(root)

@@ -96,7 +96,7 @@ struct SettingsView: View {
                         Label("История просмотра", systemImage: "clock.arrow.circlepath")
                     }
                     NavigationLink(value: SettingsRoute.backups) {
-                        Label("Резервные копии и iCloud", systemImage: "externaldrive")
+                        Label("Синхронизация и копии", systemImage: "externaldrive")
                     }
                 }
 

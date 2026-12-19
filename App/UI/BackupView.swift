@@ -12,26 +12,31 @@ struct BackupView: View {
     @State private var pickingFile = false
     @State private var restoreTarget: BackupManager.Entry?
     @State private var message: String?
+    @AppStorage(GoogleClient.pastedKey) private var clientID = ""
 
     var body: some View {
         Form {
             Section {
-                LabeledContent("Папка", value: manager.folderName)
-                if manager.isShared, let at = ProgressSync.shared.lastExchange {
+                Picker("Место", selection: place) {
+                    Text("iCloud").tag(SharedFolder.Place.cloud)
+                    Text("Google Drive").tag(SharedFolder.Place.drive)
+                    Text("Папка").tag(SharedFolder.Place.folder)
+                }
+                if manager.place == .drive {
+                    driveRows
+                } else {
+                    LabeledContent("Папка", value: manager.folderName)
+                }
+                if manager.isShared, manager.place != .drive, let at = ProgressSync.shared.lastExchange {
                     LabeledContent("Место просмотра", value: "обновлено в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
                 }
-                Button("Выбрать папку…") { pickingFolder = true }
-                if manager.isCustomFolder {
-                    Button("Вернуть папку приложения", role: .destructive) {
-                        manager.resetFolder()
-                    }
+                if manager.place == .folder {
+                    Button("Выбрать другую папку…") { pickingFolder = true }
                 }
             } header: {
                 Text("Где хранить")
             } footer: {
-                Text(manager.isShared && !manager.isCustomFolder
-                     ? "Копии и место, где вы остановились, общие для всех ваших устройств."
-                     : "Выберите одну и ту же папку на каждом устройстве: копии и место, где вы остановились, станут общими.")
+                Text(placeNote)
             }
 
             Section {
@@ -165,6 +170,66 @@ struct BackupView: View {
             Button("ОК", role: .cancel) { message = nil }
         } message: {
             Text(message ?? "")
+        }
+    }
+
+    /// «Папка» is chosen once a folder is picked; the rest at once.
+    private var place: Binding<SharedFolder.Place> {
+        Binding(get: { manager.place }, set: { new in
+            guard new != manager.place else { return }
+            if new == .folder { pickingFolder = true } else { manager.use(new) }
+        })
+    }
+
+    private var placeNote: String {
+        switch manager.place {
+        case .cloud:
+            return manager.isShared
+                ? "Копии и место, где вы остановились, общие для всех ваших устройств."
+                : "iCloud этой установке недоступен, копии остаются на устройстве. Чтобы место просмотра было общим, выберите Google Drive."
+        case .drive:
+            return "Место, где вы остановились, и копии хранятся в скрытой папке приложения на вашем Google Drive. Других ваших файлов AnimeLib не видит. Войдите в один и тот же аккаунт на каждом устройстве, дальше всё обновляется само."
+        case .folder:
+            return "Выберите одну и ту же папку на каждом устройстве: копии и место, где вы остановились, станут общими."
+        }
+    }
+
+    @ViewBuilder private var driveRows: some View {
+        let google = GoogleAuth.shared
+        if google.isConnected {
+            LabeledContent("Google Drive", value: "Подключён")
+            if let problem = DriveSync.shared.problem {
+                Text(problem).font(.meta).foregroundStyle(.orange)
+            } else if let at = DriveSync.shared.lastSync {
+                LabeledContent("Место просмотра", value: "обновлено в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
+            }
+            Button("Выйти из Google Drive", role: .destructive) {
+                Task {
+                    await google.disconnect()
+                    DriveSync.shared.forget()
+                }
+            }
+        } else {
+            if GoogleClient.builtIn == nil {
+                TextField("Client ID из Google Cloud", text: $clientID)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.asciiCapable)
+            }
+            Button {
+                Task {
+                    do {
+                        guard try await google.connect() else { return }
+                        DriveSync.shared.forget()
+                        manager.use(.drive)
+                    } catch {
+                        message = "Не удалось войти: \(error.localizedDescription)"
+                    }
+                }
+            } label: {
+                Text(google.needsSignIn ? "Войти в Google снова" : "Войти в Google")
+            }
+            .disabled(google.isAuthorizing || (GoogleClient.builtIn ?? GoogleClient.valid(clientID)) == nil)
         }
     }
 }

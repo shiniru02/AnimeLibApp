@@ -39,6 +39,7 @@ final class BackupManager {
     private(set) var folderName: String = BackupManager.ownFolderName
     /// A folder picked in the settings instead of the app's own.
     private(set) var isCustomFolder: Bool = false
+    private(set) var place = SharedFolder.place
     /// The folder is common to the user's devices.
     private(set) var isShared: Bool = false
 
@@ -88,12 +89,20 @@ final class BackupManager {
     }
 
     /// Back to the app's own folder: in iCloud, or on the device without it.
-    func resetFolder() {
-        SharedFolder.forget()
+    func resetFolder() { use(.cloud) }
+
+    func use(_ place: SharedFolder.Place) {
+        if place == .cloud { SharedFolder.forget() } else { SharedFolder.use(place) }
         Task {
             await load()
             folderChanged()
         }
+    }
+
+    /// A copy was made or deleted: Google Drive gets the same.
+    private func sendToDrive() {
+        guard SharedFolder.isDrive, GoogleAuth.shared.isConnected, let device = ProgressSync.device else { return }
+        Task { if await DriveSync.shared.sync(device: device) { await load() } }
     }
 
     private func folderChanged() {
@@ -117,6 +126,7 @@ final class BackupManager {
             } ?? (picked ? ("Недоступна, выберите заново", []) : (Self.ownFolderName, Self.entries(in: [Self.defaultFolder])))
         }
         isCustomFolder = SharedFolder.isPicked
+        place = SharedFolder.place
         isShared = SharedFolder.isShared
         folderName = name
         items = found
@@ -253,6 +263,7 @@ final class BackupManager {
             return url
         }
         await load()
+        sendToDrive()
         log("Бэкап создан: \(fileName) (\(data.count / 1024) КБ)")
         return items.first { $0.url == target } ?? Entry(url: target, name: fileName, date: Date(), size: Int64(data.count))
     }
@@ -301,6 +312,7 @@ final class BackupManager {
                 }
             }
             await load()
+            sendToDrive()
         }
     }
 }

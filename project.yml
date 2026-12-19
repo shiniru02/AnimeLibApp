@@ -67,6 +67,9 @@ targets:
         # Animations at 120 Hz on ProMotion iPhones (iOS keeps apps at 60 without it).
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        # Google Drive: the OAuth client ID (type iOS) from Google Cloud. It
+        # is not a secret. Empty: it is pasted in the app's settings.
+        GoogleClientID: ""
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         # The app's folder in iCloud is seen in Files as «AnimeLib».
