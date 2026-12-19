@@ -1,0 +1,2292 @@
+{
+ "data": {
+  "id": 22815,
+  "model": "collection",
+  "name": "Аниме зимы 2027",
+  "description": {
+   "type": "doc",
+   "content": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "marks": [
+        {
+         "type": "bold"
+        }
+       ],
+       "text": "Коллекция аниме зимнего сезона 2027"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Зима приносит не только мороз, но и россыпь долгожданных продолжений и ярких новинок"
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "В этой коллекции собраны тайтлы которые выйдут в зимнем аниме сезоне 2027 года"
+      }
+     ]
+    }
+   ]
+  },
+  "attachments": [],
+  "type": "titles",
+  "views": 4389,
+  "favorites_count": 71,
+  "items_count": 59,
+  "comments_count": 61,
+  "votes": {
+   "up": 42,
+   "down": 2,
+   "user": null
+  },
+  "user": {
+   "id": 1,
+   "username": "user",
+   "avatar": {
+    "filename": null,
+    "url": null
+   }
+  },
+  "user_id": 1,
+  "site_id": 5,
+  "created_at": "2026-12-01T09:20:19.000000Z",
+  "updated_at": "2026-12-19T00:10:58.000000Z",
+  "subscription": {
+   "is_subscribed": false,
+   "source_type": "collection",
+   "source_id": 22815,
+   "relation": null
+  },
+  "spoiler": false,
+  "interactive": false,
+  "adult": false,
+  "private": false,
+  "private_locked": false,
+  "private_changed_at": "2026-12-01T09:24:25.000000Z",
+  "blocks": [
+   {
+    "collections_id": 22815,
+    "uuid": "999052f3-6282-4c47-b3ba-dccbc1987ec0",
+    "name": "TV СЕРИАЛ (ПРОДОЛЖЕНИЯ)",
+    "items": [
+     {
+      "item_type": "anime",
+      "item_id": 26717,
+      "comment": "",
+      "related": {
+       "id": 26717,
+       "name": "SAKAMOTO DAYS 2nd Season",
+       "rus_name": "Дни Сакамото 2",
+       "eng_name": "SAKAMOTO DAYS Season 2",
+       "model": "anime",
+       "slug": "sakamoto-days-2nd-season-anime",
+       "slug_url": "26717--sakamoto-days-2nd-season-anime",
+       "cover": {
+        "filename": "67fee325-aef8-456f-a215-54ed2f37337e",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26717/cover/67fee325-aef8-456f-a215-54ed2f37337e_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26717/cover/67fee325-aef8-456f-a215-54ed2f37337e.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26717/cover/67fee325-aef8-456f-a215-54ed2f37337e.jpg"
+       },
+       "ageRestriction": {
+        "id": 3,
+        "label": "R-17"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 23589,
+      "comment": "",
+      "related": {
+       "id": 23589,
+       "name": "MASHLE: Sanma Taisou Shinkakusha Saishuu Shiken-hen",
+       "rus_name": "Магия и мускулы 3",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "mashle-zoku-hen-anime",
+       "slug_url": "23589--mashle-zoku-hen-anime",
+       "cover": {
+        "filename": "5367b27c-ac72-4a5a-914e-3c42d2cd8243",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23589/cover/5367b27c-ac72-4a5a-914e-3c42d2cd8243_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/23589/cover/5367b27c-ac72-4a5a-914e-3c42d2cd8243.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/23589/cover/5367b27c-ac72-4a5a-914e-3c42d2cd8243.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25425,
+      "comment": "",
+      "related": {
+       "id": 25425,
+       "name": "Shangri-La Frontier 3rd Season",
+       "rus_name": "Рубеж Шангри-Ла: Любитель игрошлака бросает вызов топ-игре 3",
+       "eng_name": "Shangri-La Frontier Season 3",
+       "model": "anime",
+       "slug": "shangri-la-frontier-kusoge-hunter-kamige-ni-idoman-to-su-3rd-season-anime",
+       "slug_url": "25425--shangri-la-frontier-kusoge-hunter-kamige-ni-idoman-to-su-3rd-season-anime",
+       "cover": {
+        "filename": "e8227d5a-ad7c-47d4-9a32-c94b79088558",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25425/cover/e8227d5a-ad7c-47d4-9a32-c94b79088558_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25425/cover/e8227d5a-ad7c-47d4-9a32-c94b79088558.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25425/cover/e8227d5a-ad7c-47d4-9a32-c94b79088558.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26987,
+      "comment": "",
+      "related": {
+       "id": 26987,
+       "name": "The Fable 2nd Season",
+       "rus_name": "Басня 2",
+       "eng_name": "The Fable Season 2",
+       "model": "anime",
+       "slug": "the-fable-2nd-season-anime",
+       "slug_url": "26987--the-fable-2nd-season-anime",
+       "cover": {
+        "filename": "1ce0bee7-83a5-4509-b702-e7ced5dbf8b2",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26987/cover/1ce0bee7-83a5-4509-b702-e7ced5dbf8b2_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26987/cover/1ce0bee7-83a5-4509-b702-e7ced5dbf8b2.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26987/cover/1ce0bee7-83a5-4509-b702-e7ced5dbf8b2.jpg"
+       },
+       "ageRestriction": {
+        "id": 3,
+        "label": "R-17"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26743,
+      "comment": "",
+      "related": {
+       "id": 26743,
+       "name": "One Punch Man 3 Part 2",
+       "rus_name": "Ванпанчмен 3. Часть 2",
+       "eng_name": "One Punch Man Season 3 Part 2",
+       "model": "anime",
+       "slug": "one-punch-man-3-part-2-anime",
+       "slug_url": "26743--one-punch-man-3-part-2-anime",
+       "cover": {
+        "filename": "e5e24071-d736-4aaf-bbc8-0744c5e936bb",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26743/cover/e5e24071-d736-4aaf-bbc8-0744c5e936bb_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26743/cover/e5e24071-d736-4aaf-bbc8-0744c5e936bb.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26743/cover/e5e24071-d736-4aaf-bbc8-0744c5e936bb.jpg"
+       },
+       "ageRestriction": {
+        "id": 3,
+        "label": "R-17"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26816,
+      "comment": "",
+      "related": {
+       "id": 26816,
+       "name": "Mairimashita! Iruma-kun: If Episode of Mafia",
+       "rus_name": "Добро пожаловать в ад, Ирума! Эпизод «Мафия»",
+       "eng_name": "Welcome to Demon School! Iruma-kun: If Episode of Mafia",
+       "model": "anime",
+       "slug": "mairimashita-iruma-kun-if-episode-of-mafia-anime",
+       "slug_url": "26816--mairimashita-iruma-kun-if-episode-of-mafia-anime",
+       "cover": {
+        "filename": "13473cf2-e848-40f4-a418-bd18807e1073",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26816/cover/13473cf2-e848-40f4-a418-bd18807e1073_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26816/cover/13473cf2-e848-40f4-a418-bd18807e1073.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26816/cover/13473cf2-e848-40f4-a418-bd18807e1073.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27175,
+      "comment": "",
+      "related": {
+       "id": 27175,
+       "name": "Akane-banashi 2nd Season",
+       "rus_name": "Сказание об Аканэ 2",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "akane-banashi-2nd-season-anime",
+       "slug_url": "27175--akane-banashi-2nd-season-anime",
+       "cover": {
+        "filename": "42d66d65-f9b9-433b-abd9-9ed736982a51",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27175/cover/42d66d65-f9b9-433b-abd9-9ed736982a51_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27175/cover/42d66d65-f9b9-433b-abd9-9ed736982a51.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27175/cover/42d66d65-f9b9-433b-abd9-9ed736982a51.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27442,
+      "comment": "",
+      "related": {
+       "id": 27442,
+       "name": "Futsutsuka na Akujo de wa Gozaimasu ga: Suuguu Chouso Torikae Den Part 2",
+       "rus_name": "Хоть я и бездарная злодейка: Сказка о том, как бабочка и крыса поменялись местами в девичьем дворе. Часть 2",
+       "eng_name": "Though I Am an Inept Villainess part 2",
+       "model": "anime",
+       "slug": "futsutsuka-na-akujo-de-wa-gozaimasu-ga-suuguu-chouso-torikae-den-part-2-anime",
+       "slug_url": "27442--futsutsuka-na-akujo-de-wa-gozaimasu-ga-suuguu-chouso-torikae-den-part-2-anime",
+       "cover": {
+        "filename": "34b970de-74af-469b-a79a-62e03fb0bf1d",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27442/cover/34b970de-74af-469b-a79a-62e03fb0bf1d_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27442/cover/34b970de-74af-469b-a79a-62e03fb0bf1d.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27442/cover/34b970de-74af-469b-a79a-62e03fb0bf1d.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27289,
+      "comment": "",
+      "related": {
+       "id": 27289,
+       "name": "MARRIAGETOXIN 2nd Season",
+       "rus_name": "Брачный токсин 2",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "marriagetoxin-2nd-season-anime",
+       "slug_url": "27289--marriagetoxin-2nd-season-anime",
+       "cover": {
+        "filename": "ff2ec869-3fdd-4f88-9fe8-d913bdbe2e2c",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27289/cover/ff2ec869-3fdd-4f88-9fe8-d913bdbe2e2c_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27289/cover/ff2ec869-3fdd-4f88-9fe8-d913bdbe2e2c.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27289/cover/ff2ec869-3fdd-4f88-9fe8-d913bdbe2e2c.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26965,
+      "comment": "",
+      "related": {
+       "id": 26965,
+       "name": "Isekai de Cheat Skill wo Te ni Shita Ore wa, Genjitsu Sekai wo mo Musou Suru: Level Up wa Jinsei wo Kaeta 2nd Season",
+       "rus_name": "Я получил читерские способности в другом мире и стал экстраординарным в реальном мире: История о том, как повышение уровня изменило мою жизнь 2",
+       "eng_name": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too Season 2",
+       "model": "anime",
+       "slug": "isekai-de-cheat-skill-wo-te-ni-shita-ore-wa-genjitsu-sekai-wo-mo-musou-suru-level-up-wa-jinsei-wo-kaeta-2nd-season-anime",
+       "slug_url": "26965--isekai-de-cheat-skill-wo-te-ni-shita-ore-wa-genjitsu-sekai-wo-mo-musou-suru-level-up-wa-jinsei-wo-kaeta-2nd-season-anime",
+       "cover": {
+        "filename": "74f275c2-7be0-4378-96d9-4ca3cf0173ae",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26965/cover/74f275c2-7be0-4378-96d9-4ca3cf0173ae_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26965/cover/74f275c2-7be0-4378-96d9-4ca3cf0173ae.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26965/cover/74f275c2-7be0-4378-96d9-4ca3cf0173ae.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 22914,
+      "comment": "",
+      "related": {
+       "id": 22914,
+       "name": "Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru 2nd Season",
+       "rus_name": "Лучший в мире ассасин, переродившийся в другом мире как аристократ 2",
+       "eng_name": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season 2",
+       "model": "anime",
+       "slug": "sekai-saikou-no-ansatsusha-isekai-kizoku-ni-tensei-suru-2nd-season-anime",
+       "slug_url": "22914--sekai-saikou-no-ansatsusha-isekai-kizoku-ni-tensei-suru-2nd-season-anime",
+       "cover": {
+        "filename": "6bfa9e2d-4b63-45c7-8b6d-60ba8a51130c",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/22914/cover/6bfa9e2d-4b63-45c7-8b6d-60ba8a51130c_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/22914/cover/6bfa9e2d-4b63-45c7-8b6d-60ba8a51130c.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/22914/cover/6bfa9e2d-4b63-45c7-8b6d-60ba8a51130c.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25779,
+      "comment": "",
+      "related": {
+       "id": 25779,
+       "name": "Ramen Akaneko 2nd Season",
+       "rus_name": "Рамэнная рыжего кота 2",
+       "eng_name": "Ramen Akaneko Season 2",
+       "model": "anime",
+       "slug": "ramen-akaneko-2nd-season-anime",
+       "slug_url": "25779--ramen-akaneko-2nd-season-anime",
+       "cover": {
+        "filename": "96b99632-1524-49a4-9bdf-2e2e57145f19",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25779/cover/96b99632-1524-49a4-9bdf-2e2e57145f19_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25779/cover/96b99632-1524-49a4-9bdf-2e2e57145f19.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25779/cover/96b99632-1524-49a4-9bdf-2e2e57145f19.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25404,
+      "comment": "",
+      "related": {
+       "id": 25404,
+       "name": "Kuroiwa Medaka ni Watashi no Kawaii ga Tsuujinai 2nd Season",
+       "rus_name": "Мэдака Куроива не понимает моей привлекательности 2",
+       "eng_name": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+       "model": "anime",
+       "slug": "kuroiwa-medaka-ni-watashi-no-kawaii-ga-tsuujinai-2nd-season-anime",
+       "slug_url": "25404--kuroiwa-medaka-ni-watashi-no-kawaii-ga-tsuujinai-2nd-season-anime",
+       "cover": {
+        "filename": "5ada260e-0718-40f9-9944-399e23bfb120",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25404/cover/5ada260e-0718-40f9-9944-399e23bfb120_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25404/cover/5ada260e-0718-40f9-9944-399e23bfb120.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25404/cover/5ada260e-0718-40f9-9944-399e23bfb120.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26514,
+      "comment": "",
+      "related": {
+       "id": 26514,
+       "name": "Shin Samurai-den Yaiba: Kaguya-hen",
+       "rus_name": "Яйба: Кагуя",
+       "eng_name": "Yaiba: Samurai Legend Season 2",
+       "model": "anime",
+       "slug": "shin-samurai-den-yaiba-kaguya-hen-anime",
+       "slug_url": "26514--shin-samurai-den-yaiba-kaguya-hen-anime",
+       "cover": {
+        "filename": "82cd46dc-7d7c-4d55-8a99-c5f054b06c7a",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26514/cover/82cd46dc-7d7c-4d55-8a99-c5f054b06c7a_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26514/cover/82cd46dc-7d7c-4d55-8a99-c5f054b06c7a.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26514/cover/82cd46dc-7d7c-4d55-8a99-c5f054b06c7a.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25418,
+      "comment": "",
+      "related": {
+       "id": 25418,
+       "name": "BanG Dream! It's MyGO!!!!! / Ave Mujica (Zoku-hen)",
+       "rus_name": "Ура мечте! Это MyGO! / Ave Mujica",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "bang-dream-its-mygo-ave-mujica-anime",
+       "slug_url": "25418--bang-dream-its-mygo-ave-mujica-anime",
+       "cover": {
+        "filename": "33f20228-1497-44da-97bb-749c6016626f",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25418/cover/33f20228-1497-44da-97bb-749c6016626f_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25418/cover/33f20228-1497-44da-97bb-749c6016626f.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25418/cover/33f20228-1497-44da-97bb-749c6016626f.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27439,
+      "comment": "",
+      "related": {
+       "id": 27439,
+       "name": "Neko to Ryuu 2nd Season",
+       "rus_name": "Кот и дракон 2",
+       "eng_name": "The Cat and the Dragon Season 2",
+       "model": "anime",
+       "slug": "neko-to-ryuu-2nd-season-anime",
+       "slug_url": "27439--neko-to-ryuu-2nd-season-anime",
+       "cover": {
+        "filename": null,
+        "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+        "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+        "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 24238,
+      "comment": "",
+      "related": {
+       "id": 24238,
+       "name": "Ookami to Koushinryou: MERCHANT MEETS THE WISE WOLF 2nd Season",
+       "rus_name": "Волчица и пряности: Торговец встречает мудрую волчицу 2",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "ookami-to-koushinryou-merchant-meets-the-wise-wolf-2nd-season-anime",
+       "slug_url": "24238--ookami-to-koushinryou-merchant-meets-the-wise-wolf-2nd-season-anime",
+       "cover": {
+        "filename": "37d42eab-b0ed-4453-a106-e02e91ff377f",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/24238/cover/37d42eab-b0ed-4453-a106-e02e91ff377f_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/24238/cover/37d42eab-b0ed-4453-a106-e02e91ff377f.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/24238/cover/37d42eab-b0ed-4453-a106-e02e91ff377f.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     }
+    ]
+   },
+   {
+    "collections_id": 22815,
+    "uuid": "2b03a58b-6b45-4e07-b093-a85e99cfef70",
+    "name": "TV СЕРИАЛ (НОВИНКИ)",
+    "items": [
+     {
+      "item_type": "anime",
+      "item_id": 26389,
+      "comment": "",
+      "related": {
+       "id": 26389,
+       "name": "SEKIRO: NO DEFEAT",
+       "rus_name": "Сэкиро: Без поражения",
+       "eng_name": "Sekiro: No Defeat",
+       "model": "anime",
+       "slug": "sekiro-no-defeat-anime",
+       "slug_url": "26389--sekiro-no-defeat-anime",
+       "cover": {
+        "filename": "ca3f6179-58cb-45c9-a9f4-2364e8a05945",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26389/cover/ca3f6179-58cb-45c9-a9f4-2364e8a05945_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26389/cover/ca3f6179-58cb-45c9-a9f4-2364e8a05945.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26389/cover/ca3f6179-58cb-45c9-a9f4-2364e8a05945.jpg"
+       },
+       "ageRestriction": {
+        "id": 3,
+        "label": "R-17"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27326,
+      "comment": "",
+      "related": {
+       "id": 27326,
+       "name": "Toratsugumi: Tsugumi Project",
+       "rus_name": "Тигровый дрозд: Проект «Дрозд»",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "toratsugumi-tsugumi-project-anime",
+       "slug_url": "27326--toratsugumi-tsugumi-project-anime",
+       "cover": {
+        "filename": "8cd0386d-f1c1-4c20-9563-37c59acf5e0f",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27326/cover/8cd0386d-f1c1-4c20-9563-37c59acf5e0f_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27326/cover/8cd0386d-f1c1-4c20-9563-37c59acf5e0f.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27326/cover/8cd0386d-f1c1-4c20-9563-37c59acf5e0f.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27307,
+      "comment": "",
+      "related": {
+       "id": 27307,
+       "name": "MURCIÉLAGO",
+       "rus_name": "Мурсьелаго",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "murcielago-anime",
+       "slug_url": "27307--murcielago-anime",
+       "cover": {
+        "filename": "b174a380-6161-470b-b595-963d52de1422",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27307/cover/b174a380-6161-470b-b595-963d52de1422_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27307/cover/b174a380-6161-470b-b595-963d52de1422.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27307/cover/b174a380-6161-470b-b595-963d52de1422.jpg"
+       },
+       "ageRestriction": {
+        "id": 4,
+        "label": "R+"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26729,
+      "comment": "",
+      "related": {
+       "id": 26729,
+       "name": "Jirai nan desu ka? Chihara-san",
+       "rus_name": "Эта девушка милая... но опасная?",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "jirai-nan-desu-ka-chihara-san-anime",
+       "slug_url": "26729--jirai-nan-desu-ka-chihara-san-anime",
+       "cover": {
+        "filename": "09219844-fcbf-41ac-bbaa-639370c20071",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26729/cover/09219844-fcbf-41ac-bbaa-639370c20071_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26729/cover/09219844-fcbf-41ac-bbaa-639370c20071.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26729/cover/09219844-fcbf-41ac-bbaa-639370c20071.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25267,
+      "comment": "",
+      "related": {
+       "id": 25267,
+       "name": "Ki ni Natteru Hito ga Otoko ja Nakatta",
+       "rus_name": "Парень, которым она увлечена, на самом деле не парень",
+       "eng_name": "The Guy She Was Interested In Wasn't a Guy At All",
+       "model": "anime",
+       "slug": "kininatteru-hito-ga-otoko-ja-nakatta-anime",
+       "slug_url": "25267--kininatteru-hito-ga-otoko-ja-nakatta-anime",
+       "cover": {
+        "filename": "74ac72c2-60fe-46e1-8581-3b3e1ad22964",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25267/cover/74ac72c2-60fe-46e1-8581-3b3e1ad22964_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25267/cover/74ac72c2-60fe-46e1-8581-3b3e1ad22964.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25267/cover/74ac72c2-60fe-46e1-8581-3b3e1ad22964.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26949,
+      "comment": "",
+      "related": {
+       "id": 26949,
+       "name": "Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made",
+       "rus_name": "Маг поддержки на побегушках ещё не осознал, что он сильнейший",
+       "eng_name": "Magical Buffs: The Support Caster Is Stronger Than He Realized!",
+       "model": "anime",
+       "slug": "zatsuyou-fuyo-jutsushi-ga-jibun-no-saikyou-ni-kizuku-made-anime",
+       "slug_url": "26949--zatsuyou-fuyo-jutsushi-ga-jibun-no-saikyou-ni-kizuku-made-anime",
+       "cover": {
+        "filename": "d8c87e3d-d225-4515-924c-b661610e2b90",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26949/cover/d8c87e3d-d225-4515-924c-b661610e2b90_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26949/cover/d8c87e3d-d225-4515-924c-b661610e2b90.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26949/cover/d8c87e3d-d225-4515-924c-b661610e2b90.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27272,
+      "comment": "",
+      "related": {
+       "id": 27272,
+       "name": "Nabe ni Dangan wo Uke Nagara",
+       "rus_name": "Под пулями у кастрюли",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "nabe-ni-tama-wo-ukenagara-anime",
+       "slug_url": "27272--nabe-ni-tama-wo-ukenagara-anime",
+       "cover": {
+        "filename": "50b6e966-7c98-4f2e-94f1-cb2f5ff8223d",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27272/cover/50b6e966-7c98-4f2e-94f1-cb2f5ff8223d_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27272/cover/50b6e966-7c98-4f2e-94f1-cb2f5ff8223d.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27272/cover/50b6e966-7c98-4f2e-94f1-cb2f5ff8223d.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27418,
+      "comment": "",
+      "related": {
+       "id": 27418,
+       "name": "Shishite Ikiru SSS-kyuu Hunter",
+       "rus_name": "Охотник-суицидник SSS-уровня",
+       "eng_name": "SSS-Class Revival Hunter",
+       "model": "anime",
+       "slug": "shishite-ikiru-sss-kyuu-hunter-anime",
+       "slug_url": "27418--shishite-ikiru-sss-kyuu-hunter-anime",
+       "cover": {
+        "filename": "a71efcdf-458d-485f-a124-586f357c3a5d",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27418/cover/a71efcdf-458d-485f-a124-586f357c3a5d_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27418/cover/a71efcdf-458d-485f-a124-586f357c3a5d.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27418/cover/a71efcdf-458d-485f-a124-586f357c3a5d.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26650,
+      "comment": "",
+      "related": {
+       "id": 26650,
+       "name": "Kakunaru Ue wa",
+       "rus_name": "Раз уж мы рисуем",
+       "eng_name": "Now That We Draw",
+       "model": "anime",
+       "slug": "kakunaru-ue-wa-anime",
+       "slug_url": "26650--kakunaru-ue-wa-anime",
+       "cover": {
+        "filename": "07dee418-ff0c-4281-b49b-f18358888bdd",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26650/cover/07dee418-ff0c-4281-b49b-f18358888bdd_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26650/cover/07dee418-ff0c-4281-b49b-f18358888bdd.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26650/cover/07dee418-ff0c-4281-b49b-f18358888bdd.jpg"
+       },
+       "ageRestriction": {
+        "id": 3,
+        "label": "R-17"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27319,
+      "comment": "",
+      "related": {
+       "id": 27319,
+       "name": "Kizuguchi to Houtai",
+       "rus_name": "Рана и бинт",
+       "eng_name": "Wound & Bandage",
+       "model": "anime",
+       "slug": "kizuguchi-to-houtai-anime",
+       "slug_url": "27319--kizuguchi-to-houtai-anime",
+       "cover": {
+        "filename": "17edf526-607e-4a49-bbe2-8fabdd845e79",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27319/cover/17edf526-607e-4a49-bbe2-8fabdd845e79_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27319/cover/17edf526-607e-4a49-bbe2-8fabdd845e79.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27319/cover/17edf526-607e-4a49-bbe2-8fabdd845e79.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26857,
+      "comment": "",
+      "related": {
+       "id": 26857,
+       "name": "Bless",
+       "rus_name": "Благословение",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "bless-anime",
+       "slug_url": "26857--bless-anime",
+       "cover": {
+        "filename": "b33f1327-1a36-4ecf-8b06-f76c5df3b30c",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26857/cover/b33f1327-1a36-4ecf-8b06-f76c5df3b30c_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26857/cover/b33f1327-1a36-4ecf-8b06-f76c5df3b30c.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26857/cover/b33f1327-1a36-4ecf-8b06-f76c5df3b30c.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26801,
+      "comment": "",
+      "related": {
+       "id": 26801,
+       "name": "Odebu Akujo ni Tensei shitara, Nazeka Last Boss Oujisama ni Shuuchaku sareteimasu",
+       "rus_name": "Я перевоплотилась в пухлую злодейку, и по какой-то причине мной оказался одержим последний босс-принц",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "odebu-akujo-ni-tensei-shitara-nazeka-last-boss-oujisama-ni-shuuchaku-sareteimasu-anime",
+       "slug_url": "26801--odebu-akujo-ni-tensei-shitara-nazeka-last-boss-oujisama-ni-shuuchaku-sareteimasu-anime",
+       "cover": {
+        "filename": "7601a330-5b93-4976-b767-882900adaac4",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26801/cover/7601a330-5b93-4976-b767-882900adaac4_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26801/cover/7601a330-5b93-4976-b767-882900adaac4.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26801/cover/7601a330-5b93-4976-b767-882900adaac4.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26388,
+      "comment": "",
+      "related": {
+       "id": 26388,
+       "name": "Kekkaishi no Ichirinka",
+       "rus_name": "Цветочный круг мастера барьеров",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "kekkaishi-no-ichirinka-anime",
+       "slug_url": "26388--kekkaishi-no-ichirinka-anime",
+       "cover": {
+        "filename": "65231916-4edc-461e-bffa-233ff6b59383",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26388/cover/65231916-4edc-461e-bffa-233ff6b59383_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26388/cover/65231916-4edc-461e-bffa-233ff6b59383.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26388/cover/65231916-4edc-461e-bffa-233ff6b59383.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27112,
+      "comment": "",
+      "related": {
+       "id": 27112,
+       "name": "Dengeki Daisy",
+       "rus_name": "Мобильная маргаритка",
+       "eng_name": "The Hopeless Cupid",
+       "model": "anime",
+       "slug": "dengeki-daisy-anime",
+       "slug_url": "27112--dengeki-daisy-anime",
+       "cover": {
+        "filename": "7b501214-de8f-4178-bc7e-b9fc20496d13",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27112/cover/7b501214-de8f-4178-bc7e-b9fc20496d13_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27112/cover/7b501214-de8f-4178-bc7e-b9fc20496d13.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27112/cover/7b501214-de8f-4178-bc7e-b9fc20496d13.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25258,
+      "comment": "",
+      "related": {
+       "id": 25258,
+       "name": "Himekishi-sama no Himo",
+       "rus_name": "Содержанец принцессы-рыцаря",
+       "eng_name": "He Is a Kept Man for Princess Knight.",
+       "model": "anime",
+       "slug": "himekishi-sama-no-himo-anime",
+       "slug_url": "25258--himekishi-sama-no-himo-anime",
+       "cover": {
+        "filename": "39686b57-5666-4634-9437-04f100028fd4",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25258/cover/39686b57-5666-4634-9437-04f100028fd4_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25258/cover/39686b57-5666-4634-9437-04f100028fd4.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25258/cover/39686b57-5666-4634-9437-04f100028fd4.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26762,
+      "comment": "",
+      "related": {
+       "id": 26762,
+       "name": "Boukensha License wo Hakudatsu sareta Ossan dakedo, Manamusume ga Dekita node Nonbiri Jinsei wo Ouka suru",
+       "rus_name": "Мужчина, лишённый лицензии авантюриста, наслаждается спокойной жизнью, потому что у него есть прекрасная дочь",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "boukensha-license-wo-hakudatsu-sareta-ossan-dakedo-manamusume-ga-dekita-node-nonbiri-jinsei-wo-ouka-suru-anime",
+       "slug_url": "26762--boukensha-license-wo-hakudatsu-sareta-ossan-dakedo-manamusume-ga-dekita-node-nonbiri-jinsei-wo-ouka-suru-anime",
+       "cover": {
+        "filename": "f1328d62-3ea9-4807-93d2-ba7c056fb79d",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26762/cover/f1328d62-3ea9-4807-93d2-ba7c056fb79d_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26762/cover/f1328d62-3ea9-4807-93d2-ba7c056fb79d.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26762/cover/f1328d62-3ea9-4807-93d2-ba7c056fb79d.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 24619,
+      "comment": "",
+      "related": {
+       "id": 24619,
+       "name": "Isekai Munchkin: HP1 no Mama de Saikyou Saisoku Dungeon Kouryaku",
+       "rus_name": "Манчкин в ином мире: Быстрейшее покорение подземелья с единицей здоровья",
+       "eng_name": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!",
+       "model": "anime",
+       "slug": "isekai-munchkin-hp1-no-mama-de-saikyou-saisoku-dungeon-kouryaku-anime",
+       "slug_url": "24619--isekai-munchkin-hp1-no-mama-de-saikyou-saisoku-dungeon-kouryaku-anime",
+       "cover": {
+        "filename": "4f6340f2-a8eb-4f6a-afe1-ab60c8c78190",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/24619/cover/4f6340f2-a8eb-4f6a-afe1-ab60c8c78190_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/24619/cover/4f6340f2-a8eb-4f6a-afe1-ab60c8c78190.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/24619/cover/4f6340f2-a8eb-4f6a-afe1-ab60c8c78190.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26459,
+      "comment": "",
+      "related": {
+       "id": 26459,
+       "name": "Kaze wo Tsugumono",
+       "rus_name": "Наследник ветра",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "kaze-wo-tsugumono-anime",
+       "slug_url": "26459--kaze-wo-tsugumono-anime",
+       "cover": {
+        "filename": "b5dbfabd-5bae-4569-bb0c-1e28fc6e1cec",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26459/cover/b5dbfabd-5bae-4569-bb0c-1e28fc6e1cec_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26459/cover/b5dbfabd-5bae-4569-bb0c-1e28fc6e1cec.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26459/cover/b5dbfabd-5bae-4569-bb0c-1e28fc6e1cec.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26929,
+      "comment": "",
+      "related": {
+       "id": 26929,
+       "name": "Isekai Tensei Soudouki",
+       "rus_name": "Реинкарнация и растроение личности",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "isekai-tensei-soudouki-anime",
+       "slug_url": "26929--isekai-tensei-soudouki-anime",
+       "cover": {
+        "filename": "3b21da67-9255-4f64-846b-23f2e67322d6",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26929/cover/3b21da67-9255-4f64-846b-23f2e67322d6_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26929/cover/3b21da67-9255-4f64-846b-23f2e67322d6.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26929/cover/3b21da67-9255-4f64-846b-23f2e67322d6.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25631,
+      "comment": "",
+      "related": {
+       "id": 25631,
+       "name": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero",
+       "rus_name": "Использование лотереи для усиления моих компаньонов и создания армейского корпуса сильнейших девушек",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "gacha-wo-mawashite-nakama-wo-fuyasu-saikyou-no-bishoujo-gundan-wo-tsukuriagero-anime",
+       "slug_url": "25631--gacha-wo-mawashite-nakama-wo-fuyasu-saikyou-no-bishoujo-gundan-wo-tsukuriagero-anime",
+       "cover": {
+        "filename": "825ec35c-a785-4685-8633-855624552b8d",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25631/cover/825ec35c-a785-4685-8633-855624552b8d_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25631/cover/825ec35c-a785-4685-8633-855624552b8d.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25631/cover/825ec35c-a785-4685-8633-855624552b8d.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 0,
+        "label": "Неизвестный"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27271,
+      "comment": "",
+      "related": {
+       "id": 27271,
+       "name": "Sudachi no Maoujou",
+       "rus_name": "Замок владыки демонов Судати",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "sudachi-no-maoujou-anime",
+       "slug_url": "27271--sudachi-no-maoujou-anime",
+       "cover": {
+        "filename": "9640e72c-89ac-407c-918b-8c79e3247803",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27271/cover/9640e72c-89ac-407c-918b-8c79e3247803_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27271/cover/9640e72c-89ac-407c-918b-8c79e3247803.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27271/cover/9640e72c-89ac-407c-918b-8c79e3247803.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27367,
+      "comment": "",
+      "related": {
+       "id": 27367,
+       "name": "Akazukin, Tabi no Tochuu de Shitai to Deau.",
+       "rus_name": "Красная Шапочка и дорожное убийство",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "akazukin-tabi-no-tochuu-de-shitai-to-deau-anime",
+       "slug_url": "27367--akazukin-tabi-no-tochuu-de-shitai-to-deau-anime",
+       "cover": {
+        "filename": "0a002210-d12c-4c32-a4ba-b9b69b3f088b",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27367/cover/0a002210-d12c-4c32-a4ba-b9b69b3f088b_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27367/cover/0a002210-d12c-4c32-a4ba-b9b69b3f088b.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27367/cover/0a002210-d12c-4c32-a4ba-b9b69b3f088b.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 25302,
+      "comment": "",
+      "related": {
+       "id": 25302,
+       "name": "Giant Ojousama",
+       "rus_name": "Гигантская леди",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "giant-ojousama-anime",
+       "slug_url": "25302--giant-ojousama-anime",
+       "cover": {
+        "filename": "8b3ba679-285b-456f-9197-35e0dbda2d8b",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25302/cover/8b3ba679-285b-456f-9197-35e0dbda2d8b_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25302/cover/8b3ba679-285b-456f-9197-35e0dbda2d8b.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25302/cover/8b3ba679-285b-456f-9197-35e0dbda2d8b.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26530,
+      "comment": "",
+      "related": {
+       "id": 26530,
+       "name": "Matsurika Kanriden",
+       "rus_name": "О служебной жизни Мацурики",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "matsurika-kanriden-anime",
+       "slug_url": "26530--matsurika-kanriden-anime",
+       "cover": {
+        "filename": "973671bc-7dd8-4c3e-937a-9dea7d95ce25",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26530/cover/973671bc-7dd8-4c3e-937a-9dea7d95ce25_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26530/cover/973671bc-7dd8-4c3e-937a-9dea7d95ce25.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26530/cover/973671bc-7dd8-4c3e-937a-9dea7d95ce25.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26337,
+      "comment": "",
+      "related": {
+       "id": 26337,
+       "name": "Hirayasumi",
+       "rus_name": "Хираясуми",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "hirayasumi-anime",
+       "slug_url": "26337--hirayasumi-anime",
+       "cover": {
+        "filename": "d2485777-a7b6-48f4-9f19-95a2a3ceb883",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26337/cover/d2485777-a7b6-48f4-9f19-95a2a3ceb883_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26337/cover/d2485777-a7b6-48f4-9f19-95a2a3ceb883.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26337/cover/d2485777-a7b6-48f4-9f19-95a2a3ceb883.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27339,
+      "comment": "",
+      "related": {
+       "id": 27339,
+       "name": "Shin no Seijo de Aru Watashi wa Tsuihou saremashita. Dakara Kono Kuni wa Mou Owari desu",
+       "rus_name": "Являясь истинной святой девой я была изгнана, поэтому этой стране уже конец",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "shin-no-seijo-de-aru-watashi-wa-tsuihou-saremashita-dakara-kono-kuni-wa-mou-owari-desu-anime",
+       "slug_url": "27339--shin-no-seijo-de-aru-watashi-wa-tsuihou-saremashita-dakara-kono-kuni-wa-mou-owari-desu-anime",
+       "cover": {
+        "filename": "d78e93de-ac40-43b4-ae23-ce75963d3881",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27339/cover/d78e93de-ac40-43b4-ae23-ce75963d3881_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27339/cover/d78e93de-ac40-43b4-ae23-ce75963d3881.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27339/cover/d78e93de-ac40-43b4-ae23-ce75963d3881.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26362,
+      "comment": "",
+      "related": {
+       "id": 26362,
+       "name": "Kaketa Tsuki no Mercedes",
+       "rus_name": "Мерседес пропавшей луны: Я перевоплотилась в вампиршу-дворянку, но меня вот-вот бросят, так что я покорю подземелье",
+       "eng_name": "Mercedes and the Waning Moon: The Dungeoneering Feats of a Discarded Vampire Aristocrat",
+       "model": "anime",
+       "slug": "kaketa-tsuki-no-mercedes-kyuuketsuki-no-kizoku-ni-tensei-shita-kedo-suteraresou-nanode-dungeon-wo-seiha-suru-anime",
+       "slug_url": "26362--kaketa-tsuki-no-mercedes-kyuuketsuki-no-kizoku-ni-tensei-shita-kedo-suteraresou-nanode-dungeon-wo-seiha-suru-anime",
+       "cover": {
+        "filename": "8cd408d5-4ef7-4384-91e7-15d5074d89a5",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26362/cover/8cd408d5-4ef7-4384-91e7-15d5074d89a5_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26362/cover/8cd408d5-4ef7-4384-91e7-15d5074d89a5.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26362/cover/8cd408d5-4ef7-4384-91e7-15d5074d89a5.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27000,
+      "comment": "",
+      "related": {
+       "id": 27000,
+       "name": "Pen to Wappa to Jijitsukon",
+       "rus_name": "Перо, наручники и гражданский брак",
+       "eng_name": "A Pen, Handcuffs, and a Common-Law Marriage",
+       "model": "anime",
+       "slug": "pen-to-wappa-to-jijitsukon-anime",
+       "slug_url": "27000--pen-to-wappa-to-jijitsukon-anime",
+       "cover": {
+        "filename": "d0e28f31-cdda-4070-9588-925992db9a0d",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27000/cover/d0e28f31-cdda-4070-9588-925992db9a0d_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27000/cover/d0e28f31-cdda-4070-9588-925992db9a0d.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27000/cover/d0e28f31-cdda-4070-9588-925992db9a0d.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26597,
+      "comment": "",
+      "related": {
+       "id": 26597,
+       "name": "Isshiki-san wa Koi wo Shiritai.",
+       "rus_name": "Иссики хочет узнать о любви",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "isshiki-san-wa-koi-wo-shiritai-anime",
+       "slug_url": "26597--isshiki-san-wa-koi-wo-shiritai-anime",
+       "cover": {
+        "filename": "1af57afc-781e-4b6d-bb07-8375f882d296",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26597/cover/1af57afc-781e-4b6d-bb07-8375f882d296_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26597/cover/1af57afc-781e-4b6d-bb07-8375f882d296.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26597/cover/1af57afc-781e-4b6d-bb07-8375f882d296.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26790,
+      "comment": "",
+      "related": {
+       "id": 26790,
+       "name": "Doukyo Shiteiru Kensei no Onna Shishou ga Kawaisugite Mainichi Shiawase desu",
+       "rus_name": "Совместная жизнь с очаровательной наставницей меча делает меня счастливым каждый день",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "doukyo-shiteiru-kensei-no-onna-shishou-ga-kawaisugite-mainichi-shiawase-desu-anime",
+       "slug_url": "26790--doukyo-shiteiru-kensei-no-onna-shishou-ga-kawaisugite-mainichi-shiawase-desu-anime",
+       "cover": {
+        "filename": "8c95acf4-4202-47b8-a96a-e35ba6974021",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26790/cover/8c95acf4-4202-47b8-a96a-e35ba6974021_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26790/cover/8c95acf4-4202-47b8-a96a-e35ba6974021.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26790/cover/8c95acf4-4202-47b8-a96a-e35ba6974021.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 24858,
+      "comment": "",
+      "related": {
+       "id": 24858,
+       "name": "Arcanadea",
+       "rus_name": "Арканадия",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "arcanadea-anime",
+       "slug_url": "24858--arcanadea-anime",
+       "cover": {
+        "filename": "e515c3f0-6b38-4230-a388-55c17073a188",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/24858/cover/e515c3f0-6b38-4230-a388-55c17073a188_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/24858/cover/e515c3f0-6b38-4230-a388-55c17073a188.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/24858/cover/e515c3f0-6b38-4230-a388-55c17073a188.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26852,
+      "comment": "",
+      "related": {
+       "id": 26852,
+       "name": "Game Sekai Tensei \"Dankatsu\": Gamer wa \"Dungeon Shuukatsu no Susume\" wo \"Hajime kara\" Play suru",
+       "rus_name": "Реинкарнация в игровом мире «Жизнь в подземелье»: Геймер проходит «Руководство по трудоустройству в подземельях» с самого начала",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "game-sekai-tensei-dankatsu-gamer-wa-dungeon-shuukatsu-no-susume-wo-hajime-kara-play-suru-anime",
+       "slug_url": "26852--game-sekai-tensei-dankatsu-gamer-wa-dungeon-shuukatsu-no-susume-wo-hajime-kara-play-suru-anime",
+       "cover": {
+        "filename": "fc9f7c2b-04f1-469b-bd52-405c471d7ef9",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26852/cover/fc9f7c2b-04f1-469b-bd52-405c471d7ef9_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26852/cover/fc9f7c2b-04f1-469b-bd52-405c471d7ef9.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26852/cover/fc9f7c2b-04f1-469b-bd52-405c471d7ef9.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26640,
+      "comment": "",
+      "related": {
+       "id": 26640,
+       "name": "Majutsu wo Kiwamete Tabi ni Deta Tensei Elf, Moteamashita Jumyou de Ikeru Densetsu to Naru",
+       "rus_name": "Эльф-реинкарнатор, достигший вершин магии, стал живой легендой благодаря своей долгой жизни",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "majutsu-wo-kiwamete-tabi-ni-deta-tensei-elf-moteamashita-jumyou-de-ikeru-densetsu-to-naru-anime",
+       "slug_url": "26640--majutsu-wo-kiwamete-tabi-ni-deta-tensei-elf-moteamashita-jumyou-de-ikeru-densetsu-to-naru-anime",
+       "cover": {
+        "filename": "c16bbc39-8243-443d-9577-0790915b11c2",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26640/cover/c16bbc39-8243-443d-9577-0790915b11c2_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26640/cover/c16bbc39-8243-443d-9577-0790915b11c2.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26640/cover/c16bbc39-8243-443d-9577-0790915b11c2.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27143,
+      "comment": "",
+      "related": {
+       "id": 27143,
+       "name": "Love Live! Hasunosora Jogakuin School Idol Club",
+       "rus_name": "Живая любовь! Клуб идолов старшей школы Хасуносора",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "love-live-hasunosora-jogakuin-school-idol-club-anime",
+       "slug_url": "27143--love-live-hasunosora-jogakuin-school-idol-club-anime",
+       "cover": {
+        "filename": "c8b7d8c0-4fc2-4eab-badd-c59e4b7833f8",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27143/cover/c8b7d8c0-4fc2-4eab-badd-c59e4b7833f8_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/27143/cover/c8b7d8c0-4fc2-4eab-badd-c59e4b7833f8.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/27143/cover/c8b7d8c0-4fc2-4eab-badd-c59e4b7833f8.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26752,
+      "comment": "",
+      "related": {
+       "id": 26752,
+       "name": "Historie",
+       "rus_name": "Вехи истории",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "historie-anime",
+       "slug_url": "26752--historie-anime",
+       "cover": {
+        "filename": "c851bb2b-504b-478f-8cc9-79329a27d8d8",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26752/cover/c851bb2b-504b-478f-8cc9-79329a27d8d8_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26752/cover/c851bb2b-504b-478f-8cc9-79329a27d8d8.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26752/cover/c851bb2b-504b-478f-8cc9-79329a27d8d8.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 23279,
+      "comment": "",
+      "related": {
+       "id": 23279,
+       "name": "Zombie no Afureta Sekai de Ore dake ga Osowarenai",
+       "rus_name": "Наводнившие мир зомби не нападают только на меня",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "zombie-no-afureta-sekai-de-ore-dake-ga-osowarenai-anime",
+       "slug_url": "23279--zombie-no-afureta-sekai-de-ore-dake-ga-osowarenai-anime",
+       "cover": {
+        "filename": "c61e7204-a06b-492a-a58d-1104def0d964",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23279/cover/c61e7204-a06b-492a-a58d-1104def0d964_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/23279/cover/c61e7204-a06b-492a-a58d-1104def0d964.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/23279/cover/c61e7204-a06b-492a-a58d-1104def0d964.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 27009,
+      "comment": "",
+      "related": {
+       "id": 27009,
+       "name": "Around 40 Kenja no Isekai Seikatsu Nikki",
+       "rus_name": "Дневник сорокалетнего мудреца в другом мире",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "around-40-kenja-no-isekai-seikatsu-nikki-anime",
+       "slug_url": "27009--around-40-kenja-no-isekai-seikatsu-nikki-anime",
+       "cover": {
+        "filename": null,
+        "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+        "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+        "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26812,
+      "comment": "",
+      "related": {
+       "id": 26812,
+       "name": "Yuukyuu no Gusha Asley no, Kenja no Susume",
+       "rus_name": "Принципы философии вечного дурака Эшли",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "yuukyuu-no-gusha-asley-no-kenja-no-susume-anime",
+       "slug_url": "26812--yuukyuu-no-gusha-asley-no-kenja-no-susume-anime",
+       "cover": {
+        "filename": null,
+        "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+        "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+        "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 16,
+        "label": "TV Сериал"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     }
+    ]
+   },
+   {
+    "collections_id": 22815,
+    "uuid": "da0e75f2-f6c4-429c-88a8-832ebb899bcd",
+    "name": "ПОЛНОМЕТРАЖКИ",
+    "items": [
+     {
+      "item_type": "anime",
+      "item_id": 25657,
+      "comment": "",
+      "related": {
+       "id": 25657,
+       "name": "ghost／yoru no hate",
+       "rus_name": "Призрак",
+       "eng_name": "ghost – end of night",
+       "model": "anime",
+       "slug": "ghost-anime",
+       "slug_url": "25657--ghost-anime",
+       "cover": {
+        "filename": "51260a18-b52e-41e6-a411-7d924cff7df1",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25657/cover/51260a18-b52e-41e6-a411-7d924cff7df1_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/25657/cover/51260a18-b52e-41e6-a411-7d924cff7df1.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/25657/cover/51260a18-b52e-41e6-a411-7d924cff7df1.jpg"
+       },
+       "ageRestriction": {
+        "id": 1,
+        "label": "PG"
+       },
+       "site": 5,
+       "type": {
+        "id": 17,
+        "label": "Фильм"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26784,
+      "comment": "",
+      "related": {
+       "id": 26784,
+       "name": "Medalist Movie",
+       "rus_name": "Медалистка. Фильм",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "medalist-movie-anime",
+       "slug_url": "26784--medalist-movie-anime",
+       "cover": {
+        "filename": "099b5546-6a1f-432a-979f-f49ccffd53ab",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26784/cover/099b5546-6a1f-432a-979f-f49ccffd53ab_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26784/cover/099b5546-6a1f-432a-979f-f49ccffd53ab.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26784/cover/099b5546-6a1f-432a-979f-f49ccffd53ab.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 17,
+        "label": "Фильм"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     }
+    ]
+   },
+   {
+    "collections_id": 22815,
+    "uuid": "a39d1f8f-7574-47d6-9c43-7f285f69e0f2",
+    "name": "ONA",
+    "items": [
+     {
+      "item_type": "anime",
+      "item_id": 23127,
+      "comment": "",
+      "related": {
+       "id": 23127,
+       "name": "The One Piece",
+       "rus_name": "Ван-Пис (Ремейк)",
+       "eng_name": "",
+       "model": "anime",
+       "slug": "the-one-piece-anime",
+       "slug_url": "23127--the-one-piece-anime",
+       "cover": {
+        "filename": "f6098dd9-afcb-44b0-82f8-9613e0cb4048",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23127/cover/f6098dd9-afcb-44b0-82f8-9613e0cb4048_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/23127/cover/f6098dd9-afcb-44b0-82f8-9613e0cb4048.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/23127/cover/f6098dd9-afcb-44b0-82f8-9613e0cb4048.jpg"
+       },
+       "ageRestriction": {
+        "id": 2,
+        "label": "PG-13"
+       },
+       "site": 5,
+       "type": {
+        "id": 21,
+        "label": "ONA"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     },
+     {
+      "item_type": "anime",
+      "item_id": 26859,
+      "comment": "",
+      "related": {
+       "id": 26859,
+       "name": "Guimi Zhi Zhu: Wu Mian Ren",
+       "rus_name": "Повелитель тайн: Безликий",
+       "eng_name": null,
+       "model": "anime",
+       "slug": "guimi-zhi-zhu-wu-mian-ren-anime",
+       "slug_url": "26859--guimi-zhi-zhu-wu-mian-ren-anime",
+       "cover": {
+        "filename": "5adf9ebd-dd8b-42a8-ba0d-ace0183651df",
+        "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26859/cover/5adf9ebd-dd8b-42a8-ba0d-ace0183651df_thumb.jpg",
+        "default": "https://cover.cdnlibs.org/uploads/anime/26859/cover/5adf9ebd-dd8b-42a8-ba0d-ace0183651df.jpg",
+        "md": "https://cover.cdnlibs.org/uploads/anime/26859/cover/5adf9ebd-dd8b-42a8-ba0d-ace0183651df.jpg"
+       },
+       "ageRestriction": {
+        "id": 3,
+        "label": "R-17"
+       },
+       "site": 5,
+       "type": {
+        "id": 21,
+        "label": "ONA"
+       },
+       "content_marking": [],
+       "status": {
+        "id": 3,
+        "label": "Анонс"
+       },
+       "releaseDateString": "",
+       "anilist_id": null,
+       "shiki_rate": null
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

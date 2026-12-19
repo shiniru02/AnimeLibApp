@@ -1,0 +1,393 @@
+{
+ "data": {
+  "id": 26289,
+  "name": "Black Clover 2nd Season",
+  "rus_name": "Чёрный клевер 2",
+  "eng_name": "Black Clover Season 2",
+  "otherNames": [
+   "ブラッククローバー 2nd season",
+   "ブラッククローバー 第2期"
+  ],
+  "model": "anime",
+  "slug": "black-clover-2nd-season-anime",
+  "slug_url": "26289--black-clover-2nd-season-anime",
+  "cover": {
+   "filename": "660e0b50-e130-4e0c-9b32-fcce0fe13b81",
+   "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26289/cover/660e0b50-e130-4e0c-9b32-fcce0fe13b81_thumb.jpg",
+   "default": "https://cover.cdnlibs.org/uploads/anime/26289/cover/660e0b50-e130-4e0c-9b32-fcce0fe13b81.jpg",
+   "md": "https://cover.cdnlibs.org/uploads/anime/26289/cover/660e0b50-e130-4e0c-9b32-fcce0fe13b81.jpg"
+  },
+  "background": {
+   "filename": null,
+   "url": "/static/images/placeholders/background.jpeg"
+  },
+  "ageRestriction": {
+   "id": 2,
+   "label": "PG-13"
+  },
+  "site": 5,
+  "type": {
+   "id": 16,
+   "label": "TV Сериал"
+  },
+  "summary": {
+   "type": "doc",
+   "content": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "После сокрушительного нападения Тёмной Триады Королевство Клевера готовится к отчаянному вторжению в Королевство Пик. Сильнейшие отряды рыцарей-магов понесли тяжёлые потери, а два капитана захвачены в плен, став живыми ключами к открытию врат преисподней. Чтобы предотвратить пришествие высших демонов, магам Клевера придётся выйти за пределы человеческих сил — ведь в грядущей битве обычной магии уже недостаточно."
+      }
+     ]
+    }
+   ]
+  },
+  "releaseDate": "2026-10-03",
+  "is_licensed": false,
+  "teams": [
+   {
+    "id": 32414,
+    "slug": "shiza-project",
+    "slug_url": "32414--shiza-project",
+    "model": "team",
+    "name": "SHIZA Project",
+    "cover": {
+     "filename": "P04dKV9auVUz",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32416,
+    "slug": "anidub",
+    "slug_url": "32416--anidub",
+    "model": "team",
+    "name": "AniDUB",
+    "cover": {
+     "filename": "LTBrGQxUKaE3",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32434,
+    "slug": "komnata-didi",
+    "slug_url": "32434--komnata-didi",
+    "model": "team",
+    "name": "КОМНАТА ДИДИ",
+    "cover": {
+     "filename": "8e75ea4c-0f6a-4279-92a9-f076d0829ac7",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32435,
+    "slug": "studio-band",
+    "slug_url": "32435--studio-band",
+    "model": "team",
+    "name": "Studio Band",
+    "cover": {
+     "filename": "zNRbrVzDmU6A",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32437,
+    "slug": "anistar",
+    "slug_url": "32437--anistar",
+    "model": "team",
+    "name": "AniStar",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32482,
+    "slug": "dubclub",
+    "slug_url": "32482--dubclub",
+    "model": "team",
+    "name": "DubClub",
+    "cover": {
+     "filename": "qUgzn8OZhfwP",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/dubclub/cover/qUgzn8OZhfwP_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/dubclub/cover/qUgzn8OZhfwP_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/dubclub/cover/qUgzn8OZhfwP_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32483,
+    "slug": "jam",
+    "slug_url": "32483--jam",
+    "model": "team",
+    "name": "JAM",
+    "cover": {
+     "filename": "Am07UWvVanz2",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32713,
+    "slug": "crunchyrollsubtitles",
+    "slug_url": "32713--crunchyrollsubtitles",
+    "model": "team",
+    "name": "Crunchyroll.Subtitles",
+    "cover": {
+     "filename": "iMDzIVhDpwvy",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32987,
+    "slug": "animevost",
+    "slug_url": "32987--animevost",
+    "model": "team",
+    "name": "AnimeVost",
+    "cover": {
+     "filename": "o5jQ7ZJ5HVcb",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 43971,
+    "slug": "cafesubs",
+    "slug_url": "43971--cafesubs",
+    "model": "team",
+    "name": "Cafesubs",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 45220,
+    "slug": "anibaza",
+    "slug_url": "45220--anibaza",
+    "model": "team",
+    "name": "AniBaza",
+    "cover": {
+     "filename": "H6jT9BGi4K9o",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 58674,
+    "slug": "volkofrenia",
+    "slug_url": "58674--volkofrenia",
+    "model": "team",
+    "name": "VOLKOFRENIA",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 64748,
+    "slug": "aniliberty-anilibria",
+    "slug_url": "64748--aniliberty-anilibria",
+    "model": "team",
+    "name": "AniLiberty (AniLibria)",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 67286,
+    "slug": "victoriia",
+    "slug_url": "67286--victoriia",
+    "model": "team",
+    "name": "VICTORиЯ",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 67302,
+    "slug": "mirano",
+    "slug_url": "67302--mirano",
+    "model": "team",
+    "name": "Mirano",
+    "cover": {
+     "filename": "569b6685-5006-4464-a946-ee8597b33033",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/67302/cover/569b6685-5006-4464-a946-ee8597b33033_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/67302/cover/569b6685-5006-4464-a946-ee8597b33033.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/67302/cover/569b6685-5006-4464-a946-ee8597b33033.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   }
+  ],
+  "genres": [
+   {
+    "id": 34,
+    "name": "Боевик",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 47,
+    "name": "Комедия",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 54,
+    "name": "Приключения",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 69,
+    "name": "Фэнтези",
+    "adult": false,
+    "alert": false
+   }
+  ],
+  "content_marking": [],
+  "status": {
+   "id": 1,
+   "label": "Онгоинг"
+  },
+  "items_count": {
+   "uploaded": 12,
+   "total": 26
+  },
+  "releaseDateString": "03 октября 2026 г.",
+  "shikimori_href": "https://shikimori.io/animes/61967",
+  "anilist_id": 195604,
+  "anilist_href": "https://anilist.co/anime/195604",
+  "shiki_rate": 8.7
+ },
+ "meta": {}
+}

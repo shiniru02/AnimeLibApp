@@ -1,0 +1,545 @@
+{
+ "data": {
+  "id": 23695,
+  "name": "Tokyo Revengers: Santen Sensou-hen",
+  "rus_name": "Токийские мстители: Битва трёх небожителей",
+  "eng_name": "Tokyo Revengers: War of the Three Titans Arc",
+  "otherNames": [
+   "Tokyo Revengers - Santen Sensou Hen",
+   "Tokyo Revengers Santen Sensou-hen",
+   "Tokyo Revengers: War of the Three Titan Arc",
+   "東京リベンジャーズ (続編)",
+   "東京リベンジャーズ 三天戦争編"
+  ],
+  "model": "anime",
+  "slug": "tokyo-revengers-zoku-hen-anime",
+  "slug_url": "23695--tokyo-revengers-zoku-hen-anime",
+  "cover": {
+   "filename": "8b176aa1-7f71-4f26-8987-86a05c25b194",
+   "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194_thumb.jpg",
+   "default": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194.jpg",
+   "md": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194.jpg"
+  },
+  "background": {
+   "filename": null,
+   "url": "/static/images/placeholders/background.jpeg"
+  },
+  "ageRestriction": {
+   "id": 3,
+   "label": "R-17"
+  },
+  "site": 5,
+  "type": {
+   "id": 16,
+   "label": "TV Сериал"
+  },
+  "summary": {
+   "type": "doc",
+   "content": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Продолжение "
+      },
+      {
+       "type": "text",
+       "marks": [
+        {
+         "type": "italic"
+        }
+       ],
+       "text": "Токийских мстителей: Поднебесье"
+      }
+     ]
+    }
+   ]
+  },
+  "releaseDate": "2026-10-03",
+  "is_licensed": false,
+  "teams": [
+   {
+    "id": 32411,
+    "slug": "amazing-dubbing",
+    "slug_url": "32411--amazing-dubbing",
+    "model": "team",
+    "name": "Amazing Dubbing",
+    "cover": {
+     "filename": "OtasLBYa2wwq",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/amazing-dubbing/cover/OtasLBYa2wwq_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/amazing-dubbing/cover/OtasLBYa2wwq_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/amazing-dubbing/cover/OtasLBYa2wwq_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32412,
+    "slug": "anilibriatv",
+    "slug_url": "32412--anilibriatv",
+    "model": "team",
+    "name": "AniLibria.TV",
+    "cover": {
+     "filename": "1uvIOD0GdE10",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/anilibriatv/cover/1uvIOD0GdE10_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/anilibriatv/cover/1uvIOD0GdE10_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/anilibriatv/cover/1uvIOD0GdE10_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32414,
+    "slug": "shiza-project",
+    "slug_url": "32414--shiza-project",
+    "model": "team",
+    "name": "SHIZA Project",
+    "cover": {
+     "filename": "P04dKV9auVUz",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32416,
+    "slug": "anidub",
+    "slug_url": "32416--anidub",
+    "model": "team",
+    "name": "AniDUB",
+    "cover": {
+     "filename": "LTBrGQxUKaE3",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32434,
+    "slug": "komnata-didi",
+    "slug_url": "32434--komnata-didi",
+    "model": "team",
+    "name": "КОМНАТА ДИДИ",
+    "cover": {
+     "filename": "8e75ea4c-0f6a-4279-92a9-f076d0829ac7",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32437,
+    "slug": "anistar",
+    "slug_url": "32437--anistar",
+    "model": "team",
+    "name": "AniStar",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32483,
+    "slug": "jam",
+    "slug_url": "32483--jam",
+    "model": "team",
+    "name": "JAM",
+    "cover": {
+     "filename": "Am07UWvVanz2",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32792,
+    "slug": "usastaya-ozvucka",
+    "slug_url": "32792--usastaya-ozvucka",
+    "model": "team",
+    "name": "Ушастая озвучка",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32857,
+    "slug": "freedubstudio",
+    "slug_url": "32857--freedubstudio",
+    "model": "team",
+    "name": "FreedubStudio",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32987,
+    "slug": "animevost",
+    "slug_url": "32987--animevost",
+    "model": "team",
+    "name": "AnimeVost",
+    "cover": {
+     "filename": "o5jQ7ZJ5HVcb",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 33065,
+    "slug": "onwave",
+    "slug_url": "33065--onwave",
+    "model": "team",
+    "name": "OnWave",
+    "cover": {
+     "filename": "313c39d6-4ab1-467f-8726-0455ad6cfd54",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 33139,
+    "slug": "dream-cast",
+    "slug_url": "33139--dream-cast",
+    "model": "team",
+    "name": "Dream Cast",
+    "cover": {
+     "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 34761,
+    "slug": "anibreezesubtitles",
+    "slug_url": "34761--anibreezesubtitles",
+    "model": "team",
+    "name": "AniBreeze.Subtitles",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 39185,
+    "slug": "fronda-studio",
+    "slug_url": "39185--fronda-studio",
+    "model": "team",
+    "name": "Fronda Studio",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 45220,
+    "slug": "anibaza",
+    "slug_url": "45220--anibaza",
+    "model": "team",
+    "name": "AniBaza",
+    "cover": {
+     "filename": "H6jT9BGi4K9o",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 62862,
+    "slug": "aisubtitles",
+    "slug_url": "62862--aisubtitles",
+    "model": "team",
+    "name": "AI.Subtitles",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 64748,
+    "slug": "aniliberty-anilibria",
+    "slug_url": "64748--aniliberty-anilibria",
+    "model": "team",
+    "name": "AniLiberty (AniLibria)",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 64864,
+    "slug": "kazuttx-raina",
+    "slug_url": "64864--kazuttx-raina",
+    "model": "team",
+    "name": "Kazuttx & Raina",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 66056,
+    "slug": "anilibertysubtitles",
+    "slug_url": "66056--anilibertysubtitles",
+    "model": "team",
+    "name": "AniLiberty.Subtitles",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 66096,
+    "slug": "red-head-sound",
+    "slug_url": "66096--red-head-sound",
+    "model": "team",
+    "name": "Red Head Sound",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 68330,
+    "slug": "zakadrovyi-otdel",
+    "slug_url": "68330--zakadrovyi-otdel",
+    "model": "team",
+    "name": "Закадровый Отдел",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 70426,
+    "slug": "kotodama-studio",
+    "slug_url": "70426--kotodama-studio",
+    "model": "team",
+    "name": "KOTODAMA studio",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   }
+  ],
+  "genres": [
+   {
+    "id": 34,
+    "name": "Боевик",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 43,
+    "name": "Драма",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 56,
+    "name": "Романтика",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 58,
+    "name": "Сверхъестественное",
+    "adult": false,
+    "alert": false
+   }
+  ],
+  "content_marking": [],
+  "status": {
+   "id": 1,
+   "label": "Онгоинг"
+  },
+  "items_count": {
+   "uploaded": 12,
+   "total": 13
+  },
+  "releaseDateString": "03 октября 2026 г.",
+  "shikimori_href": "https://shiki.one/animes/59088",
+  "anilist_id": 178083,
+  "anilist_href": "https://anilist.co/anime/178083",
+  "shiki_rate": 7.6
+ },
+ "meta": {}
+}

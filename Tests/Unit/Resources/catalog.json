@@ -1,236 +1,244 @@
 {
  "data": [
   {
-   "id": 90001,
-   "slug": "test-spring-rain",
-   "slug_url": "90001--test-spring-rain",
-   "name": "Haru no Ame",
-   "rus_name": "Весенний дождь (тест)",
-   "eng_name": "Spring Rain (test)",
+   "id": 12,
+   "name": "ONE PIECE",
+   "rus_name": "Ван-Пис",
+   "eng_name": "ONE PIECE",
    "model": "anime",
-   "site": 5,
+   "slug": "one-piece-anime",
+   "slug_url": "12--one-piece-anime",
    "cover": {
-    "filename": "90001.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90001/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90001/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90001/md.jpg"
+    "filename": "07ce43f9-540d-4308-9b23-d886d351138c",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/12/cover/07ce43f9-540d-4308-9b23-d886d351138c_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/12/cover/07ce43f9-540d-4308-9b23-d886d351138c.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/12/cover/07ce43f9-540d-4308-9b23-d886d351138c.jpg"
    },
    "ageRestriction": {
     "id": 2,
-    "label": "12+"
+    "label": "PG-13"
    },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
+    "label": "TV Сериал"
    },
+   "releaseDate": "1999-10-20",
+   "rating": {
+    "average": "9.51",
+    "averageFormated": "9.5",
+    "votes": 6588,
+    "votesFormated": "6.6 K",
+    "user": 0
+   },
+   "content_marking": [],
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
-   "rating": {
-    "average": "8.71",
-    "averageFormated": "8.71",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
-   }
+   "releaseDateString": "20 октября 1999 г.",
+   "anilist_id": null,
+   "shiki_rate": null
   },
   {
-   "id": 90002,
-   "slug": "test-night-train",
-   "slug_url": "90002--test-night-train",
-   "name": "Yoru no Ressha",
-   "rus_name": "Ночной поезд (тест)",
-   "eng_name": "Night Train (test)",
+   "id": 24167,
+   "name": "Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru",
+   "rus_name": "Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры",
+   "eng_name": "The Exiled Heavy Knight Knows How to Game the System",
    "model": "anime",
-   "site": 5,
+   "slug": "tsuihou-sareta-tensei-juukishi-wa-game-chishiki-de-musou-suru-anime",
+   "slug_url": "24167--tsuihou-sareta-tensei-juukishi-wa-game-chishiki-de-musou-suru-anime",
    "cover": {
-    "filename": "90002.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90002/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90002/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90002/md.jpg"
+    "filename": "515f3cd7-9a20-4b15-b13d-539d70883241",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/24167/cover/515f3cd7-9a20-4b15-b13d-539d70883241_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/24167/cover/515f3cd7-9a20-4b15-b13d-539d70883241.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/24167/cover/515f3cd7-9a20-4b15-b13d-539d70883241.jpg"
    },
    "ageRestriction": {
-    "id": 2,
-    "label": "12+"
+    "id": 3,
+    "label": "R-17"
    },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
+    "label": "TV Сериал"
    },
+   "releaseDate": "2026-07-03",
+   "rating": {
+    "average": "7.31",
+    "averageFormated": "7.3",
+    "votes": 707,
+    "votesFormated": "707",
+    "user": 0
+   },
+   "content_marking": [],
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
-   "rating": {
-    "average": "8.42",
-    "averageFormated": "8.42",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
-   }
+   "releaseDateString": "03 июля 2026 г.",
+   "anilist_id": null,
+   "shiki_rate": null
   },
   {
-   "id": 90003,
-   "slug": "test-paper-sky",
-   "slug_url": "90003--test-paper-sky",
-   "name": "Kami no Sora",
-   "rus_name": "Бумажное небо (тест)",
-   "eng_name": "Paper Sky (test)",
+   "id": 26289,
+   "name": "Black Clover 2nd Season",
+   "rus_name": "Чёрный клевер 2",
+   "eng_name": "Black Clover Season 2",
    "model": "anime",
-   "site": 5,
+   "slug": "black-clover-2nd-season-anime",
+   "slug_url": "26289--black-clover-2nd-season-anime",
    "cover": {
-    "filename": "90003.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90003/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90003/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90003/md.jpg"
+    "filename": "660e0b50-e130-4e0c-9b32-fcce0fe13b81",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26289/cover/660e0b50-e130-4e0c-9b32-fcce0fe13b81_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26289/cover/660e0b50-e130-4e0c-9b32-fcce0fe13b81.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26289/cover/660e0b50-e130-4e0c-9b32-fcce0fe13b81.jpg"
    },
    "ageRestriction": {
     "id": 2,
-    "label": "12+"
+    "label": "PG-13"
    },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
-   },
-   "status": {
-    "id": 1,
-    "label": "Онгоинг"
+    "label": "TV Сериал"
    },
    "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
    "rating": {
-    "average": "7.95",
-    "averageFormated": "7.95",
-    "votes": 1000,
-    "votesFormated": "1K",
+    "average": "9.72",
+    "averageFormated": "9.7",
+    "votes": 761,
+    "votesFormated": "761",
     "user": 0
-   }
-  },
-  {
-   "id": 90004,
-   "slug": "test-quiet-forest",
-   "slug_url": "90004--test-quiet-forest",
-   "name": "Shizuka na Mori",
-   "rus_name": "Тихий лес (тест)",
-   "eng_name": "Quiet Forest (test)",
-   "model": "anime",
-   "site": 5,
-   "cover": {
-    "filename": "90004.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90004/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90004/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90004/md.jpg"
    },
-   "ageRestriction": {
-    "id": 2,
-    "label": "12+"
-   },
-   "type": {
-    "id": 16,
-    "label": "TV сериал"
-   },
+   "content_marking": [],
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2025-10-03",
-   "releaseDateString": "2025 г.",
-   "rating": {
-    "average": "8.10",
-    "averageFormated": "8.10",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
-   }
+   "releaseDateString": "03 октября 2026 г.",
+   "anilist_id": null,
+   "shiki_rate": null
   },
   {
-   "id": 90005,
-   "slug": "test-blue-harbor",
-   "slug_url": "90005--test-blue-harbor",
-   "name": "Aoi Minato",
-   "rus_name": "Синяя гавань (тест)",
-   "eng_name": "Blue Harbor (test)",
+   "id": 22755,
+   "name": "Xian Ni",
+   "rus_name": "Противостояние святого",
+   "eng_name": "Renegade Immortal",
    "model": "anime",
-   "site": 5,
+   "slug": "xian-ni-anime",
+   "slug_url": "22755--xian-ni-anime",
    "cover": {
-    "filename": "90005.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90005/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90005/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90005/md.jpg"
+    "filename": "ee9760e8-1280-4e3d-ab35-de3b570d6392",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/22755/cover/ee9760e8-1280-4e3d-ab35-de3b570d6392_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/22755/cover/ee9760e8-1280-4e3d-ab35-de3b570d6392.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/22755/cover/ee9760e8-1280-4e3d-ab35-de3b570d6392.jpg"
    },
    "ageRestriction": {
     "id": 2,
-    "label": "12+"
+    "label": "PG-13"
    },
+   "site": 5,
    "type": {
-    "id": 16,
-    "label": "TV сериал"
+    "id": 21,
+    "label": "ONA"
    },
+   "releaseDate": "2023-09-25",
+   "rating": {
+    "average": "9.41",
+    "averageFormated": "9.4",
+    "votes": 321,
+    "votesFormated": "321",
+    "user": 0
+   },
+   "content_marking": [],
    "status": {
     "id": 1,
     "label": "Онгоинг"
+   },
+   "releaseDateString": "25 сентября 2023 г.",
+   "anilist_id": null,
+   "shiki_rate": null
+  },
+  {
+   "id": 26769,
+   "name": "Hotaru no Yomeiri",
+   "rus_name": "Свадьба светлячков",
+   "eng_name": "Firefly Wedding",
+   "model": "anime",
+   "slug": "hotaru-no-yomeiri-anime",
+   "slug_url": "26769--hotaru-no-yomeiri-anime",
+   "cover": {
+    "filename": "750b322c-3260-45ca-a923-c056e2788bcd",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26769/cover/750b322c-3260-45ca-a923-c056e2788bcd_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26769/cover/750b322c-3260-45ca-a923-c056e2788bcd.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26769/cover/750b322c-3260-45ca-a923-c056e2788bcd.jpg"
+   },
+   "ageRestriction": {
+    "id": 3,
+    "label": "R-17"
+   },
+   "site": 5,
+   "type": {
+    "id": 16,
+    "label": "TV Сериал"
+   },
+   "releaseDate": "2026-10-09",
+   "rating": {
+    "average": "9.22",
+    "averageFormated": "9.2",
+    "votes": 496,
+    "votesFormated": "496",
+    "user": 0
+   },
+   "content_marking": [],
+   "status": {
+    "id": 1,
+    "label": "Онгоинг"
+   },
+   "releaseDateString": "09 октября 2026 г.",
+   "anilist_id": null,
+   "shiki_rate": null
+  },
+  {
+   "id": 23695,
+   "name": "Tokyo Revengers: Santen Sensou-hen",
+   "rus_name": "Токийские мстители: Битва трёх небожителей",
+   "eng_name": "Tokyo Revengers: War of the Three Titans Arc",
+   "model": "anime",
+   "slug": "tokyo-revengers-zoku-hen-anime",
+   "slug_url": "23695--tokyo-revengers-zoku-hen-anime",
+   "cover": {
+    "filename": "8b176aa1-7f71-4f26-8987-86a05c25b194",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194.jpg"
+   },
+   "ageRestriction": {
+    "id": 3,
+    "label": "R-17"
+   },
+   "site": 5,
+   "type": {
+    "id": 16,
+    "label": "TV Сериал"
    },
    "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
    "rating": {
-    "average": "7.60",
-    "averageFormated": "7.60",
-    "votes": 1000,
-    "votesFormated": "1K",
+    "average": "9.21",
+    "averageFormated": "9.2",
+    "votes": 223,
+    "votesFormated": "223",
     "user": 0
-   }
-  },
-  {
-   "id": 90006,
-   "slug": "test-last-lantern",
-   "slug_url": "90006--test-last-lantern",
-   "name": "Saigo no Chouchin",
-   "rus_name": "Последний фонарь (тест)",
-   "eng_name": "Last Lantern (test)",
-   "model": "anime",
-   "site": 5,
-   "cover": {
-    "filename": "90006.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90006/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90006/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90006/md.jpg"
    },
-   "ageRestriction": {
-    "id": 2,
-    "label": "12+"
-   },
-   "type": {
-    "id": 16,
-    "label": "TV сериал"
-   },
+   "content_marking": [],
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
-   "rating": {
-    "average": "8.05",
-    "averageFormated": "8.05",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
-   }
+   "releaseDateString": "03 октября 2026 г.",
+   "anilist_id": null,
+   "shiki_rate": null
   }
- ],
- "links": {
-  "first": null,
-  "last": null,
-  "prev": null,
-  "next": null
- },
- "meta": {
-  "current_page": 1,
-  "per_page": 60
- }
+ ]
 }

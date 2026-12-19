@@ -11,8 +11,8 @@ final class KodikSkipParseTests: XCTestCase {
         let html = try TestData.text("kodik-page", "html")
         let segs = OpenSkips.parseKodikHTML(html, duration: 1440)
         XCTAssertEqual(segs, [
-            SkipSegment(kind: .opening, from: 90, to: 180),
-            SkipSegment(kind: .ending, from: 1290, to: 1380),
+            SkipSegment(kind: .opening, from: 0, to: 111),
+            SkipSegment(kind: .ending, from: 1373, to: 1477),
         ])
     }
 

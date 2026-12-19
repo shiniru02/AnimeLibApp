@@ -1,196 +1,1984 @@
 {
  "data": [
   {
-   "id": 90001,
-   "slug": "test-spring-rain",
-   "slug_url": "90001--test-spring-rain",
-   "name": "Haru no Ame",
-   "rus_name": "Весенний дождь (тест)",
-   "eng_name": "Spring Rain (test)",
+   "id": 26682,
+   "name": "Demons' Crest",
+   "rus_name": "Герб демонов",
+   "eng_name": "Devils' Crest",
    "model": "anime",
-   "site": 5,
+   "slug": "demons-crest-anime",
+   "slug_url": "26682--demons-crest-anime",
    "cover": {
-    "filename": "90001.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90001/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90001/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90001/md.jpg"
+    "filename": "ab718c24-df41-4806-b8ea-3e6e75f0a6a5",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26682/cover/ab718c24-df41-4806-b8ea-3e6e75f0a6a5_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26682/cover/ab718c24-df41-4806-b8ea-3e6e75f0a6a5.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26682/cover/ab718c24-df41-4806-b8ea-3e6e75f0a6a5.jpg"
    },
    "ageRestriction": {
     "id": 2,
-    "label": "12+"
+    "label": "PG-13"
    },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
+    "label": "TV Сериал"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T06:14:17.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 149311,
+       "model": "episodes",
+       "name": "",
+       "number": "8",
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 26682,
+       "created_at": "2026-12-18T15:16:08.000000Z",
+       "players": [
+        {
+         "id": 695765,
+         "episode_id": 149311,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 32642,
+          "slug": "fumodub",
+          "slug_url": "32642--fumodub",
+          "model": "team",
+          "name": "FumoDub",
+          "cover": {
+           "filename": "JHpMpIx9UqZs",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 50,
+            "formated": "50",
+            "short": "50",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:14:17.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705841/43b9e620cd61b0a4a2bcfa7ebf6510ee/720p",
+         "video_domain": "main"
+        },
+        {
+         "id": 695646,
+         "episode_id": 149311,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 65992,
+          "slug": "flowers-media",
+          "slug_url": "65992--flowers-media",
+          "model": "team",
+          "name": "Flowers Media",
+          "cover": {
+           "filename": "f96f2318-c16f-475d-bb2b-d6b6e308f7b2",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg"
+          },
+          "stats": [
+           {
+            "value": 4,
+            "formated": "4",
+            "short": "4",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T16:29:47.000000Z",
+         "views": 18,
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": null,
+    "anilist_characters_updated_at": "2026-11-06 15:48:34",
+    "anilist_related_updated_at": "2026-11-06 15:47:46",
+    "anilist_status_updated_at": "2026-11-06 15:47:43",
+    "anilist_tags_updated_at": null,
+    "kodik_updated_at": "2026-12-19 06:14:17"
    },
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
-   "rating": {
-    "average": "8.71",
-    "averageFormated": "8.71",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
+   "items_count": {
+    "uploaded": null,
+    "total": 5
    },
-   "last_item_at": "2026-12-17T15:00:00.000000Z",
-   "metadata": {
-    "latest_items": {
-     "items": [
-      {
-       "number": "11",
-       "created_at": "2026-12-17T15:00:00.000000Z"
-      }
-     ]
-    }
-   }
+   "releaseDateString": "",
+   "anilist_id": "203275",
+   "anilist_href": "https://anilist.co/anime/203275",
+   "shiki_rate": null
   },
   {
-   "id": 90002,
-   "slug": "test-night-train",
-   "slug_url": "90002--test-night-train",
-   "name": "Yoru no Ressha",
-   "rus_name": "Ночной поезд (тест)",
-   "eng_name": "Night Train (test)",
+   "id": 25259,
+   "name": "Toaru Anbu no ITEM",
+   "rus_name": "Некий ITEM тёмной стороны",
+   "eng_name": "A Certain Dark Item",
    "model": "anime",
-   "site": 5,
+   "slug": "toaru-anbu-no-item-anime",
+   "slug_url": "25259--toaru-anbu-no-item-anime",
    "cover": {
-    "filename": "90002.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90002/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90002/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90002/md.jpg"
+    "filename": "d44e1d0e-b3df-4c56-a910-ddba55c93d40",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25259/cover/d44e1d0e-b3df-4c56-a910-ddba55c93d40_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/25259/cover/d44e1d0e-b3df-4c56-a910-ddba55c93d40.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/25259/cover/d44e1d0e-b3df-4c56-a910-ddba55c93d40.jpg"
    },
    "ageRestriction": {
-    "id": 2,
-    "label": "12+"
+    "id": 3,
+    "label": "R-17"
    },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
+    "label": "TV Сериал"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T06:14:11.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 149313,
+       "model": "episodes",
+       "name": "",
+       "number": "10",
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 25259,
+       "created_at": "2026-12-18T15:40:25.000000Z",
+       "players": [
+        {
+         "id": 695716,
+         "episode_id": 149313,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33065,
+          "slug": "onwave",
+          "slug_url": "33065--onwave",
+          "model": "team",
+          "name": "OnWave",
+          "cover": {
+           "filename": "313c39d6-4ab1-467f-8726-0455ad6cfd54",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg"
+          },
+          "stats": [
+           {
+            "value": 135,
+            "formated": "135",
+            "short": "135",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T20:47:44.000000Z",
+         "views": 6,
+         "video_domain": "main"
+        },
+        {
+         "id": 695641,
+         "episode_id": 149313,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 1,
+          "label": "Субтитры"
+         },
+         "team": {
+          "id": 32713,
+          "slug": "crunchyrollsubtitles",
+          "slug_url": "32713--crunchyrollsubtitles",
+          "model": "team",
+          "name": "Crunchyroll.Subtitles",
+          "cover": {
+           "filename": "iMDzIVhDpwvy",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 129,
+            "formated": "129",
+            "short": "129",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T15:40:25.000000Z",
+         "views": 15,
+         "video_domain": "main"
+        },
+        {
+         "id": 695718,
+         "episode_id": 149313,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 45220,
+          "slug": "anibaza",
+          "slug_url": "45220--anibaza",
+          "model": "team",
+          "name": "AniBaza",
+          "cover": {
+           "filename": "H6jT9BGi4K9o",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 63,
+            "formated": "63",
+            "short": "63",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T20:53:36.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        },
+        {
+         "id": 695764,
+         "episode_id": 149313,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 32642,
+          "slug": "fumodub",
+          "slug_url": "32642--fumodub",
+          "model": "team",
+          "name": "FumoDub",
+          "cover": {
+           "filename": "JHpMpIx9UqZs",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 50,
+            "formated": "50",
+            "short": "50",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:14:11.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705842/acd8597fb6a1743a03e1a121dc52e167/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-10-10 01:22:08",
+    "anilist_characters_updated_at": "2026-10-17 15:12:22",
+    "anilist_related_updated_at": "2026-10-09 13:38:13",
+    "anilist_status_updated_at": "2026-10-09 13:38:10",
+    "anilist_tags_updated_at": "2026-10-09 13:38:28",
+    "kodik_updated_at": "2026-12-19 06:14:11"
    },
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
-   "rating": {
-    "average": "8.42",
-    "averageFormated": "8.42",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
+   "items_count": {
+    "uploaded": null,
+    "total": 11
    },
-   "last_item_at": "2026-12-17T15:00:00.000000Z",
-   "metadata": {
-    "latest_items": {
-     "items": [
-      {
-       "number": "11",
-       "created_at": "2026-12-17T15:00:00.000000Z"
-      }
-     ]
-    }
-   }
+   "releaseDateString": "",
+   "anilist_id": 186742,
+   "anilist_href": "https://anilist.co/anime/186742",
+   "shiki_rate": null
   },
   {
-   "id": 90003,
-   "slug": "test-paper-sky",
-   "slug_url": "90003--test-paper-sky",
-   "name": "Kami no Sora",
-   "rus_name": "Бумажное небо (тест)",
-   "eng_name": "Paper Sky (test)",
+   "id": 25412,
+   "name": "Ao no Hako Season 2",
+   "rus_name": "Голубая шкатулка 2",
+   "eng_name": "Blue Box Season 2",
    "model": "anime",
-   "site": 5,
+   "slug": "ao-no-hako-season-2-anime",
+   "slug_url": "25412--ao-no-hako-season-2-anime",
    "cover": {
-    "filename": "90003.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90003/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90003/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90003/md.jpg"
+    "filename": "651c695f-12a4-4101-a53b-c354687cfa43",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25412/cover/651c695f-12a4-4101-a53b-c354687cfa43_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/25412/cover/651c695f-12a4-4101-a53b-c354687cfa43.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/25412/cover/651c695f-12a4-4101-a53b-c354687cfa43.jpg"
    },
    "ageRestriction": {
     "id": 2,
-    "label": "12+"
+    "label": "PG-13"
    },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
+    "label": "TV Сериал"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T06:13:56.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 149197,
+       "model": "episodes",
+       "name": "",
+       "number": "10",
+       "number_secondary": "2",
+       "season": "2",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 25412,
+       "created_at": "2026-12-13T09:24:57.000000Z",
+       "players": [
+        {
+         "id": 695234,
+         "episode_id": 149197,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 49363,
+          "slug": "dubliaznaia",
+          "slug_url": "49363--dubliaznaia",
+          "model": "team",
+          "name": "Дубляжная",
+          "cover": {
+           "filename": "cc3f848b-c07d-4f9c-b3fc-729d2fd4a457",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/49363/cover/cc3f848b-c07d-4f9c-b3fc-729d2fd4a457_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/49363/cover/cc3f848b-c07d-4f9c-b3fc-729d2fd4a457.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/49363/cover/cc3f848b-c07d-4f9c-b3fc-729d2fd4a457.jpg"
+          },
+          "stats": [
+           {
+            "value": 148,
+            "formated": "148",
+            "short": "148",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-16T18:15:24.000000Z",
+         "views": 40,
+         "video_domain": "main"
+        },
+        {
+         "id": 694978,
+         "episode_id": 149197,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 64748,
+          "slug": "aniliberty-anilibria",
+          "slug_url": "64748--aniliberty-anilibria",
+          "model": "team",
+          "name": "AniLiberty (AniLibria)",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 51,
+            "formated": "51",
+            "short": "51",
+            "label": "Подписчик",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-14T22:10:23.000000Z",
+         "views": 206,
+         "video_domain": "main"
+        },
+        {
+         "id": 695763,
+         "episode_id": 149197,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 42411,
+          "slug": "anidub-online",
+          "slug_url": "42411--anidub-online",
+          "model": "team",
+          "name": "AniDub Online",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 12,
+            "formated": "12",
+            "short": "12",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:13:56.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705839/8192e70e2749dfafdb722486768547ab/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-10-20 13:07:13",
+    "anilist_characters_updated_at": "2026-10-17 16:18:23",
+    "anilist_related_updated_at": "2026-10-04 10:30:49",
+    "anilist_status_updated_at": "2026-10-20 12:20:07",
+    "anilist_tags_updated_at": "2026-10-20 13:07:18",
+    "kodik_updated_at": "2026-12-19 06:13:57"
    },
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2026-10-03",
-   "releaseDateString": "2026 г.",
-   "rating": {
-    "average": "7.95",
-    "averageFormated": "7.95",
-    "votes": 1000,
-    "votesFormated": "1K",
-    "user": 0
+   "items_count": {
+    "uploaded": null,
+    "total": 12
    },
-   "last_item_at": "2026-12-17T15:00:00.000000Z",
-   "metadata": {
-    "latest_items": {
-     "items": [
-      {
-       "number": "11",
-       "created_at": "2026-12-17T15:00:00.000000Z"
-      }
-     ]
-    }
-   }
+   "releaseDateString": "",
+   "anilist_id": 189123,
+   "anilist_href": "https://anilist.co/anime/189123",
+   "shiki_rate": null
   },
   {
-   "id": 90004,
-   "slug": "test-quiet-forest",
-   "slug_url": "90004--test-quiet-forest",
-   "name": "Shizuka na Mori",
-   "rus_name": "Тихий лес (тест)",
-   "eng_name": "Quiet Forest (test)",
+   "id": 26421,
+   "name": "Dawang Raoming 3",
+   "rus_name": "Пощади меня, великий господин! 3",
+   "eng_name": "Spare Me, Great Lord! Season 3",
    "model": "anime",
-   "site": 5,
+   "slug": "da-wang-rao-ming-3-anime",
+   "slug_url": "26421--da-wang-rao-ming-3-anime",
    "cover": {
-    "filename": "90004.jpg",
-    "thumbnail": "https://cover.example.invalid/uploads/anime/90004/thumb.jpg",
-    "default": "https://cover.example.invalid/uploads/anime/90004/cover.jpg",
-    "md": "https://cover.example.invalid/uploads/anime/90004/md.jpg"
+    "filename": "0d7b5b97-5705-45bc-ba98-e26c36a0f525",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26421/cover/0d7b5b97-5705-45bc-ba98-e26c36a0f525_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26421/cover/0d7b5b97-5705-45bc-ba98-e26c36a0f525.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26421/cover/0d7b5b97-5705-45bc-ba98-e26c36a0f525.jpg"
    },
    "ageRestriction": {
     "id": 2,
-    "label": "12+"
+    "label": "PG-13"
    },
+   "site": 5,
+   "type": {
+    "id": 21,
+    "label": "ONA"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T06:13:51.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 148749,
+       "model": "episodes",
+       "name": "",
+       "number": "14",
+       "number_secondary": "3",
+       "season": "3",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 26421,
+       "created_at": "2026-11-21T15:12:29.000000Z",
+       "players": [
+        {
+         "id": 695761,
+         "episode_id": 148749,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 32443,
+          "slug": "dublirovannyi",
+          "slug_url": "32443--dublirovannyi",
+          "model": "team",
+          "name": "Дублированный",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 14,
+            "formated": "14",
+            "short": "14",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:13:51.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705845/a90c1e16199005f940cd782a4a441f8b/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-10-20 12:28:24",
+    "anilist_characters_updated_at": "2026-10-08 05:10:09",
+    "anilist_related_updated_at": "2026-10-03 11:52:28",
+    "anilist_status_updated_at": "2026-10-03 11:52:27",
+    "anilist_tags_updated_at": "2026-10-07 00:51:47",
+    "kodik_updated_at": "2026-12-19 06:13:52"
+   },
+   "status": {
+    "id": 2,
+    "label": "Завершён"
+   },
+   "items_count": {
+    "uploaded": null,
+    "total": 16
+   },
+   "releaseDateString": "",
+   "anilist_id": 199353,
+   "anilist_href": "https://anilist.co/anime/199353",
+   "shiki_rate": null
+  },
+  {
+   "id": 23695,
+   "name": "Tokyo Revengers: Santen Sensou-hen",
+   "rus_name": "Токийские мстители: Битва трёх небожителей",
+   "eng_name": "Tokyo Revengers: War of the Three Titans Arc",
+   "model": "anime",
+   "slug": "tokyo-revengers-zoku-hen-anime",
+   "slug_url": "23695--tokyo-revengers-zoku-hen-anime",
+   "cover": {
+    "filename": "8b176aa1-7f71-4f26-8987-86a05c25b194",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/23695/cover/8b176aa1-7f71-4f26-8987-86a05c25b194.jpg"
+   },
+   "ageRestriction": {
+    "id": 3,
+    "label": "R-17"
+   },
+   "site": 5,
    "type": {
     "id": 16,
-    "label": "TV сериал"
+    "label": "TV Сериал"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T06:13:51.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 149322,
+       "model": "episodes",
+       "name": "",
+       "number": "12",
+       "number_secondary": "4",
+       "season": "4",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 23695,
+       "created_at": "2026-12-18T21:16:11.000000Z",
+       "players": [
+        {
+         "id": 695735,
+         "episode_id": 149322,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33065,
+          "slug": "onwave",
+          "slug_url": "33065--onwave",
+          "model": "team",
+          "name": "OnWave",
+          "cover": {
+           "filename": "313c39d6-4ab1-467f-8726-0455ad6cfd54",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg"
+          },
+          "stats": [
+           {
+            "value": 135,
+            "formated": "135",
+            "short": "135",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T21:22:04.000000Z",
+         "views": 131,
+         "video_domain": "main"
+        },
+        {
+         "id": 695759,
+         "episode_id": 149322,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33065,
+          "slug": "onwave",
+          "slug_url": "33065--onwave",
+          "model": "team",
+          "name": "OnWave",
+          "cover": {
+           "filename": "313c39d6-4ab1-467f-8726-0455ad6cfd54",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg"
+          },
+          "stats": [
+           {
+            "value": 135,
+            "formated": "135",
+            "short": "135",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:13:51.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705834/d7d9966b39139daa5e48b77a1d9d21d2/720p",
+         "video_domain": "main"
+        },
+        {
+         "id": 695758,
+         "episode_id": 149322,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 32437,
+          "slug": "anistar",
+          "slug_url": "32437--anistar",
+          "model": "team",
+          "name": "AniStar",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 42,
+            "formated": "42",
+            "short": "42",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:13:51.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705833/c4ff5d7743e5bfb0fe781a7a15c98dd1/720p",
+         "video_domain": "main"
+        },
+        {
+         "id": 695760,
+         "episode_id": 149322,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 1,
+          "label": "Субтитры"
+         },
+         "team": {
+          "id": 34761,
+          "slug": "anibreezesubtitles",
+          "slug_url": "34761--anibreezesubtitles",
+          "model": "team",
+          "name": "AniBreeze.Subtitles",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 1,
+            "formated": "1",
+            "short": "1",
+            "label": "Подписчик",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T06:13:51.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705838/8c479e945226211c47daf56a110e0a7f/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": "2026-09-01 12:47:08",
+    "last_anilist_updated_at": "2026-10-02 14:52:01",
+    "anilist_characters_updated_at": "2026-12-06 21:28:07",
+    "anilist_related_updated_at": null,
+    "anilist_status_updated_at": "2026-10-15 03:23:25",
+    "anilist_tags_updated_at": "2026-03-30 13:54:28",
+    "kodik_updated_at": "2026-12-19 06:13:51"
    },
    "status": {
     "id": 1,
     "label": "Онгоинг"
    },
-   "releaseDate": "2025-10-03",
-   "releaseDateString": "2025 г.",
+   "items_count": {
+    "uploaded": null,
+    "total": 13
+   },
+   "releaseDateString": "",
+   "anilist_id": 178083,
+   "anilist_href": "https://anilist.co/anime/178083",
+   "shiki_rate": null
+  },
+  {
+   "id": 26946,
+   "name": "Shiotaiou no Satou-san ga Ore ni dake Amai",
+   "rus_name": "Не слишком ли ты сладкая, Бог соли Сато?",
+   "eng_name": "The Cold Sato-san is Only Sweet to Me",
+   "model": "anime",
+   "slug": "shiotaiou-no-satou-san-ga-ore-ni-dake-amai-anime",
+   "slug_url": "26946--shiotaiou-no-satou-san-ga-ore-ni-dake-amai-anime",
+   "cover": {
+    "filename": "986ae717-ca1c-4a0b-a35e-708a91e665f0",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26946/cover/986ae717-ca1c-4a0b-a35e-708a91e665f0_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26946/cover/986ae717-ca1c-4a0b-a35e-708a91e665f0.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26946/cover/986ae717-ca1c-4a0b-a35e-708a91e665f0.jpg"
+   },
+   "ageRestriction": {
+    "id": 2,
+    "label": "PG-13"
+   },
+   "site": 5,
+   "type": {
+    "id": 16,
+    "label": "TV Сериал"
+   },
    "rating": {
-    "average": "8.10",
-    "averageFormated": "8.10",
-    "votes": 1000,
-    "votesFormated": "1K",
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
     "user": 0
    },
-   "last_item_at": "2026-12-17T15:00:00.000000Z",
+   "last_item_at": "2026-12-19T04:10:54.000000Z",
+   "content_marking": [],
    "metadata": {
     "latest_items": {
+     "count": 1,
      "items": [
       {
+       "id": 149271,
+       "model": "episodes",
+       "name": "",
        "number": "11",
-       "created_at": "2026-12-17T15:00:00.000000Z"
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 26946,
+       "created_at": "2026-12-15T18:16:15.000000Z",
+       "players": [
+        {
+         "id": 695751,
+         "episode_id": 149271,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 32412,
+          "slug": "anilibriatv",
+          "slug_url": "32412--anilibriatv",
+          "model": "team",
+          "name": "AniLibria.TV",
+          "cover": {
+           "filename": "1uvIOD0GdE10",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/anilibriatv/cover/1uvIOD0GdE10_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/anilibriatv/cover/1uvIOD0GdE10_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/anilibriatv/cover/1uvIOD0GdE10_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 1218,
+            "formated": "1 218",
+            "short": "1.2 K",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T03:51:43.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        },
+        {
+         "id": 695752,
+         "episode_id": 149271,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33139,
+          "slug": "dream-cast",
+          "slug_url": "33139--dream-cast",
+          "model": "team",
+          "name": "Dream Cast",
+          "cover": {
+           "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+          },
+          "stats": [
+           {
+            "value": 305,
+            "formated": "305",
+            "short": "305",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T04:00:54.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        },
+        {
+         "id": 695505,
+         "episode_id": 149271,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 1,
+          "label": "Субтитры"
+         },
+         "team": {
+          "id": 32417,
+          "slug": "subtitry",
+          "slug_url": "32417--subtitry",
+          "model": "team",
+          "name": "Субтитры",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 33,
+            "formated": "33",
+            "short": "33",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-17T18:58:59.000000Z",
+         "views": 9,
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
       }
      ]
-    }
-   }
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-10-08 04:07:13",
+    "anilist_characters_updated_at": null,
+    "anilist_related_updated_at": null,
+    "anilist_status_updated_at": null,
+    "anilist_tags_updated_at": "2026-10-08 04:07:16",
+    "kodik_updated_at": "2026-12-19 06:14:02"
+   },
+   "status": {
+    "id": 1,
+    "label": "Онгоинг"
+   },
+   "items_count": {
+    "uploaded": null,
+    "total": 12
+   },
+   "releaseDateString": "",
+   "anilist_id": 209502,
+   "anilist_href": "https://anilist.co/anime/209502",
+   "shiki_rate": null
+  },
+  {
+   "id": 27196,
+   "name": "Fool Night",
+   "rus_name": "Ночь дурака",
+   "eng_name": "Fool Night",
+   "model": "anime",
+   "slug": "fool-night-anime",
+   "slug_url": "27196--fool-night-anime",
+   "cover": {
+    "filename": "c22d801d-4713-4ff8-8225-5a3975cd079b",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/27196/cover/c22d801d-4713-4ff8-8225-5a3975cd079b_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/27196/cover/c22d801d-4713-4ff8-8225-5a3975cd079b.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/27196/cover/c22d801d-4713-4ff8-8225-5a3975cd079b.jpg"
+   },
+   "ageRestriction": {
+    "id": 3,
+    "label": "R-17"
+   },
+   "site": 5,
+   "type": {
+    "id": 21,
+    "label": "ONA"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T03:13:51.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 2,
+     "items": [
+      {
+       "id": 148858,
+       "model": "episodes",
+       "name": "",
+       "number": "6",
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 27196,
+       "created_at": "2026-11-26T10:16:53.000000Z",
+       "players": [
+        {
+         "id": 691378,
+         "episode_id": 148858,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33139,
+          "slug": "dream-cast",
+          "slug_url": "33139--dream-cast",
+          "model": "team",
+          "name": "Dream Cast",
+          "cover": {
+           "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+          },
+          "stats": [
+           {
+            "value": 305,
+            "formated": "305",
+            "short": "305",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-11-29T01:18:22.000000Z",
+         "views": 842,
+         "video_domain": "main"
+        },
+        {
+         "id": 695737,
+         "episode_id": 148858,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 64748,
+          "slug": "aniliberty-anilibria",
+          "slug_url": "64748--aniliberty-anilibria",
+          "model": "team",
+          "name": "AniLiberty (AniLibria)",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 51,
+            "formated": "51",
+            "short": "51",
+            "label": "Подписчик",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T21:40:09.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        },
+        {
+         "id": 695750,
+         "episode_id": 148858,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 64748,
+          "slug": "aniliberty-anilibria",
+          "slug_url": "64748--aniliberty-anilibria",
+          "model": "team",
+          "name": "AniLiberty (AniLibria)",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 51,
+            "formated": "51",
+            "short": "51",
+            "label": "Подписчик",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T03:13:51.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1705829/7ac8a0525b5b5f1990803da4a091cc6f/720p",
+         "video_domain": "main"
+        },
+        {
+         "id": 690809,
+         "episode_id": 148858,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 69910,
+          "slug": "onwave-dubliaz",
+          "slug_url": "69910--onwave-dubliaz",
+          "model": "team",
+          "name": "OnWave Дубляж",
+          "cover": {
+           "filename": "a163a584-bc67-48a0-861b-00a35ecd388e",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/69910/cover/a163a584-bc67-48a0-861b-00a35ecd388e_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/69910/cover/a163a584-bc67-48a0-861b-00a35ecd388e.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/69910/cover/a163a584-bc67-48a0-861b-00a35ecd388e.jpg"
+          },
+          "stats": [
+           {
+            "value": 4,
+            "formated": "4",
+            "short": "4",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-11-26T20:17:05.000000Z",
+         "views": 1426,
+         "video_domain": "main"
+        },
+        {
+         "id": 691128,
+         "episode_id": 148858,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 65992,
+          "slug": "flowers-media",
+          "slug_url": "65992--flowers-media",
+          "model": "team",
+          "name": "Flowers Media",
+          "cover": {
+           "filename": "f96f2318-c16f-475d-bb2b-d6b6e308f7b2",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg"
+          },
+          "stats": [
+           {
+            "value": 4,
+            "formated": "4",
+            "short": "4",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-11-28T04:26:58.000000Z",
+         "views": 566,
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      },
+      {
+       "id": 148854,
+       "model": "episodes",
+       "name": "",
+       "number": "8",
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 27196,
+       "created_at": "2026-11-26T10:10:09.000000Z",
+       "players": [
+        {
+         "id": 693003,
+         "episode_id": 148854,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33139,
+          "slug": "dream-cast",
+          "slug_url": "33139--dream-cast",
+          "model": "team",
+          "name": "Dream Cast",
+          "cover": {
+           "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+          },
+          "stats": [
+           {
+            "value": 305,
+            "formated": "305",
+            "short": "305",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-06T13:04:17.000000Z",
+         "views": 328,
+         "video_domain": "main"
+        },
+        {
+         "id": 695715,
+         "episode_id": 148854,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 59992,
+          "slug": "nextvoice",
+          "slug_url": "59992--nextvoice",
+          "model": "team",
+          "name": "NextVoice",
+          "cover": {
+           "filename": "20530570-9978-43b9-863a-08f4d38b648e",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/59992/cover/20530570-9978-43b9-863a-08f4d38b648e_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/59992/cover/20530570-9978-43b9-863a-08f4d38b648e.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/59992/cover/20530570-9978-43b9-863a-08f4d38b648e.jpg"
+          },
+          "stats": [
+           {
+            "value": 10,
+            "formated": "10",
+            "short": "10",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-18T20:38:34.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        },
+        {
+         "id": 690957,
+         "episode_id": 148854,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 69910,
+          "slug": "onwave-dubliaz",
+          "slug_url": "69910--onwave-dubliaz",
+          "model": "team",
+          "name": "OnWave Дубляж",
+          "cover": {
+           "filename": "a163a584-bc67-48a0-861b-00a35ecd388e",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/69910/cover/a163a584-bc67-48a0-861b-00a35ecd388e_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/69910/cover/a163a584-bc67-48a0-861b-00a35ecd388e.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/69910/cover/a163a584-bc67-48a0-861b-00a35ecd388e.jpg"
+          },
+          "stats": [
+           {
+            "value": 4,
+            "formated": "4",
+            "short": "4",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-11-27T15:59:34.000000Z",
+         "views": 1447,
+         "video_domain": "main"
+        },
+        {
+         "id": 691239,
+         "episode_id": 148854,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 65992,
+          "slug": "flowers-media",
+          "slug_url": "65992--flowers-media",
+          "model": "team",
+          "name": "Flowers Media",
+          "cover": {
+           "filename": "f96f2318-c16f-475d-bb2b-d6b6e308f7b2",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg"
+          },
+          "stats": [
+           {
+            "value": 4,
+            "formated": "4",
+            "short": "4",
+            "label": "Подписчика",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-11-28T18:01:01.000000Z",
+         "views": 553,
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 2,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": "2026-11-05 22:56:07",
+    "last_anilist_updated_at": "2026-11-05 22:56:16",
+    "anilist_characters_updated_at": "2026-11-26 15:37:26",
+    "anilist_related_updated_at": "2026-11-26 15:36:27",
+    "anilist_status_updated_at": "2026-11-30 10:40:45",
+    "anilist_tags_updated_at": "2026-11-26 15:36:35",
+    "kodik_updated_at": "2026-12-19 06:14:17"
+   },
+   "status": {
+    "id": 2,
+    "label": "Завершён"
+   },
+   "items_count": {
+    "uploaded": null,
+    "total": 12
+   },
+   "releaseDateString": "",
+   "anilist_id": 213457,
+   "anilist_href": "https://anilist.co/anime/213457",
+   "shiki_rate": null
+  },
+  {
+   "id": 25749,
+   "name": "Cyberpunk: Edgerunners 2",
+   "rus_name": "Киберпанк: Бегущие по краю 2",
+   "eng_name": "Cyberpunk: Edgerunners 2",
+   "model": "anime",
+   "slug": "cyberpunk-edgerunners-2-anime",
+   "slug_url": "25749--cyberpunk-edgerunners-2-anime",
+   "cover": {
+    "filename": "fc9c9250-4707-4b60-97a4-7961edb3c0eb",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25749/cover/fc9c9250-4707-4b60-97a4-7961edb3c0eb_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/25749/cover/fc9c9250-4707-4b60-97a4-7961edb3c0eb.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/25749/cover/fc9c9250-4707-4b60-97a4-7961edb3c0eb.jpg"
+   },
+   "ageRestriction": {
+    "id": 3,
+    "label": "R-17"
+   },
+   "site": 5,
+   "type": {
+    "id": 21,
+    "label": "ONA"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T03:13:39.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 10,
+     "items": [
+      {
+       "id": 147391,
+       "model": "episodes",
+       "name": "Последний шанс на медленный танец",
+       "number": "1",
+       "number_secondary": "2",
+       "season": "2",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 25749,
+       "created_at": "2026-10-20T08:00:11.000000Z",
+       "players": [
+        {
+         "id": 695740,
+         "episode_id": 147391,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 69106,
+          "slug": "voice-acting-team",
+          "slug_url": "69106--voice-acting-team",
+          "model": "team",
+          "name": "Voice Acting Team",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 0,
+            "formated": "0",
+            "short": "0",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T03:13:39.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1692848/6c4efeaeea9892fb61d8e4015fdd0983/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      },
+      {
+       "id": 147392,
+       "model": "episodes",
+       "name": "Дай мне еще один день",
+       "number": "2",
+       "number_secondary": "2",
+       "season": "2",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 25749,
+       "created_at": "2026-10-20T08:01:46.000000Z",
+       "players": [
+        {
+         "id": 679287,
+         "episode_id": 147392,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33139,
+          "slug": "dream-cast",
+          "slug_url": "33139--dream-cast",
+          "model": "team",
+          "name": "Dream Cast",
+          "cover": {
+           "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+          },
+          "stats": [
+           {
+            "value": 305,
+            "formated": "305",
+            "short": "305",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-10-21T19:33:54.000000Z",
+         "views": 1344,
+         "video_domain": "main"
+        },
+        {
+         "id": 695741,
+         "episode_id": 147392,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 69106,
+          "slug": "voice-acting-team",
+          "slug_url": "69106--voice-acting-team",
+          "model": "team",
+          "name": "Voice Acting Team",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 0,
+            "formated": "0",
+            "short": "0",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T03:13:39.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1692849/0f8887eab97108f4bd2e5105820330f2/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 2,
+       "type": "episodes"
+      },
+      {
+       "id": 147393,
+       "model": "episodes",
+       "name": "0+2=1",
+       "number": "3",
+       "number_secondary": "2",
+       "season": "2",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 25749,
+       "created_at": "2026-10-20T08:03:26.000000Z",
+       "players": [
+        {
+         "id": 679288,
+         "episode_id": 147393,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 33139,
+          "slug": "dream-cast",
+          "slug_url": "33139--dream-cast",
+          "model": "team",
+          "name": "Dream Cast",
+          "cover": {
+           "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+          },
+          "stats": [
+           {
+            "value": 305,
+            "formated": "305",
+            "short": "305",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-10-21T19:35:12.000000Z",
+         "views": 1587,
+         "video_domain": "main"
+        },
+        {
+         "id": 695742,
+         "episode_id": 147393,
+         "player": "Kodik",
+         "translation_type": {
+          "id": 2,
+          "label": "Озвучка"
+         },
+         "team": {
+          "id": 69106,
+          "slug": "voice-acting-team",
+          "slug_url": "69106--voice-acting-team",
+          "model": "team",
+          "name": "Voice Acting Team",
+          "cover": {
+           "filename": null,
+           "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+           "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+          },
+          "stats": [
+           {
+            "value": 0,
+            "formated": "0",
+            "short": "0",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T03:13:39.000000Z",
+         "views": 0,
+         "src": "//kodik.example.invalid/seria/1694492/4557913fc106cceab9c6e79cfc667e88/720p",
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 3,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-10-20 11:20:52",
+    "anilist_characters_updated_at": "2026-10-21 18:01:46",
+    "anilist_related_updated_at": null,
+    "anilist_status_updated_at": "2026-06-28 10:15:41",
+    "anilist_tags_updated_at": "2026-09-03 12:43:44",
+    "kodik_updated_at": "2026-12-19 06:14:06"
+   },
+   "status": {
+    "id": 2,
+    "label": "Завершён"
+   },
+   "items_count": {
+    "uploaded": null,
+    "total": 10
+   },
+   "releaseDateString": "",
+   "anilist_id": 195539,
+   "anilist_href": "https://anilist.co/anime/195539",
+   "shiki_rate": null
+  },
+  {
+   "id": 26849,
+   "name": "Rilakkuma",
+   "rus_name": "Рилаккума",
+   "eng_name": "RILAKKUMA",
+   "model": "anime",
+   "slug": "rilakkuma-anime",
+   "slug_url": "26849--rilakkuma-anime",
+   "cover": {
+    "filename": "33e11ac1-4cd5-4f76-99df-bea693aa522f",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26849/cover/33e11ac1-4cd5-4f76-99df-bea693aa522f_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26849/cover/33e11ac1-4cd5-4f76-99df-bea693aa522f.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26849/cover/33e11ac1-4cd5-4f76-99df-bea693aa522f.jpg"
+   },
+   "ageRestriction": {
+    "id": 1,
+    "label": "PG"
+   },
+   "site": 5,
+   "type": {
+    "id": 16,
+    "label": "TV Сериал"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T02:52:41.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 149324,
+       "model": "episodes",
+       "name": "",
+       "number": "37",
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 26849,
+       "created_at": "2026-12-19T02:10:19.000000Z",
+       "players": [
+        {
+         "id": 695739,
+         "episode_id": 149324,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 1,
+          "label": "Субтитры"
+         },
+         "team": {
+          "id": 32713,
+          "slug": "crunchyrollsubtitles",
+          "slug_url": "32713--crunchyrollsubtitles",
+          "model": "team",
+          "name": "Crunchyroll.Subtitles",
+          "cover": {
+           "filename": "iMDzIVhDpwvy",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 129,
+            "formated": "129",
+            "short": "129",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T02:10:19.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-09-18 10:42:51",
+    "anilist_characters_updated_at": "2026-05-11 03:09:26",
+    "anilist_related_updated_at": "2026-04-12 06:20:57",
+    "anilist_status_updated_at": "2026-09-18 10:43:13",
+    "anilist_tags_updated_at": null,
+    "kodik_updated_at": "2026-12-19 06:12:51"
+   },
+   "status": {
+    "id": 1,
+    "label": "Онгоинг"
+   },
+   "items_count": {
+    "uploaded": null,
+    "total": 24
+   },
+   "releaseDateString": "",
+   "anilist_id": 183231,
+   "anilist_href": "https://anilist.co/anime/183231",
+   "shiki_rate": null
+  },
+  {
+   "id": 26727,
+   "name": "Keroro Gunsou",
+   "rus_name": "Сержант Кэроро (2026)",
+   "eng_name": "Keroro☆",
+   "model": "anime",
+   "slug": "keroro-gunsou-anime",
+   "slug_url": "26727--keroro-gunsou-anime",
+   "cover": {
+    "filename": "77d6e17a-c0f8-49bf-9186-ee3a09faef2a",
+    "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26727/cover/77d6e17a-c0f8-49bf-9186-ee3a09faef2a_thumb.jpg",
+    "default": "https://cover.cdnlibs.org/uploads/anime/26727/cover/77d6e17a-c0f8-49bf-9186-ee3a09faef2a.jpg",
+    "md": "https://cover.cdnlibs.org/uploads/anime/26727/cover/77d6e17a-c0f8-49bf-9186-ee3a09faef2a.jpg"
+   },
+   "ageRestriction": {
+    "id": 2,
+    "label": "PG-13"
+   },
+   "site": 5,
+   "type": {
+    "id": 16,
+    "label": "TV Сериал"
+   },
+   "rating": {
+    "average": "0",
+    "averageFormated": "0",
+    "votes": 0,
+    "votesFormated": "0",
+    "user": 0
+   },
+   "last_item_at": "2026-12-19T02:52:40.000000Z",
+   "content_marking": [],
+   "metadata": {
+    "latest_items": {
+     "count": 1,
+     "items": [
+      {
+       "id": 149323,
+       "model": "episodes",
+       "name": "",
+       "number": "12",
+       "number_secondary": "1",
+       "season": "1",
+       "status": {
+        "id": "default",
+        "label": "Полноценный эпизод",
+        "abbr": null
+       },
+       "anime_id": 26727,
+       "created_at": "2026-12-19T01:10:15.000000Z",
+       "players": [
+        {
+         "id": 695738,
+         "episode_id": 149323,
+         "player": "Animelib",
+         "translation_type": {
+          "id": 1,
+          "label": "Субтитры"
+         },
+         "team": {
+          "id": 32713,
+          "slug": "crunchyrollsubtitles",
+          "slug_url": "32713--crunchyrollsubtitles",
+          "model": "team",
+          "name": "Crunchyroll.Subtitles",
+          "cover": {
+           "filename": "iMDzIVhDpwvy",
+           "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+           "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+           "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+          },
+          "stats": [
+           {
+            "value": 129,
+            "formated": "129",
+            "short": "129",
+            "label": "Подписчиков",
+            "tag": "subscribes"
+           }
+          ]
+         },
+         "created_at": "2026-12-19T01:10:15.000000Z",
+         "views": 0,
+         "video_domain": "main"
+        }
+       ],
+       "item_number": 1,
+       "type": "episodes"
+      }
+     ]
+    },
+    "last_shiki_updated_at": null,
+    "last_anilist_updated_at": "2026-09-13 08:50:17",
+    "anilist_characters_updated_at": "2026-10-17 04:30:29",
+    "anilist_related_updated_at": "2026-10-03 11:56:48",
+    "anilist_status_updated_at": "2026-10-10 15:17:11",
+    "anilist_tags_updated_at": "2026-10-03 11:56:43",
+    "kodik_updated_at": "2026-12-19 06:13:51"
+   },
+   "status": {
+    "id": 1,
+    "label": "Онгоинг"
+   },
+   "items_count": {
+    "uploaded": null,
+    "total": 10
+   },
+   "releaseDateString": "",
+   "anilist_id": 216557,
+   "anilist_href": "https://anilist.co/anime/216557",
+   "shiki_rate": null
   }
- ]
+ ],
+ "links": {
+  "first": "http://hapi.hentaicdn.org/api?page=1",
+  "last": null,
+  "prev": null,
+  "next": "http://hapi.hentaicdn.org/api?page=2"
+ },
+ "meta": {
+  "current_page": 1,
+  "per_page": 15
+ }
 }
