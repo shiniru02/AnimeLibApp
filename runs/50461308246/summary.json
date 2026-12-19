@@ -23,11 +23,11 @@
   "environmentDescription" : "AnimeLib · Built with macOS 15.8.3",
   "expectedFailures" : 2,
   "failedTests" : 0,
-  "finishTime" : 1797618894.059,
+  "finishTime" : 1797667009.538,
   "passedTests" : 53,
   "result" : "Passed",
   "skippedTests" : 0,
-  "startTime" : 1797618573.373,
+  "startTime" : 1797666775.955,
   "statistics" : [
 
   ],
@@ -36,11 +36,7 @@
   ],
   "title" : "Test - AnimeLib",
   "topInsights" : [
-    {
-      "category" : "Longest Test Runs",
-      "impact" : "53% of duration",
-      "text" : "1 longest test run with outlier durations exceeding 0.10s (three standard deviations)"
-    }
+
   ],
   "totalTestCount" : 55
 }
