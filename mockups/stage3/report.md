@@ -37,3 +37,6 @@
 - `private(set)` (19): episode, translations, current, quality, kodikQualities, mode, subtitleText, skips, activeSkip, skipStatus, resumedAt, resumedFromSite, position, length, speed, notice, offlineItem, animeId, manualWatched
 - `private`, свойства (35): kodikPosition, kodikLength, kodikWebOnly, cues, statusObservation, stallWatch, stallReopens, candidates, candidateIndex, networkRetries, warmedSpots, networkFailed, candidateStarted, pendingSeek, settledAt, openedAt, waitingFirstFrame, markedViewed, autoSkipped, loadToken, lastRecord, lastSave, notBegunAt, autoplay, seeking, seekTarget, heldAim, seekGeneration, jumpTask, seekBufferTask, lastTickTime, rewatching, forceDirect, isRewatch, endingStart
 - `private`, функции (16): play, adopt, activateAudio, startCandidate, bufferState, watchStall, afterStart, resetSeekState, setActiveSkip, warmSkipTargets, findSkips, tick, record, saveSpot, setSubtitle, didEnd
+
+## Дополнение 19.12.2026, после перезагрузки Мака
+Проверено то, что раньше не удалось: видео играет и продолжается с сохранённого места (Kodik и AnimeLib), перемотка работает, опенинг пропускается сам (3:50 → 4:28 за 0,2 с). Зависаний в журнале нет: прежние остановки на 8–15 секунд были из-за звука Мака.
