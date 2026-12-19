@@ -1,0 +1,461 @@
+import AVFoundation
+import AVKit
+import Foundation
+
+/// Seeking, speed, skips and saving the spot.
+extension PlayerModel {
+    // MARK: Playback
+
+    var currentTime: Double {
+        let t = player.currentTime().seconds
+        return t.isFinite ? t : 0
+    }
+
+    var duration: Double {
+        let d = player.currentItem?.duration.seconds ?? 0
+        return d.isFinite ? d : 0
+    }
+
+    func resetSeekState() {
+        jumpTask?.cancel()
+        jumpTask = nil
+        seekBufferTask?.cancel()
+        seekBufferTask = nil
+        seekTarget = nil
+        heldAim = nil
+        seeking = false
+        scrubbing = nil
+        seekGeneration += 1
+    }
+
+    /// Lowers the target buffer during seeks so playback restarts as soon as a
+    /// keyframe chunk arrives, then restores normal forward buffering.
+    private func fastSeekBuffer() {
+        seekBufferTask?.cancel()
+        seekBufferTask = nil
+        guard let item = player.currentItem else { return }
+        item.preferredForwardBufferDuration = 4
+        player.automaticallyWaitsToMinimizeStalling = false
+    }
+
+    private func restoreBufferLater(for item: AVPlayerItem?) {
+        seekBufferTask?.cancel()
+        guard let item else { return }
+        let token = loadToken
+        seekBufferTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard let self, !Task.isCancelled, self.loadToken == token,
+                  item === self.player.currentItem else { return }
+            item.preferredForwardBufferDuration = 30
+            self.player.automaticallyWaitsToMinimizeStalling = true
+        }
+    }
+
+    private func performSeek(
+        to target: Double,
+        toleranceBefore: Double,
+        toleranceAfter: Double,
+        onComplete: ((Bool) -> Void)? = nil
+    ) {
+        let d = duration
+        let clamped = max(0, d > 0 ? min(d - 0.5, target) : target)
+        position = clamped
+        seeking = true
+        seekGeneration += 1
+        let gen = seekGeneration
+        let token = loadToken
+        let item = player.currentItem
+        let shouldResume = player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+
+        fastSeekBuffer()
+
+        let t = CMTime(seconds: clamped, preferredTimescale: 600)
+        let before = CMTime(seconds: toleranceBefore, preferredTimescale: 600)
+        let after = CMTime(seconds: toleranceAfter, preferredTimescale: 600)
+        player.seek(to: t, toleranceBefore: before, toleranceAfter: after) { [weak self] done in
+            Task { @MainActor in
+                guard let self, self.loadToken == token else { return }
+                onComplete?(done)
+                guard self.seekGeneration == gen else { return }
+                self.seeking = false
+                self.seekTarget = nil
+                if done {
+                    let actual = self.currentTime
+                    if actual < clamped, clamped - actual < 3 {
+                        self.heldAim = (clamped, Date())
+                        self.position = clamped
+                    } else if actual > 0 || clamped == 0 {
+                        self.heldAim = nil
+                        self.position = actual
+                    }
+                }
+                if shouldResume, item === self.player.currentItem {
+                    self.player.playImmediately(atRate: self.speed)
+                }
+                self.restoreBufferLater(for: item)
+            }
+        }
+    }
+
+    func seek(_ seconds: Double) {
+        jumpTask?.cancel()
+        jumpTask = nil
+        seekTarget = nil
+        performSeek(to: seconds, toleranceBefore: 2, toleranceAfter: 2)
+    }
+
+    /// Seeks from the line under the video: during dragging only updates the
+    /// scrubber preview (zero lag); performs a fast keyframe seek when released.
+    func scrub(to seconds: Double, final: Bool) {
+        let clamped = max(0, length > 0 ? min(length - 0.5, seconds) : seconds)
+        if final {
+            jumpTask?.cancel()
+            jumpTask = nil
+            seekTarget = nil
+            scrubbing = nil
+            performSeek(to: clamped, toleranceBefore: 2, toleranceAfter: 2)
+        } else {
+            scrubbing = clamped
+        }
+    }
+
+    /// Playing or about to: over AirPlay the rate can read 0 while the
+    /// video plays on the other device, so the status counts too.
+    var playsOrWaits: Bool {
+        player.rate != 0 || player.timeControlStatus != .paused
+    }
+
+    func pause() {
+        player.pause()
+        // Some AirPlay receivers keep going after pause(); a zero rate stops them.
+        if player.isExternalPlaybackActive, player.rate != 0 { player.rate = 0 }
+    }
+
+    func togglePlay() {
+        if player.isExternalPlaybackActive {
+            log("Пауза/пуск по AirPlay: rate \(player.rate), статус \(player.timeControlStatus.rawValue)")
+        }
+        if playsOrWaits {
+            pause()
+        } else {
+            activateAudio()
+            if duration > 0, currentTime >= duration - 0.5 { seek(0) }
+            player.playImmediately(atRate: speed)
+        }
+    }
+
+    /// Back or ahead by a few seconds. Accumulates rapid taps immediately on the
+    /// UI and coalesces them into a single fast keyframe seek.
+    func jump(_ by: Double) {
+        let d = duration
+        let base = seekTarget ?? (seeking ? position : currentTime)
+        let to = max(0, d > 0 ? min(d - 0.5, base + by) : base + by)
+        seekTarget = to
+        position = to
+        seeking = true
+        jumpTask?.cancel()
+        let token = loadToken
+        jumpTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            guard let self, !Task.isCancelled, self.loadToken == token else { return }
+            self.jumpTask = nil
+            self.performSeek(to: to, toleranceBefore: 1.5, toleranceAfter: 1.5)
+        }
+    }
+
+    func setSpeed(_ s: Float) {
+        speed = s
+        player.defaultRate = s
+        if player.rate > 0 { player.rate = s }
+        log("Скорость: \(s)×")
+    }
+
+    func setActiveSkip(_ s: SkipSegment?) {
+        guard s != activeSkip else { return }
+        activeSkip = s
+    }
+
+    func skip(_ s: SkipSegment, auto: Bool = false) {
+        jumpTask?.cancel()
+        jumpTask = nil
+        seekTarget = nil
+        let started = Date()
+        let ahead = player.currentItem.map { VideoWarmup.bufferedAhead($0, at: s.to) } ?? false
+        // Never jump backwards into the opening on a keyframe before s.to.
+        performSeek(to: s.to, toleranceBefore: 0, toleranceAfter: 2) { [weak self] done in
+            log("\(s.title) → \(Timecode.display(s.to)): \(done ? "готово" : "прервано") за \(String(format: "%.1f", Date().timeIntervalSince(started))) с\(ahead ? " (уже было в буфере)" : "")")
+            guard !done, auto else { return }
+            self?.autoSkipped.remove(s)
+        }
+    }
+
+    /// The spot a skip jumps to is far ahead of what the player has read;
+    /// the server is asked for that stretch of the file early, while the
+    /// episode runs, so the jump doesn't wait for a cold server.
+    func warmSkipTargets() {
+        guard mode == .native, let item = player.currentItem, item.status == .readyToPlay,
+              candidateIndex < candidates.count else { return }
+        let url = candidates[candidateIndex]
+        let d = item.duration.seconds
+        guard !url.isFileURL, d.isFinite, d > 60 else { return }
+        let now = currentTime
+        let headers = VideoWarmup.headers
+        for s in skips where s.to > now + 30 && s.to < d - 5 && !warmedSpots.contains(Int(s.to)) {
+            warmedSpots.insert(Int(s.to))
+            let fraction = s.to / d
+            let label = "\(s.title.lowercased()) (\(Timecode.display(s.to)))"
+            Task.detached(priority: .utility) {
+                await VideoWarmup.warmSpot(url, fraction: fraction, label: label, headers: headers)
+            }
+        }
+    }
+
+    /// Where an episode watched from the start begins: past the opening (and
+    /// the dub's splash) at its very start when openings are skipped by
+    /// themselves, so it never shows 0:00 and jumps a second later.
+    static func freshStart(anime: Anime, episode: Episode, translation t: Translation,
+                           kodiks: [Translation]) async -> (spot: Double, skipped: [SkipSegment])? {
+        guard Prefs.skipOpening, t.isNative else { return nil }
+        var marks = siteSkips(t).filter(\.atStart)
+        if marks.isEmpty {
+            // Usually known already (asked while the previous episode ran).
+            let found = await withTimeout(0.4) {
+                await OpenSkips.shared.segments(anime: anime, episode: episode, target: t, kodikCandidates: kodiks)
+            }
+            marks = (found ?? []).filter(\.atStart)
+        }
+        var spot = 0.0
+        var used: [SkipSegment] = []
+        for s in marks.sorted(by: { $0.from < $1.from }) where s.from <= spot + 2 && s.to > spot {
+            spot = s.to
+            used.append(s)
+        }
+        return spot > 5 ? (spot, used) : nil
+    }
+
+    /// Skipped without asking, by the settings.
+    func skipsByItself(_ s: SkipSegment) -> Bool {
+        s.atStart ? Prefs.skipOpening : Prefs.skipEnding
+    }
+
+    private static func siteSkips(_ t: Translation) -> [SkipSegment] {
+        var out: [SkipSegment] = []
+        if let op = t.opening, op.to > op.from { out.append(SkipSegment(kind: .opening, from: op.from, to: op.to)) }
+        if let ed = t.ending, ed.to > ed.from { out.append(SkipSegment(kind: .ending, from: ed.from, to: ed.to)) }
+        return out
+    }
+
+    /// What was found by sound, for the parts the site doesn't mark.
+    /// Nil: the search couldn't run now (the reason comes with it).
+    private func applySkips(_ found: [SkipSegment]?, problem: String?, site: [SkipSegment], token: UUID, translation t: Translation) {
+        guard token == loadToken, current?.id == t.id else { return }
+        guard let found else {
+            skipStatus = .failed(problem ?? "звук не прочитался")
+            return
+        }
+        let hasStart = site.contains { $0.atStart }
+        let hasEnd = site.contains { !$0.atStart }
+        let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
+        if !extra.isEmpty {
+            skips = (site + extra).sorted { $0.from < $1.from }
+            if let at = settledAt, Date().timeIntervalSince(at) > 4 { warmSkipTargets() }
+        }
+        skipStatus = extra.isEmpty && site.isEmpty ? .nothing(problem ?? "общего звука с соседними сериями нет") : .found
+    }
+
+    private func otherSiteSkips(excluding currentId: Int) -> [SkipSegment] {
+        // Prefer subtitles first (usually original Japanese timing), then other native dubs.
+        let others = translations
+            .filter { $0.id != currentId && (!$0.timecodes.isEmpty) }
+            .sorted { ($0.isSubs ? 0 : 1, -$0.views) < ($1.isSubs ? 0 : 1, -$1.views) }
+        var out: [SkipSegment] = []
+        for tr in others {
+            for s in Self.siteSkips(tr) where !out.contains(where: { $0.atStart == s.atStart }) {
+                out.append(s)
+            }
+            if out.contains(where: { $0.atStart }) && out.contains(where: { !$0.atStart }) { break }
+        }
+        return out
+    }
+
+    /// Site's marks at once; missing OP/ED are fetched immediately from open APIs
+    /// (AniSkip, AniLibria, Anime-Skip) and other translations' site marks.
+    /// Audio comparison runs only if the user explicitly turns it on in Settings.
+    func findSkips(_ t: Translation) {
+        let site = Self.siteSkips(t)
+        skips = site
+        let hasStart = site.contains { $0.atStart }
+        let hasEnd = site.contains { !$0.atStart }
+        guard t.isNative else { skipStatus = .none; return }
+        if hasStart && hasEnd { skipStatus = .site; return }
+        skipStatus = .searching
+        let token = loadToken
+        let ep = episode
+        let titleAnime = anime
+        let slug = anime.slug
+        let list = episodes
+        let nextEp = next
+        let kodiks = kodikTranslations
+        let otherMarks = otherSiteSkips(excluding: t.id)
+        Task(priority: .userInitiated) { @MainActor in
+            // Query Kodik & open APIs immediately alongside video loading (no artificial wait).
+            var apiMarks = await OpenSkips.shared.segments(
+                anime: titleAnime, episode: ep, target: t, kodikCandidates: kodiks, duration: self.duration
+            )
+            guard token == self.loadToken, self.current?.id == t.id else { return }
+
+            // Fill any still-missing parts from other translations' site timecodes (subs first).
+            for s in otherMarks {
+                let hasKind = apiMarks.contains { $0.atStart == s.atStart }
+                if !hasKind { apiMarks.append(s) }
+            }
+            if !apiMarks.isEmpty {
+                self.applySkips(apiMarks, problem: nil, site: site, token: token, translation: t)
+            }
+
+            let curHasStart = self.skips.contains { $0.atStart }
+            let curHasEnd = self.skips.contains { !$0.atStart }
+            if curHasStart && curHasEnd { return }
+
+            guard Prefs.detectSkips else {
+                if self.skips.isEmpty {
+                    self.skipStatus = .nothing("меток в базах нет")
+                }
+                return
+            }
+
+            if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
+                let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
+                self.applySkips(known + apiMarks, problem: why, site: site, token: token, translation: t)
+            } else {
+                var waited = 0
+                while token == self.loadToken, !(self.autoplay && !self.waitingFirstFrame && self.isPlaying && !self.isWaiting) {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    waited += 1
+                    if waited > 3600 { return }
+                }
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                guard token == self.loadToken, self.current?.id == t.id else { return }
+                let found = await SkipDetector.shared.segments(
+                    slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
+                ) { partial in
+                    Task { @MainActor in
+                        self.applySkips(partial + apiMarks, problem: nil, site: site, token: token, translation: t)
+                    }
+                }
+                let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
+                let combined = (found ?? []) + apiMarks
+                self.applySkips(combined.isEmpty ? found : combined, problem: why, site: site, token: token, translation: t)
+            }
+            guard token == self.loadToken, let nextEp,
+                  let r = try? await API.shared.episode(nextEp.id),
+                  let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
+            else { return }
+            _ = await SkipDetector.shared.segments(slug: slug, anime: titleAnime, episodes: list, episode: nextEp, translation: same)
+        }
+    }
+
+    func tick(_ t: Double) {
+        guard t.isFinite, mode == .native else { return }
+        // The first moment the picture really moves (the player can say it
+        // plays before the file is even read).
+        if waitingFirstFrame, autoplay, settledAt != nil, player.rate > 0 {
+            if lastTickTime >= 0, t > lastTickTime + 0.05 {
+                waitingFirstFrame = false
+                log("Видео пошло через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с после нажатия")
+            }
+            lastTickTime = t
+        }
+        if !seeking {
+            if let aim = heldAim, t < aim.at, aim.at - t < 3, Date().timeIntervalSince(aim.since) < 5 {
+                position = aim.at
+            } else {
+                heldAim = nil
+                position = t
+            }
+        }
+        let d = duration
+        if d != length { length = d }
+        let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
+        if text != subtitleText { setSubtitle(text) }
+
+        let inside = skips.first { t >= $0.from && t < $0.to - 1 }
+        setActiveSkip(inside)
+        if let s = inside, skipsByItself(s), !autoSkipped.contains(s) {
+            autoSkipped.insert(s)
+            log("Пропускаю \(s.kind.rawValue): \(Timecode.display(s.from))–\(Timecode.display(s.to))")
+            skip(s, auto: true)
+        }
+
+        record(force: false)
+
+        // Only after a few seconds of real playback at the new spot, so a
+        // resume or a seek doesn't count as watching.
+        let settled = settledAt.map { Date().timeIntervalSince($0) > 8 } ?? false
+        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: endingStart),
+           !markedViewed.contains(episode.id) {
+            markedViewed.insert(episode.id)
+            if manualWatched == false { manualWatched = nil }
+            if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
+                log("Отмечаю серию \(episode.number) просмотренной на сайте: \(Timecode.display(t)) из \(Timecode.display(d))")
+                SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
+            }
+        }
+    }
+
+    func record(force: Bool) {
+        // Made ready ahead of time or kept after closing: nothing was watched.
+        // Marked watched by hand: the spot no longer moves the record back.
+        guard autoplay, manualWatched != true else { return }
+        let pos: Double
+        let dur: Double
+        switch mode {
+        case .native:
+            pos = currentTime
+            dur = duration
+        case .kodik:
+            pos = kodikPosition
+            dur = kodikLength
+        default:
+            return
+        }
+        guard dur > 0, pos > 0 else { return }
+        if let from = notBegunAt {
+            guard abs(pos - from) >= 30 else { return }
+            notBegunAt = nil
+            log("Серия \(episode.number): смотрят дальше — тайтл снова начат")
+        }
+        guard force || Date().timeIntervalSince(lastRecord) > 5 else { return }
+        let save = force || Date().timeIntervalSince(lastSave) > 20
+        lastRecord = Date()
+        if save { lastSave = Date() }
+        let ending = mode == .native ? endingStart : nil
+        saveSpot(pos, dur, force: force, save: save, ending: ending)
+    }
+
+    var isRewatch: Bool {
+        if let rewatching { return rewatching }
+        // Behind the title's spot, or watched already (the last one out,
+        // opened again): the site keeps it as seen to the end.
+        let again = SiteSync.shared.isBehind(episode, slug: anime.slug, episodes: episodes)
+            || SiteSync.shared.isWatched(episode, slug: anime.slug, episodes: episodes)
+        rewatching = again
+        if again { log("Серия \(episode.number) уже просмотрена или позади: сайт и «Продолжить» остаются на месте") }
+        return again
+    }
+
+    /// The spot here and on the site; an episode watched again keeps only its own.
+    func saveSpot(_ pos: Double, _ dur: Double, force: Bool, save: Bool, ending: Double?) {
+        let again = isRewatch
+        Store.shared.record(anime: anime, episode: episode, position: pos, duration: dur, force: save,
+                            endingStart: ending, history: !again)
+        guard !again else { return }
+        SiteSync.shared.push(anime: anime, episode: episode, next: next, position: pos, duration: dur,
+                             translation: current, force: force, endingStart: ending)
+    }
+
+    /// Where this episode's ending starts, from any source the player has.
+    var endingStart: Double? {
+        skips.first(where: { $0.kind == .ending })?.from ?? current?.ending?.from
+    }
+}
