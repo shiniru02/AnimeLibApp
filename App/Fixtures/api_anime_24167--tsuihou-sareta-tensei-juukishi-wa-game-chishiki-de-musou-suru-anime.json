@@ -1,0 +1,263 @@
+{
+ "data": {
+  "id": 24167,
+  "name": "Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru",
+  "rus_name": "Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры",
+  "eng_name": "The Exiled Heavy Knight Knows How to Game the System",
+  "otherNames": [
+   "The Exiled Reincarnated Heavy Knight is Unrivaled in Game Knowledge",
+   "jukishi",
+   "Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры",
+   "追放された転生重騎士はゲーム知識で無双する"
+  ],
+  "model": "anime",
+  "slug": "tsuihou-sareta-tensei-juukishi-wa-game-chishiki-de-musou-suru-anime",
+  "slug_url": "24167--tsuihou-sareta-tensei-juukishi-wa-game-chishiki-de-musou-suru-anime",
+  "cover": {
+   "filename": "515f3cd7-9a20-4b15-b13d-539d70883241",
+   "thumbnail": "https://cover.cdnlibs.org/uploads/anime/24167/cover/515f3cd7-9a20-4b15-b13d-539d70883241_thumb.jpg",
+   "default": "https://cover.cdnlibs.org/uploads/anime/24167/cover/515f3cd7-9a20-4b15-b13d-539d70883241.jpg",
+   "md": "https://cover.cdnlibs.org/uploads/anime/24167/cover/515f3cd7-9a20-4b15-b13d-539d70883241.jpg"
+  },
+  "background": {
+   "filename": null,
+   "url": "/static/images/placeholders/background.jpeg"
+  },
+  "ageRestriction": {
+   "id": 3,
+   "label": "R-17"
+  },
+  "site": 5,
+  "type": {
+   "id": 16,
+   "label": "TV Сериал"
+  },
+  "summary": {
+   "type": "doc",
+   "content": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Пройдя через положенный всем пятнадцатилетним ритуал благословения, Эльма Эдван, происходящий из рода великих мечников, выяснил сразу несколько вещей. Во-первых, он переродился в мире компьютерной игры. Во-вторых, благословение даровало ему класс тяжёлого рыцаря — его любимую игровую профессию. В-третьих, отец предпочтёт вычеркнуть его из семьи, чем предаст огласке тот факт, что его преемник и наследник рода святых мечников, получил считающийся дефектным класс.\nОказавшись на улице без имени, денег и поддержки, Эльма не стал вешать нос, а активно взялся за прокачку. Хотя на первых порах тяжёлый рыцарь довольно бесполезен в бою и проигрывает в характеристиках другим классам, со временем он становится практически непобедимым. И кому об этом знать, как ни Эльме, который осведомлён не только о преимуществах своего класса, но и других нюансах игры! Благодаря своим знаниям и упорству, Эльма раскроет всем глаза на то, какой класс на самом деле лучший."
+      }
+     ]
+    }
+   ]
+  },
+  "releaseDate": "2026-07-03",
+  "is_licensed": false,
+  "teams": [
+   {
+    "id": 32416,
+    "slug": "anidub",
+    "slug_url": "32416--anidub",
+    "model": "team",
+    "name": "AniDUB",
+    "cover": {
+     "filename": "LTBrGQxUKaE3",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32472,
+    "slug": "animaunt",
+    "slug_url": "32472--animaunt",
+    "model": "team",
+    "name": "AniMaunt",
+    "cover": {
+     "filename": "UDwsJ0YfDYMH",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/animaunt/cover/UDwsJ0YfDYMH_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/animaunt/cover/UDwsJ0YfDYMH_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/animaunt/cover/UDwsJ0YfDYMH_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32713,
+    "slug": "crunchyrollsubtitles",
+    "slug_url": "32713--crunchyrollsubtitles",
+    "model": "team",
+    "name": "Crunchyroll.Subtitles",
+    "cover": {
+     "filename": "iMDzIVhDpwvy",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32987,
+    "slug": "animevost",
+    "slug_url": "32987--animevost",
+    "model": "team",
+    "name": "AnimeVost",
+    "cover": {
+     "filename": "o5jQ7ZJ5HVcb",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 39185,
+    "slug": "fronda-studio",
+    "slug_url": "39185--fronda-studio",
+    "model": "team",
+    "name": "Fronda Studio",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 60439,
+    "slug": "crunchyroll-eng-sub",
+    "slug_url": "60439--crunchyroll-eng-sub",
+    "model": "team",
+    "name": "Crunchyroll - ENG SUB",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 61784,
+    "slug": "anihope",
+    "slug_url": "61784--anihope",
+    "model": "team",
+    "name": "AniHope",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 68797,
+    "slug": "crunchyroll-german",
+    "slug_url": "68797--crunchyroll-german",
+    "model": "team",
+    "name": "Crunchyroll - German",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 69158,
+    "slug": "nda-studio",
+    "slug_url": "69158--nda-studio",
+    "model": "team",
+    "name": "NDA Studio",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   }
+  ],
+  "genres": [
+   {
+    "id": 34,
+    "name": "Боевик",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 69,
+    "name": "Фэнтези",
+    "adult": false,
+    "alert": false
+   }
+  ],
+  "content_marking": [],
+  "status": {
+   "id": 1,
+   "label": "Онгоинг"
+  },
+  "items_count": {
+   "uploaded": 25,
+   "total": 26
+  },
+  "releaseDateString": "03 июля 2026 г.",
+  "shikimori_href": "https://shikimori.io/animes/59741",
+  "anilist_id": 180136,
+  "anilist_href": "https://anilist.co/anime/180136",
+  "shiki_rate": 6.7
+ },
+ "meta": {}
+}

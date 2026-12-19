@@ -1,0 +1,264 @@
+{
+ "data": {
+  "id": 22755,
+  "name": "Xian Ni",
+  "rus_name": "Противостояние святого",
+  "eng_name": "Renegade Immortal",
+  "otherNames": [
+   "Бессмертный Отступник",
+   "Противостояние Бессмертного",
+   "仙逆"
+  ],
+  "model": "anime",
+  "slug": "xian-ni-anime",
+  "slug_url": "22755--xian-ni-anime",
+  "cover": {
+   "filename": "ee9760e8-1280-4e3d-ab35-de3b570d6392",
+   "thumbnail": "https://cover.cdnlibs.org/uploads/anime/22755/cover/ee9760e8-1280-4e3d-ab35-de3b570d6392_thumb.jpg",
+   "default": "https://cover.cdnlibs.org/uploads/anime/22755/cover/ee9760e8-1280-4e3d-ab35-de3b570d6392.jpg",
+   "md": "https://cover.cdnlibs.org/uploads/anime/22755/cover/ee9760e8-1280-4e3d-ab35-de3b570d6392.jpg"
+  },
+  "background": {
+   "filename": null,
+   "url": "/static/images/placeholders/background.jpeg"
+  },
+  "ageRestriction": {
+   "id": 2,
+   "label": "PG-13"
+  },
+  "site": 5,
+  "type": {
+   "id": 21,
+   "label": "ONA"
+  },
+  "summary": {
+   "type": "doc",
+   "content": [
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Ван Линь — обычный молодой человек из деревни, любящий и уважающий свою семью. Он жил размеренной жизнью вместе с ней и работал, помогая семье в резьбе по дереву, вместе с этим готовясь к предстоящему экзамену."
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Но у его семьи много долгов перед кланом семьи Ван, и в один момент им приходится отдать все средства, которые нужны были Ван Линю для экзамена. Тогда их навещает дядюшка Сы, который говорит, что великая секта культивирующих бессмертие ХэнъЮэ набирает учеников, и у молодого Ван Линя появляется шанс проявить себя."
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "content": [
+      {
+       "type": "text",
+       "text": "Пойдя против воли своего отца, он решается использовать данную ему возможность для благополучия себя и своей семьи. Не имея предрасположенности к культивированию и обладая лишь посредственным талантом, во время отбора ему предстоит проявить немереную выдержку и мужество, проходя через все невзгоды, нелёгкие испытания и свои же недостатки, чтобы после стать настоящим культиватором бессмертия, творя свою судьбу своими руками."
+      }
+     ]
+    }
+   ]
+  },
+  "releaseDate": "2023-09-25",
+  "is_licensed": false,
+  "teams": [
+   {
+    "id": 18305,
+    "slug": "horizon",
+    "slug_url": "18305--horizon",
+    "model": "team",
+    "name": "Horizon",
+    "cover": {
+     "filename": "KlQZW9ljMGNl",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/horizon/cover/KlQZW9ljMGNl_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/horizon/cover/KlQZW9ljMGNl_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/horizon/cover/KlQZW9ljMGNl_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32437,
+    "slug": "anistar",
+    "slug_url": "32437--anistar",
+    "model": "team",
+    "name": "AniStar",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32566,
+    "slug": "amber",
+    "slug_url": "32566--amber",
+    "model": "team",
+    "name": "Amber",
+    "cover": {
+     "filename": "IGigdN4x1nkd",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/amber/cover/IGigdN4x1nkd_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/amber/cover/IGigdN4x1nkd_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/amber/cover/IGigdN4x1nkd_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32681,
+    "slug": "animy",
+    "slug_url": "32681--animy",
+    "model": "team",
+    "name": "Animy",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 32987,
+    "slug": "animevost",
+    "slug_url": "32987--animevost",
+    "model": "team",
+    "name": "AnimeVost",
+    "cover": {
+     "filename": "o5jQ7ZJ5HVcb",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 50184,
+    "slug": "fsg-nn-aziiasubtitles",
+    "slug_url": "50184--fsg-nn-aziiasubtitles",
+    "model": "team",
+    "name": "FSG N.N. Азия.Subtitles",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 1,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   },
+   {
+    "id": 64002,
+    "slug": "lunar-vox",
+    "slug_url": "64002--lunar-vox",
+    "model": "team",
+    "name": "lunar-vox",
+    "cover": {
+     "filename": null,
+     "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+     "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+    },
+    "details": {
+     "branch_id": 2,
+     "is_active": 0,
+     "subscriptions_count": null
+    },
+    "donate_enabled": null,
+    "open_chapter_with_content_key_enabled": null
+   }
+  ],
+  "genres": [
+   {
+    "id": 35,
+    "name": "Боевые искусства",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 54,
+    "name": "Приключения",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 55,
+    "name": "Психология",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 56,
+    "name": "Романтика",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 69,
+    "name": "Фэнтези",
+    "adult": false,
+    "alert": false
+   },
+   {
+    "id": 91,
+    "name": "Безумие",
+    "adult": false,
+    "alert": false
+   }
+  ],
+  "content_marking": [],
+  "status": {
+   "id": 1,
+   "label": "Онгоинг"
+  },
+  "items_count": {
+   "uploaded": 171,
+   "total": 180
+  },
+  "releaseDateString": "25 сентября 2023 г.",
+  "shikimori_href": "https://shikimori.io/animes/55809",
+  "anilist_id": 137653,
+  "anilist_href": "https://anilist.co/anime/137653",
+  "shiki_rate": 8.2
+ },
+ "meta": {}
+}

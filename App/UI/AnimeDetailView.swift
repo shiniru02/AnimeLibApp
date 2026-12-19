@@ -91,6 +91,7 @@ struct AnimeDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .accessibilityIdentifier("title.menu")
             }
         }
         .sheet(isPresented: $showKikuLink) {
@@ -576,6 +577,7 @@ struct AnimeDetailView: View {
                            animeSlug: anime.slug)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("episode.row")
             .overlay(alignment: .trailing) {
                 if !selecting, let item, item.state == .done || item.isActive {
                     downloadMark(item)

@@ -1,0 +1,191 @@
+{
+ "data": [
+  {
+   "id": 146835,
+   "model": "episodes",
+   "name": "",
+   "number": "1",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-10-09T16:10:04.000000Z",
+   "item_number": 1,
+   "type": "episodes"
+  },
+  {
+   "id": 147164,
+   "model": "episodes",
+   "name": "",
+   "number": "2",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-10-16T16:10:02.000000Z",
+   "item_number": 2,
+   "type": "episodes"
+  },
+  {
+   "id": 147546,
+   "model": "episodes",
+   "name": "",
+   "number": "3",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-10-23T16:10:03.000000Z",
+   "item_number": 3,
+   "type": "episodes"
+  },
+  {
+   "id": 147702,
+   "model": "episodes",
+   "name": "",
+   "number": "4",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-10-30T16:10:13.000000Z",
+   "item_number": 4,
+   "type": "episodes"
+  },
+  {
+   "id": 148160,
+   "model": "episodes",
+   "name": "",
+   "number": "5",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-11-06T16:30:11.000000Z",
+   "item_number": 5,
+   "type": "episodes"
+  },
+  {
+   "id": 148500,
+   "model": "episodes",
+   "name": "",
+   "number": "6",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-11-13T16:10:15.000000Z",
+   "item_number": 6,
+   "type": "episodes"
+  },
+  {
+   "id": 148722,
+   "model": "episodes",
+   "name": "",
+   "number": "7",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-11-20T16:10:21.000000Z",
+   "item_number": 7,
+   "type": "episodes"
+  },
+  {
+   "id": 148876,
+   "model": "episodes",
+   "name": "",
+   "number": "8",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-11-27T16:10:18.000000Z",
+   "item_number": 8,
+   "type": "episodes"
+  },
+  {
+   "id": 148987,
+   "model": "episodes",
+   "name": "",
+   "number": "9",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-12-04T15:17:37.000000Z",
+   "item_number": 9,
+   "type": "episodes"
+  },
+  {
+   "id": 149165,
+   "model": "episodes",
+   "name": "",
+   "number": "10",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-12-11T16:10:24.000000Z",
+   "item_number": 10,
+   "type": "episodes"
+  },
+  {
+   "id": 149315,
+   "model": "episodes",
+   "name": "",
+   "number": "11",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 26769,
+   "created_at": "2026-12-18T16:10:27.000000Z",
+   "item_number": 11,
+   "type": "episodes"
+  }
+ ]
+}

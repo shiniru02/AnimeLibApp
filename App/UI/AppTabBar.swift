@@ -129,6 +129,7 @@ struct AppTabBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Поиск")
+                .accessibilityIdentifier("tab.catalog")
                 .transition(.opacity)
             }
         }
@@ -180,6 +181,7 @@ struct AppTabBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .accessibilityIdentifier("tab.\(tab.rawValue)")
         .accessibilityAddTraits(on ? .isSelected : [])
         .animation(.spring(duration: 0.3, bounce: 0.15), value: selection)
     }

@@ -1,0 +1,1748 @@
+{
+ "data": {
+  "id": 146835,
+  "model": "episodes",
+  "name": "",
+  "number": "1",
+  "number_secondary": "1",
+  "season": "1",
+  "status": {
+   "id": "default",
+   "label": "Полноценный эпизод",
+   "abbr": null
+  },
+  "anime_id": 26769,
+  "created_at": "2026-10-09T16:10:04.000000Z",
+  "players": [
+   {
+    "id": 686437,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32435,
+     "slug": "studio-band",
+     "slug_url": "32435--studio-band",
+     "model": "team",
+     "name": "Studio Band",
+     "cover": {
+      "filename": "zNRbrVzDmU6A",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 894,
+       "formated": "894",
+       "short": "894",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1682934/5474acb6112e7373558494aca43d9550/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686315,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 33139,
+     "slug": "dream-cast",
+     "slug_url": "33139--dream-cast",
+     "model": "team",
+     "name": "Dream Cast",
+     "cover": {
+      "filename": "e065d05f-27b8-41ce-ba18-93ea6d13edec",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/33139/cover/e065d05f-27b8-41ce-ba18-93ea6d13edec.jpg"
+     },
+     "stats": [
+      {
+       "value": 305,
+       "formated": "305",
+       "short": "305",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676522/c01b01a63b2dc3bbfb097f880996d8bc/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686305,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32416,
+     "slug": "anidub",
+     "slug_url": "32416--anidub",
+     "model": "team",
+     "name": "AniDUB",
+     "cover": {
+      "filename": "LTBrGQxUKaE3",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 259,
+       "formated": "259",
+       "short": "259",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676496/8a43af55a6045ede19891facf9585be2/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686275,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 33065,
+     "slug": "onwave",
+     "slug_url": "33065--onwave",
+     "model": "team",
+     "name": "OnWave",
+     "cover": {
+      "filename": "313c39d6-4ab1-467f-8726-0455ad6cfd54",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/33065/cover/313c39d6-4ab1-467f-8726-0455ad6cfd54.jpg"
+     },
+     "stats": [
+      {
+       "value": 135,
+       "formated": "135",
+       "short": "135",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676221/ca9ce69837c8791c4c00ca5c1c2cbcad/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686447,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 1,
+     "label": "Субтитры"
+    },
+    "team": {
+     "id": 32713,
+     "slug": "crunchyrollsubtitles",
+     "slug_url": "32713--crunchyrollsubtitles",
+     "model": "team",
+     "name": "Crunchyroll.Subtitles",
+     "cover": {
+      "filename": "iMDzIVhDpwvy",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 129,
+       "formated": "129",
+       "short": "129",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676191/e33b4a43d5ba0a9229e9e66c04583ff4/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686340,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32414,
+     "slug": "shiza-project",
+     "slug_url": "32414--shiza-project",
+     "model": "team",
+     "name": "SHIZA Project",
+     "cover": {
+      "filename": "P04dKV9auVUz",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 91,
+       "formated": "91",
+       "short": "91",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676806/ceca53b7c3791bd1a4ff3c6b6c98ca28/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686320,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32434,
+     "slug": "komnata-didi",
+     "slug_url": "32434--komnata-didi",
+     "model": "team",
+     "name": "КОМНАТА ДИДИ",
+     "cover": {
+      "filename": "8e75ea4c-0f6a-4279-92a9-f076d0829ac7",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/32434/cover/8e75ea4c-0f6a-4279-92a9-f076d0829ac7.jpg"
+     },
+     "stats": [
+      {
+       "value": 87,
+       "formated": "87",
+       "short": "87",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676606/7e7a393c9d1c7c2ce92f7f32aabe6175/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686418,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32483,
+     "slug": "jam",
+     "slug_url": "32483--jam",
+     "model": "team",
+     "name": "JAM",
+     "cover": {
+      "filename": "Am07UWvVanz2",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 81,
+       "formated": "81",
+       "short": "81",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677747/4a22a63f48513e2398a836d7a494bc05/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686285,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32987,
+     "slug": "animevost",
+     "slug_url": "32987--animevost",
+     "model": "team",
+     "name": "AnimeVost",
+     "cover": {
+      "filename": "o5jQ7ZJ5HVcb",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 65,
+       "formated": "65",
+       "short": "65",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676232/35f4a615819aea61fdf047a5e5d44e9a/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686295,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 45220,
+     "slug": "anibaza",
+     "slug_url": "45220--anibaza",
+     "model": "team",
+     "name": "AniBaza",
+     "cover": {
+      "filename": "H6jT9BGi4K9o",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 63,
+       "formated": "63",
+       "short": "63",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676263/68d7f7ff33a63d498ac3f48e07daa491/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686330,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 64748,
+     "slug": "aniliberty-anilibria",
+     "slug_url": "64748--aniliberty-anilibria",
+     "model": "team",
+     "name": "AniLiberty (AniLibria)",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 51,
+       "formated": "51",
+       "short": "51",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676690/7915caa11c5d2e73fbb63b36a22871a0/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686270,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32642,
+     "slug": "fumodub",
+     "slug_url": "32642--fumodub",
+     "model": "team",
+     "name": "FumoDub",
+     "cover": {
+      "filename": "JHpMpIx9UqZs",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/fumodub/cover/JHpMpIx9UqZs_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 50,
+       "formated": "50",
+       "short": "50",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676207/c3766d318b3fd2cdc35ef9d7ffd8a660/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686431,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32424,
+     "slug": "ancord",
+     "slug_url": "32424--ancord",
+     "model": "team",
+     "name": "Ancord",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 45,
+       "formated": "45",
+       "short": "45",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1681972/ab11898d92a3c2e281cdfb10301dcec3/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686290,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32437,
+     "slug": "anistar",
+     "slug_url": "32437--anistar",
+     "model": "team",
+     "name": "AniStar",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 42,
+       "formated": "42",
+       "short": "42",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676238/46f5720fc1622bb233cd772fe706a501/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686382,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 62078,
+     "slug": "to-dubliaznaia",
+     "slug_url": "62078--to-dubliaznaia",
+     "model": "team",
+     "name": "ТО Дубляжная",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 24,
+       "formated": "24",
+       "short": "24",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677763/8bdac314cfbfef8e62f1acdce6fc2fbf/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686362,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32411,
+     "slug": "amazing-dubbing",
+     "slug_url": "32411--amazing-dubbing",
+     "model": "team",
+     "name": "Amazing Dubbing",
+     "cover": {
+      "filename": "OtasLBYa2wwq",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/amazing-dubbing/cover/OtasLBYa2wwq_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/amazing-dubbing/cover/OtasLBYa2wwq_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/amazing-dubbing/cover/OtasLBYa2wwq_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 21,
+       "formated": "21",
+       "short": "21",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677024/df7e66245a32b6c22e9704ce73a292d1/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686378,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 38526,
+     "slug": "kazoku-project",
+     "slug_url": "38526--kazoku-project",
+     "model": "team",
+     "name": "Kazoku Project",
+     "cover": {
+      "filename": "pMwW91TyViND",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/kazoku-project/cover/pMwW91TyViND_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/kazoku-project/cover/pMwW91TyViND_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/kazoku-project/cover/pMwW91TyViND_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 14,
+       "formated": "14",
+       "short": "14",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677674/e2dcdd3b2230a6f2420c85b360f42124/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686452,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 1,
+     "label": "Субтитры"
+    },
+    "team": {
+     "id": 39413,
+     "slug": "kazoku-project-subtitles",
+     "slug_url": "39413--kazoku-project-subtitles",
+     "model": "team",
+     "name": "Kazoku Project|Субтитры",
+     "cover": {
+      "filename": "G2ppY5q3iije",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/kazoku-project-subtitles/cover/G2ppY5q3iije_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/kazoku-project-subtitles/cover/G2ppY5q3iije_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/kazoku-project-subtitles/cover/G2ppY5q3iije_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 14,
+       "formated": "14",
+       "short": "14",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676229/693e80caa8568e9a407b45bdc454fb68/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686398,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 33294,
+     "slug": "youkai-studio",
+     "slug_url": "33294--youkai-studio",
+     "model": "team",
+     "name": "Youkai Studio",
+     "cover": {
+      "filename": "6090b67c-ad9f-4372-91e0-a940721256c6",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/33294/cover/6090b67c-ad9f-4372-91e0-a940721256c6_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/33294/cover/6090b67c-ad9f-4372-91e0-a940721256c6.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/33294/cover/6090b67c-ad9f-4372-91e0-a940721256c6.jpg"
+     },
+     "stats": [
+      {
+       "value": 12,
+       "formated": "12",
+       "short": "12",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678308/d355f9b8c098db2e1e33fde43d3722cc/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686406,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 42411,
+     "slug": "anidub-online",
+     "slug_url": "42411--anidub-online",
+     "model": "team",
+     "name": "AniDub Online",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 12,
+       "formated": "12",
+       "short": "12",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678631/8649f8b63b625d03fba06d6ccf9caf74/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686325,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 42069,
+     "slug": "tvorceskaia-studiia-mir",
+     "slug_url": "42069--tvorceskaia-studiia-mir",
+     "model": "team",
+     "name": "Творческая студия МИР",
+     "cover": {
+      "filename": "356a890e-a62e-4984-9b37-c1a87b560071",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/42069/cover/356a890e-a62e-4984-9b37-c1a87b560071_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/42069/cover/356a890e-a62e-4984-9b37-c1a87b560071.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/42069/cover/356a890e-a62e-4984-9b37-c1a87b560071.jpg"
+     },
+     "stats": [
+      {
+       "value": 11,
+       "formated": "11",
+       "short": "11",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676661/7ecf7013ee23a51a7b5a81befc422c11/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686345,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 59992,
+     "slug": "nextvoice",
+     "slug_url": "59992--nextvoice",
+     "model": "team",
+     "name": "NextVoice",
+     "cover": {
+      "filename": "20530570-9978-43b9-863a-08f4d38b648e",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/59992/cover/20530570-9978-43b9-863a-08f4d38b648e_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/59992/cover/20530570-9978-43b9-863a-08f4d38b648e.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/59992/cover/20530570-9978-43b9-863a-08f4d38b648e.jpg"
+     },
+     "stats": [
+      {
+       "value": 10,
+       "formated": "10",
+       "short": "10",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676985/76dc6938a86cb07119eb544b8848cfce/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686370,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 61935,
+     "slug": "g-dub",
+     "slug_url": "61935--g-dub",
+     "model": "team",
+     "name": "G-Dub",
+     "cover": {
+      "filename": "d8b2da12-bf6a-4e61-8e9d-a31043e894ff",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/61935/cover/d8b2da12-bf6a-4e61-8e9d-a31043e894ff_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/61935/cover/d8b2da12-bf6a-4e61-8e9d-a31043e894ff.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/61935/cover/d8b2da12-bf6a-4e61-8e9d-a31043e894ff.jpg"
+     },
+     "stats": [
+      {
+       "value": 9,
+       "formated": "9",
+       "short": "9",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677294/8c4ec2f37e97455c7a6609a70bbb4c7e/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686410,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 60233,
+     "slug": "studiinyi-ogurcik",
+     "slug_url": "60233--studiinyi-ogurcik",
+     "model": "team",
+     "name": "Студийный Огурчик",
+     "cover": {
+      "filename": "4bb2bfb0-b47b-4a25-97ab-fa0e027f4999",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/60233/cover/4bb2bfb0-b47b-4a25-97ab-fa0e027f4999_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/60233/cover/4bb2bfb0-b47b-4a25-97ab-fa0e027f4999.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/60233/cover/4bb2bfb0-b47b-4a25-97ab-fa0e027f4999.jpg"
+     },
+     "stats": [
+      {
+       "value": 5,
+       "formated": "5",
+       "short": "5",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678953/bb4bf37ada9b3a38f6dcea8b1c2fdd7a/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686280,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 65992,
+     "slug": "flowers-media",
+     "slug_url": "65992--flowers-media",
+     "model": "team",
+     "name": "Flowers Media",
+     "cover": {
+      "filename": "f96f2318-c16f-475d-bb2b-d6b6e308f7b2",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/65992/cover/f96f2318-c16f-475d-bb2b-d6b6e308f7b2.jpg"
+     },
+     "stats": [
+      {
+       "value": 4,
+       "formated": "4",
+       "short": "4",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676222/e7f33aabda353f4d10a2a6e3d78f088d/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686358,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 66096,
+     "slug": "red-head-sound",
+     "slug_url": "66096--red-head-sound",
+     "model": "team",
+     "name": "Red Head Sound",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 3,
+       "formated": "3",
+       "short": "3",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676992/b8e5cbdecf06870747a8914882c7a909/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686366,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 33285,
+     "slug": "anileaguetv",
+     "slug_url": "33285--anileaguetv",
+     "model": "team",
+     "name": "AniLeague.tv",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 3,
+       "formated": "3",
+       "short": "3",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677110/461904d5825caac9d374bc9258f77c1c/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686394,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 39185,
+     "slug": "fronda-studio",
+     "slug_url": "39185--fronda-studio",
+     "model": "team",
+     "name": "Fronda Studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 3,
+       "formated": "3",
+       "short": "3",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678199/7b01404a32ba7b5b2d61d5be435a2b4f/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686402,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32857,
+     "slug": "freedubstudio",
+     "slug_url": "32857--freedubstudio",
+     "model": "team",
+     "name": "FreedubStudio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 3,
+       "formated": "3",
+       "short": "3",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678310/ddbf4a70cd4111a07debffaa44ba9409/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686428,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 45640,
+     "slug": "silver-aniage",
+     "slug_url": "45640--silver-aniage",
+     "model": "team",
+     "name": "Silver AniAge",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 3,
+       "formated": "3",
+       "short": "3",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678907/f220676133ef855819b87f65484097d0/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686425,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32854,
+     "slug": "lampstudio",
+     "slug_url": "32854--lampstudio",
+     "model": "team",
+     "name": "LampStudio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 2,
+       "formated": "2",
+       "short": "2",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678165/bf8c88a48bb1def6da5c9ecd77c0949e/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686300,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 65968,
+     "slug": "anitime-voice",
+     "slug_url": "65968--anitime-voice",
+     "model": "team",
+     "name": "AniTime Voice",
+     "cover": {
+      "filename": "ea76441e-5a63-4ac8-aef3-53b277251c57",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/65968/cover/ea76441e-5a63-4ac8-aef3-53b277251c57_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/65968/cover/ea76441e-5a63-4ac8-aef3-53b277251c57.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/65968/cover/ea76441e-5a63-4ac8-aef3-53b277251c57.jpg"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676267/b748145bb204d4d500cbf7032dd8d9d5/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686335,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 33250,
+     "slug": "anirai",
+     "slug_url": "33250--anirai",
+     "model": "team",
+     "name": "AniRai",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676710/9aea9e85f3d399e7514fab1b54ccb096/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686374,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 45498,
+     "slug": "dobrovoice",
+     "slug_url": "45498--dobrovoice",
+     "model": "team",
+     "name": "DOBROVOICE",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677418/2d9611ad2b608eebf29a74a9f776a515/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686440,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 64908,
+     "slug": "capysound",
+     "slug_url": "64908--capysound",
+     "model": "team",
+     "name": "CapySound",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676260/39ac3d08f540b24a0a7b413db2663c3c/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686442,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 70426,
+     "slug": "kotodama-studio",
+     "slug_url": "70426--kotodama-studio",
+     "model": "team",
+     "name": "KOTODAMA studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1687084/fc4ddd75364aeef864dadba3dc0b5da9/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686444,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 67277,
+     "slug": "anivolume",
+     "slug_url": "67277--anivolume",
+     "model": "team",
+     "name": "AniVolume",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677833/12ba67582d8b6ec232b68972dd4631d0/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686265,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 70555,
+     "slug": "anizone",
+     "slug_url": "70555--anizone",
+     "model": "team",
+     "name": "AniZone",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678575/4612690714a44d30f54d100521ae1caf/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686310,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 65933,
+     "slug": "pantsuvoice",
+     "slug_url": "65933--pantsuvoice",
+     "model": "team",
+     "name": "PantsuVoice",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676519/b9a084adb02a93b954d5fe93098a57aa/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686350,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 68537,
+     "slug": "redmic-studio",
+     "slug_url": "68537--redmic-studio",
+     "model": "team",
+     "name": "RedMic Studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676799/3688110917d10fea60be811ed5b75a96/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686354,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 61344,
+     "slug": "dreamyvoice",
+     "slug_url": "61344--dreamyvoice",
+     "model": "team",
+     "name": "DreamyVoice",
+     "cover": {
+      "filename": "14310bf0-ce69-4208-a2d0-5bd992c50f4d",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/61344/cover/14310bf0-ce69-4208-a2d0-5bd992c50f4d_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/61344/cover/14310bf0-ce69-4208-a2d0-5bd992c50f4d.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/61344/cover/14310bf0-ce69-4208-a2d0-5bd992c50f4d.jpg"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1676959/b04c4b43b35a0cd078ac0aeb0e60b157/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686386,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 64769,
+     "slug": "new-horizons-studio",
+     "slug_url": "64769--new-horizons-studio",
+     "model": "team",
+     "name": "New Horizons Studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1677840/44583e2d375cb1384b5660e743742b91/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686390,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 62485,
+     "slug": "in-ian-vois",
+     "slug_url": "62485--in-ian-vois",
+     "model": "team",
+     "name": "Инь Ян Войс",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678088/3e0349d1aef03db99a0eca0156a915c4/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686414,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 68873,
+     "slug": "hon-kon-studio",
+     "slug_url": "68873--hon-kon-studio",
+     "model": "team",
+     "name": "hon-kon studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1679457/d98d5eaeaf553980367214a3fa01e26a/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686422,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 57214,
+     "slug": "kitsune-studio",
+     "slug_url": "57214--kitsune-studio",
+     "model": "team",
+     "name": "Kitsune Studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1678155/498a97e70447e15b21f34c47f4e5c87e/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686434,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 65621,
+     "slug": "anirimplee",
+     "slug_url": "65621--anirimplee",
+     "model": "team",
+     "name": "AniRimplee",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1682156/64edac15e8b1c946421d5fc3dd120729/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686445,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 69440,
+     "slug": "kitsune-barricade",
+     "slug_url": "69440--kitsune-barricade",
+     "model": "team",
+     "name": "Kitsune Barricade",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1680441/7ef788ebc5640baeabd3fb229ed8e9d8/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 686446,
+    "episode_id": 146835,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 61784,
+     "slug": "anihope",
+     "slug_url": "61784--anihope",
+     "model": "team",
+     "name": "AniHope",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-08T20:10:36.000000Z",
+    "views": 0,
+    "src": "//kodik.example.invalid/seria/1683687/d2add4ef6baa3d2d883a00f32a836050/720p",
+    "video_domain": "main",
+    "timecode": []
+   }
+  ],
+  "type": "episodes"
+ }
+}

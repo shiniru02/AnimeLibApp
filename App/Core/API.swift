@@ -69,6 +69,9 @@ final class API {
     }
 
     private func send(_ url: URL, method: String, body: [String: Any]?, token: String?) async throws -> (Data, Int, HTTPURLResponse?) {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestFixtures") { return Self.fixture(url, method: method) }
+        #endif
         // 15 seconds, not the system's minute: a stuck request never holds a screen up.
         var req = URLRequest(url: url, timeoutInterval: 15)
         req.httpMethod = method
@@ -91,6 +94,23 @@ final class API {
             throw error
         }
     }
+
+    #if DEBUG
+    /// UI tests: answers saved in App/Fixtures instead of the site; nothing is
+    /// sent, so no list or mark on the site changes. Missing: 404.
+    private static func fixture(_ url: URL, method: String) -> (Data, Int, HTTPURLResponse?) {
+        var name = "api" + url.path.replacingOccurrences(of: "/api", with: "", options: .anchored)
+            .replacingOccurrences(of: "/", with: "_")
+        if let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first(where: { $0.name == "anime_id" })?.value { name += "_" + id }
+        guard method == "GET", let file = Bundle.main.url(forResource: name, withExtension: "json"),
+              let data = try? Data(contentsOf: file) else {
+            log("Фикстура: нет \(method) \(name)")
+            return (Data("{}".utf8), 404, nil)
+        }
+        return (data, 200, nil)
+    }
+    #endif
 
     // MARK: - Catalog
 

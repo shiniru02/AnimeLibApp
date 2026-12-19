@@ -669,6 +669,7 @@ struct MiniControls: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("\(model.anime.title), \(model.episode.title)")
         .accessibilityAction(named: "Открыть") { now.expand() }
+        .accessibilityIdentifier("player.mini")
     }
 }
 

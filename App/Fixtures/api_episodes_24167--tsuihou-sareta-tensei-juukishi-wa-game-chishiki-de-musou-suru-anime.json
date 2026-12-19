@@ -1,0 +1,429 @@
+{
+ "data": [
+  {
+   "id": 140687,
+   "model": "episodes",
+   "name": "Тяжёлый рыцарь Эльма",
+   "number": "1",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-07-02T16:17:06.000000Z",
+   "item_number": 1,
+   "type": "episodes"
+  },
+  {
+   "id": 140888,
+   "model": "episodes",
+   "name": "Буйствующий паукозьян",
+   "number": "2",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-07-09T23:43:41.000000Z",
+   "item_number": 2,
+   "type": "episodes"
+  },
+  {
+   "id": 141163,
+   "model": "episodes",
+   "name": "Охота",
+   "number": "3",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-07-16T18:45:38.000000Z",
+   "item_number": 3,
+   "type": "episodes"
+  },
+  {
+   "id": 141349,
+   "model": "episodes",
+   "name": "Эволюция",
+   "number": "4",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-07-23T16:59:36.000000Z",
+   "item_number": 4,
+   "type": "episodes"
+  },
+  {
+   "id": 141486,
+   "model": "episodes",
+   "name": "Клыки чадящего безумия",
+   "number": "5",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-07-31T05:52:12.000000Z",
+   "item_number": 5,
+   "type": "episodes"
+  },
+  {
+   "id": 141807,
+   "model": "episodes",
+   "name": "Арлекин Луче",
+   "number": "6",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-08-05T18:43:31.000000Z",
+   "item_number": 6,
+   "type": "episodes"
+  },
+  {
+   "id": 142001,
+   "model": "episodes",
+   "name": "Охота на Раану Богатейку",
+   "number": "7",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-08-13T16:20:01.000000Z",
+   "item_number": 7,
+   "type": "episodes"
+  },
+  {
+   "id": 142324,
+   "model": "episodes",
+   "name": "Блуждание",
+   "number": "8",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-08-20T16:10:01.000000Z",
+   "item_number": 8,
+   "type": "episodes"
+  },
+  {
+   "id": 142597,
+   "model": "episodes",
+   "name": "Хозяин подземелья",
+   "number": "9",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-08-27T16:21:06.000000Z",
+   "item_number": 9,
+   "type": "episodes"
+  },
+  {
+   "id": 142737,
+   "model": "episodes",
+   "name": "Переговоры",
+   "number": "10",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-09-03T16:20:18.000000Z",
+   "item_number": 10,
+   "type": "episodes"
+  },
+  {
+   "id": 142934,
+   "model": "episodes",
+   "name": "Прошлое, от которого не сбежать",
+   "number": "11",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-09-10T16:20:12.000000Z",
+   "item_number": 11,
+   "type": "episodes"
+  },
+  {
+   "id": 143092,
+   "model": "episodes",
+   "name": "Святая меча Малис",
+   "number": "12",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-09-17T16:30:03.000000Z",
+   "item_number": 12,
+   "type": "episodes"
+  },
+  {
+   "id": 143311,
+   "model": "episodes",
+   "name": "Город авантюристов Лакорина",
+   "number": "13",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-09-24T20:15:43.000000Z",
+   "item_number": 13,
+   "type": "episodes"
+  },
+  {
+   "id": 146510,
+   "model": "episodes",
+   "name": "Серебряный гигант",
+   "number": "14",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-10-01T16:50:02.000000Z",
+   "item_number": 14,
+   "type": "episodes"
+  },
+  {
+   "id": 146824,
+   "model": "episodes",
+   "name": "Хозяин Штольни Многоножек",
+   "number": "15",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-10-08T16:10:02.000000Z",
+   "item_number": 15,
+   "type": "episodes"
+  },
+  {
+   "id": 147149,
+   "model": "episodes",
+   "name": "Не жалея жизни",
+   "number": "16",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-10-15T16:10:06.000000Z",
+   "item_number": 16,
+   "type": "episodes"
+  },
+  {
+   "id": 147530,
+   "model": "episodes",
+   "name": "Глава гильдии Харейн",
+   "number": "17",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-10-22T16:20:03.000000Z",
+   "item_number": 17,
+   "type": "episodes"
+  },
+  {
+   "id": 147687,
+   "model": "episodes",
+   "name": "Кузнец Берга",
+   "number": "18",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-10-29T16:10:02.000000Z",
+   "item_number": 18,
+   "type": "episodes"
+  },
+  {
+   "id": 148150,
+   "model": "episodes",
+   "name": "Рыбачья императрица",
+   "number": "19",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-11-05T16:10:03.000000Z",
+   "item_number": 19,
+   "type": "episodes"
+  },
+  {
+   "id": 148486,
+   "model": "episodes",
+   "name": "Воин-маг Хильда",
+   "number": "20",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-11-12T16:10:16.000000Z",
+   "item_number": 20,
+   "type": "episodes"
+  },
+  {
+   "id": 148710,
+   "model": "episodes",
+   "name": "",
+   "number": "21",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-11-19T16:10:04.000000Z",
+   "item_number": 21,
+   "type": "episodes"
+  },
+  {
+   "id": 148865,
+   "model": "episodes",
+   "name": "",
+   "number": "22",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-11-26T16:10:15.000000Z",
+   "item_number": 22,
+   "type": "episodes"
+  },
+  {
+   "id": 148979,
+   "model": "episodes",
+   "name": "",
+   "number": "23",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-12-03T16:10:25.000000Z",
+   "item_number": 23,
+   "type": "episodes"
+  },
+  {
+   "id": 149147,
+   "model": "episodes",
+   "name": "",
+   "number": "24",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-12-10T16:20:24.000000Z",
+   "item_number": 24,
+   "type": "episodes"
+  },
+  {
+   "id": 149303,
+   "model": "episodes",
+   "name": "",
+   "number": "25",
+   "number_secondary": "1",
+   "season": "1",
+   "status": {
+    "id": "default",
+    "label": "Полноценный эпизод",
+    "abbr": null
+   },
+   "anime_id": 24167,
+   "created_at": "2026-12-17T16:20:14.000000Z",
+   "item_number": 25,
+   "type": "episodes"
+  }
+ ]
+}

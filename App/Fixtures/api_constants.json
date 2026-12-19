@@ -1,0 +1,21 @@
+{
+ "data": {
+  "videoServers": [
+   {
+    "id": "main",
+    "label": "Основной",
+    "url": "https://video1.example.invalid/"
+   },
+   {
+    "id": "secondary_1",
+    "label": "Резервный 1",
+    "url": "https://video2.example.invalid/"
+   },
+   {
+    "id": "secondary_2",
+    "label": "Резервный 2",
+    "url": "https://video3.example.invalid/"
+   }
+  ]
+ }
+}

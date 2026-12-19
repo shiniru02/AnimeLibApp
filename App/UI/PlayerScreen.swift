@@ -72,6 +72,8 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showSeasons) {
             SeasonsList(items: related, onOpen: { model.player.pause() })
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("player.screen")
     }
 
     /// The column on the right on a wide iPad: the episodes, or the comments

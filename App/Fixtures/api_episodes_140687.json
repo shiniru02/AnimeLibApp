@@ -1,0 +1,272 @@
+{
+ "data": {
+  "id": 140687,
+  "model": "episodes",
+  "name": "Тяжёлый рыцарь Эльма",
+  "number": "1",
+  "number_secondary": "1",
+  "season": "1",
+  "status": {
+   "id": "default",
+   "label": "Полноценный эпизод",
+   "abbr": null
+  },
+  "anime_id": 24167,
+  "created_at": "2026-07-02T16:17:06.000000Z",
+  "players": [
+   {
+    "id": 631529,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32416,
+     "slug": "anidub",
+     "slug_url": "32416--anidub",
+     "model": "team",
+     "name": "AniDUB",
+     "cover": {
+      "filename": "LTBrGQxUKaE3",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 259,
+       "formated": "259",
+       "short": "259",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-19T05:51:58.000000Z",
+    "views": 47,
+    "src": "//kodik.example.invalid/seria/1643740/8d4cbb0e025d10ea52b4dd9657756285/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 627688,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 1,
+     "label": "Субтитры"
+    },
+    "team": {
+     "id": 32713,
+     "slug": "crunchyrollsubtitles",
+     "slug_url": "32713--crunchyrollsubtitles",
+     "model": "team",
+     "name": "Crunchyroll.Subtitles",
+     "cover": {
+      "filename": "iMDzIVhDpwvy",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 129,
+       "formated": "129",
+       "short": "129",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-03T05:51:51.000000Z",
+    "views": 13,
+    "src": "//kodik.example.invalid/seria/1638353/a1af8c2a5b4fff74914b4bb70ad05f41/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 627687,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32987,
+     "slug": "animevost",
+     "slug_url": "32987--animevost",
+     "model": "team",
+     "name": "AnimeVost",
+     "cover": {
+      "filename": "o5jQ7ZJ5HVcb",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 65,
+       "formated": "65",
+       "short": "65",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-03T05:51:51.000000Z",
+    "views": 127,
+    "src": "//kodik.example.invalid/seria/1638451/a6a4e7a84bfaced9a30e6e799b23322b/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 627893,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32472,
+     "slug": "animaunt",
+     "slug_url": "32472--animaunt",
+     "model": "team",
+     "name": "AniMaunt",
+     "cover": {
+      "filename": "UDwsJ0YfDYMH",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/animaunt/cover/UDwsJ0YfDYMH_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/animaunt/cover/UDwsJ0YfDYMH_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/animaunt/cover/UDwsJ0YfDYMH_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 15,
+       "formated": "15",
+       "short": "15",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-04T05:51:47.000000Z",
+    "views": 12,
+    "src": "//kodik.example.invalid/seria/1638471/236648286429e1289949b5f7f1586e59/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 627686,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 69158,
+     "slug": "nda-studio",
+     "slug_url": "69158--nda-studio",
+     "model": "team",
+     "name": "NDA Studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 7,
+       "formated": "7",
+       "short": "7",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-03T05:51:51.000000Z",
+    "views": 73,
+    "src": "//kodik.example.invalid/seria/1638354/f48dc023d67a7a6df95ae6e5fb543dd8/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 628557,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 39185,
+     "slug": "fronda-studio",
+     "slug_url": "39185--fronda-studio",
+     "model": "team",
+     "name": "Fronda Studio",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 3,
+       "formated": "3",
+       "short": "3",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-07T05:51:36.000000Z",
+    "views": 3,
+    "src": "//kodik.example.invalid/seria/1639918/d205b6d0bb861a8b63d18580c0f94700/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 628232,
+    "episode_id": 140687,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 61784,
+     "slug": "anihope",
+     "slug_url": "61784--anihope",
+     "model": "team",
+     "name": "AniHope",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-07-06T05:51:55.000000Z",
+    "views": 2,
+    "src": "//kodik.example.invalid/seria/1639222/ecd9f233465cea6d324f46214ecfb7ff/720p",
+    "video_domain": "main",
+    "timecode": []
+   }
+  ],
+  "type": "episodes"
+ }
+}

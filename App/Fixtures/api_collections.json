@@ -1,0 +1,239 @@
+{
+ "data": [
+  {
+   "id": 22860,
+   "model": "collection",
+   "name": "Персонажи бессмертные в той или иной степени",
+   "type": "character",
+   "views": 4398,
+   "favorites_count": 16,
+   "items_count": 41,
+   "comments_count": 79,
+   "votes": {
+    "up": 23,
+    "down": 8,
+    "user": null
+   },
+   "user_id": 1,
+   "site_id": 0,
+   "created_at": "2026-12-11T08:05:29.000000Z",
+   "updated_at": "2026-12-19T07:12:42.000000Z",
+   "spoiler": true,
+   "interactive": false,
+   "adult": false,
+   "private": false,
+   "private_locked": false,
+   "private_changed_at": null,
+   "previews": [
+    {
+     "filename": "bca55441-ec00-4fcb-be73-fb8590a7e560",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/characters/14568/cover/bca55441-ec00-4fcb-be73-fb8590a7e560_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/characters/14568/cover/bca55441-ec00-4fcb-be73-fb8590a7e560.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/characters/14568/cover/bca55441-ec00-4fcb-be73-fb8590a7e560.jpg"
+    },
+    {
+     "filename": "0ad4c0a2-97d6-4b36-bb8f-3e6b2859b694",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/characters/57737/cover/0ad4c0a2-97d6-4b36-bb8f-3e6b2859b694_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/characters/57737/cover/0ad4c0a2-97d6-4b36-bb8f-3e6b2859b694.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/characters/57737/cover/0ad4c0a2-97d6-4b36-bb8f-3e6b2859b694.jpg"
+    },
+    {
+     "filename": "f3fd2e0b-bdfc-441c-a45d-bee533978a17",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/characters/73437/cover/f3fd2e0b-bdfc-441c-a45d-bee533978a17_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/characters/73437/cover/f3fd2e0b-bdfc-441c-a45d-bee533978a17.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/characters/73437/cover/f3fd2e0b-bdfc-441c-a45d-bee533978a17.jpg"
+    }
+   ]
+  },
+  {
+   "id": 22815,
+   "model": "collection",
+   "name": "Аниме зимы 2027",
+   "type": "titles",
+   "views": 4424,
+   "favorites_count": 71,
+   "items_count": 59,
+   "comments_count": 61,
+   "votes": {
+    "up": 42,
+    "down": 2,
+    "user": null
+   },
+   "user_id": 1,
+   "site_id": 5,
+   "created_at": "2026-12-01T09:20:19.000000Z",
+   "updated_at": "2026-12-19T07:17:52.000000Z",
+   "spoiler": false,
+   "interactive": false,
+   "adult": false,
+   "private": false,
+   "private_locked": false,
+   "private_changed_at": "2026-12-01T09:24:25.000000Z",
+   "previews": [
+    {
+     "filename": "67fee325-aef8-456f-a215-54ed2f37337e",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/26717/cover/67fee325-aef8-456f-a215-54ed2f37337e_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/26717/cover/67fee325-aef8-456f-a215-54ed2f37337e.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/26717/cover/67fee325-aef8-456f-a215-54ed2f37337e.jpg"
+    },
+    {
+     "filename": "5367b27c-ac72-4a5a-914e-3c42d2cd8243",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23589/cover/5367b27c-ac72-4a5a-914e-3c42d2cd8243_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/23589/cover/5367b27c-ac72-4a5a-914e-3c42d2cd8243.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/23589/cover/5367b27c-ac72-4a5a-914e-3c42d2cd8243.jpg"
+    },
+    {
+     "filename": "e8227d5a-ad7c-47d4-9a32-c94b79088558",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/25425/cover/e8227d5a-ad7c-47d4-9a32-c94b79088558_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/25425/cover/e8227d5a-ad7c-47d4-9a32-c94b79088558.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/25425/cover/e8227d5a-ad7c-47d4-9a32-c94b79088558.jpg"
+    }
+   ]
+  },
+  {
+   "id": 22593,
+   "model": "collection",
+   "name": "Япония: от Хэйан до Сёва",
+   "type": "titles",
+   "views": 3576,
+   "favorites_count": 184,
+   "items_count": 87,
+   "comments_count": 41,
+   "votes": {
+    "up": 111,
+    "down": 1,
+    "user": null
+   },
+   "user_id": 1,
+   "site_id": 5,
+   "created_at": "2026-10-20T16:35:50.000000Z",
+   "updated_at": "2026-12-19T05:33:37.000000Z",
+   "spoiler": false,
+   "interactive": true,
+   "adult": false,
+   "private": false,
+   "private_locked": false,
+   "private_changed_at": null,
+   "previews": [
+    {
+     "filename": "ae99be4a-51cd-4e16-931d-7b62989c5202",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/19247/cover/ae99be4a-51cd-4e16-931d-7b62989c5202_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/19247/cover/ae99be4a-51cd-4e16-931d-7b62989c5202.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/19247/cover/ae99be4a-51cd-4e16-931d-7b62989c5202.jpg"
+    },
+    {
+     "filename": "55c52f1b-5d44-40e0-bd84-c43928dcbe2d",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/6895/cover/55c52f1b-5d44-40e0-bd84-c43928dcbe2d_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/6895/cover/55c52f1b-5d44-40e0-bd84-c43928dcbe2d.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/6895/cover/55c52f1b-5d44-40e0-bd84-c43928dcbe2d.jpg"
+    },
+    {
+     "filename": "c01eaebe-368f-48ba-813b-bda02a6c9a63",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/1377/cover/c01eaebe-368f-48ba-813b-bda02a6c9a63_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/1377/cover/c01eaebe-368f-48ba-813b-bda02a6c9a63.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/1377/cover/c01eaebe-368f-48ba-813b-bda02a6c9a63.jpg"
+    }
+   ]
+  },
+  {
+   "id": 22562,
+   "model": "collection",
+   "name": "Аниме с полноценным финалом",
+   "type": "titles",
+   "views": 8339,
+   "favorites_count": 415,
+   "items_count": 119,
+   "comments_count": 45,
+   "votes": {
+    "up": 183,
+    "down": 8,
+    "user": null
+   },
+   "user_id": 1,
+   "site_id": 5,
+   "created_at": "2026-10-14T21:39:30.000000Z",
+   "updated_at": "2026-12-19T06:50:00.000000Z",
+   "spoiler": false,
+   "interactive": true,
+   "adult": false,
+   "private": false,
+   "private_locked": false,
+   "private_changed_at": null,
+   "previews": [
+    {
+     "filename": "5d7f0a59-2739-4294-a9a6-8830898db458",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/7389/cover/5d7f0a59-2739-4294-a9a6-8830898db458_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/7389/cover/5d7f0a59-2739-4294-a9a6-8830898db458.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/7389/cover/5d7f0a59-2739-4294-a9a6-8830898db458.jpg"
+    },
+    {
+     "filename": "3083f277-335b-4eef-9acf-3692b727d32a",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/3961/cover/3083f277-335b-4eef-9acf-3692b727d32a_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/3961/cover/3083f277-335b-4eef-9acf-3692b727d32a.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/3961/cover/3083f277-335b-4eef-9acf-3692b727d32a.jpg"
+    },
+    {
+     "filename": "38d1d56e-2096-469e-b0d2-026d73d65803",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/1824/cover/38d1d56e-2096-469e-b0d2-026d73d65803_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/1824/cover/38d1d56e-2096-469e-b0d2-026d73d65803.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/1824/cover/38d1d56e-2096-469e-b0d2-026d73d65803.jpg"
+    }
+   ]
+  },
+  {
+   "id": 22448,
+   "model": "collection",
+   "name": "Игры",
+   "type": "titles",
+   "views": 6321,
+   "favorites_count": 190,
+   "items_count": 29,
+   "comments_count": 70,
+   "votes": {
+    "up": 77,
+    "down": 4,
+    "user": null
+   },
+   "user_id": 1,
+   "site_id": 5,
+   "created_at": "2026-09-15T13:39:33.000000Z",
+   "updated_at": "2026-12-18T21:39:54.000000Z",
+   "spoiler": false,
+   "interactive": true,
+   "adult": false,
+   "private": false,
+   "private_locked": false,
+   "private_changed_at": null,
+   "previews": [
+    {
+     "filename": "319fa879-528c-41ee-a0d2-55830988136b",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/19746/cover/319fa879-528c-41ee-a0d2-55830988136b_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/19746/cover/319fa879-528c-41ee-a0d2-55830988136b.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/19746/cover/319fa879-528c-41ee-a0d2-55830988136b.jpg"
+    },
+    {
+     "filename": "c35dc622-7de7-467b-901b-f7dbace584cb",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/12515/cover/c35dc622-7de7-467b-901b-f7dbace584cb_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/12515/cover/c35dc622-7de7-467b-901b-f7dbace584cb.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/12515/cover/c35dc622-7de7-467b-901b-f7dbace584cb.jpg"
+    },
+    {
+     "filename": "800f11fc-fb62-457d-bc8c-deb0f5a4a294",
+     "thumbnail": "https://cover.cdnlibs.org/uploads/anime/23177/cover/800f11fc-fb62-457d-bc8c-deb0f5a4a294_thumb.jpg",
+     "default": "https://cover.cdnlibs.org/uploads/anime/23177/cover/800f11fc-fb62-457d-bc8c-deb0f5a4a294.jpg",
+     "md": "https://cover.cdnlibs.org/uploads/anime/23177/cover/800f11fc-fb62-457d-bc8c-deb0f5a4a294.jpg"
+    }
+   ]
+  }
+ ],
+ "links": {
+  "first": "http://api.cdnlibs.org/api/collections?page=1",
+  "last": null,
+  "prev": null,
+  "next": "http://api.cdnlibs.org/api/collections?page=2"
+ },
+ "meta": {
+  "current_page": 1,
+  "per_page": 21
+ }
+}
