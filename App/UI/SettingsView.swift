@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(Prefs.Key.quality) private var quality = 0
     @AppStorage(Prefs.Key.feedAdult) private var feedAdult = true
+    @AppStorage(Prefs.Key.deleteWatchedDownloads) private var deleteWatched = false
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
@@ -116,6 +117,17 @@ struct SettingsView: View {
                     Text("Плеер")
                 } footer: {
                     Text("Озвучка запоминается для каждого тайтла, любимая (★ в плеере) идёт первой. «Авто» — до 1080p на iPhone.")
+                }
+
+                Section {
+                    Toggle("Удалять просмотренные серии", isOn: $deleteWatched)
+                        .onChange(of: deleteWatched) { _, on in
+                            if on { DownloadManager.shared.removeWatched() }
+                        }
+                } header: {
+                    Text("Скачанное")
+                } footer: {
+                    Text("Скачанная серия удаляется с телефона, когда она просмотрена: досмотрена или отмечена «Просмотрено». Серия, которая сейчас играет, удаляется после перехода к следующей или закрытия плеера.")
                 }
 
                 Section {

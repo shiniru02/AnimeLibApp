@@ -131,6 +131,7 @@ final class NowPlaying {
         if let old = model { keep(old) }
         withoutAnimation {
             model = nil
+            DownloadManager.shared.removeWatched()
             progress = 0
             shift = .zero
             dismiss = 0
@@ -280,6 +281,7 @@ final class NowPlaying {
         keep(m)
         withoutAnimation {
             model = nil
+            DownloadManager.shared.removeWatched()
             expanded = false
             progress = 0
             shift = .zero

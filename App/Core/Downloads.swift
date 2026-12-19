@@ -168,6 +168,21 @@ final class DownloadManager {
         pump()
     }
 
+    /// «Удалять просмотренные»: a watched episode's file goes; while it
+    /// plays, only once the player moves on (see removeWatched).
+    func watched(_ id: Int) {
+        guard Prefs.deleteWatchedDownloads, let i = items[id], i.state == .done,
+              NowPlaying.shared.model?.episode.id != id else { return }
+        log("Серия \(i.episode.number) «\(i.anime.title)» просмотрена — удаляю скачанный файл")
+        delete(id)
+    }
+
+    /// Every watched download, when the setting is on.
+    func removeWatched() {
+        guard Prefs.deleteWatchedDownloads else { return }
+        for id in Array(items.keys) where Store.shared.progress[id]?.watched == true { watched(id) }
+    }
+
     func deleteAll() {
         for id in Array(items.keys) { delete(id) }
         titles.removeAll()

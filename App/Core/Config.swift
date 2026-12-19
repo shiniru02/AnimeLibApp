@@ -58,7 +58,11 @@ enum Prefs {
         static let gridColumnsLandscape = "gridColumnsLandscape"
         /// 18+ titles in the feed (on by default).
         static let feedAdult = "feedAdult"
+        /// Downloaded episodes are deleted once watched (off by default).
+        static let deleteWatchedDownloads = "deleteWatchedDownloads"
     }
+
+    static var deleteWatchedDownloads: Bool { UserDefaults.standard.bool(forKey: Key.deleteWatchedDownloads) }
 
     static var feedAdult: Bool { UserDefaults.standard.object(forKey: Key.feedAdult) as? Bool ?? true }
 
