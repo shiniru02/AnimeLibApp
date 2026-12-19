@@ -74,6 +74,9 @@ final class Store {
 
     /// Titles taken out of the history and when, for the other devices.
     @ObservationIgnored private var removed: [String: Date] = [:]
+    /// Titles taken out of «Продолжить просмотр» and when; the history and
+    /// the lists keep them.
+    private(set) var hidden: [String: Date] = [:]
     /// Grows with every change of a title's spot made here.
     @ObservationIgnored private(set) var spotsRevision = 0
 
@@ -81,6 +84,7 @@ final class Store {
 
     private init() {
         removed = load("removedTitles") ?? [:]
+        hidden = load("hiddenFromContinue") ?? [:]
         history = load("history") ?? []
         progress = load("progress") ?? [:]
         teams = load("teams") ?? [:]
@@ -205,7 +209,8 @@ final class Store {
             let p = progress[e.episodeId]
             return TitleSpot(slug: e.slug, title: e.title, cover: e.cover, episodeId: e.episodeId,
                              episodeLabel: e.episodeLabel, position: e.position, duration: e.duration,
-                             endingStart: p?.endingStart, seen: p?.seen, updated: e.updated, device: e.device)
+                             endingStart: p?.endingStart, seen: p?.seen, updated: e.updated, device: e.device,
+                             hidden: hidden[e.slug])
         } + removed.filter { $0.value > since }.map { TitleSpot(slug: $0.key, updated: $0.value, removed: true) }
     }
 
@@ -252,6 +257,25 @@ final class Store {
             if favoriteTeams.count > 8 { favoriteTeams.removeLast(favoriteTeams.count - 8) }
             save(favoriteTeams, "favoriteTeams")
         }
+    }
+
+    /// What «Продолжить просмотр» shows: not taken out since it was watched.
+    func isShownToContinue(_ e: HistoryEntry) -> Bool { hidden[e.slug].map { e.updated > $0 } ?? true }
+
+    /// «Убрать» in «Продолжить просмотр»: until the title is watched again.
+    func hideFromContinue(_ slug: String) {
+        hidden[slug] = Date()
+        save(hidden, "hiddenFromContinue")
+        spotsRevision += 1
+        persist()
+    }
+
+    /// Titles taken out on the other devices.
+    func takeHidden(from files: [ProgressFile]) {
+        let all = SpotMerge.hidden(hidden, in: files)
+        guard all != hidden else { return }
+        hidden = all
+        save(hidden, "hiddenFromContinue")
     }
 
     func removeHistory(_ slug: String) {

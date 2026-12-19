@@ -56,6 +56,42 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertEqual(SpotMerge.fresher(than: [gone], in: [file("B", spot("a", 300, 60))]).count, 1)
     }
 
+    // MARK: «Убрать» in «Продолжить просмотр»
+
+    func testHiddenTitleIsTakenFromAnotherDevice() {
+        var s = spot("a", 60, 0)
+        s.hidden = t0.addingTimeInterval(20)
+        XCTAssertEqual(SpotMerge.hidden([:], in: [file("B", s, spot("b", 1, 1))]), ["a": t0.addingTimeInterval(20)])
+        // The later of the two counts; the spot itself is not a fresher one.
+        XCTAssertEqual(SpotMerge.hidden(["a": t0.addingTimeInterval(50)], in: [file("B", s)])["a"], t0.addingTimeInterval(50))
+        XCTAssertTrue(SpotMerge.fresher(than: [spot("a", 60, 0)], in: [file("B", s)]).isEmpty)
+    }
+
+    func testHiddenSurvivesTheFileAndOldFilesAreRead() throws {
+        var s = spot("a", 60, 0)
+        s.hidden = t0
+        XCTAssertEqual(try ProgressFile.decode(ProgressFile.encode(file("B", s))).titles.first?.hidden, t0)
+        let old = try ProgressFile.decode(Data(#"{"version":1,"device":"B","titles":[{"slug":"a","title":"a","episodeId":1,"episodeLabel":"1","position":1,"duration":2,"updated":5}]}"#.utf8))
+        XCTAssertNil(old.titles.first?.hidden)
+    }
+
+    @MainActor
+    func testHiddenTitleIsBackOnceWatchedAgain() throws {
+        let store = Store.shared
+        let slug = "test-hidden-\(UUID().uuidString)"
+        defer { store.removeHistory(slug) }
+        let anime = Anime(slug: slug, title: "T", cover: nil)
+        let one = try XCTUnwrap(Episode(JSON.parse(Data(#"{"id":990000001,"number":"1"}"#.utf8)), index: 0))
+        let two = try XCTUnwrap(Episode(JSON.parse(Data(#"{"id":990000002,"number":"2"}"#.utf8)), index: 1))
+        store.record(anime: anime, episode: one, position: 60, duration: 1400)
+        XCTAssertTrue(store.isShownToContinue(try XCTUnwrap(store.lastEntry(slug))))
+        store.hideFromContinue(slug)
+        XCTAssertFalse(store.isShownToContinue(try XCTUnwrap(store.lastEntry(slug))))
+        XCTAssertNotNil(store.spots().first { $0.slug == slug }?.hidden, "the other devices are told")
+        store.record(anime: anime, episode: two, position: 30, duration: 1400)
+        XCTAssertTrue(store.isShownToContinue(try XCTUnwrap(store.lastEntry(slug))))
+    }
+
     func testFileRoundTrip() throws {
         let f = file("B", spot("a", 300.5, 10), spot("b", 0, 20, removed: true))
         let back = try ProgressFile.decode(ProgressFile.encode(f))

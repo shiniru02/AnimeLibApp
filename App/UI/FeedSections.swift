@@ -281,6 +281,13 @@ struct ContinueWatchingRow: View {
                 ForEach(cards) { e in
                     Button { open(e) } label: { card(e) }
                         .buttonStyle(DarkOverlayButtonStyle())
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                        .contextMenu {
+                            Button("Убрать", systemImage: "minus.circle") {
+                                log("«\(e.title)» убран из «Продолжить просмотр»")
+                                withAnimation { Store.shared.hideFromContinue(e.slug) }
+                            }
+                        }
                 }
             }
             .padding(.horizontal, 16)

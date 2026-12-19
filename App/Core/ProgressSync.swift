@@ -19,6 +19,9 @@ struct TitleSpot: Codable, Equatable, Sendable {
     /// Taken out of the history: without this it would come back from
     /// another device's file.
     var removed: Bool?
+    /// When the title was taken out of «Продолжить просмотр»; it is back
+    /// once something of it is watched after that.
+    var hidden: Date?
 }
 
 /// One device's file in the shared folder. Each device writes only its own
@@ -56,6 +59,15 @@ enum SpotMerge {
             won[s.slug] = s
         }
         return won.values.sorted { $0.updated > $1.updated }
+    }
+
+    /// When each title was last taken out of «Продолжить просмотр», here or
+    /// on another device.
+    static func hidden(_ local: [String: Date], in files: [ProgressFile]) -> [String: Date] {
+        files.flatMap(\.titles).reduce(into: local) { all, s in
+            guard let at = s.hidden else { return }
+            all[s.slug] = max(all[s.slug] ?? .distantPast, at)
+        }
     }
 }
 
@@ -199,6 +211,7 @@ final class ProgressSync {
         lastExchange = pulledAt
         // This device's own file is there from the first launch on.
         defer { if written == nil { push() } }
+        Store.shared.takeHidden(from: files)
         let fresh = SpotMerge.fresher(than: Store.shared.spots(), in: files)
         let before = Store.shared.take(fresh)
         guard !before.isEmpty else { return }

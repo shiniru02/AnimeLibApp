@@ -33,7 +33,7 @@ struct FeedView: View {
     /// Titles watched lately, newest first: the «Продолжить просмотр» row.
     private var continuing: [HistoryEntry] {
         let since = Date().addingTimeInterval(-60 * 86_400)
-        return Array(store.history.filter { $0.updated > since }.prefix(12))
+        return Array(store.history.filter { $0.updated > since && store.isShownToContinue($0) }.prefix(12))
     }
 
     var body: some View {
