@@ -37,10 +37,15 @@ struct DownloadTitle: Codable {
     var episodes: [Episode]
 }
 
-/// Downloads episodes with the system's background transfer: the file keeps
-/// coming while the app is in the background or even suspended, because iOS
-/// moves it in a process of its own. iOS stops it only when the app is
-/// swiped away in the app switcher; the app picks it up again on next launch.
+/// Downloads episodes. While the app is in front, by itself, as fast as the
+/// connection goes, into `<id>.part`; as it is left, the rest of the file is
+/// handed to the system's background transfer, which is slower but keeps
+/// coming while the app is suspended, because iOS moves it in a process of
+/// its own. iOS stops it only when the app is swiped away in the app
+/// switcher; the app picks it up again on next launch.
+///
+/// An episode the player is saving at this moment is not fetched a second
+/// time: the download goes by the player's file and takes it when it is whole.
 @MainActor
 @Observable
 final class DownloadManager {
@@ -49,7 +54,17 @@ final class DownloadManager {
     private(set) var items: [Int: DownloadItem] = [:]
     private(set) var titles: [String: DownloadTitle] = [:]
 
+    /// The system's transfers, for the app out of sight.
     @ObservationIgnored private var tasks: [Int: URLSessionDownloadTask] = [:]
+    /// The app's own, while it is in front.
+    @ObservationIgnored private var fetchers: [Int: PartsFetcher] = [:]
+    /// Episodes the player is saving: their files are taken from it.
+    @ObservationIgnored private var following: Set<Int> = []
+    @ObservationIgnored private var startedAt: [Int: Date] = [:]
+    /// Going on from iOS's own half of a file, which only it can read.
+    @ObservationIgnored private var resumed: Set<Int> = []
+    @ObservationIgnored private var away = false
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
     /// Kodik episodes a new address is being asked for, and when each was
     /// last given one: a file refused right after that has failed.
     @ObservationIgnored private var renewing: Set<Int> = []
@@ -74,6 +89,15 @@ final class DownloadManager {
         cfg.isDiscretionary = false
         cfg.httpMaximumConnectionsPerHost = Self.atOnce
         session = URLSession(configuration: cfg, delegate: delegate, delegateQueue: nil)
+        let nc = NotificationCenter.default
+        // While the app is still in front: what is asked for from the
+        // background iOS puts off as it likes.
+        observers.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { DownloadManager.shared.leaving() }
+        })
+        observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { DownloadManager.shared.returned() }
+        })
         // After this object exists: the check reaches DownloadManager.shared.
         DispatchQueue.main.async {
             MainActor.assumeIsolated { DownloadManager.shared.reconcile() }
@@ -171,23 +195,33 @@ final class DownloadManager {
         }
     }
 
-    func cancel(_ id: Int) {
+    /// Stops whatever brings the episode.
+    private func stop(_ id: Int) {
         tasks[id]?.cancel()
         tasks[id] = nil
+        fetchers[id]?.cancel()
+        fetchers[id] = nil
+        following.remove(id)
+        startedAt[id] = nil
+    }
+
+    private func isRunning(_ id: Int) -> Bool { tasks[id] != nil || fetchers[id] != nil || following.contains(id) }
+    private var running: Int { tasks.count + fetchers.count + following.count }
+
+    func cancel(_ id: Int) {
+        stop(id)
         remove(id)
         // A transfer the app lost track of (made before a restart, or a
         // second try on another server) is found by its label and stopped too.
-        let label = String(id)
         session.getAllTasks { all in
-            for t in all where t.taskDescription == label { t.cancel() }
+            for t in all where DownloadLabel(t.taskDescription)?.id == id { t.cancel() }
         }
         log("Скачивание серии id \(id) отменено")
         pump()
     }
 
     func delete(_ id: Int) {
-        tasks[id]?.cancel()
-        tasks[id] = nil
+        stop(id)
         remove(id)
         pump()
     }
@@ -220,6 +254,7 @@ final class DownloadManager {
     func retry(_ id: Int) {
         guard var i = items[id], i.state == .failed else { return }
         i.error = nil
+        i.urlIndex = 0
         // Kodik's address lives a few hours: a new one for every try.
         if i.translation.isKodik {
             items[id] = i
@@ -248,7 +283,8 @@ final class DownloadManager {
             now.urlIndex = 0
             now.received = 0
             items[id] = now
-            try? FileManager.default.removeItem(at: Self.folder().appendingPathComponent("\(id).resume"))
+            try? FileManager.default.removeItem(at: Self.resume(id))
+            try? FileManager.default.removeItem(at: Self.part(id))
             if now.urls.isEmpty { noFile(id) } else { save() }
             pump()
         }
@@ -269,28 +305,214 @@ final class DownloadManager {
     /// Ones that were already loading (before a restart) go first.
     private func pump() {
         let queued = items.values
-            .filter { $0.isActive && tasks[$0.id] == nil && !renewing.contains($0.id) }
+            .filter { $0.isActive && !isRunning($0.id) && !renewing.contains($0.id) }
             .sorted { ($0.state == .downloading ? 0 : 1, $0.added) < ($1.state == .downloading ? 0 : 1, $1.added) }
-        for i in queued where tasks.count < Self.atOnce {
+        for i in queued where running < Self.atOnce {
             begin(i.id)
         }
         LiveDownloads.shared.refresh(force: true)
     }
 
+    private nonisolated static func resume(_ id: Int) -> URL { folder().appendingPathComponent("\(id).resume") }
+    /// The start of the file, as far as it has come.
+    nonisolated static func part(_ id: Int) -> URL { folder().appendingPathComponent("\(id).part") }
+    nonisolated static func size(_ url: URL) -> Int64 {
+        ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value ?? 0
+    }
+
     private func begin(_ id: Int) {
+        guard let i = items[id], i.urlIndex < i.urls.count else { return }
+        if startedAt[id] == nil { startedAt[id] = Date() }
+        if takeSaved(id) { return }
+        let left = away || UIApplication.shared.applicationState == .background
+        // What the system had begun it goes on with itself.
+        if left || FileManager.default.fileExists(atPath: Self.resume(id).path) { hand(id) } else { fetch(id) }
+    }
+
+    // MARK: What the player has saved
+
+    /// The episode was already saved by the player or is being saved right
+    /// now: true when nothing more has to be fetched.
+    private func takeSaved(_ id: Int) -> Bool {
+        guard let i = items[id], i.translation.isNative else { return false }
+        if let s = StreamCache.saved(episode: id, translation: i.translation.id, quality: i.quality) {
+            if s.total > 0, s.start >= s.total { return take(s.file, s.total, whole: true, id) }
+            if s.filling, !away {
+                log("Скачивание серии \(i.episode.number): её уже сохраняет плеер, второй раз не качаю")
+                following.insert(id)
+                loading(id, s.bytes, s.total)
+                return true
+            }
+            if s.start > Self.size(Self.part(id)) { return take(s.file, s.start, whole: false, id) }
+        }
+        if let s = SmartCache.shared.part(episode: id, translation: i.translation.id, quality: i.quality),
+           s.complete || s.bytes > Self.size(Self.part(id)) {
+            let done = take(s.file, s.bytes, whole: s.complete, id)
+            // Half a file of the episodes ahead: it comes here from now on.
+            if !s.complete { SmartCache.shared.remove(id) }
+            return done
+        }
+        return false
+    }
+
+    /// Copies the first bytes of a saved file (the disk shares them, so it
+    /// takes no time); true: that was the whole episode.
+    private func take(_ file: URL, _ bytes: Int64, whole: Bool, _ id: Int) -> Bool {
+        let fm = FileManager.default
+        let part = Self.part(id)
+        do {
+            try? fm.removeItem(at: part)
+            try? fm.removeItem(at: Self.resume(id))
+            try fm.copyItem(at: file, to: part)
+            let h = try FileHandle(forWritingTo: part)
+            try h.truncate(atOffset: UInt64(bytes))
+            try h.close()
+        } catch {
+            try? fm.removeItem(at: part)
+            return false
+        }
+        log("Скачивание серии \(items[id]?.episode.number ?? "?"): \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) уже на устройстве, беру оттуда")
+        if whole { finish(id, bytes) }
+        return whole
+    }
+
+    /// News of a file the player saves: it grew, is whole, or was left.
+    func streamMoved(_ id: Int) {
+        guard following.contains(id), let i = items[id] else { return }
+        let s = StreamCache.saved(episode: id, translation: i.translation.id, quality: i.quality)
+        if let s, s.filling, s.start < s.total {
+            progress(id, written: s.bytes, expected: s.total)
+        } else {
+            following.remove(id)
+            begin(id)
+        }
+    }
+
+    // MARK: In front
+
+    private func loading(_ id: Int, _ received: Int64, _ total: Int64? = nil) {
+        guard var i = items[id] else { return }
+        i.state = .downloading
+        i.received = received
+        if let total { i.total = total }
+        items[id] = i
+        save()
+        LiveDownloads.shared.refresh(force: true)
+    }
+
+    /// The app's own transfer, from the byte the file stops at.
+    private func fetch(_ id: Int) {
+        guard let i = items[id], i.urlIndex < i.urls.count else { return }
+        let part = Self.part(id)
+        let from = Self.size(part)
+        if from > 0 { log("Скачивание серии \(i.episode.number): продолжаю с \(ByteCountFormatter.string(fromByteCount: from, countStyle: .file))") }
+        let f = PartsFetcher(urls: Array(i.urls[i.urlIndex...]), file: part, from: from, headers: VideoWarmup.headers)
+        fetchers[id] = f
+        loading(id, from)
+        SmartCache.shared.gate(f) { [weak self] in self?.fetchers[id] === f }
+        Task {
+            let outcome = await f.run { [weak self] got, total in
+                guard let self, self.fetchers[id] === f else { return }
+                self.progress(id, written: got, expected: total)
+            }
+            // Stopped here: cancelled, or handed to the system.
+            guard fetchers[id] === f else { return }
+            fetchers[id] = nil
+            if f.given.count > 1 {
+                log("Серверы серии \(i.episode.number): " + f.given.sorted { $0.value > $1.value }.map {
+                    "\($0.key) \(ByteCountFormatter.string(fromByteCount: $0.value, countStyle: .file))"
+                }.joined(separator: ", "))
+            }
+            switch outcome {
+            case .done(let total) where total > 1_000_000:
+                finish(id, total)
+            case .done:
+                try? FileManager.default.removeItem(at: part)
+                badAnswer(id, status: 204)
+            case .failed(let why):
+                // Pieces aren't given here: the whole file, by the system.
+                if f.refusal == 200 { return hand(id) }
+                if let status = f.refusal {
+                    // Every server was asked.
+                    items[id]?.urlIndex = i.urls.count - 1
+                    return badAnswer(id, status: status)
+                }
+                // A drop on the way: on from there. No connection at all: the
+                // system waits for it to come back.
+                if Self.size(part) > from + 1_000_000 { return pump() }
+                log("Скачивание серии \(i.episode.number) прервалось (\(why)), дальше его ведёт система")
+                hand(id)
+            case .cancelled, .tooBig:
+                pump()
+            }
+        }
+    }
+
+    private func finish(_ id: Int, _ bytes: Int64) {
+        let fm = FileManager.default
+        let name = "\(id).mp4"
+        let dest = Self.folder().appendingPathComponent(name)
+        do {
+            try? fm.removeItem(at: dest)
+            try fm.moveItem(at: Self.part(id), to: dest)
+            saved(id, file: name, bytes: bytes)
+        } catch {
+            failed(id, task: nil, error: error, resumeData: nil)
+        }
+    }
+
+    // MARK: Out of sight
+
+    /// Left (or a pull on the notifications: it looks the same): the
+    /// system goes on from where the files stop.
+    private func leaving() {
+        away = true
+        let ids = Array(fetchers.keys) + Array(following)
+        guard !ids.isEmpty else { return }
+        for id in ids {
+            fetchers[id]?.cancel()
+            fetchers[id] = nil
+            following.remove(id)
+            begin(id)
+        }
+    }
+
+    /// Back: what the system is not half through comes the fast way again,
+    /// which is sooner even with its bytes lost (it has one connection, and
+    /// Kodik gives each a third of a megabyte a second). The rest stays with
+    /// it, unless the player has saved as much by now.
+    private func returned() {
+        away = false
+        for (id, task) in tasks where !resumed.contains(id) {
+            let from = DownloadLabel(task.taskDescription)?.from ?? 0
+            let stream = items[id].flatMap { StreamCache.saved(episode: id, translation: $0.translation.id, quality: $0.quality) }
+            let playerIsAhead = stream.map { $0.filling && $0.bytes >= from + task.countOfBytesReceived } ?? false
+            guard playerIsAhead || task.countOfBytesReceived * 2 < task.countOfBytesExpectedToReceive
+                || task.countOfBytesReceived < 10_000_000 else { continue }
+            task.cancel()
+            tasks[id] = nil
+        }
+        pump()
+    }
+
+    private func hand(_ id: Int) {
         guard var i = items[id], i.urlIndex < i.urls.count else { return }
         let task: URLSessionDownloadTask
-        let resume = Self.folder().appendingPathComponent("\(id).resume")
+        let resume = Self.resume(id)
+        let from = Self.size(Self.part(id))
         if let data = try? Data(contentsOf: resume) {
             try? FileManager.default.removeItem(at: resume)
             task = session.downloadTask(withResumeData: data)
+            resumed.insert(id)
             log("Скачивание серии id \(id): продолжаю с \(ByteCountFormatter.string(fromByteCount: i.received, countStyle: .file))")
         } else {
+            resumed.remove(id)
             var req = URLRequest(url: i.urls[i.urlIndex])
             for (k, v) in VideoWarmup.headers { req.setValue(v, forHTTPHeaderField: k) }
+            if from > 0 { req.setValue("bytes=\(from)-", forHTTPHeaderField: "Range") }
             task = session.downloadTask(with: req)
         }
-        task.taskDescription = String(id)
+        task.taskDescription = DownloadLabel(id: id, from: from).text
         tasks[id] = task
         i.state = .downloading
         items[id] = i
@@ -328,7 +550,7 @@ final class DownloadManager {
         }
         session.getAllTasks { all in
             let pairs: [(Int, URLSessionDownloadTask)] = all.compactMap { t in
-                guard let d = t as? URLSessionDownloadTask, let id = Int(t.taskDescription ?? "") else { return nil }
+                guard let d = t as? URLSessionDownloadTask, let id = DownloadLabel(t.taskDescription)?.id else { return nil }
                 return (id, d)
             }
             DispatchQueue.main.async {
@@ -339,9 +561,9 @@ final class DownloadManager {
 
     private func attach(_ pairs: [(Int, URLSessionDownloadTask)]) {
         for (id, task) in pairs {
-            if items[id]?.isActive == true { tasks[id] = task } else { task.cancel() }
+            if items[id]?.isActive == true, fetchers[id] == nil, !following.contains(id) { tasks[id] = task } else { task.cancel() }
         }
-        let lost = items.values.filter { $0.state == .downloading && tasks[$0.id] == nil }
+        let lost = items.values.filter { $0.state == .downloading && !isRunning($0.id) }
         for i in lost {
             log("Скачивание серии \(i.episode.number) «\(i.anime.title)» прервалось, запускаю снова")
         }
@@ -371,8 +593,22 @@ final class DownloadManager {
         i.error = nil
         items[id] = i
         tasks[id] = nil
+        let secs = startedAt.removeValue(forKey: id).map { " за \(Int(Date().timeIntervalSince($0))) с" } ?? ""
         save()
-        log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))")
+        log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))\(secs)")
+        pump()
+    }
+
+    /// The system brought the rest of the file.
+    fileprivate func joined(_ id: Int, _ bytes: Int64) {
+        tasks[id] = nil
+        guard items[id]?.isActive == true else { return removeFiles(id) }
+        finish(id, bytes)
+    }
+
+    /// The start of the file isn't the one the rest was asked for: again.
+    fileprivate func lostStart(_ id: Int) {
+        tasks[id] = nil
         pump()
     }
 
@@ -495,6 +731,50 @@ final class DownloadManager {
     }
 }
 
+/// What a system transfer brings: the episode, and the byte it starts at
+/// when the start of the file is here already («123» or «123@5000»).
+struct DownloadLabel: Equatable {
+    let id: Int
+    var from: Int64 = 0
+
+    var text: String { from > 0 ? "\(id)@\(from)" : "\(id)" }
+
+    init(id: Int, from: Int64 = 0) {
+        self.id = id
+        self.from = from
+    }
+
+    init?(_ text: String?) {
+        let parts = (text ?? "").split(separator: "@")
+        guard let first = parts.first, let id = Int(first) else { return nil }
+        self.init(id: id, from: parts.count > 1 ? Int64(parts[1]) ?? 0 : 0)
+    }
+}
+
+/// Puts the end of a file after its start.
+enum FileTail {
+    /// The whole file's size; nil: the start isn't what the end was asked for.
+    static func append(_ tail: URL, to start: URL, at from: Int64) throws -> Int64? {
+        // Longer is fine: a last piece came as the app was being left.
+        guard DownloadManager.size(start) >= from else { return nil }
+        let input = try FileHandle(forReadingFrom: tail)
+        defer { try? input.close() }
+        let output = try FileHandle(forWritingTo: start)
+        defer { try? output.close() }
+        do {
+            try output.truncate(atOffset: UInt64(from))
+            try output.seekToEnd()
+            while let piece = try input.read(upToCount: 4_000_000), !piece.isEmpty { try output.write(contentsOf: piece) }
+            try output.synchronize()
+        } catch {
+            // No room: the start stays as it was.
+            try? output.truncate(atOffset: UInt64(from))
+            throw error
+        }
+        return try Int64(output.offset())
+    }
+}
+
 /// Receives the transfer's events on its own thread and passes them to the
 /// main thread. The finished file is moved right here, before returning, as
 /// iOS deletes it afterwards.
@@ -508,21 +788,40 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
-        guard let id = Int(downloadTask.taskDescription ?? "") else { return }
+        guard let label = DownloadLabel(downloadTask.taskDescription) else { return }
+        let id = label.id
+        // The whole file came although only its end was asked for.
+        let from = (downloadTask.response as? HTTPURLResponse)?.statusCode == 200 ? 0 : label.from
         lock.lock()
         let last = lastProgress[id] ?? .distantPast
         let due = Date().timeIntervalSince(last) > 0.5
         if due { lastProgress[id] = Date() }
         lock.unlock()
         guard due else { return }
-        main { DownloadManager.shared.progress(id, written: totalBytesWritten, expected: totalBytesExpectedToWrite) }
+        main { DownloadManager.shared.progress(id, written: from + totalBytesWritten,
+                                                      expected: totalBytesExpectedToWrite > 0 ? from + totalBytesExpectedToWrite : 0) }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        guard let id = Int(downloadTask.taskDescription ?? "") else { return }
+        guard let label = DownloadLabel(downloadTask.taskDescription) else { return }
+        let id = label.id
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 200
         let fm = FileManager.default
         let bytes = ((try? fm.attributesOfItem(atPath: location.path))?[.size] as? NSNumber)?.int64Value ?? 0
+        if label.from > 0, status == 206 {
+            let part = DownloadManager.part(id)
+            do {
+                if let whole = try FileTail.append(location, to: part, at: label.from) {
+                    main { DownloadManager.shared.joined(id, whole) }
+                } else {
+                    try? fm.removeItem(at: part)
+                    main { DownloadManager.shared.lostStart(id) }
+                }
+            } catch {
+                main { DownloadManager.shared.failed(id, task: nil, error: error, resumeData: nil) }
+            }
+            return
+        }
         // An error page instead of the video: a few kilobytes of text.
         guard (200...299).contains(status), bytes > 1_000_000 else {
             main { DownloadManager.shared.badAnswer(id, status: status == 200 ? 204 : status) }
@@ -540,7 +839,7 @@ final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, @unchecked S
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        guard let error, let id = Int(task.taskDescription ?? "") else { return }
+        guard let error, let id = DownloadLabel(task.taskDescription)?.id else { return }
         let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let taskId = task.taskIdentifier
         main { DownloadManager.shared.failed(id, task: taskId, error: error, resumeData: resume) }

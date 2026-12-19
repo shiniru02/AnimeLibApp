@@ -104,6 +104,15 @@ final class SmartCache {
         return url
     }
 
+    /// What is here of this episode, for «Скачанное» to go on from: the file
+    /// and how much of it, from the start.
+    func part(episode: Int, translation: Int, quality: Int) -> (file: URL, bytes: Int64, complete: Bool)? {
+        guard let e = entries[episode], e.translationId == translation, e.quality == quality else { return nil }
+        let url = Self.folder().appendingPathComponent(e.file)
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+        return size > 0 ? (url, size, e.complete) : nil
+    }
+
     /// Any complete file for the episode (for the episode list's mark).
     func has(_ episode: Int) -> Bool { entries[episode]?.complete == true }
 
@@ -140,9 +149,14 @@ final class SmartCache {
     /// the player has less than 12 s ahead (or waits) and goes on once it
     /// has 20 s again. Both share one connection to the internet.
     private func gate(_ f: RangeFetcher) {
+        gate(f, while: { [weak self] in self?.fetcher === f })
+    }
+
+    /// The same for an episode of «Скачанное».
+    func gate(_ f: any PausableFetch, while running: @escaping @MainActor () -> Bool) {
         Task { @MainActor [weak self] in
             var pausedAt: Date?
-            while let self, self.fetcher === f {
+            while let self, running() {
                 if let need = self.playerNeed?() {
                     if need.short, !f.isSuspended {
                         f.suspend()
@@ -319,6 +333,8 @@ final class SmartCache {
     /// nil: stopped on purpose, to be taken up again.
     private func fetch(_ job: Job) async -> Bool? {
         let ep = job.episode
+        // Saved to «Скачанное» already, or on its way there.
+        if let d = DownloadManager.shared.item(ep.id), d.state != .failed { return true }
         guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else { return false }
         let list = TranslationPicker.sorted(r.translations)
         guard let t = TranslationPicker.choose(list, slug: job.anime.slug), t.isNative,
@@ -594,6 +610,8 @@ final class RangeFetcher: NSObject, URLSessionDataDelegate, @unchecked Sendable 
         c?.resume(returning: outcome)
     }
 }
+
+extension RangeFetcher: PausableFetch {}
 
 /// The cache limit, readable off the main thread.
 enum SmartCacheLimit {

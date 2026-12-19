@@ -72,6 +72,24 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         return registry.contains { $0.fillingFlag }
     }
 
+    /// How much of an episode the player has saved.
+    struct Saved: Sendable {
+        let file: URL
+        /// From the file's first byte without a gap, and in all.
+        let start: Int64
+        let bytes: Int64
+        let total: Int64
+        let filling: Bool
+    }
+
+    static func saved(episode: Int, translation: Int, quality: Int) -> Saved? {
+        lock.lock()
+        defer { lock.unlock() }
+        return registry.compactMap { c in
+            c.meta.episodeId == episode && c.meta.translationId == translation && c.meta.quality == quality ? c.savedNow : nil
+        }.last
+    }
+
     // MARK: State (on `queue`)
 
     let remote: URL
@@ -96,6 +114,9 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     private var loggedFill = false
     /// Read by `filling` (under the registry lock).
     private var fillingFlag = false
+    /// Read by `saved` (under the registry lock).
+    private var savedNow: Saved?
+    private var toldAt = Date.distantPast
 
     private final class Job {
         let task: URLSessionDataTask
@@ -167,6 +188,21 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         Self.lock.lock()
         fillingFlag = v
         Self.lock.unlock()
+        tell()
+    }
+
+    /// A download of the same episode goes by what is saved here.
+    private func tell() {
+        let now = retired && !complete ? nil : total.map {
+            Saved(file: file, start: available(from: 0) ?? 0, bytes: have.reduce(0) { $0 + Int64($1.count) },
+                  total: $0, filling: fillingFlag)
+        }
+        Self.lock.lock()
+        savedNow = now
+        Self.lock.unlock()
+        toldAt = Date()
+        let id = meta.episodeId
+        DispatchQueue.main.async { MainActor.assumeIsolated { DownloadManager.shared.streamMoved(id) } }
     }
 
     // MARK: The player's requests
@@ -345,6 +381,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
             cancel(j)
         }
         if let r = j.owner { failures[ObjectIdentifier(r)] = nil }
+        if Date().timeIntervalSince(toldAt) > 0.5 { tell() }
         checkComplete()
         schedulePump()
     }
@@ -379,7 +416,6 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     private func checkComplete() {
         guard !complete, let total, total > 0, have.count == 1, have[0] == 0..<total else { return }
         complete = true
-        updateFlag()
         for j in jobs.values where j.isFiller { cancel(j) }
         try? handle?.synchronize()
         let m = meta
@@ -387,8 +423,12 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         let target = SmartCache.folder().appendingPathComponent(name)
         try? FileManager.default.removeItem(at: target)
         // Renamed under the open handle, which keeps reading it.
-        guard (try? FileManager.default.moveItem(at: file, to: target)) != nil else { return }
+        guard (try? FileManager.default.moveItem(at: file, to: target)) != nil else {
+            updateFlag()
+            return
+        }
         file = target
+        updateFlag()
         let secs = Int(Date().timeIntervalSince(startedAt))
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
