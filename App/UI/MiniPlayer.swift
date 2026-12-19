@@ -41,6 +41,9 @@ final class NowPlaying {
     /// one just closed. Opening the same episode again reuses it at once.
     @ObservationIgnored private var spare: (model: PlayerModel, at: Date)?
 
+    /// Ends a closing whose animation never reported its end.
+    @ObservationIgnored private var closingGuard: Task<Void, Never>?
+
     /// iPad: the video fills the screen (an iPhone turns sideways instead).
     var padFullScreen = false
     /// iPad: the column beside the video (episodes, seasons, comments); 0 without it.
@@ -216,11 +219,12 @@ final class NowPlaying {
         trace("разворачиваю плеер")
         dragOrigin = nil
         FrameRate.shared.boost()
-        withAnimation(Self.open) {
+        withAnimation(Self.open, completionCriteria: .removed) {
             expanded = true
             progress = 0
+        } completion: {
+            Self.updateSource()
         }
-        updateSourceLater()
     }
 
     func collapse(speed: CGFloat = 0) {
@@ -230,21 +234,20 @@ final class NowPlaying {
         let animation: Animation = speed == 0
             ? Self.shrink
             : Self.spring(from: progress, to: 1, speed: speed, bounce: 0, duration: 0.45)
-        withAnimation(animation) {
+        withAnimation(animation, completionCriteria: .removed) {
             expanded = false
             padFullScreen = false
             progress = 1
             shift = .zero
+        } completion: {
+            Self.updateSource()
         }
-        updateSourceLater()
     }
 
-    /// Picture in picture is set up after the move, not during its first
-    /// frames, where making its controller cost a visible hitch.
-    private func updateSourceLater() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-            PiPManager.shared.updateSource()
-        }
+    /// Picture in picture is set up once the move has fully ended, not during
+    /// its frames, where making its controller cost a visible hitch.
+    private nonisolated static func updateSource() {
+        MainActor.assumeIsolated { PiPManager.shared.updateSource() }
     }
 
     /// The X on the small window: it fades and shrinks a little in place.
@@ -265,10 +268,12 @@ final class NowPlaying {
         } completion: {
             MainActor.assumeIsolated { self.completeDismiss(m) }
         }
-        // In case SwiftUI never reports the end of the move.
-        Task { @MainActor [weak self] in
+        // In case SwiftUI never reports the end of the move; the log says so.
+        closingGuard = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 900_000_000)
-            self?.completeDismiss(m)
+            guard let self, !Task.isCancelled, self.dismissal != .none, self.model === m else { return }
+            log("Закрытие плеера: конец анимации не пришёл, закрываю по страховке")
+            self.completeDismiss(m)
         }
     }
 
@@ -276,6 +281,8 @@ final class NowPlaying {
     /// the same episode again starts at once.
     private func completeDismiss(_ m: PlayerModel) {
         guard dismissal != .none, model === m else { return }
+        closingGuard?.cancel()
+        closingGuard = nil
         trace("закрытие: убираю плеер")
         PiPManager.shared.reset()
         keep(m)
