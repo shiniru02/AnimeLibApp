@@ -1,0 +1,192 @@
+import Foundation
+import Observation
+import UIKit
+
+/// Where a title stopped, as the devices tell each other.
+struct TitleSpot: Codable, Equatable, Sendable {
+    var slug: String
+    var title: String = ""
+    var cover: String?
+    var episodeId: Int = 0
+    var episodeLabel: String = ""
+    var position: Double = 0
+    var duration: Double = 0
+    var endingStart: Double?
+    var seen: Bool?
+    var updated: Date
+    /// The device that was watching.
+    var device: String?
+    /// Taken out of the history: without this it would come back from
+    /// another device's file.
+    var removed: Bool?
+}
+
+/// One device's file in the shared folder. Each device writes only its own
+/// and reads all, so two devices never overwrite each other.
+struct ProgressFile: Codable, Sendable {
+    var version = 1
+    var device: String
+    var titles: [TitleSpot]
+
+    static func encode(_ file: ProgressFile) throws -> Data {
+        let enc = JSONEncoder()
+        enc.dateEncodingStrategy = .secondsSince1970
+        enc.outputFormatting = [.sortedKeys]
+        return try enc.encode(file)
+    }
+
+    static func decode(_ data: Data) throws -> ProgressFile {
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .secondsSince1970
+        return try dec.decode(ProgressFile.self, from: data)
+    }
+}
+
+enum SpotMerge {
+    /// The spots from other devices that are fresher than the ones here: per
+    /// title the latest wins, the rest stays as it is.
+    static func fresher(than local: [TitleSpot], in files: [ProgressFile]) -> [TitleSpot] {
+        var best: [String: Date] = [:]
+        for s in local { best[s.slug] = max(best[s.slug] ?? .distantPast, s.updated) }
+        var won: [String: TitleSpot] = [:]
+        for s in files.flatMap(\.titles) {
+            // A rounding of the time is not a fresher spot.
+            if let b = best[s.slug], s.updated.timeIntervalSince(b) < 0.01 { continue }
+            best[s.slug] = s.updated
+            won[s.slug] = s
+        }
+        return won.values.sorted { $0.updated > $1.updated }
+    }
+}
+
+/// Carries «where I stopped» between the user's devices through the shared
+/// folder: written as it is watched, read when the app opens or comes back
+/// and before a title is opened.
+@MainActor
+@Observable
+final class ProgressSync {
+    static let shared = ProgressSync()
+
+    nonisolated static let folder = "Progress"
+    /// The last time the folder was read or written.
+    private(set) var lastExchange: Date?
+
+    @ObservationIgnored private var written: Int?
+    @ObservationIgnored private var pulling: Task<Void, Never>?
+    @ObservationIgnored private var pulledAt = Date.distantPast
+    @ObservationIgnored private let reading = DispatchQueue(label: "progress.read", qos: .userInitiated)
+    @ObservationIgnored private let writing = DispatchQueue(label: "progress.write", qos: .utility)
+
+    /// This installation; a new phone made from a copy gets its own.
+    static var device: String? { UIDevice.current.identifierForVendor.map { String($0.uuidString.prefix(8)) } }
+
+    /// Writes this device's file, if anything changed since the last time.
+    func push() {
+        guard SharedFolder.isChosen, let device = Self.device else { return }
+        let revision = Store.shared.spotsRevision
+        guard written != revision else { return }
+        written = revision
+        let file = ProgressFile(device: device, titles: Store.shared.spots())
+        // Leaving the app: the system gives a moment to finish writing.
+        let task = UIApplication.shared.beginBackgroundTask(withName: "progress")
+        Task {
+            do {
+                let done: Bool? = try await writing.run {
+                    let data = try ProgressFile.encode(file)
+                    return try SharedFolder.withRoot { root in
+                        try SharedFolder.write(data, to: Self.file(device, in: root))
+                        return true
+                    }
+                }
+                if done == nil { throw CocoaError(.fileNoSuchFile) }
+                lastExchange = Date()
+            } catch {
+                written = nil
+                log("Общая папка: место просмотра не записалось: \(error.localizedDescription)")
+            }
+            UIApplication.shared.endBackgroundTask(task)
+        }
+    }
+
+    private nonisolated static func file(_ device: String, in root: URL) -> URL {
+        SharedFolder.appFolder(in: root)
+            .appendingPathComponent(folder, isDirectory: true)
+            .appendingPathComponent("\(device).json")
+    }
+
+    /// The folder was picked or dropped: everything is exchanged anew.
+    func folderChanged() {
+        written = nil
+        pulledAt = .distantPast
+        lastExchange = nil
+        Task {
+            await pull(within: 20)
+            push()
+        }
+    }
+
+    /// Takes in what other devices wrote. Waits at most `within` seconds; a
+    /// slower answer from iCloud is still taken in when it comes.
+    /// `returning`: the app came back, so a paused player moves along too.
+    func pull(maxAge: TimeInterval = 0, within: TimeInterval = 1.5, returning: Bool = false) async {
+        guard SharedFolder.isChosen else { return }
+        if pulling == nil {
+            guard Date().timeIntervalSince(pulledAt) > maxAge else { return }
+            pulling = Task {
+                await read(returning: returning)
+                pulling = nil
+            }
+        }
+        guard let running = pulling else { return }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            let once = Once { c.resume() }
+            Task { await running.value; once.run() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + within) { once.run() }
+        }
+    }
+
+    private func read(returning: Bool) async {
+        let own = Self.device
+        let files: [ProgressFile]? = await reading.run {
+            SharedFolder.withRoot { root in
+                let dir = SharedFolder.appFolder(in: root).appendingPathComponent(Self.folder, isDirectory: true)
+                // Without internet iCloud may never answer: let go after a while.
+                let coordinator = NSFileCoordinator()
+                let limit = DispatchWorkItem { coordinator.cancel() }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 20, execute: limit)
+                defer { limit.cancel() }
+                return SharedFolder.jsonFiles(in: dir).compactMap { f -> ProgressFile? in
+                    guard f.url.deletingPathExtension().lastPathComponent != own else { return nil }
+                    do {
+                        return try ProgressFile.decode(SharedFolder.read(f.url, with: coordinator))
+                    } catch {
+                        log("Общая папка: файл \(f.url.lastPathComponent) не прочитан: \(error.localizedDescription)")
+                        return nil
+                    }
+                }
+            }
+        }
+        guard let files else {
+            log("Общая папка недоступна")
+            return
+        }
+        pulledAt = Date()
+        lastExchange = pulledAt
+        let fresh = SpotMerge.fresher(than: Store.shared.spots(), in: files)
+        let before = Store.shared.take(fresh)
+        guard !before.isEmpty else { return }
+        for s in fresh where before[s.slug] != nil {
+            log(s.removed == true ? "С другого устройства: \(s.slug) убран из истории"
+                : "С другого устройства: \(s.slug), \(s.episodeLabel) на \(Timecode.display(s.position))")
+        }
+        NowPlaying.shared.spotsChanged(before, returning: returning)
+    }
+}
+
+/// Runs its body the first time only.
+@MainActor
+private final class Once {
+    private var body: (() -> Void)?
+    init(_ body: @escaping () -> Void) { self.body = body }
+    func run() { body?(); body = nil }
+}

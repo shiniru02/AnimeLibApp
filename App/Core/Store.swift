@@ -11,6 +11,8 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
     var position: Double
     var duration: Double
     var updated: Date
+    /// The device it was watched on; nil: this one, before 2.45.
+    var device: String? = nil
     var id: String { slug }
 
     var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
@@ -70,9 +72,15 @@ final class Store {
     /// Dub names by team id, as the episodes gave them.
     private(set) var teamNames: [Int: String] = [:]
 
+    /// Titles taken out of the history and when, for the other devices.
+    @ObservationIgnored private var removed: [String: Date] = [:]
+    /// Grows with every change of a title's spot made here.
+    @ObservationIgnored private(set) var spotsRevision = 0
+
     private let defaults = UserDefaults.standard
 
     private init() {
+        removed = load("removedTitles") ?? [:]
         history = load("history") ?? []
         progress = load("progress") ?? [:]
         teams = load("teams") ?? [:]
@@ -146,9 +154,16 @@ final class Store {
         progress[episode.id] = p
         if p.watched, old?.watched != true { DownloadManager.shared.watched(episode.id) }
         guard moveHistory else { return }
+        // Closed or paused where it already stood: nothing was watched, so
+        // the spot doesn't become fresher than another device's.
+        if let last = lastEntry(anime.slug), last.episodeId == episode.id,
+           abs(last.position - position) < 0.5, old?.seen == p.seen { return }
         let entry = HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString,
                                  episodeId: episode.id, episodeLabel: episode.label,
-                                 position: position, duration: duration, updated: Date())
+                                 position: position, duration: duration, updated: Date(),
+                                 device: ProgressSync.device)
+        removed[anime.slug] = nil
+        spotsRevision += 1
         history.removeAll { $0.slug == anime.slug }
         history.insert(entry, at: 0)
         if history.count > 300 { history.removeLast(history.count - 300) }
@@ -176,6 +191,51 @@ final class Store {
         save(history, "history")
         save(progress, "progress")
         save(teams, "teams")
+        save(removed, "removedTitles")
+        ProgressSync.shared.push()
+    }
+
+    // MARK: Other devices
+
+    /// What the other devices need to know: every title's spot and the
+    /// titles taken out lately.
+    func spots() -> [TitleSpot] {
+        let since = Date().addingTimeInterval(-90 * 86_400)
+        return history.map { e in
+            let p = progress[e.episodeId]
+            return TitleSpot(slug: e.slug, title: e.title, cover: e.cover, episodeId: e.episodeId,
+                             episodeLabel: e.episodeLabel, position: e.position, duration: e.duration,
+                             endingStart: p?.endingStart, seen: p?.seen, updated: e.updated, device: e.device)
+        } + removed.filter { $0.value > since }.map { TitleSpot(slug: $0.key, updated: $0.value, removed: true) }
+    }
+
+    /// Takes in fresher spots from other devices. Returns the titles that
+    /// changed, each with the episode it stood on here before.
+    func take(_ fresh: [TitleSpot]) -> [String: Int?] {
+        var before: [String: Int?] = [:]
+        for s in fresh {
+            let old = lastEntry(s.slug)?.episodeId
+            history.removeAll { $0.slug == s.slug }
+            if s.removed == true {
+                removed[s.slug] = s.updated
+                if old != nil { before[s.slug] = .some(old) }
+                continue
+            }
+            removed[s.slug] = nil
+            history.append(HistoryEntry(slug: s.slug, title: s.title, cover: s.cover, episodeId: s.episodeId,
+                                        episodeLabel: s.episodeLabel, position: s.position, duration: s.duration,
+                                        updated: s.updated, device: s.device))
+            progress[s.episodeId] = EpisodeProgress(position: s.position, duration: s.duration,
+                                                    endingStart: s.endingStart ?? progress[s.episodeId]?.endingStart,
+                                                    seen: s.seen ?? progress[s.episodeId]?.seen)
+            before[s.slug] = .some(old)
+        }
+        guard !fresh.isEmpty else { return [:] }
+        history.sort { $0.updated > $1.updated }
+        for e in history.dropFirst(300) { before[e.slug] = nil }
+        if history.count > 300 { history.removeLast(history.count - 300) }
+        persist()
+        return before
     }
 
     func lastEntry(_ slug: String) -> HistoryEntry? {
@@ -196,12 +256,16 @@ final class Store {
 
     func removeHistory(_ slug: String) {
         history.removeAll { $0.slug == slug }
-        save(history, "history")
+        removed[slug] = Date()
+        spotsRevision += 1
+        persist()
     }
 
     func clearHistory() {
+        for e in history { removed[e.slug] = Date() }
         history = []
         progress = [:]
+        spotsRevision += 1
         persist()
     }
 
@@ -210,6 +274,8 @@ final class Store {
         self.progress = progress
         self.teams = teams
         self.favoriteTeams = favoriteTeams
+        for e in history { removed[e.slug] = nil }
+        spotsRevision += 1
         persist()
         save(favoriteTeams, "favoriteTeams")
     }

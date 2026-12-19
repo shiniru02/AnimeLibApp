@@ -15,6 +15,7 @@ extension PlayerModel {
         notBegunAt = nil
         manualWatched = nil
         rewatching = nil
+        followed = false
         mode = .loading
         translations = []
         current = nil

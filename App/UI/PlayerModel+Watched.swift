@@ -104,6 +104,7 @@ extension PlayerModel {
 
     func kodikTime(_ t: Double) {
         guard case .kodik = mode, t.isFinite, t >= 0 else { return }
+        if !autoplay, NowPlaying.shared.model === self { autoplay = true }
         kodikPosition = t
         record(force: false)
         if WatchRule.isFinished(position: t, duration: kodikLength), !markedViewed.contains(episode.id) {

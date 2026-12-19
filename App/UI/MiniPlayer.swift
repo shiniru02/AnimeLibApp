@@ -209,6 +209,15 @@ final class NowPlaying {
         return nil
     }
 
+    /// Other devices moved these titles on (each with the episode it stood on
+    /// here): a player kept ready at the old spot is let go, and after a
+    /// return to the app a paused one moves along.
+    func spotsChanged(_ before: [String: Int?], returning: Bool) {
+        if let s = spare, before[s.model.anime.slug] != nil { dropSpare() }
+        guard returning, let m = model, dismissal == .none, let was = before[m.anime.slug] else { return }
+        Task { await m.followOtherDevice(from: was) }
+    }
+
     private func dropSpare() {
         spare?.model.stop()
         spare = nil

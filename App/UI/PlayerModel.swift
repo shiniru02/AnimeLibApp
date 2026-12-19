@@ -123,6 +123,9 @@ final class PlayerModel {
     /// Off while the player is only made ready ahead of time (or kept after
     /// closing): it then loads and seeks but stays paused and records nothing.
     @ObservationIgnored var autoplay = true
+    /// Standing, paused, at a spot another device left: not this device's
+    /// watching, so it isn't recorded until it plays.
+    @ObservationIgnored var followed = false
     /// Made ready ahead of time and not shown yet.
     @ObservationIgnored private(set) var isPrepared = false
     @ObservationIgnored private var audioActive = false
@@ -196,7 +199,11 @@ final class PlayerModel {
         }
         // The site's spot and the episode's videos are fetched side by side.
         let slug = anime.slug
-        let site = Task { await SiteSync.shared.refreshIfStale(slug) }
+        let site = Task {
+            async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
+            await SiteSync.shared.refreshIfStale(slug)
+            await shared
+        }
         await load(episode, resume: true, waitFor: site)
     }
 
@@ -212,6 +219,9 @@ final class PlayerModel {
             Task { @MainActor in
                 guard let self else { return }
                 let playing = status != .paused
+                // Moved to another device's spot while paused, now played
+                // from the lock screen: it is watched again.
+                if playing, !self.autoplay, NowPlaying.shared.model === self { self.autoplay = true }
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
                 self.isWaiting = status == .waitingToPlayAtSpecifiedRate

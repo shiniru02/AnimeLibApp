@@ -801,7 +801,9 @@ struct AnimeDetailView: View {
         async let d = API.shared.details(anime.slug)
         async let e = API.shared.episodes(anime.slug)
         async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
+        async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
         _ = await site
+        await shared
         do {
             let (dd, ee) = try await (d, e)
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)

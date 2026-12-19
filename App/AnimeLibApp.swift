@@ -78,12 +78,16 @@ struct RootView: View {
             // The last watched episode is made ready right away, so
             // «Продолжить» on its page starts at once.
             try? await Task.sleep(nanoseconds: 1_500_000_000)
+            // Not before the other devices' spots are known.
+            await ProgressSync.shared.pull(maxAge: 30, within: 3)
             await NowPlaying.shared.prepareLastWatched()
         }
         .modifier(NameTranslationHost())
+        .modifier(FolderOfferHost())
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Store.shared.persist() }
             if phase == .active {
+                Task { await ProgressSync.shared.pull(returning: true) }
                 BackupManager.shared.autoBackupIfDue()
                 DownloadManager.shared.removeWatched()
                 PiPManager.shared.endOnReturn()

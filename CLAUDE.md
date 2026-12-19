@@ -22,6 +22,7 @@
   - `KikuSync.swift`, `KikuFranchise.swift`: Kiku.
   - `Store.swift`: локальная история и прогресс.
   - `Backup.swift`: резервные копии.
+  - `SharedFolder.swift`, `ProgressSync.swift`, `FolderOffer.swift`: общая папка в iCloud и «где остановился» между устройствами. Каждое устройство пишет только свой файл `AnimeLib/Progress/<устройство>.json`, читает все; по каждому тайтлу побеждает более поздняя запись.
 - **Видео:**
   - `StreamCache.swift`, `SmartCache.swift`, `VideoWarmup.swift`: кэш и «Умное воспроизведение».
   - `KodikStream.swift`: Kodik.

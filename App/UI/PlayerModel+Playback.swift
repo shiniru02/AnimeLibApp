@@ -59,6 +59,7 @@ extension PlayerModel {
     ) {
         let d = duration
         let clamped = max(0, d > 0 ? min(d - 0.5, target) : target)
+        followed = false
         position = clamped
         seeking = true
         seekGeneration += 1
@@ -95,6 +96,24 @@ extension PlayerModel {
                 self.restoreBufferLater(for: item)
             }
         }
+    }
+
+    /// Another device went further while this player stood paused: it moves
+    /// to that spot, still paused. `was`: the episode the title stood on here.
+    func followOtherDevice(from was: Int?) async {
+        guard !playsOrWaits, !inPictureInPicture, was == episode.id, manualWatched == nil, rewatching != true,
+              mode != .loading, let point = SiteSync.shared.resumePoint(slug: anime.slug, episodes: episodes) else { return }
+        log("Плеер на паузе: перехожу на \(point.episode.label), \(Timecode.display(point.position)) — досмотрено на другом устройстве")
+        if point.episode.id == episode.id, mode == .native, settledAt != nil {
+            performSeek(to: point.position, toleranceBefore: 2, toleranceAfter: 2)
+            followed = true
+            resumedAt = point.position
+            resumedFromSite = point.fromSite
+            return
+        }
+        // Nothing of the old spot is saved on the way out.
+        autoplay = false
+        await load(point.episode, resume: true)
     }
 
     func seek(_ seconds: Double) {
@@ -135,7 +154,10 @@ extension PlayerModel {
         if player.isExternalPlaybackActive {
             log("Пауза/пуск по AirPlay: rate \(player.rate), статус \(player.timeControlStatus.rawValue)")
         }
-        if playsOrWaits {
+        if !autoplay {
+            // Loaded paused at another device's spot.
+            activate()
+        } else if playsOrWaits {
             pause()
         } else {
             activateAudio()
@@ -408,6 +430,10 @@ extension PlayerModel {
         // Made ready ahead of time or kept after closing: nothing was watched.
         // Marked watched by hand: the spot no longer moves the record back.
         guard autoplay, manualWatched != true else { return }
+        if followed {
+            guard isPlaying else { return }
+            followed = false
+        }
         let pos: Double
         let dur: Double
         switch mode {

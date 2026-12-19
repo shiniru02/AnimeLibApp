@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Full app backup (history, episode progress, dubs, settings, optional login token),
 /// saved to a shared user-picked folder (or Documents/Backups by default), Aidoku-style.
@@ -35,10 +36,9 @@ final class BackupManager {
     }
 
     private(set) var items: [Entry] = []
-    private(set) var folderName: String = "На iPhone / AnimeLib / Backups"
+    private(set) var folderName: String = BackupManager.ownFolderName
     private(set) var isCustomFolder: Bool = false
 
-    private static let bookmarkKey = "backupFolderBookmark"
     private static let prefKeys = [
         Prefs.Key.apiHost,
         Prefs.Key.site,
@@ -62,89 +62,58 @@ final class BackupManager {
         AutoBackup.keepKey,
     ]
 
-    private init() {
-        refreshFolderMeta()
-        reload()
-    }
+    /// The folder can be in iCloud, so it is only touched off the main thread.
+    @ObservationIgnored private let files = DispatchQueue(label: "backup.files", qos: .userInitiated)
 
-    static var defaultFolder: URL {
+    private init() { reload() }
+
+    nonisolated static var defaultFolder: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = docs.appendingPathComponent("Backups", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
 
-    func setFolder(_ url: URL) throws {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
-        UserDefaults.standard.set(bookmark, forKey: Self.bookmarkKey)
-        refreshFolderMeta()
-        reload()
-        log("Папка бэкапов: \(url.lastPathComponent)")
+    nonisolated static let ownFolderName = "На устройстве / AnimeLib / Backups"
+
+    /// The picked folder becomes the shared one: copies and the watching
+    /// spots go to «AnimeLib» inside it.
+    func setFolder(_ url: URL) async throws {
+        try await files.run { try SharedFolder.choose(url) }
+        await load()
+        log("Общая папка: \(folderName)")
+        ProgressSync.shared.folderChanged()
+        // The new folder gets a copy at once, not a day later.
+        UserDefaults.standard.removeObject(forKey: AutoBackup.lastKey)
+        UserDefaults.standard.removeObject(forKey: AutoBackup.fingerprintKey)
+        autoBackupIfDue()
     }
 
     func resetFolder() {
-        UserDefaults.standard.removeObject(forKey: Self.bookmarkKey)
-        refreshFolderMeta()
+        SharedFolder.forget()
         reload()
     }
 
-    private func resolveCustomFolder() -> URL? {
-        guard let data = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return nil }
-        var stale = false
-        guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
-            return nil
+    func reload() { Task { await load() } }
+
+    private func load() async {
+        let (name, found) = await files.run { () -> (String, [Entry]) in
+            guard SharedFolder.isChosen else { return (Self.ownFolderName, Self.entries(in: [Self.defaultFolder])) }
+            // Copies made before 2.45 lie beside «AnimeLib», not in it.
+            return SharedFolder.withRoot { root in
+                let app = SharedFolder.appFolder(in: root)
+                return (SharedFolder.title(of: root), Self.entries(in: app == root ? [root] : [app, root]))
+            } ?? ("Недоступна, выберите заново", [])
         }
-        if stale {
-            let accessing = url.startAccessingSecurityScopedResource()
-            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-            if let fresh = try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil) {
-                UserDefaults.standard.set(fresh, forKey: Self.bookmarkKey)
-            }
-        }
-        return url
+        isCustomFolder = SharedFolder.isChosen
+        folderName = name
+        items = found
     }
 
-    private func refreshFolderMeta() {
-        if let custom = resolveCustomFolder() {
-            isCustomFolder = true
-            folderName = custom.lastPathComponent
-        } else {
-            isCustomFolder = false
-            folderName = "На iPhone / AnimeLib / Backups"
-        }
-    }
-
-    private func withActiveFolder<T>(_ body: (URL) throws -> T) rethrows -> T {
-        if let custom = resolveCustomFolder() {
-            let accessing = custom.startAccessingSecurityScopedResource()
-            defer { if accessing { custom.stopAccessingSecurityScopedResource() } }
-            return try body(custom)
-        }
-        return try body(Self.defaultFolder)
-    }
-
-    func reload() {
-        refreshFolderMeta()
-        items = withActiveFolder { dir in
-            let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
-            guard let urls = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else {
-                return []
-            }
-            return urls.compactMap { url -> Entry? in
-                guard url.pathExtension.lowercased() == "json",
-                      let vals = try? url.resourceValues(forKeys: Set(keys)),
-                      vals.isRegularFile == true else { return nil }
-                return Entry(
-                    url: url,
-                    name: url.deletingPathExtension().lastPathComponent,
-                    date: vals.contentModificationDate ?? Date.distantPast,
-                    size: Int64(vals.fileSize ?? 0)
-                )
-            }
+    private nonisolated static func entries(in dirs: [URL]) -> [Entry] {
+        dirs.flatMap { SharedFolder.jsonFiles(in: $0) }
+            .map { Entry(url: $0.url, name: $0.url.deletingPathExtension().lastPathComponent, date: $0.date, size: $0.size) }
             .sorted { $0.date > $1.date }
-        }
     }
 
     func makePayload(includeAuth: Bool) -> Payload {
@@ -188,19 +157,40 @@ final class BackupManager {
             log("Автобэкап: с прошлой копии ничего не изменилось, новую не делаю")
             return
         }
-        do {
-            try createBackup(includeAuth: true, prefix: "AnimeLib_auto_")
-            UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
-            UserDefaults.standard.set(fingerprint, forKey: AutoBackup.fingerprintKey)
-            pruneAuto()
-        } catch {
-            log("Автобэкап не удался: \(error.localizedDescription)")
+        guard !autoRunning else { return }
+        autoRunning = true
+        Task {
+            defer { autoRunning = false }
+            do {
+                try await createBackup(includeAuth: true, prefix: Self.autoPrefix)
+                UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
+                UserDefaults.standard.set(fingerprint, forKey: AutoBackup.fingerprintKey)
+                pruneAuto()
+            } catch {
+                log("Автобэкап не удался: \(error.localizedDescription)")
+            }
         }
+    }
+
+    @ObservationIgnored private var autoRunning = false
+
+    /// Each device names its automatic copies by itself: in a shared folder
+    /// it clears only its own.
+    private static var autoPrefix: String {
+        "AnimeLib_auto_\(UIDevice.current.model)-\(ProgressSync.device ?? "0")_"
+    }
+
+    /// This device's automatic copy, or one from before 2.45 (a date right
+    /// after «auto_»).
+    nonisolated static func isOwnAuto(_ name: String, prefix: String) -> Bool {
+        if name.hasPrefix(prefix) { return true }
+        let old = "AnimeLib_auto_"
+        return name.hasPrefix(old) && name.dropFirst(old.count).first?.isNumber == true
     }
 
     /// Only the last automatic copies are kept, as many as set.
     func pruneAuto() {
-        let autos = items.filter { $0.name.hasPrefix("AnimeLib_auto_") }
+        let autos = items.filter { Self.isOwnAuto($0.name, prefix: Self.autoPrefix) }
         for old in autos.dropFirst(AutoBackup.keep) { delete(old) }
     }
 
@@ -217,7 +207,7 @@ final class BackupManager {
     }
 
     @discardableResult
-    func createBackup(includeAuth: Bool = true, prefix: String = "AnimeLib_") throws -> Entry {
+    func createBackup(includeAuth: Bool = true, prefix: String = "AnimeLib_") async throws -> Entry {
         let payload = makePayload(includeAuth: includeAuth)
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -228,24 +218,32 @@ final class BackupManager {
         fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
         let fileName = "\(prefix)\(fmt.string(from: Date())).json"
 
-        let target: URL = try withActiveFolder { dir in
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let url = dir.appendingPathComponent(fileName)
+        let target: URL = try await files.run {
+            if SharedFolder.isChosen {
+                let url = try SharedFolder.withRoot { root in
+                    let url = SharedFolder.appFolder(in: root).appendingPathComponent(fileName)
+                    try SharedFolder.write(data, to: url)
+                    return url
+                }
+                guard let url else { throw CocoaError(.fileNoSuchFile) }
+                return url
+            }
+            let url = Self.defaultFolder.appendingPathComponent(fileName)
             try data.write(to: url, options: .atomic)
             return url
         }
-        reload()
+        await load()
         log("Бэкап создан: \(fileName) (\(data.count / 1024) КБ)")
         return items.first { $0.url == target } ?? Entry(url: target, name: fileName, date: Date(), size: Int64(data.count))
     }
 
-    func restore(from url: URL) throws {
-        let accessingFolder = resolveCustomFolder()?.startAccessingSecurityScopedResource() ?? false
-        defer { if accessingFolder { resolveCustomFolder()?.stopAccessingSecurityScopedResource() } }
-        let accessingFile = url.startAccessingSecurityScopedResource()
-        defer { if accessingFile { url.stopAccessingSecurityScopedResource() } }
-
-        let data = try Data(contentsOf: url)
+    func restore(from url: URL) async throws {
+        let data = try await files.run { () throws -> Data in
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            // Inside the shared folder the access comes from the folder itself.
+            return try SharedFolder.withRoot { _ in try SharedFolder.read(url) } ?? SharedFolder.read(url)
+        }
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
         let p = try dec.decode(Payload.self, from: data)
@@ -275,10 +273,15 @@ final class BackupManager {
     }
 
     func delete(_ entry: Entry) {
-        withActiveFolder { _ in
-            try? FileManager.default.removeItem(at: entry.url)
+        items.removeAll { $0 == entry }
+        Task {
+            await files.run {
+                if SharedFolder.withRoot({ _ in try? FileManager.default.removeItem(at: entry.url) }) == nil {
+                    try? FileManager.default.removeItem(at: entry.url)
+                }
+            }
+            await load()
         }
-        reload()
     }
 }
 

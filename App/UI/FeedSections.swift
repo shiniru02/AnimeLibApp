@@ -349,8 +349,10 @@ struct ContinueWatchingRow: View {
         Task {
             defer { opening = nil }
             async let site: Void = SiteSync.shared.refreshIfStale(e.slug)
+            async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
             guard let episodes = try? await API.shared.episodes(e.slug), !episodes.isEmpty else { return }
             await site
+            await shared
             // A card that turned into the next episode starts that one.
             let start = (next[e.slug] != nil ? episodes.first { $0.id == e.episodeId } : nil)
                 ?? SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode

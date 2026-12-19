@@ -17,16 +17,19 @@ struct BackupView: View {
         Form {
             Section {
                 LabeledContent("Папка", value: manager.folderName)
-                Button("Выбрать общую папку…") { pickingFolder = true }
+                if manager.isCustomFolder, let at = ProgressSync.shared.lastExchange {
+                    LabeledContent("Место просмотра", value: "обновлено в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
+                }
+                Button("Выбрать папку…") { pickingFolder = true }
                 if manager.isCustomFolder {
                     Button("Сбросить на папку приложения", role: .destructive) {
                         manager.resetFolder()
                     }
                 }
             } header: {
-                Text("Папка бэкапов")
+                Text("Общая папка")
             } footer: {
-                Text("Общая папка в «Файлах» или iCloud Drive доступна всем сборкам приложения.")
+                Text("\(FolderOffer.path). Сделайте так на каждом устройстве: копии и место, где вы остановились, станут общими.")
             }
 
             Section {
@@ -52,12 +55,12 @@ struct BackupView: View {
             Section {
                 Toggle("Включать вход в аккаунт", isOn: $includeAuth)
                 Button {
-                    do {
-                        let e = try manager.createBackup(includeAuth: includeAuth)
+                    Task { do {
+                        let e = try await manager.createBackup(includeAuth: includeAuth)
                         message = "Создан бэкап: \(e.name)"
                     } catch {
                         message = "Не удалось создать бэкап: \(error.localizedDescription)"
-                    }
+                    } }
                 } label: {
                     Label("Создать бэкап сейчас", systemImage: "square.and.arrow.down.on.square")
                 }
@@ -114,28 +117,24 @@ struct BackupView: View {
         .logsScreen("Резервные копии")
         .onAppear { manager.reload() }
         .refreshable { manager.reload() }
-        .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { res in
-            switch res {
-            case .success(let url):
-                do {
-                    try manager.setFolder(url)
-                    message = "Выбрана папка: \(url.lastPathComponent)"
-                } catch {
-                    message = "Ошибка выбора папки: \(error.localizedDescription)"
+        // Each picker on a view of its own: two on one view, and only one opens.
+        .background {
+            Color.clear.folderPicker(isPresented: $pickingFolder) { res in
+                switch res {
+                case .success: message = "Выбрана папка: \(manager.folderName)"
+                case .failure(let e): message = "Ошибка выбора папки: \(e.localizedDescription)"
                 }
-            case .failure(let err):
-                message = err.localizedDescription
             }
         }
         .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.json]) { res in
             switch res {
             case .success(let url):
-                do {
-                    try manager.restore(from: url)
+                Task { do {
+                    try await manager.restore(from: url)
                     message = "Бэкап восстановлен."
                 } catch {
                     message = "Не удалось восстановить: \(error.localizedDescription)"
-                }
+                } }
             case .failure(let err):
                 message = err.localizedDescription
             }
@@ -147,12 +146,12 @@ struct BackupView: View {
         ) {
             Button("Восстановить") {
                 if let t = restoreTarget {
-                    do {
-                        try manager.restore(from: t.url)
+                    Task { do {
+                        try await manager.restore(from: t.url)
                         message = "Бэкап восстановлен."
                     } catch {
                         message = "Ошибка: \(error.localizedDescription)"
-                    }
+                    } }
                 }
                 restoreTarget = nil
             }

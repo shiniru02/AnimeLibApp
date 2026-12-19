@@ -58,6 +58,7 @@ struct FeedView: View {
                 }
                 .tabBarRoom()
                 .refreshable {
+                    await ProgressSync.shared.pull()
                     loaded = []
                     loadedUpdates = false
                     await loadAll()
