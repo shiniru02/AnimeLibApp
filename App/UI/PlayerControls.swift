@@ -311,16 +311,24 @@ struct PlayerControls: View {
             .glass(Capsule())
     }
 
+    /// «…»: a small list of speeds by the button, sized to its rows. While
+    /// it is open the controls stay on screen.
     private var speedMenu: some View {
-        // UIKit's menu button, because only it says when its menu opens and
-        // closes: while the list is open the controls stay on screen.
-        SpeedMenuButton(speed: model.speed,
-                        pick: { model.setSpeed($0) },
-                        opened: { open in
-                            menuOpen = open
-                            if open { hideTask?.cancel(); shown = true } else { hideLater() }
-                        })
-            .frame(width: 34, height: 34)
+        Button { menuOpen = true } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 34, height: 34)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Скорость")
+        .background {
+            PlainPopover(isPresented: $menuOpen, size: SpeedList.size) {
+                SpeedList(model: model) { menuOpen = false }
+            }
+        }
+        .onChange(of: menuOpen) { _, open in
+            if open { hideTask?.cancel(); shown = true } else { hideLater() }
+        }
     }
 
     private func round(_ icon: String, size: CGFloat, weight: Font.Weight = .semibold, action: @escaping () -> Void) -> some View {
@@ -354,51 +362,100 @@ struct PlayerControls: View {
     }
 }
 
-/// The «…» button with the speed list. It tells when the list opens and
-/// closes, so the controls don't hide from under it.
-struct SpeedMenuButton: UIViewRepresentable {
-    let speed: Float
-    let pick: (Float) -> Void
-    let opened: (Bool) -> Void
+/// The speeds, in the same small popover as the quality list.
+struct SpeedList: View {
+    let model: PlayerModel
+    let done: () -> Void
+    static let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+    static let size = CGSize(width: 136, height: CGFloat(speeds.count) * 40 + 12)
 
-    final class Button: UIButton {
-        var opened: (Bool) -> Void = { _ in }
-
-        override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
-                                             willDisplayMenuFor configuration: UIContextMenuConfiguration,
-                                             animator: UIContextMenuInteractionAnimating?) {
-            super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
-            opened(true)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Self.speeds, id: \.self) { s in
+                Button {
+                    model.setSpeed(s)
+                    done()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tint)
+                            .opacity(s == model.speed ? 1 : 0)
+                            .frame(width: 16)
+                        Text(s == 1 ? "Обычная" : "\(s.formatted())×")
+                            .font(.body.monospacedDigit())
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(width: 136, height: 40)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
+        .padding(.vertical, 6)
+    }
+}
 
-        override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
-                                             willEndFor configuration: UIContextMenuConfiguration,
-                                             animator: UIContextMenuInteractionAnimating?) {
-            super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
-            opened(false)
+/// The system popover without its arrow, just under the view it is the
+/// background of. SwiftUI's own popover always draws the arrow.
+struct PlainPopover<Content: View>: UIViewRepresentable {
+    @Binding var isPresented: Bool
+    let size: CGSize
+    @ViewBuilder let content: () -> Content
+
+    @MainActor
+    final class Coordinator: NSObject, UIPopoverPresentationControllerDelegate {
+        var host: UIViewController?
+        var closed: () -> Void = {}
+
+        // A popover on the iPhone too, not a sheet.
+        func adaptivePresentationStyle(for controller: UIPresentationController,
+                                       traitCollection: UITraitCollection) -> UIModalPresentationStyle { .none }
+
+        func presentationControllerDidDismiss(_ controller: UIPresentationController) {
+            host = nil
+            closed()
         }
     }
 
-    func makeUIView(context: Context) -> Button {
-        let b = Button(type: .system)
-        b.setImage(UIImage(systemName: "ellipsis",
-                           withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold)), for: .normal)
-        b.tintColor = .white
-        b.showsMenuAsPrimaryAction = true
-        b.accessibilityLabel = "Скорость"
-        update(b)
-        return b
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.isUserInteractionEnabled = false
+        return v
     }
 
-    func updateUIView(_ b: Button, context: Context) { update(b) }
-
-    private func update(_ b: Button) {
-        b.opened = opened
-        let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
-        let items = speeds.map { s in
-            UIAction(title: s == 1 ? "Обычная" : "\(s.formatted())×", state: s == speed ? .on : .off) { _ in pick(s) }
+    func updateUIView(_ v: UIView, context: Context) {
+        let c = context.coordinator
+        c.closed = { isPresented = false }
+        if isPresented, c.host == nil {
+            var next: UIResponder? = v
+            while let r = next, !(r is UIViewController) { next = r.next }
+            guard let owner = next as? UIViewController else { return }
+            let host = UIHostingController(rootView: content().tint(.accentColor))
+            host.modalPresentationStyle = .popover
+            host.preferredContentSize = size
+            host.view.backgroundColor = .clear
+            if let pop = host.popoverPresentationController {
+                pop.delegate = c
+                pop.permittedArrowDirections = []
+                pop.sourceView = v
+                // Without an arrow it is centred on this point.
+                pop.sourceRect = CGRect(x: v.bounds.midX, y: v.bounds.maxY + 8 + size.height / 2, width: 0, height: 0)
+            }
+            c.host = host
+            owner.present(host, animated: true)
+        } else if !isPresented, let host = c.host {
+            c.host = nil
+            host.dismiss(animated: true)
         }
-        b.menu = UIMenu(title: "Скорость", options: .singleSelection, children: items)
+    }
+
+    static func dismantleUIView(_ v: UIView, coordinator: Coordinator) {
+        coordinator.host?.dismiss(animated: false)
+        coordinator.host = nil
     }
 }
 

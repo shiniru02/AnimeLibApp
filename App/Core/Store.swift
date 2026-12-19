@@ -144,6 +144,7 @@ final class Store {
         var p = EpisodeProgress(position: position, duration: duration, endingStart: ending)
         p.seen = seen ?? (p.finished || old?.seen == true ? true : old?.seen)
         progress[episode.id] = p
+        if p.watched, old?.watched != true { DownloadManager.shared.watched(episode.id) }
         guard moveHistory else { return }
         let entry = HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString,
                                  episodeId: episode.id, episodeLabel: episode.label,

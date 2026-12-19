@@ -356,6 +356,7 @@ final class PlayerModel {
         record(force: true)
         Store.shared.persist()
         episode = ep
+        DownloadManager.shared.removeWatched()
         notBegunAt = nil
         manualWatched = nil
         rewatching = nil

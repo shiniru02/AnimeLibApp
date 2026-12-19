@@ -159,7 +159,11 @@ struct AppTabBar: View {
                 }
                 // As wide as a label needs, so the bar is a compact
                 // capsule in the middle, not the whole width of the screen.
-                .frame(width: Self.itemWidth)
+                // At least the usual width, wider when the label needs it,
+                // so the chosen pill always holds its whole label.
+                .padding(.horizontal, 8)
+                .frame(minWidth: Self.itemWidth)
+                .fixedSize(horizontal: true, vertical: false)
                 .frame(height: Self.height - 10)
                 .background {
                     if on {

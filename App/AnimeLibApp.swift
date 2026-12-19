@@ -85,6 +85,7 @@ struct RootView: View {
             if phase != .active { Store.shared.persist() }
             if phase == .active {
                 BackupManager.shared.autoBackupIfDue()
+                DownloadManager.shared.removeWatched()
                 PiPManager.shared.endOnReturn()
                 SiteSync.shared.flushQueue()
                 KikuSync.shared.flushQueue()
