@@ -29,14 +29,12 @@ struct DriveError: LocalizedError {
 }
 
 /// The OAuth client made in Google Cloud (type iOS, so it has no secret).
-/// Its ID is in Info.plist («GoogleClientID», set in project.yml) or, while
-/// there is none, pasted in the settings.
+/// Its ID is one for the whole app: in Info.plist («GoogleClientID», set in
+/// project.yml). While there is none, the sign-in is off.
 enum GoogleClient {
-    static let pastedKey = "googleClientID"
     private static let suffix = ".apps.googleusercontent.com"
 
-    static var builtIn: String? { valid(Bundle.main.object(forInfoDictionaryKey: "GoogleClientID") as? String) }
-    static var id: String? { builtIn ?? valid(UserDefaults.standard.string(forKey: pastedKey)) }
+    static var id: String? { valid(Bundle.main.object(forInfoDictionaryKey: "GoogleClientID") as? String) }
 
     static func valid(_ s: String?) -> String? {
         let id = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

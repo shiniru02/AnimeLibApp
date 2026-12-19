@@ -12,7 +12,6 @@ struct BackupView: View {
     @State private var pickingFile = false
     @State private var restoreTarget: BackupManager.Entry?
     @State private var message: String?
-    @AppStorage(GoogleClient.pastedKey) private var clientID = ""
 
     var body: some View {
         Form {
@@ -118,7 +117,7 @@ struct BackupView: View {
         }
         .tint(.accentColor)
         .tabBarRoom()
-        .navigationTitle("Резервные копии")
+        .navigationTitle("Синхронизация и копии")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarShown()
         .logsScreen("Резервные копии")
@@ -186,7 +185,10 @@ struct BackupView: View {
         case .cloud:
             return manager.isShared
                 ? "Копии и место, где вы остановились, общие для всех ваших устройств."
-                : "iCloud этой установке недоступен, копии остаются на устройстве. Чтобы место просмотра было общим, выберите Google Drive."
+                : "iCloud этой установке недоступен, копии остаются на устройстве."
+                    + (GoogleClient.id == nil ? "" : " Чтобы место просмотра было общим, выберите Google Drive.")
+        case .drive where GoogleClient.id == nil:
+            return "Вход через Google пока не подключён в этой версии AnimeLib. Место просмотра и копии остаются на устройстве."
         case .drive:
             return "Место, где вы остановились, и копии хранятся в скрытой папке приложения на вашем Google Drive. Других ваших файлов AnimeLib не видит. Войдите в один и тот же аккаунт на каждом устройстве, дальше всё обновляется само."
         case .folder:
@@ -210,12 +212,6 @@ struct BackupView: View {
                 }
             }
         } else {
-            if GoogleClient.builtIn == nil {
-                TextField("Client ID из Google Cloud", text: $clientID)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.asciiCapable)
-            }
             Button {
                 Task {
                     do {
@@ -227,9 +223,9 @@ struct BackupView: View {
                     }
                 }
             } label: {
-                Text(google.needsSignIn ? "Войти в Google снова" : "Войти в Google")
+                Text(google.needsSignIn ? "Войти через Google снова" : "Войти через Google")
             }
-            .disabled(google.isAuthorizing || (GoogleClient.builtIn ?? GoogleClient.valid(clientID)) == nil)
+            .disabled(google.isAuthorizing || GoogleClient.id == nil)
         }
     }
 }
