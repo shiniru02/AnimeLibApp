@@ -46,10 +46,8 @@ def get(path, query=()):
 
 def clean(obj):
     """Without the asker's country ("meta") and the site's users (names, ids,
-    pictures, last visits). Video addresses lead nowhere: the UI tests check
-    the screens, not the network, the video servers or the Mac's sound."""
-    if isinstance(obj, str):
-        return re.sub(r"^(https?:)?//([\w.-]*\.)?kodik[\w.-]*/", "//kodik.example.invalid/", obj)
+    pictures, last visits). Video addresses are the real ones: the player opens
+    a real video (the Mac's sound must work, or the simulator hangs)."""
     if isinstance(obj, list):
         return [clean(x) for x in obj]
     if not isinstance(obj, dict):
@@ -60,8 +58,6 @@ def clean(obj):
             out[key] = {"id": 1, "username": "user", "avatar": {"filename": None, "url": None}}
         elif key == "user_id":
             out[key] = 1
-        elif key == "videoServers" and isinstance(value, list):
-            out[key] = [dict(v, url=f"https://video{i}.example.invalid/") for i, v in enumerate(value, 1)]
         elif key == "meta" and isinstance(value, dict):
             out[key] = {k: v for k, v in value.items() if k in ("current_page", "per_page", "has_next_page")}
         else:

@@ -46,7 +46,7 @@
     },
     "created_at": "2026-07-10T05:40:23.000000Z",
     "views": 7,
-    "src": "//kodik.example.invalid/seria/1331419/8f191de360118dd309aba0aa884077c8/720p",
+    "src": "//kodikplayer.com/seria/1331419/8f191de360118dd309aba0aa884077c8/720p",
     "video_domain": "main",
     "timecode": []
    },
@@ -82,7 +82,7 @@
     },
     "created_at": "2022-11-28T22:24:10.000000Z",
     "views": 154,
-    "src": "//kodik.example.invalid/seria/1076776/a4aee6ff9caee602d43a4dc04a2b6689/720p",
+    "src": "//kodikplayer.com/seria/1076776/a4aee6ff9caee602d43a4dc04a2b6689/720p",
     "video_domain": "secondary_1",
     "timecode": []
    },
@@ -118,7 +118,7 @@
     },
     "created_at": "2022-10-16T12:01:53.000000Z",
     "views": 88,
-    "src": "//kodik.example.invalid/seria/545897/c6a035d4937d4fbed15d4a52edb38c93/720p",
+    "src": "//kodikplayer.com/seria/545897/c6a035d4937d4fbed15d4a52edb38c93/720p",
     "video_domain": "secondary_1",
     "timecode": []
    },
@@ -154,7 +154,7 @@
     },
     "created_at": "2022-10-16T12:01:49.000000Z",
     "views": 427,
-    "src": "//kodik.example.invalid/seria/118477/3e3faaa6e23abed7947b1f371b60b7c5/720p",
+    "src": "//kodikplayer.com/seria/118477/3e3faaa6e23abed7947b1f371b60b7c5/720p",
     "video_domain": "secondary_1",
     "timecode": []
    },
@@ -190,7 +190,7 @@
     },
     "created_at": "2024-05-04T14:00:19.000000Z",
     "views": 176,
-    "src": "//kodik.example.invalid/seria/1304528/932d5da818729ec5ccc9be7968ee3717/720p",
+    "src": "//kodikplayer.com/seria/1304528/932d5da818729ec5ccc9be7968ee3717/720p",
     "video_domain": "secondary_1",
     "timecode": []
    },
@@ -226,7 +226,7 @@
     },
     "created_at": "2023-03-07T12:00:11.000000Z",
     "views": 0,
-    "src": "//kodik.example.invalid/seria/1116857/27fbc81c8a880b6a0c9d2dd83f4c234c/720p",
+    "src": "//kodikplayer.com/seria/1116857/27fbc81c8a880b6a0c9d2dd83f4c234c/720p",
     "video_domain": "secondary_1",
     "timecode": []
    },
@@ -262,7 +262,7 @@
     },
     "created_at": "2024-07-16T02:56:30.000000Z",
     "views": 16,
-    "src": "//kodik.example.invalid/seria/1331419/8f191de360118dd309aba0aa884077c8/720p",
+    "src": "//kodikplayer.com/seria/1331419/8f191de360118dd309aba0aa884077c8/720p",
     "video_domain": "secondary_1",
     "timecode": []
    }
