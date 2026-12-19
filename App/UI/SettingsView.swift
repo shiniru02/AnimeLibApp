@@ -137,18 +137,18 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Picker("Вертикально", selection: $portraitColumns) {
+                    Picker("Экран прямо", selection: $portraitColumns) {
                         Text("Авто").tag(0)
                         ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
                     }
-                    Picker("Горизонтально", selection: $landscapeColumns) {
+                    Picker("Экран боком", selection: $landscapeColumns) {
                         Text("Авто").tag(0)
                         ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
                     }
                 } header: {
                     Text("Обложек в ряд")
                 } footer: {
-                    Text("В каталоге, поиске и библиотеке. «Авто» — по ширине экрана.")
+                    Text("Сколько обложек помещается в ряд в каталоге, поиске и библиотеке, когда устройство стоит прямо и когда повёрнуто боком. «Авто» — по ширине экрана.")
                 }
 
                 Section {
