@@ -90,7 +90,7 @@ extension PlayerModel {
                         self.position = actual
                     }
                 }
-                if shouldResume, item === self.player.currentItem {
+                if shouldResume, !self.held, item === self.player.currentItem {
                     self.player.playImmediately(atRate: self.speed)
                 }
                 self.restoreBufferLater(for: item)
@@ -145,14 +145,22 @@ extension PlayerModel {
     }
 
     func pause() {
+        held = true
         player.pause()
         // Some AirPlay receivers keep going after pause(); a zero rate stops them.
         if player.isExternalPlaybackActive, player.rate != 0 { player.rate = 0 }
     }
 
     func togglePlay() {
-        if player.isExternalPlaybackActive {
-            log("Пауза/пуск по AirPlay: rate \(player.rate), статус \(player.timeControlStatus.rawValue)")
+        // Written down with the time it took: a press that does nothing, or
+        // a video player that answers late, shows in the log.
+        let pressed = Date()
+        let was = "rate \(player.rate), статус \(player.timeControlStatus.rawValue)\(seeking ? ", идёт перемотка" : "")\(player.isExternalPlaybackActive ? ", AirPlay" : "")"
+        trace("нажата пауза/пуск")
+        defer {
+            let took = Int(Date().timeIntervalSince(pressed) * 1000)
+            log("\(held ? "Пауза" : "Пуск") на \(Timecode.display(position)) (было: \(was); \(took) мс)")
+            trace("пауза/пуск: готово за \(took) мс")
         }
         if !autoplay {
             // Loaded paused at another device's spot.
@@ -160,6 +168,7 @@ extension PlayerModel {
         } else if playsOrWaits {
             pause()
         } else {
+            held = false
             activateAudio()
             if duration > 0, currentTime >= duration - 0.5 { seek(0) }
             player.playImmediately(atRate: speed)

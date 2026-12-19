@@ -123,7 +123,7 @@ extension PlayerModel {
         }
         // With a spot to continue from, playback starts only once the seek
         // is done, so it never runs from 0:00 first.
-        if pendingSeek == nil, autoplay, !openPaused { player.play() }
+        if pendingSeek == nil, autoplay, !openPaused, !held { player.play() }
     }
 
     static let networkRounds = 3
@@ -365,7 +365,7 @@ extension PlayerModel {
                         self.settledAt = Date()
                         // Made ready ahead of time: it waits, paused, at the
                         // spot, with its first seconds read.
-                        if self.autoplay, !self.openPaused { self.player.play() } else { self.prerollPaused() }
+                        if self.autoplay, !self.openPaused, !self.held { self.player.play() } else { self.prerollPaused() }
                         self.openPaused = false
                         self.afterStart(item)
                     }
@@ -373,7 +373,7 @@ extension PlayerModel {
             } else {
                 settledAt = Date()
                 log("Видео готово через \(String(format: "%.1f", Date().timeIntervalSince(openedAt))) с")
-                if autoplay, !openPaused { player.play() } else { prerollPaused() }
+                if autoplay, !openPaused, !held { player.play() } else { prerollPaused() }
                 openPaused = false
                 afterStart(item)
             }

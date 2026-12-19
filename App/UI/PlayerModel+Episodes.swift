@@ -37,6 +37,7 @@ extension PlayerModel {
         kodikWebOnly = false
         cutOff = false
         openPaused = false
+        held = false
         notice = nil
         player.replaceCurrentItem(with: nil)
         offlineItem = nil

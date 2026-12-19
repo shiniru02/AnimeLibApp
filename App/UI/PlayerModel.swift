@@ -124,6 +124,9 @@ final class PlayerModel {
     /// Skipped by itself once per episode; seeking back in plays it.
     var autoSkipped: Set<SkipSegment> = []
     var loadToken = UUID()
+    /// Pause was pressed: the end of a seek, late data or a link asked for
+    /// again must not start the video by themselves. Any play lifts it.
+    @ObservationIgnored var held = false
     var lastRecord = Date.distantPast
     var lastSave = Date.distantPast
     private var started = false
@@ -194,14 +197,7 @@ final class PlayerModel {
             forName: AVPlayerItem.playbackStalledNotification, object: nil, queue: .main
         ) { [weak self] note in
             let item = note.object as? AVPlayerItem
-            MainActor.assumeIsolated {
-                guard let self, self.autoplay, item === self.player.currentItem else { return }
-                log("Видео остановилось, ждёт данных: продолжаю, как только догрузится (\(self.bufferState()))")
-                self.player.automaticallyWaitsToMinimizeStalling = true
-                self.player.play()
-                self.watchStall()
-                SmartCache.shared.yieldToPlayer()
-            }
+            MainActor.assumeIsolated { self?.stalled(item) }
         }
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main
@@ -230,6 +226,17 @@ final class PlayerModel {
         await load(episode, resume: true, waitFor: site)
     }
 
+    /// The data ran out: the player waits for more and goes on by itself,
+    /// unless pause was pressed meanwhile.
+    func stalled(_ item: AVPlayerItem?) {
+        guard autoplay, !held, item === player.currentItem else { return }
+        log("Видео остановилось, ждёт данных: продолжаю, как только догрузится (\(bufferState()))")
+        player.automaticallyWaitsToMinimizeStalling = true
+        player.play()
+        watchStall()
+        SmartCache.shared.yieldToPlayer()
+    }
+
     /// The time, play state and AirPlay of this player are followed.
     private func observe(_ player: AVPlayer) {
         timeObserver = player.addPeriodicTimeObserver(
@@ -248,6 +255,9 @@ final class PlayerModel {
                 if self.isPlaying && !playing { self.record(force: true) }
                 self.isPlaying = playing
                 if playing {
+                    // Started from outside too (picture in picture); a late
+                    // report of what was before the pause doesn't count.
+                    if p.timeControlStatus != .paused { self.held = false }
                     self.openPaused = false
                     self.pausedByHand = false
                 } else if let item = p.currentItem {
@@ -309,6 +319,7 @@ final class PlayerModel {
     func activate() {
         let wasReady = settledAt != nil
         autoplay = true
+        held = false
         isPrepared = false
         activateAudio()
         openedAt = Date()
