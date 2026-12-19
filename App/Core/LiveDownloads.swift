@@ -4,8 +4,9 @@ import ImageIO
 import UIKit
 import UniformTypeIdentifiers
 
-/// Download progress in the Dynamic Island and on the lock screen. It shows
-/// only while the app is in the background: it starts as the app is left
+/// Download progress in the Dynamic Island and on the lock screen. An iPad
+/// has no island: there it is on the lock screen, and a banner drops down as
+/// the downloads are left running and when they end. It shows only while the app is in the background: it starts as the app is left
 /// with downloads still running and goes away when the app is opened again.
 ///
 /// Once the app is suspended iOS keeps downloading but stops telling the
@@ -33,6 +34,17 @@ final class LiveDownloads {
     private var coverFiles: [String: String] = [:]
     private var loadingCovers: Set<String> = []
 
+    /// Where the progress can be seen on this device.
+    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private static var place: String { isPad ? "на экране блокировки (у iPad нет острова)" : "в Dynamic Island" }
+
+    /// The banner an iPad shows in the island's place; none on a phone,
+    /// where the island itself is seen.
+    private static func banner(_ state: DownloadActivityAttributes.ContentState) -> AlertConfiguration? {
+        guard isPad else { return nil }
+        return AlertConfiguration(title: "\(state.anime)", body: "\(state.line)", sound: .named("silence.caf"))
+    }
+
     func watchBackground() {
         guard observers.isEmpty else { return }
         let nc = NotificationCenter.default
@@ -44,7 +56,7 @@ final class LiveDownloads {
         })
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
                                         queue: .main) { _ in
-            MainActor.assumeIsolated { LiveDownloads.shared.inBackground = true }
+            MainActor.assumeIsolated { LiveDownloads.shared.left() }
         })
         observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
                                         queue: .main) { _ in
@@ -62,7 +74,7 @@ final class LiveDownloads {
         let active = DownloadManager.shared.active
         guard !active.isEmpty, activity == nil else { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            log("Live Activity выключены в настройках iOS, прогресс скачивания в острове не покажу")
+            log("Прогресс скачивания не покажу: «Эфир активности» выключен в настройках \(Self.isPad ? "iPad" : "iPhone") для AnimeLib")
             return
         }
         batch = Set(active.map(\.id))
@@ -73,9 +85,33 @@ final class LiveDownloads {
                                             pushType: nil)
             lastState = state
             lastUpdate = Date()
-            log("Прогресс скачивания показан в Dynamic Island")
+            log("Прогресс скачивания показан \(Self.place)")
         } catch {
-            log("Live Activity не запустилась: \(error.localizedDescription)")
+            log("Прогресс скачивания не запустился: \(error.localizedDescription) (\(error))")
+        }
+    }
+
+    /// The app is out of sight now, so a banner is not over the app itself.
+    private func left() {
+        inBackground = true
+        guard let activity, let state = lastState, let banner = Self.banner(state) else { return }
+        send(activity, ActivityContent(state: state, staleDate: nil), banner)
+    }
+
+    /// A short background task, so the update is sent before iOS suspends
+    /// the app.
+    private func send(_ activity: Activity<DownloadActivityAttributes>,
+                      _ content: ActivityContent<DownloadActivityAttributes.ContentState>,
+                      _ banner: AlertConfiguration? = nil, end: Bool = false) {
+        let bg = UIApplication.shared.beginBackgroundTask(withName: "live-activity")
+        let before = pending
+        pending = Task {
+            await before?.value
+            if !end || banner != nil { await activity.update(content, alertConfiguration: banner) }
+            // The result stays on the lock screen until it is swiped away
+            // (iOS takes it down itself after a few hours).
+            if end { await activity.end(content, dismissalPolicy: .default) }
+            if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
         }
     }
 
@@ -104,17 +140,9 @@ final class LiveDownloads {
         let content = ActivityContent(state: state, staleDate: nil)
         if state.finished {
             self.activity = nil
-            // The result stays on the lock screen until it is swiped away
-            // (iOS takes it down itself after a few hours).
-            pending = Task { await activity.end(content, dismissalPolicy: .default) }
+            send(activity, content, Self.banner(state), end: true)
         } else {
-            // A short background task, so the update is sent before iOS
-            // suspends the app.
-            let bg = UIApplication.shared.beginBackgroundTask(withName: "live-activity")
-            pending = Task {
-                await activity.update(content)
-                if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
-            }
+            send(activity, content)
         }
     }
 
