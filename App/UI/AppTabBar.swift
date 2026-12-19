@@ -27,7 +27,8 @@ enum AppTab: String, Hashable {
 struct AppTabBar: View {
     static let height: CGFloat = 64
     static let fieldHeight: CGFloat = 54
-    static let itemWidth: CGFloat = 69
+    /// Between the chosen tab's pill and its label, on each side.
+    static let roomiest: CGFloat = 16
     /// Space under the bar, measured from the screen's edge.
     static func bottomGap(_ safeBottom: CGFloat) -> CGFloat { max(safeBottom - 12, 10) }
 
@@ -37,6 +38,8 @@ struct AppTabBar: View {
     let player: ObjectIdentifier?
     @Namespace private var ns
     @FocusState private var fieldFocused: Bool
+    @Environment(\.colorScheme) private var scheme
+    @State private var width: CGFloat = PlayerWindow.keyWindow()?.bounds.width ?? 390
 
     private struct Item: Identifiable {
         let tab: AppTab
@@ -51,6 +54,18 @@ struct AppTabBar: View {
         Item(tab: .downloads, title: "Скачанное", icon: "arrow.down.circle.fill"),
         Item(tab: .settings, title: "Настройки", icon: "gearshape.fill"),
     ]
+
+    /// The labels' own widths: what is left of the screen goes around them.
+    private static let labels: CGFloat = {
+        let font = UIFont.systemFont(ofSize: 10, weight: .semibold)
+        return tabs.reduce(0) { $0 + ceil(($1.title as NSString).size(withAttributes: [.font: font]).width) }
+    }()
+
+    /// The space beside each label: as much as fits, up to `roomiest`.
+    static func room(_ width: CGFloat) -> CGFloat {
+        let sides: CGFloat = 28, between: CGFloat = 10, inner: CGFloat = 10
+        return min(max((width - sides - between - inner - height - labels) / CGFloat(tabs.count * 2), 6), roomiest)
+    }
 
     var body: some View {
         let searching: Bool = SearchState.shared.active
@@ -85,6 +100,8 @@ struct AppTabBar: View {
             }
         }
         .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(.spring(duration: 0.42, bounce: 0), value: searching)
         .modifier(TabBarHiding(player: player))
         .sensoryFeedback(.selection, trigger: selection)
@@ -151,22 +168,17 @@ struct AppTabBar: View {
                 .overlay(alignment: .topTrailing) {
                     if tab == .downloads { DownloadsBadge() }
                 }
-                // As wide as a label needs, so the bar is a compact
-                // capsule in the middle, not the whole width of the screen.
-                // At least the usual width, wider when the label needs it,
-                // so the chosen pill always holds its whole label.
-                .padding(.horizontal, 8)
-                .frame(minWidth: Self.itemWidth)
+                // As wide as its label and the room around it, so the label
+                // stays clear of the pill's rounded ends.
                 .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, Self.room(width))
                 .frame(height: Self.height - 10)
                 .background {
                     if on {
-                        // Filled with the accent and white on it, as the
-                        // app's chosen buttons are: a purple label on the
-                        // see-through bar got lost over purple posters.
+                        // A shade darker than the bar, with the label in the
+                        // accent, as the system's own tab bar does it.
                         Capsule()
-                            .fill(Color.accentColor)
-                            .shadow(color: .black.opacity(0.25), radius: 4, y: 1)
+                            .fill(Color.black.opacity(scheme == .dark ? 0.65 : 0.1))
                             .matchedGeometryEffect(id: "selected", in: ns)
                     }
                 }
@@ -189,7 +201,7 @@ struct AppTabBar: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
-        .foregroundStyle(on ? Color.white : Color.primary)
+        .foregroundStyle(on ? Color.accentColor : Color.primary)
     }
 }
 
