@@ -252,6 +252,7 @@ extension View {
             .navigationDestination(for: Anime.self) { anime in
                 AnimeDetailView(anime: anime, namespace: ns)
                     .navigationBarShown()
+                    .logsScreen("Тайтл «\(anime.title)»")
                     .zoomDestination(anime.slug, in: ns)
             }
             .navigationDestination(for: CatalogRoute.self) { route in
@@ -364,8 +365,15 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
             coordinator.animate(alongsideTransition: nil) { ctx in
                 BackSwipe.busyUntil = Date().addingTimeInterval(0.35)
                 guard ctx.isCancelled else { return }
+                Self.logBar(nav)
                 nav.setNavigationBarHidden(false, animated: false)
             }
+        }
+
+        /// How the bar looks after a swipe back that was let go of.
+        private static func logBar(_ nav: UINavigationController) {
+            let bar = nav.navigationBar
+            log("Отмена возврата: панель скрыта \(nav.isNavigationBarHidden ? "да" : "нет"), alpha \(bar.alpha), кнопок справа \(bar.topItem?.rightBarButtonItems?.count ?? 0)")
         }
 
         override func viewDidAppear(_ animated: Bool) {
@@ -378,6 +386,11 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
 }
 
 extension View {
+    /// A line in the log each time the screen comes up.
+    func logsScreen(_ name: String) -> some View {
+        onAppear { log("Экран: \(name)") }
+    }
+
     /// The navigation bar shown, and kept after a swipe back that was let go of.
     func navigationBarShown() -> some View {
         self

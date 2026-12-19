@@ -215,13 +215,14 @@ struct SettingsView: View {
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .toolbar(.hidden, for: .navigationBar)
+            .logsScreen("Настройки")
             .animeDestinations(ns)
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
                 case .history: HistoryList(ns: ns)
                 case .backups: BackupView()
                 case .logs: LogView()
-                case .smartPlayback: SmartPlaybackView()
+                case .smartPlayback: SmartPlaybackView().logsScreen("Умное воспроизведение")
                 }
             }
             .sheet(isPresented: $showLogin) { LoginView() }
@@ -311,6 +312,7 @@ struct LogView: View {
         .navigationTitle("Логи")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarShown()
+        .logsScreen("Логи")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

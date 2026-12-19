@@ -86,6 +86,7 @@ struct DownloadsView: View {
             }
             .background(hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
             .toolbar(.hidden, for: .navigationBar)
+            .logsScreen("Скачанное")
         }
     }
 

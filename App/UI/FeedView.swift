@@ -69,6 +69,7 @@ struct FeedView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .logsScreen("Лента")
             .animeDestinations(ns)
             .navigationDestination(for: FeedCollection.self) { c in
                 AnimeGridScreen(title: c.name, namespace: ns) { page in

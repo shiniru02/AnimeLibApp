@@ -52,6 +52,7 @@ struct BrowseView: View {
             // stays in the bar.
             .scrollDismissesKeyboard(.immediately)
             .toolbar(.hidden, for: .navigationBar)
+            .logsScreen("Поиск")
             .task(id: search.text) {
                 // Search while typing, after a short pause.
                 try? await Task.sleep(nanoseconds: 400_000_000)

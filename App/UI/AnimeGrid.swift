@@ -141,5 +141,6 @@ struct AnimeGridScreen: View {
         AnimeGrid(namespace: namespace, load: load)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .logsScreen("Подборка «\(title)»")
     }
 }

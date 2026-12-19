@@ -47,6 +47,7 @@ struct LibraryView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .logsScreen("Библиотека")
             .animeDestinations(ns)
             .animation(.default, value: selected)
         }
