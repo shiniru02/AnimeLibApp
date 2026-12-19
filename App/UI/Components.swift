@@ -370,8 +370,16 @@ extension View {
         self
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { TabTitle(title: title) }
-            .toolbarBackground(color, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            // Rows scroll away under the title. The page itself covers them, not
+            // the bar: the bar's own background stayed over both pages as a
+            // see-through strip during a swipe back.
+            .overlay(alignment: .top) {
+                Color.clear
+                    .frame(height: 0)
+                    .background(color, ignoresSafeAreaEdges: .top)
+                    .allowsHitTesting(false)
+            }
+            .toolbarBackground(.hidden, for: .navigationBar)
     }
 
     /// The navigation bar shown, and kept after a swipe back that was let go of.
