@@ -260,6 +260,8 @@ struct PlayerControls: View {
                 round(model.isPlaying ? "pause.fill" : "play.fill", size: landscape ? 64 : 56, weight: .bold) {
                     model.togglePlay()
                 }
+                .accessibilityLabel(model.isPlaying ? "Пауза" : "Смотреть")
+                .accessibilityIdentifier("player.playPause")
                 round("goforward.10", size: landscape ? 48 : 42) { model.jump(10); hideLater() }
             }
         }
@@ -279,21 +281,26 @@ struct PlayerControls: View {
                         .lineLimit(1)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
-                        .glass(Capsule())
+                        .contentShape(Capsule())
                 }
+                .glass(Capsule())
                 .transition(.opacity)
             }
             Spacer(minLength: 0)
             if shown {
                 Button {
+                    log("Кнопка полного экрана: \(landscape ? "выйти" : "войти")")
                     ScreenTurn.fullScreen(!landscape)
                     hideLater()
                 } label: {
                     Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
                         .font(.system(size: 14, weight: .semibold))
                         .frame(width: 34, height: 34)
-                        .glass(Circle())
+                        .contentShape(Circle())
                 }
+                .glass(Circle())
+                .accessibilityLabel(landscape ? "Свернуть" : "Во весь экран")
+                .accessibilityIdentifier("player.fullScreen")
             }
         }
     }
@@ -331,14 +338,17 @@ struct PlayerControls: View {
         }
     }
 
+    /// The glass lies on the button, not inside its label, and the whole
+    /// circle takes the press: with glass in the label iOS 26 lost presses.
     private func round(_ icon: String, size: CGFloat, weight: Font.Weight = .semibold, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size * 0.42, weight: weight))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: size, height: size)
-                .glass(Circle())
+                .contentShape(Circle())
         }
+        .glass(Circle())
     }
 
     private func toggle() {

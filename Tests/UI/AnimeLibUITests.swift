@@ -30,7 +30,8 @@ final class AnimeLibUITests: XCTestCase {
         try openTitle()
         // A slow swipe from the left edge to about a third, let go: the page stays.
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
+        // The same share of a wide iPad is far enough to close the page.
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: pad ? 0.15 : 0.35, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         Thread.sleep(forTimeInterval: 1)
         attachScreenshot("cancel-swipe")
@@ -81,6 +82,58 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(playerScreen.exists, "the player screen is shown")
     }
 
+    /// The big button over the video: one press pauses and it stays paused,
+    /// pressed in the middle or near its edge, also right after a jump.
+    func testPauseButtonOnOpenPlayer() throws {
+        try openPlayer()
+        let button = app.buttons["player.playPause"].firstMatch
+        XCTAssertTrue(wait({ self.seen(button)?.label == "Пауза" }, timeout: 30), "the video plays")
+        for dx in [0.5, 0.12, 0.88] {
+            press(button, dx: dx)
+            XCTAssertTrue(wait({ self.seen(button)?.label == "Смотреть" }), "paused by a press at \(dx)")
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertEqual(seen(button)?.label, "Смотреть", "it stays paused")
+            press(button, dx: dx)
+            XCTAssertTrue(wait({ self.seen(button)?.label == "Пауза" }), "plays again by a press at \(dx)")
+        }
+        attachScreenshot("pause-open")
+    }
+
+    /// Full screen and back by the button; an iPad held sideways too.
+    func testFullScreenButton() throws {
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for side in pad ? [UIDeviceOrientation.portrait, .landscapeLeft] : [.portrait] {
+            XCUIDevice.shared.orientation = side
+            Thread.sleep(forTimeInterval: 1.5)
+            let button = app.buttons["player.fullScreen"].firstMatch
+            for (label, full) in [("Во весь экран", false), ("Свернуть", true)] {
+                XCTAssertTrue(wait({ self.seen(button, full: full)?.label == label }, timeout: 30), "the button offers «\(label)»")
+                press(button, dx: 0.5, full: full)
+                XCTAssertTrue(wait({ self.seen(button, full: !full).map { $0.label != label } ?? false }, timeout: 10), "«\(label)» worked")
+                attachScreenshot("full-\(side.rawValue)-\(label)")
+            }
+        }
+    }
+
+    /// The controls hide by themselves: a tap beside them brings them back.
+    private func showControls(_ button: XCUIElement, full: Bool = false) -> Bool {
+        if button.exists { return true }
+        playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: full ? 0.45 : 0.12)).tap()
+        return button.waitForExistence(timeout: 2)
+    }
+
+    /// The button as it is now, read at once: it can hide between two questions.
+    private func seen(_ button: XCUIElement, full: Bool = false) -> XCUIElementSnapshot? {
+        showControls(button, full: full) ? try? button.snapshot() : nil
+    }
+
+    private func press(_ button: XCUIElement, dx: Double, full: Bool = false) {
+        guard let f = seen(button, full: full)?.frame else { return XCTFail("the button is not on screen") }
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: f.minX + f.width * dx, dy: f.midY)).tap()
+    }
+
     /// The button on AirPods: the system's own play/pause command, sent the
     /// way a headset sends it, reaches the player inside the app and behind it.
     func testHeadsetButtonPausesAndPlays() throws {
@@ -94,7 +147,9 @@ final class AnimeLibUITests: XCTestCase {
         try pressHeadsetButton()
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "another one plays")
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        // An iPad may go on calling the app foreground while it plays in picture in picture.
+        let left = app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended
+        XCTAssertTrue(left || pad)
         try pressHeadsetButton()
         app.activate()
         XCTAssertTrue(play.waitForExistence(timeout: 5), "a press outside the app pauses too")
@@ -152,6 +207,9 @@ final class AnimeLibUITests: XCTestCase {
     private func isSmall(_ mini: XCUIElement) -> Bool {
         mini.exists && mini.frame.width > 0 && mini.frame.width < app.frame.width * 0.7
     }
+
+    /// By the screen: the test's own process calls itself an iPhone on an iPad.
+    private var pad: Bool { min(app.frame.width, app.frame.height) > 600 }
 
     private func wait(_ check: @escaping () -> Bool, timeout: TimeInterval = 5) -> Bool {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in check() }, object: nil)
