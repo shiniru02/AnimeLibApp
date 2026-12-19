@@ -303,13 +303,12 @@ struct TopFadeBar: View {
     }
 }
 
-/// A swipe back in progress, or let go of a moment ago. The finger lifts
+/// A swipe back in progress, until the page has settled. The finger lifts
 /// over whatever row it started on, and that row's button would fire:
 /// an episode opened by a swipe back that was let go of.
 @MainActor
 enum BackSwipe {
-    static var busyUntil = Date.distantPast
-    static var busy: Bool { Date() < busyUntil }
+    static var busy = false
 }
 
 /// The navigation bar on a pushed screen. The tabs' root screens hide it,
@@ -329,13 +328,13 @@ private struct NavBarKeeper: UIViewControllerRepresentable {
         override func viewWillDisappear(_ animated: Bool) {
             super.viewWillDisappear(animated)
             guard let nav = navigationController, let coordinator = transitionCoordinator else { return }
-            BackSwipe.busyUntil = .distantFuture
+            BackSwipe.busy = true
             coordinator.notifyWhenInteractionChanges { ctx in
                 guard ctx.isCancelled else { return }
                 DispatchQueue.main.async { nav.setNavigationBarHidden(false, animated: false) }
             }
             coordinator.animate(alongsideTransition: nil) { ctx in
-                BackSwipe.busyUntil = Date().addingTimeInterval(0.35)
+                BackSwipe.busy = false
                 guard ctx.isCancelled else { return }
                 Self.logBar(nav)
                 nav.setNavigationBarHidden(false, animated: false)
