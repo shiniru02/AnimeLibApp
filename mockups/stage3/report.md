@@ -36,4 +36,4 @@
 
 - `private(set)` (19): episode, translations, current, quality, kodikQualities, mode, subtitleText, skips, activeSkip, skipStatus, resumedAt, resumedFromSite, position, length, speed, notice, offlineItem, animeId, manualWatched
 - `private`, свойства (35): kodikPosition, kodikLength, kodikWebOnly, cues, statusObservation, stallWatch, stallReopens, candidates, candidateIndex, networkRetries, warmedSpots, networkFailed, candidateStarted, pendingSeek, settledAt, openedAt, waitingFirstFrame, markedViewed, autoSkipped, loadToken, lastRecord, lastSave, notBegunAt, autoplay, seeking, seekTarget, heldAim, seekGeneration, jumpTask, seekBufferTask, lastTickTime, rewatching, forceDirect, isRewatch, endingStart
-- `private`, функции (15): adopt, activateAudio, startCandidate, bufferState, watchStall, afterStart, resetSeekState, setActiveSkip, warmSkipTargets, findSkips, tick, record, saveSpot, setSubtitle, didEnd
+- `private`, функции (16): play, adopt, activateAudio, startCandidate, bufferState, watchStall, afterStart, resetSeekState, setActiveSkip, warmSkipTargets, findSkips, tick, record, saveSpot, setSubtitle, didEnd
