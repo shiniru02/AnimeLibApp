@@ -1,0 +1,314 @@
+{
+  "devices" : [
+    {
+      "architecture" : "x86_64",
+      "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+      "deviceName" : "iPhone 16 Pro",
+      "modelName" : "iPhone 16 Pro",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "duration" : "1m 19s",
+                      "durationInSeconds" : 79.60152399539948,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "1m 1s",
+                      "durationInSeconds" : 61.438507080078125,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "52s",
+                      "durationInSeconds" : 52.7073769569397,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1m 4s",
+                  "durationInSeconds" : 64.5824693441391,
+                  "name" : "testCollapseToMiniAndBack()",
+                  "nodeIdentifier" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "44s",
+                      "durationInSeconds" : 44.75688409805298,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "38s",
+                      "durationInSeconds" : 38.79405403137207,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "40s",
+                      "durationInSeconds" : 40.722514033317566,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "41s",
+                  "durationInSeconds" : 41.424484054247536,
+                  "name" : "testHeadsetButtonPausesAndPlays()",
+                  "nodeIdentifier" : "AnimeLibUITests/testHeadsetButtonPausesAndPlays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testHeadsetButtonPausesAndPlays",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "29s",
+                      "durationInSeconds" : 29.392397046089172,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "25s",
+                      "durationInSeconds" : 25.320584058761597,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "27s",
+                      "durationInSeconds" : 27.55343210697174,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "27s",
+                  "durationInSeconds" : 27.42213773727417,
+                  "name" : "testOpenEpisodeShowsPlayer()",
+                  "nodeIdentifier" : "AnimeLibUITests/testOpenEpisodeShowsPlayer()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "57s",
+                      "durationInSeconds" : 57.680869936943054,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "52s",
+                      "durationInSeconds" : 52.27919101715088,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "53s",
+                      "durationInSeconds" : 53.80102097988129,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "54s",
+                  "durationInSeconds" : 54.58702731132507,
+                  "name" : "testPlayerTitleOpensItsPage()",
+                  "nodeIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "duration" : "40s",
+                      "durationInSeconds" : 40.59794104099274,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "39s",
+                      "durationInSeconds" : 39.936163902282715,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "45s",
+                      "durationInSeconds" : 45.17827892303467,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "41s",
+                  "durationInSeconds" : 41.90412795543671,
+                  "name" : "testPlayerTitleOpensItsPageFromDownloads()",
+                  "nodeIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "AnimeLibUITests.swift:604: XCTAssertTrue failed - the player screen is shown",
+                          "nodeType" : "Failure Message"
+                        }
+                      ],
+                      "duration" : "30s",
+                      "durationInSeconds" : 30.247341990470886,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Failed"
+                    },
+                    {
+                      "duration" : "44s",
+                      "durationInSeconds" : 44.23101794719696,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "duration" : "41s",
+                      "durationInSeconds" : 41.017918944358826,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "details" : "2/3 (66%) passed, 1/3 (33%) failed",
+                  "duration" : "38s",
+                  "durationInSeconds" : 38.498759627342224,
+                  "name" : "testReopenRightAfterClose()",
+                  "nodeIdentifier" : "AnimeLibUITests/testReopenRightAfterClose()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "children" : [
+                    {
+                      "children" : [
+                        {
+                          "name" : "Invalid frame dimension (negative or non-finite).",
+                          "nodeType" : "Runtime Warning"
+                        }
+                      ],
+                      "duration" : "1m 13s",
+                      "durationInSeconds" : 73.37894201278687,
+                      "name" : "Repetition 1",
+                      "nodeIdentifier" : "1",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "Invalid frame dimension (negative or non-finite).",
+                          "nodeType" : "Runtime Warning"
+                        }
+                      ],
+                      "duration" : "1m 13s",
+                      "durationInSeconds" : 73.00181102752686,
+                      "name" : "Repetition 2",
+                      "nodeIdentifier" : "2",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    },
+                    {
+                      "children" : [
+                        {
+                          "name" : "Invalid frame dimension (negative or non-finite).",
+                          "nodeType" : "Runtime Warning"
+                        }
+                      ],
+                      "duration" : "1m 12s",
+                      "durationInSeconds" : 72.71788108348846,
+                      "name" : "Repetition 3",
+                      "nodeIdentifier" : "3",
+                      "nodeType" : "Repetition",
+                      "result" : "Passed"
+                    }
+                  ],
+                  "duration" : "1m 13s",
+                  "durationInSeconds" : 73.0328780412674,
+                  "name" : "testWatchedDownloadIsDeleted()",
+                  "nodeIdentifier" : "AnimeLibUITests/testWatchedDownloadIsDeleted()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testWatchedDownloadIsDeleted",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AnimeLibUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "AnimeLibUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "AnimeLib",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

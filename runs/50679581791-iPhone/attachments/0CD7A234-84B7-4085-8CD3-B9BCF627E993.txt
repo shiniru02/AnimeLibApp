@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'io.github.shiniru02.animelib'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"player.screen" IN identifiers'
