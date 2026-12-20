@@ -16,13 +16,27 @@ enum SharedFolder {
     enum Place: String { case cloud, drive, folder }
     static let placeKey = "syncPlace"
 
-    /// Before 2.47 only a picked folder was remembered.
     static var place: Place {
-        let kept = UserDefaults.standard.string(forKey: placeKey).flatMap(Place.init)
-        let hasFolder = UserDefaults.standard.data(forKey: bookmarkKey) != nil
-        if kept == .folder, !hasFolder { return .cloud }
-        return kept ?? (hasFolder ? .folder : .cloud)
+        _ = settled
+        let d = UserDefaults.standard
+        return place(kept: d.string(forKey: placeKey), hasFolder: d.data(forKey: bookmarkKey) != nil, usesCloud: false)
     }
+
+    /// Google Drive unless something else was chosen. Before 2.50 it was
+    /// iCloud, and a device whose copies already go there stays with it.
+    static func place(kept: String?, hasFolder: Bool, usesCloud: Bool) -> Place {
+        let chosen = kept.flatMap(Place.init)
+        if let chosen, chosen != .folder || hasFolder { return chosen }
+        if hasFolder { return .folder }
+        return usesCloud ? .cloud : .drive
+    }
+
+    /// Decided once, the first time it is asked for.
+    private static let settled: Void = {
+        let d = UserDefaults.standard
+        guard d.string(forKey: placeKey) == nil else { return }
+        use(place(kept: nil, hasFolder: d.data(forKey: bookmarkKey) != nil, usesCloud: d.bool(forKey: AutoBackup.sharedKey)))
+    }()
 
     static func use(_ place: Place) { UserDefaults.standard.set(place.rawValue, forKey: placeKey) }
 
