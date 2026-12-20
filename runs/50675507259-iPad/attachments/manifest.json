@@ -1,0 +1,593 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "BC58C6D6-7903-4D43-87E0-8CAE721131D6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "cancel-swipe_0_AFB74E72-13A7-463A-BBAB-461A045CF156.png",
+        "timestamp" : 1797799002.273
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCancelledBackSwipeKeepsButtons()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledBackSwipeKeepsButtons"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "3B2A6967-D851-40E2-9938-738EEB5C9796.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "cancel-zoom_0_B2EA19CF-58F5-4837-9BFA-1E69069A71B4.png",
+        "timestamp" : 1797799039.988
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCancelledZoomDismissKeepsButtons()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledZoomDismissKeepsButtons"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "6CEA1593-9B8F-4CFD-8332-5F5EC15A29F8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "mini_0_AD429D3D-5B4E-46CF-B3F7-A29B092D6B51.png",
+        "timestamp" : 1797799089.379
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "88C11AEF-E8DF-47FA-B79C-FA21F9D17950.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "elsewhere_0_E3DAAC24-7590-492C-B7DC-CDABB6BC60ED.png",
+        "timestamp" : 1797799134.334
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testDownloadWatchedElsewhereIsDeleted()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testDownloadWatchedElsewhereIsDeleted"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "A4629E26-7B20-45E7-8F85-1610FC44D2BF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "feed-12-4_0_2FD8F5B7-78B0-470C-8A06-2584438C2F6F.png",
+        "timestamp" : 1797799183.885
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "42C35024-58F9-4034-8C83-BCEE10218BB7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "feed-1324_0_FD0FF775-4030-4CE9-85C5-BAA024EE0C65.png",
+        "timestamp" : 1797799161.027
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testFeedCaptionOnlyWhileItIsToCome()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFeedCaptionOnlyWhileItIsToCome"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "84BC71D0-1AD9-42AC-8D7D-3CCE1D7CE4FB.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Element Debug Description_0_BA78106C-73B4-4F66-ACC0-622696F4CAFA.txt",
+        "timestamp" : 1797799262.196
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "8B24BDF0-0D39-45A2-90DE-D003083BC45A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Element Debug Description_0_19258F07-43F6-4A5B-865D-B9D9F339B255.txt",
+        "timestamp" : 1797799257.726
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "087619AD-69C2-4766-9710-3F384A00F735",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 08.40.46 PM",
+        "timestamp" : 1797799246.192
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "7F6B1331-8895-4FDD-A964-1364F82A9F3D",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.40.47 PM",
+        "timestamp" : 1797799247.443
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "0A8DB37D-05DD-4EBA-AF44-F52B32289144",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 08.40.40 PM",
+        "timestamp" : 1797799240.143
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "8A417362-ECE1-4DF0-8E8A-44C22EA1474A",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.40.42 PM",
+        "timestamp" : 1797799242.084
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "3C73F416-2E99-48B9-9AA1-33803F2553A5",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 08.40.24 PM",
+        "timestamp" : 1797799224.732
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "28C90F81-E3CE-4769-A52A-FEE7C991FD6E",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.40.27 PM",
+        "timestamp" : 1797799227.668
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "7C0D9BFE-7758-496D-BDC7-DBF2E967B692",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.40.10 PM",
+        "timestamp" : 1797799210.369
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "2D6B7229-642A-469D-B2AD-3466791513E1",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.39.57 PM",
+        "timestamp" : 1797799197.377
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "B37B13D7-00F5-4EB5-82B4-27F823CF847F.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 08.39.46 PM.mp4",
+        "timestamp" : 1797799186.42
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testFullScreenButton()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFullScreenButton"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "15302E71-D6F3-4D37-A811-F27F5676424C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "headset_0_D3891EBB-FE39-4B31-BFA1-6C9E7C229C76.png",
+        "timestamp" : 1797799343.046
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testHeadsetButtonPausesAndPlays()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testHeadsetButtonPausesAndPlays"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "716E3D34-7BE5-4C62-A00F-0AE24ADB8746.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "new-5_0_A6335686-B209-4C36-8B26-AFF03A66E2D7.png",
+        "timestamp" : 1797799428.6
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "44E6AEA3-85CE-457E-8FB8-B5E6229D1D86.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "new-0_0_896D85AB-F3FF-4634-8CC1-FE237693215B.png",
+        "timestamp" : 1797799404.627
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testNewOnlyForTitlesCaughtUp()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testNewOnlyForTitlesCaughtUp"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "B1F33482-700B-42AB-A457-C25495880DF7.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "player_0_64DDE44B-0178-4F3E-8A8F-97D0F1B3E9E7.png",
+        "timestamp" : 1797799470.731
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testOpenEpisodeShowsPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "279C5FBD-30C4-4FC7-B201-2E0B333CF53A",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.45.49 PM",
+        "timestamp" : 1797799549.232
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "00D10575-D3B4-46C1-A8FD-287B23103F15",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.45.31 PM",
+        "timestamp" : 1797799531.348
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "77C8EAF9-20A7-4D40-92D7-E1C57EE8EA90",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.45.20 PM",
+        "timestamp" : 1797799520.826
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "6B2A24C8-F426-4A5C-936B-54D32838514A.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 08.45.08 PM.mp4",
+        "timestamp" : 1797799508.552
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testPauseButtonOnOpenPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPauseButtonOnOpenPlayer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "DBEF3EDC-389C-404D-BC6A-4879BE2ECA79",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.46.51 PM",
+        "timestamp" : 1797799611.907
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "70C3026E-B97F-411D-A532-E3C68773CD6E",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.46.42 PM",
+        "timestamp" : 1797799602.173
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "74B14458-7FEB-43D9-8FFD-44085B594DF3",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.46.23 PM",
+        "timestamp" : 1797799583.743
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "47AF22A3-B352-4671-A378-0518F5B7BE7F.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 08.46.11 PM.mp4",
+        "timestamp" : 1797799571.109
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPage()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPage"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "8DA9EF8A-5844-4DCC-9B61-70EE89B0BDA2",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.47.41 PM",
+        "timestamp" : 1797799661.344
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "5CFBCE01-46B0-4893-AA54-FAF923E68C7B",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.47.32 PM",
+        "timestamp" : 1797799652.619
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "9E77692A-CDB4-4C99-8312-D8CA30C5C87B",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 08.47.27 PM",
+        "timestamp" : 1797799647.155
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "D6142EE7-198F-46D3-8508-2B8EC86E1ED6.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 08.47.00 PM.mp4",
+        "timestamp" : 1797799620.488
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "B2B18C79-DEC0-4DC7-AD36-A5382648DF2C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "refused-episodes_0_BED5EAD8-DD89-4ACA-9C26-4DD984CEA624.png",
+        "timestamp" : 1797799702.054
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testRefusedEpisodesAreNotNoEpisodes()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testRefusedEpisodesAreNotNoEpisodes"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "295D3100-8BF7-4F5F-BA7D-74F595F36EDB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "remove_0_749A42FF-5394-46E2-99B0-414FCC5C48FA.png",
+        "timestamp" : 1797799721.093
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testRemoveFromContinueIsUnderTheCard()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testRemoveFromContinueIsUnderTheCard"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "76E5E28A-7624-4D40-9194-40B450BDCFFC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "reopened_0_D478101E-AC65-4991-80D1-C8EE7E179020.png",
+        "timestamp" : 1797799783.536
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testReopenRightAfterClose()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "BD3498C8-17B4-44A8-A6E8-E748D49ACDD3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "season-from-player-3_0_4B8D0A00-631D-4D4B-B577-105AFC70B06C.png",
+        "timestamp" : 1797799907.373
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "5F61CABC-12FD-4E0D-B1F9-1D09CE228B95.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "season-from-player-1_0_40596861-0371-44AD-932F-0B25E9AC670A.png",
+        "timestamp" : 1797799846.477
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSeasonFromPlayerOpensAsAPage()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSeasonFromPlayerOpensAsAPage"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "DF1D51FA-7839-4548-9AC5-7F6E92BBE927.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "season-page_0_A757A35C-C245-4584-9C81-F876FF1D05FD.png",
+        "timestamp" : 1797799967.157
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "BE230C42-F24A-4FD5-BA27-DBCDAE927075.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasons-list_0_F705870C-323A-4721-B863-3C7983B71D32.png",
+        "timestamp" : 1797799958.713
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSeasonOpensAsAPage()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSeasonOpensAsAPage"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "22FFF560-700F-4008-80F9-796DC5A8009B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "soon_0_ED1F8228-0D98-4A4A-A6FD-DC73F482B55F.png",
+        "timestamp" : 1797800016.932
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSoonOnlyForTitlesCaughtUp()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSoonOnlyForTitlesCaughtUp"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "D187939A-202F-4905-B367-29800A9E3348.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "dub_0_55761D92-F576-409A-A502-58FC3DEA5DFB.png",
+        "timestamp" : 1797800058.496
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testStarredDubOnRows()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testStarredDubOnRows"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "3BF90179-B0D6-4B4D-8E46-5C31D9CB3F30.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "versions_0_108CE6FE-DB4A-45CF-8874-958A19764E8B.png",
+        "timestamp" : 1797800093.784
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "95F5032F-5C33-4A4C-9338-F3499DAE5811.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "sync-off_0_DC23D127-645E-48FA-BFBF-8A978EA67013.png",
+        "timestamp" : 1797800086.228
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "7903BEE9-7AFB-4343-B21E-06CD1C2B742D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "sync-on_0_2F208E7B-0A4D-47ED-9C3B-B873471E7303.png",
+        "timestamp" : 1797800079.713
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSyncPageHasOneSwitchAndVersions()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSyncPageHasOneSwitchAndVersions"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "A8E852E4-C2FF-4881-83F6-41E4F754B88B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "upcoming-13-1_0_54FC24B7-097A-40F6-A64D-5CA6CC0D3139.png",
+        "timestamp" : 1797800187.357
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "3EDFB606-7F26-4274-85AB-A92F82907B94.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "upcoming-12-4_0_EBF2A00A-E41A-4404-8E6A-D1C503F1103B.png",
+        "timestamp" : 1797800157.103
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "AA6A0372-A820-4962-A25D-8B7F4E688D32.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "upcoming-1324_0_A4474E1A-7EEF-4B4A-97E1-1B5E918BBAA5.png",
+        "timestamp" : 1797800128.185
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testUpcomingRowOnlyWhileItIsToCome()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testUpcomingRowOnlyWhileItIsToCome"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "EA1339E1-ECFE-4AC2-874A-03CC19E44885.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "closed_0_CEDE9CA0-A4BA-476F-B7EF-975C0EEA8024.png",
+        "timestamp" : 1797800358.452
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "D921F8CC-CF26-441D-9C25-417AA50F2418.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "next_0_064964E1-88AB-4FC6-862D-136788F42252.png",
+        "timestamp" : 1797800338.441
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "B90DC2CD-68D4-4620-B032-C6E338DF1977",
+        "deviceName" : "iPad Pro 11-inch (M4)",
+        "exportedFileName" : "927587B6-C2DF-489A-83FB-53B69AEE77E0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "saved_0_C6188146-A2D3-4019-87AD-D260712913EF.png",
+        "timestamp" : 1797800298.517
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testWatchedDownloadIsDeleted()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testWatchedDownloadIsDeleted"
+  }
+]
