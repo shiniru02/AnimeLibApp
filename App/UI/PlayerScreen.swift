@@ -273,9 +273,16 @@ struct PlayerScreen: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(model.anime.title)
-                        .font(.title3.bold())
-                        .lineLimit(2)
+                    Button { openTitle(model.anime) } label: {
+                        Text(model.anime.title)
+                            .font(.title3.bold())
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Открыть страницу тайтла")
+                    .accessibilityIdentifier("player.title")
                     Text(episodeLine)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -353,6 +360,13 @@ struct PlayerScreen: View {
             }
         }
         .padding(16)
+    }
+
+    /// The title's page in the tab under the player, which shrinks into the
+    /// small window and goes on playing.
+    private func openTitle(_ anime: Anime) {
+        TabRouter.shared.open(anime, animated: false)
+        nowPlaying.collapse()
     }
 
     private func loadRelated() async {

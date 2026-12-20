@@ -206,6 +206,41 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(playerScreen.exists, "the player screen is shown")
     }
 
+    /// The title under the video leads to its page, in the tab the player was
+    /// opened from, and never opens the same page twice.
+    func testPlayerTitleOpensItsPage() throws {
+        try openPlayer()
+        app.buttons["player.title"].tap()
+        let mini = app.descendants(matching: .any)["player.mini"]
+        XCTAssertTrue(wait({ self.isSmall(mini) }), "the player shrank into the small window")
+        XCTAssertTrue(waitHittable(titleMenu), "the title's page is under it")
+        attachScreenshot("title-from-player")
+        tapBack()
+        XCTAssertTrue(waitGone(titleMenu), "the page was there once")
+        XCTAssertTrue(waitHittable(firstCell), "back in the feed")
+        mini.tap()
+        XCTAssertTrue(wait({ !self.isSmall(mini) }), "the player opened again")
+        app.buttons["player.title"].tap()
+        XCTAssertTrue(waitHittable(titleMenu), "the page opens over the feed")
+        tapBack()
+        XCTAssertTrue(waitGone(titleMenu), "and closes into it")
+    }
+
+    func testPlayerTitleOpensItsPageFromDownloads() throws {
+        openDownloads(["-UITestSaved", "YES"])
+        let first = app.buttons[saved[0]]
+        XCTAssertTrue(waitHittable(first), "the saved episode is there")
+        first.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player screen is shown")
+        XCTAssertTrue(waitHittable(app.buttons["player.title"]), "the title can be pressed")
+        app.buttons["player.title"].tap()
+        XCTAssertTrue(waitHittable(titleMenu), "the title's page opened")
+        attachScreenshot("title-from-downloads")
+        tapBack()
+        XCTAssertTrue(waitGone(titleMenu), "it closes")
+        XCTAssertTrue(app.buttons[saved[1]].waitForExistence(timeout: 5), "back in the downloads")
+    }
+
     /// The big button over the video: one press pauses and it stays paused,
     /// pressed in the middle or near its edge, also right after a jump.
     func testPauseButtonOnOpenPlayer() throws {

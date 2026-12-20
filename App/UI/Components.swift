@@ -253,6 +253,7 @@ extension View {
                 AnimeDetailView(anime: anime, namespace: ns)
                     .navigationBarShown()
                     .logsScreen("Тайтл «\(anime.title)»")
+                    .modifier(TitleOpened(slug: anime.slug))
                     .zoomDestination(anime.slug, in: ns)
             }
             .navigationDestination(for: CatalogRoute.self) { route in

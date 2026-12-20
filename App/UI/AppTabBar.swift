@@ -276,15 +276,60 @@ struct TabBarSlide: ViewModifier, Animatable {
 final class TabRouter {
     static let shared = TabRouter()
     private var paths: [AppTab: NavigationPath] = [:]
+    /// The tab on screen.
+    @ObservationIgnored var tab = Prefs.startTab
+    /// Title pages among each tab's open pages: how deep, and whose.
+    @ObservationIgnored private var titles: [AppTab: [Int: String]] = [:]
 
     func path(_ tab: AppTab) -> Binding<NavigationPath> {
         Binding(get: { self.paths[tab] ?? NavigationPath() },
-                set: { self.paths[tab] = $0 })
+                set: { self.set($0, tab) })
+    }
+
+    private func set(_ path: NavigationPath, _ tab: AppTab) {
+        let before = paths[tab]?.count ?? 0
+        // Pages closed, or a new one in place of a closed one.
+        if path.count != before {
+            titles[tab] = titles[tab]?.filter { $0.key <= min(path.count, before) }
+        }
+        paths[tab] = path
+    }
+
+    /// Opens a title's page in the tab on screen, unless it is there already.
+    func open(_ anime: Anime, animated: Bool = true) {
+        var path = paths[tab] ?? NavigationPath()
+        guard titles[tab]?[path.count] != anime.slug else { return }
+        path.append(anime)
+        var t = Transaction()
+        t.disablesAnimations = !animated
+        withTransaction(t) { set(path, tab) }
+        titles[tab, default: [:]][path.count] = anime.slug
+    }
+
+    /// A title page has come on screen for the first time.
+    func opened(_ slug: String) {
+        guard let depth = paths[tab]?.count, depth > 0 else { return }
+        titles[tab, default: [:]][depth] = slug
     }
 
     func popToRoot(_ tab: AppTab) {
         guard let p = paths[tab], !p.isEmpty else { return }
-        paths[tab] = NavigationPath()
+        set(NavigationPath(), tab)
+    }
+}
+
+/// Tells the router whose title page it is, once: a swipe back let go early
+/// also shows the page under it.
+struct TitleOpened: ViewModifier {
+    let slug: String
+    @State private var told = false
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard !told else { return }
+            told = true
+            TabRouter.shared.opened(slug)
+        }
     }
 }
 

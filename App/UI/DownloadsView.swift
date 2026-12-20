@@ -4,6 +4,7 @@ import SwiftUI
 /// internet; what is watched offline goes to the site once it is back.
 struct DownloadsView: View {
     @State private var confirmAll = false
+    @Namespace private var ns
 
     private var dm: DownloadManager { DownloadManager.shared }
 
@@ -69,6 +70,7 @@ struct DownloadsView: View {
                 }
             }
             .background(hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
+            .animeDestinations(ns)
             .tabTitle("Скачанное", color: hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
             .toolbar {
                 if hasItems {
