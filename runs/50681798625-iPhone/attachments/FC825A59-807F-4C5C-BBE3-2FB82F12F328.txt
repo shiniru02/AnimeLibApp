@@ -1,0 +1,41 @@
+Attributes: Button, 0x10a6598f0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+Element subtree:
+ →Button, 0x10a6598f0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+Path to element:
+ →Button, 0x10a6598f0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+Query chain:
+ →Find: Target Application 'io.github.shiniru02.animelib'
+  Output: {
+    Application, 0x10c064650, pid: 78614, label: 'AnimeLib'
+  }
+  ↪︎Find: Descendants matching type Button
+    Output: {
+      Button, 0x10a663d80, {{20.0, 793.0}, {52.0, 54.0}}, identifier: 'tab.feed', label: 'Лента'
+      Button, 0x10a68b350, {{72.0, 793.0}, {81.7, 54.0}}, identifier: 'tab.library', label: 'Библиотека'
+      Button, 0x10a68b6b0, {{153.7, 793.0}, {77.3, 54.0}}, identifier: 'tab.downloads', label: 'Скачанное', Selected
+      Button, 0x10a68ba10, {{231.0, 793.0}, {77.0, 54.0}}, identifier: 'tab.settings', label: 'Настройки'
+      Button, 0x10a68bd70, {{323.0, 788.0}, {64.0, 64.0}}, identifier: 'tab.catalog', label: 'Поиск'
+      Button, 0x10a747a70, {{182.0, 661.0}, {208.0, 117.0}}, identifier: 'player.mini', label: 'Чёрный клевер 2, Серия 1'
+      Button, 0x10a786a00, {{184.0, 663.0}, {40.0, 40.0}}, identifier: 'pause.fill', label: 'Пауза'
+      Button, 0x10a7a3650, {{348.0, 663.0}, {40.0, 40.0}}, identifier: 'xmark', label: 'Закрыть плеер'
+      Button, 0x10a491820, {{283.0, 74.0}, {99.0, 20.3}}, label: 'Удалить всё'
+      Button, 0x10c0a1400, {{0.0, 923.3}, {402.0, 24.0}}, label: 'Топ просмотров, Все'
+      Button, 0x10a788590, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+      Button, 0x10a76cb80, {{16.0, 286.0}, {370.0, 84.0}}, identifier: 'download.146857', label: 'Серия 2, The Door to Hell, Studio Band · 360p · 19 КБ'
+      Button, 0x10a65f890, {{16.0, 411.0}, {250.0, 185.7}}, identifier: 'continue.card', label: 'Чёрный клевер 2, Серия 2 · следующая'
+      Button, 0x10a663900, {{278.0, 411.0}, {250.0, 185.7}}, identifier: 'continue.card', label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, Серия 1 · Тяжёлый рыцарь Эльма · осталось 21 мин'
+      Button, 0x10a7a6240, {{16.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 7.3, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+      Button, 0x10c056630, {{146.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 9.7, Чёрный клевер 2, TV Сериал'
+      Button, 0x10c059140, {{276.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 9.2, Свадьба светлячков, TV Сериал'
+      Button, 0x10c062030, {{406.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 9.2, Токийские мстители: Битва трёх небожителей, TV Сериал'
+      Button, 0x10c05eaf0, {{44.3, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Ван-Пис, TV Сериал'
+      Button, 0x10c055d40, {{210.7, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+      Button, 0x10a4a1880, {{378.7, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Чёрный клевер 2, TV Сериал'
+      Button, 0x10a4a1e20, {{548.0, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Свадьба светлячков, TV Сериал'
+      Button, 0x10a4a23c0, {{715.7, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Токийские мстители: Битва трёх небожителей, TV Сериал'
+      Button, 0x10a6871d0, {{16.0, 124.0}, {370.0, 225.0}}, label: 'Онгоинг, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, ★ 7.3 · Боевик · Фэнтези'
+    }
+    ↪︎Find: Elements matching predicate '"download.143259" IN identifiers'
+      Output: {
+        Button, 0x10a6867d0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+      }

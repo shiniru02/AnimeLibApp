@@ -1,0 +1,41 @@
+Attributes: Button, 0x10a6598f0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+Element subtree:
+ →Button, 0x10a6598f0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+Path to element:
+ →Button, 0x10a6598f0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+Query chain:
+ →Find: Target Application 'io.github.shiniru02.animelib'
+  Output: {
+    Application, 0x10c0b8bb0, pid: 78614, label: 'AnimeLib'
+  }
+  ↪︎Find: Descendants matching type Button
+    Output: {
+      Button, 0x10a49f9b0, {{20.0, 793.0}, {52.0, 54.0}}, identifier: 'tab.feed', label: 'Лента'
+      Button, 0x10a49fd10, {{72.0, 793.0}, {81.7, 54.0}}, identifier: 'tab.library', label: 'Библиотека'
+      Button, 0x10a4a0070, {{153.7, 793.0}, {77.3, 54.0}}, identifier: 'tab.downloads', label: 'Скачанное', Selected
+      Button, 0x10a4a03d0, {{231.0, 793.0}, {77.0, 54.0}}, identifier: 'tab.settings', label: 'Настройки'
+      Button, 0x10a4a0730, {{323.0, 788.0}, {64.0, 64.0}}, identifier: 'tab.catalog', label: 'Поиск'
+      Button, 0x10a49f650, {{182.0, 661.0}, {208.0, 117.0}}, identifier: 'player.mini', label: 'Чёрный клевер 2, Серия 1'
+      Button, 0x10a49f770, {{184.0, 663.0}, {40.0, 40.0}}, identifier: 'pause.fill', label: 'Пауза'
+      Button, 0x10a49f890, {{348.0, 663.0}, {40.0, 40.0}}, identifier: 'xmark', label: 'Закрыть плеер'
+      Button, 0x10a49b870, {{283.0, 74.0}, {99.0, 20.3}}, label: 'Удалить всё'
+      Button, 0x10a492900, {{0.0, 923.3}, {402.0, 24.0}}, label: 'Топ просмотров, Все'
+      Button, 0x10a49d010, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+      Button, 0x10a49dc70, {{16.0, 286.0}, {370.0, 84.0}}, identifier: 'download.146857', label: 'Серия 2, The Door to Hell, Studio Band · 360p · 19 КБ'
+      Button, 0x10c05fc70, {{16.0, 411.0}, {250.0, 185.7}}, identifier: 'continue.card', label: 'Чёрный клевер 2, Серия 2 · следующая'
+      Button, 0x10a45a180, {{278.0, 411.0}, {250.0, 185.7}}, identifier: 'continue.card', label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, Серия 1 · Тяжёлый рыцарь Эльма · осталось 21 мин'
+      Button, 0x10a491280, {{16.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 7.3, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+      Button, 0x10a491820, {{146.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 9.7, Чёрный клевер 2, TV Сериал'
+      Button, 0x10a491dc0, {{276.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 9.2, Свадьба светлячков, TV Сериал'
+      Button, 0x10a492360, {{406.0, 658.7}, {118.0, 238.7}}, identifier: 'anime.cell', label: '★ 9.2, Токийские мстители: Битва трёх небожителей, TV Сериал'
+      Button, 0x10a493200, {{44.3, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Ван-Пис, TV Сериал'
+      Button, 0x10a45f580, {{210.7, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+      Button, 0x10a45d870, {{378.7, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Чёрный клевер 2, TV Сериал'
+      Button, 0x10a49a2f0, {{548.0, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Свадьба светлячков, TV Сериал'
+      Button, 0x10a45ab80, {{715.7, 959.3}, {118.0, 238.7}}, identifier: 'anime.cell', label: 'Токийские мстители: Битва трёх небожителей, TV Сериал'
+      Button, 0x10a686fd0, {{16.0, 124.0}, {370.0, 225.0}}, label: 'Онгоинг, Свадьба светлячков, ★ 9.2 · Драма · Романтика'
+    }
+    ↪︎Find: Elements matching predicate '"download.143259" IN identifiers'
+      Output: {
+        Button, 0x10c0b31e0, {{16.0, 202.0}, {370.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Битва начинается, Studio Band · 360p · 19 КБ'
+      }

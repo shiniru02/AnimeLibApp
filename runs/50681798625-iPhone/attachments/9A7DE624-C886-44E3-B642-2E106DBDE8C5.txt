@@ -1,0 +1,27 @@
+Attributes: Button, 0x10a65d240, {{inf, inf}, {0.0, 0.0}}, identifier: 'anime.cell', label: '★ 7.3, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+Element subtree:
+ →Button, 0x10a65d240, {{inf, inf}, {0.0, 0.0}}, identifier: 'anime.cell', label: '★ 7.3, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+Path to element:
+ →Any, 0x10a65d850, {{inf, inf}, {0.0, 0.0}}
+  ↳Window, 0x10a65e8d0, {{inf, inf}, {0.0, 0.0}}
+   ↳Other, 0x10a65a140, {{inf, inf}, {0.0, 0.0}}
+    ↳Other, 0x10a65f2f0, {{inf, inf}, {0.0, 0.0}}
+     ↳Other, 0x10a660230, {{inf, inf}, {0.0, 0.0}}
+      ↳Other, 0x10a65a8f0, {{inf, inf}, {0.0, 0.0}}
+       ↳Other, 0x10a65daf0, {{inf, inf}, {0.0, 0.0}}
+        ↳Other, 0x10a65dc10, {{inf, inf}, {0.0, 0.0}}
+         ↳Other, 0x10a65dd30, {{inf, inf}, {0.0, 0.0}}
+          ↳Other, 0x10a65afa0, {{inf, inf}, {0.0, 0.0}}
+           ↳Other, 0x10a65b0c0, {{inf, inf}, {0.0, 0.0}}
+            ↳ScrollView, 0x10a65cb80, {{inf, inf}, {0.0, 0.0}}
+             ↳Other, 0x10a65cca0, {{inf, inf}, {0.0, 0.0}}
+              ↳Other, 0x10a65cdc0, {{inf, inf}, {0.0, 0.0}}
+               ↳ScrollView, 0x10a65cee0, {{inf, inf}, {0.0, 0.0}}
+                ↳Other, 0x10a65ae50, {{inf, inf}, {0.0, 0.0}}
+                 ↳Other, 0x10a65de50, {{inf, inf}, {0.0, 0.0}}
+                  ↳Button, 0x10a65d240, {{inf, inf}, {0.0, 0.0}}, identifier: 'anime.cell', label: '★ 7.3, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал'
+Query chain:
+ →Find: Target Application 'io.github.shiniru02.animelib'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"anime.cell" IN identifiers'
+      ↪︎Find: First Match
