@@ -194,12 +194,14 @@ struct PlayerScreen: View {
         // A thin line on the video's lower edge, as in YouTube: what was
         // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
-            // Full screen: the line goes away with the buttons.
-            if isNative, nowPlaying.expanded, model.length > 0,
+            // Full screen: the line goes away with the buttons. It stays on
+            // the video while it shrinks or opens, fading by the move itself.
+            if isNative, model.length > 0,
                !landscape || controlsShown || model.isScrubbing {
                 PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown)
                     .padding(.horizontal, landscape ? 44 : 0)
                     .padding(.bottom, landscape ? 26 : 0)
+                    .modifier(PlayerGeometryReader(part: .line))
                     .transition(.opacity)
             }
         }

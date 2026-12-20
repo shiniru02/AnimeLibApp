@@ -206,6 +206,77 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(playerScreen.exists, "the player screen is shown")
     }
 
+    /// The line under the video rides on its lower edge into the small window
+    /// and back, never staying behind or vanishing in place. The move is ten
+    /// times slower here, so frames in the middle of it can be read.
+    func testScrubberMovesWithTheWindow() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestSlowMotion"]
+        app.launch()
+        try openPlayer()
+        let line = app.descendants(matching: .any)["Перемотка"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30), "the video plays and its line shows")
+        // To the middle, so the watched part of the line can be seen.
+        line.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        // A short flick: the slow move does the rest of the way.
+        let video = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        let lower = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        video.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .fast, thenHoldForDuration: 0)
+        let down = middleFrames(small: true)
+        XCTAssertGreaterThan(down.onEdge, 1, "on the way down the line rides on the video")
+        XCTAssertEqual(down.apart, 0, "on the way down the line never leaves the video's lower edge")
+        XCTAssertFalse(down.back, "once faded, it doesn't come back on the way down")
+        attachScreenshot("line-mini")
+        app.descendants(matching: .any)["player.mini"].tap()
+        let up = middleFrames(small: false)
+        XCTAssertGreaterThan(up.onEdge, 1, "on the way up the line rides on the video")
+        XCTAssertEqual(up.apart, 0, "on the way up the line never leaves the video's lower edge")
+        XCTAssertFalse(up.back, "once shown, it doesn't go away on the way up")
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the line is there on the open player")
+    }
+
+    /// Reads the screen until the move ends: in how many frames the line was
+    /// on the card's lower edge, in how many it was somewhere else, and
+    /// whether it was missing in the middle of the frames it was shown in
+    /// (it may be missing only where it has faded out: late on the way down,
+    /// early on the way up).
+    private func middleFrames(small: Bool) -> (onEdge: Int, apart: Int, back: Bool) {
+        var onEdge = 0, apart = 0
+        var seen: [Bool] = []
+        var last: CGFloat = -1
+        let end = Date().addingTimeInterval(15)
+        while Date() < end {
+            guard let tree = try? app.snapshot(),
+                  let card = find(tree, id: "player.mini")?.frame else { continue }
+            // Two reads at the same size: the move is over.
+            if abs(card.width - last) < 0.5 { break }
+            last = card.width
+            guard card.width < app.frame.width - 4 else { continue }
+            if seen.count == 2 { attachScreenshot(small ? "line-down" : "line-up") }
+            guard let line = find(tree, label: "Перемотка")?.frame else { seen.append(false); continue }
+            seen.append(true)
+            if abs(line.maxY - card.maxY) < 3 && abs(line.width - card.width) < 3 {
+                onEdge += 1
+            } else {
+                apart += 1
+                print("apart: card \(card), line \(line)")
+            }
+        }
+        XCTAssertEqual(small, last < app.frame.width * 0.7, "the move ended where it should")
+        print("line in frames: \(seen.map { $0 ? "+" : "-" }.joined())")
+        let order = small ? seen : seen.reversed()
+        let back = order.drop(while: { $0 }).contains(true)
+        return (onEdge, apart, back)
+    }
+
+    private func find(_ e: XCUIElementSnapshot, id: String? = nil, label: String? = nil) -> XCUIElementSnapshot? {
+        if let id, e.identifier == id { return e }
+        if let label, e.label == label { return e }
+        for c in e.children { if let f = find(c, id: id, label: label) { return f } }
+        return nil
+    }
+
     /// The title under the video leads to its page, in the tab the player was
     /// opened from, and never opens the same page twice.
     func testPlayerTitleOpensItsPage() throws {

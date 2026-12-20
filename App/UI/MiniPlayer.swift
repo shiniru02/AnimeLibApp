@@ -57,8 +57,10 @@ final class NowPlaying {
     // No bounce on the big move: the card's size is held between open and
     // small, so an overshoot past either end would stop dead for a few
     // frames and read as a jerk at the start or the end.
-    static let open = Animation.spring(duration: 0.42, bounce: 0)
-    static let shrink = Animation.spring(duration: 0.45, bounce: 0)
+    static let open = Animation.spring(duration: 0.42, bounce: 0).speed(slowMotion)
+    static let shrink = Animation.spring(duration: 0.45, bounce: 0).speed(slowMotion)
+    /// UI tests only: ten times slower, so a frame in the middle can be checked.
+    static let slowMotion: Double = ProcessInfo.processInfo.arguments.contains("-UITestSlowMotion") ? 0.1 : 1
     static let snap = Animation.spring(duration: 0.45, bounce: 0.15)
 
     /// A spring that starts at the speed the finger let go with. Speed is
@@ -242,7 +244,7 @@ final class NowPlaying {
         FrameRate.shared.boost()
         let animation: Animation = speed == 0
             ? Self.shrink
-            : Self.spring(from: progress, to: 1, speed: speed, bounce: 0, duration: 0.45)
+            : Self.spring(from: progress, to: 1, speed: speed, bounce: 0, duration: 0.45).speed(Self.slowMotion)
         withAnimation(animation, completionCriteria: .removed) {
             expanded = false
             padFullScreen = false
@@ -456,7 +458,7 @@ struct PlayerHost: View {
 }
 
 /// Which part of the watch screen a geometry modifier moves.
-enum PlayerPart { case info, backdrop }
+enum PlayerPart { case info, backdrop, line }
 
 /// Reads the player's state where it is used, so a frame of the move only
 /// redraws the part that moves and not the whole watch screen.
@@ -489,6 +491,11 @@ struct PlayerFade: ViewModifier, Animatable {
             content
                 .opacity(infoOpacity)
                 .offset(y: sink)
+                .allowsHitTesting(p < 0.01)
+        case .line:
+            // Rides on the video's edge and gives way to the small window's own line.
+            content
+                .opacity(1 - min(max((p - 0.1) / 0.6, 0), 1))
                 .allowsHitTesting(p < 0.01)
         case .backdrop:
             content
