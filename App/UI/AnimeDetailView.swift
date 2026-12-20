@@ -805,6 +805,9 @@ struct AnimeDetailView: View {
         loads += 1
         error = nil
         let started = Date()
+        // Opened before in this launch: its description at once, the fresh
+        // one replaces it when it comes.
+        if details == nil, let kept = API.shared.keptDetails(anime.slug) { details = kept }
         async let d = API.shared.details(anime.slug)
         async let e = API.shared.episodes(anime.slug)
         async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
