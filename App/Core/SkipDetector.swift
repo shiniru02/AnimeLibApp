@@ -96,6 +96,12 @@ actor SkipDetector {
         "\(t.teamId ?? 0)-\(t.typeId ?? 0)"
     }
 
+    /// Found on another device.
+    func take(_ found: [String: [SkipSegment]]) {
+        results.merge(found) { $1 }
+        Self.saveJSON(results, "skips.json")
+    }
+
     /// Already found, without any work.
     func cached(episode: Int, translation t: Translation) -> [SkipSegment]? {
         results["\(episode)-\(Self.teamKey(t))"]
@@ -114,6 +120,7 @@ actor SkipDetector {
             if !open.isEmpty {
                 results[key] = open
                 Self.saveJSON(results, "skips.json")
+                await SyncItems.shared.changed(.skips)
             }
             return open
         }
@@ -128,6 +135,7 @@ actor SkipDetector {
         if let found, found.complete {
             results[key] = found.segments
             Self.saveJSON(results, "skips.json")
+            await SyncItems.shared.changed(.skips)
         }
         return found?.segments
     }

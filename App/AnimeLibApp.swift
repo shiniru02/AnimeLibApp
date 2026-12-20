@@ -72,6 +72,7 @@ struct RootView: View {
         .task {
             MainWatchdog.shared.start()
             SiteSync.shared.startQueue()
+            SyncItems.shared.follow()
             await Auth.shared.ensureUser()
             await KikuSync.shared.ensureProfile()
             KikuSync.shared.flushQueue()
@@ -81,6 +82,16 @@ struct RootView: View {
             // Not before the other devices' spots are known.
             await ProgressSync.shared.pull(maxAge: 30, within: 3)
             await NowPlaying.shared.prepareLastWatched()
+        }
+        // Open on two devices at once: what one changes shows up on the other.
+        .task(id: scenePhase) {
+            while scenePhase == .active, !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+                guard !Task.isCancelled else { return }
+                if SharedFolder.isDrive, GoogleAuth.shared.isConnected, SiteSync.shared.online {
+                    await ProgressSync.shared.pull(maxAge: 20)
+                }
+            }
         }
         .modifier(NameTranslationHost())
         .onChange(of: scenePhase) { _, phase in

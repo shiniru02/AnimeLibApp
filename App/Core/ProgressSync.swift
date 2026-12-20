@@ -39,6 +39,8 @@ struct ProgressFile: Codable, Sendable {
     var titles: [TitleSpot]
     /// nil: written by a version before 2.49.
     var marks: EpisodeMarks? = nil
+    /// Settings, dubs and found skips; nil: a version before 2.50.
+    var items: [String: SyncItem]? = nil
 
     /// The titles to compare spots by: where the marks come on their own,
     /// with their times, the spot's copy of one is left out.
@@ -128,15 +130,18 @@ final class ProgressSync {
     static var device: String? { UIDevice.current.identifierForVendor.map { String($0.uuidString.prefix(8)) } }
 
     /// Writes this device's file, if anything changed since the last time.
-    func push() {
+    /// `now`: it goes to Google at once even while an episode plays.
+    func push(now: Bool = false) {
         guard SharedFolder.mayBeShared, let device = Self.device else { return }
-        let revision = Store.shared.spotsRevision
+        SyncItems.shared.note()
+        let revision = Store.shared.spotsRevision + SyncItems.shared.revision
         guard written != revision else {
-            sendToDrive(device)
+            sendToDrive(device, now: now)
             return
         }
         written = revision
-        let file = ProgressFile(device: device, titles: Store.shared.spots(), marks: Store.shared.marks())
+        let file = ProgressFile(device: device, titles: Store.shared.spots(), marks: Store.shared.marks(),
+                                items: SyncItems.shared.ledger)
         // Leaving the app: the system gives a moment to finish writing.
         let task = UIApplication.shared.beginBackgroundTask(withName: "progress")
         Task {
@@ -153,7 +158,7 @@ final class ProgressSync {
                     if SharedFolder.isPicked { throw CocoaError(.fileNoSuchFile) }
                 } else {
                     lastExchange = Date()
-                    sendToDrive(device)
+                    sendToDrive(device, now: now)
                 }
             } catch {
                 written = nil
@@ -165,13 +170,13 @@ final class ProgressSync {
 
     /// The spot goes to Google at once when the watching stops (a pause, the
     /// player closed, the app left), and now and then while it goes on.
-    private func sendToDrive(_ device: String) {
+    private func sendToDrive(_ device: String, now: Bool) {
         guard SharedFolder.isDrive, GoogleAuth.shared.isConnected else { return }
         let watching = NowPlaying.shared.model?.playsOrWaits == true && UIApplication.shared.applicationState == .active
         let revision = written
         guard sentToDrive != revision else { return }
         Task {
-            if await DriveSync.shared.sendOwn(device: device, now: !watching) { sentToDrive = revision }
+            if await DriveSync.shared.sendOwn(device: device, now: now || !watching) { sentToDrive = revision }
         }
     }
 
@@ -250,6 +255,8 @@ final class ProgressSync {
         let before = Store.shared.take(fresh)
         let marked = Store.shared.takeMarks(from: files)
         if marked > 0 { log("С другого устройства: отметки серий, изменилось \(marked)") }
+        let items = SyncItems.shared.take(files.compactMap(\.items))
+        if !items.isEmpty { log("С другого устройства: настройки, озвучки и пропуски, изменилось \(items.count)") }
         for s in fresh where s.removed != true { SiteSync.shared.learnEnding(slug: s.slug, episodeId: s.episodeId) }
         guard !before.isEmpty else { return }
         for s in fresh where before[s.slug] != nil {

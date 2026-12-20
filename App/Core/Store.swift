@@ -123,6 +123,7 @@ final class Store {
         save(id, "favoriteTeam")
         if let name, !name.isEmpty { teamNames[id] = name; save(teamNames, "teamNames") }
         keepFavorite()
+        SyncItems.shared.changed(.dubs)
     }
 
     private struct KeptDub: Codable { var id: Int; var name: String? }
@@ -140,6 +141,40 @@ final class Store {
         if !t.team.isEmpty { teamNames[id] = t.team; save(teamNames, "teamNames") }
         if let favoriteTeam { save(favoriteTeam, "favoriteTeam") } else { defaults.removeObject(forKey: "favoriteTeam") }
         keepFavorite()
+        SyncItems.shared.changed(.dubs)
+    }
+
+    // MARK: Dubs for the other devices
+
+    /// The star, the dubs picked lately and the one picked for each title.
+    func dubItems() -> [String: String] {
+        var out: [String: String] = [:]
+        if let id = favoriteTeam { out["star"] = SyncItems.json(KeptDub(id: id, name: teamNames[id])) }
+        if !favoriteTeams.isEmpty { out["recent"] = SyncItems.json(favoriteTeams.map { KeptDub(id: $0, name: teamNames[$0]) }) }
+        for (slug, t) in teams { out["team:" + slug] = SyncItems.json(t) }
+        return out
+    }
+
+    /// Dubs picked or starred later on another device.
+    func takeDubs(_ items: [String: String?]) {
+        func name(_ d: KeptDub) { if let n = d.name, !n.isEmpty { teamNames[d.id] = n } }
+        for (key, v) in items {
+            if key == "star" {
+                let star: KeptDub? = SyncItems.value(v)
+                favoriteTeam = star?.id
+                if let star { name(star); save(star.id, "favoriteTeam") } else { defaults.removeObject(forKey: "favoriteTeam") }
+                keepFavorite()
+            } else if key == "recent" {
+                let list: [KeptDub] = SyncItems.value(v) ?? []
+                list.forEach(name)
+                favoriteTeams = list.map(\.id)
+                save(favoriteTeams, "favoriteTeams")
+            } else if key.hasPrefix("team:") {
+                teams[String(key.dropFirst(5))] = SyncItems.value(v)
+            }
+        }
+        save(teams, "teams")
+        save(teamNames, "teamNames")
     }
 
     /// Keeps the names of the dubs met, for the favourite dub setting.
@@ -160,7 +195,7 @@ final class Store {
     func record(anime: Anime, episode: Episode, position: Double, duration: Double, force: Bool = false,
                 endingStart: Double? = nil, history moveHistory: Bool = true, seen: Bool? = nil) {
         guard duration > 0 else { return }
-        defer { if force { persist() } }
+        defer { if force { persist(now: true) } }
         let old = progress[episode.id]
         let ending = endingStart ?? old?.endingStart
         var p = EpisodeProgress(position: position, duration: duration, endingStart: ending)
@@ -208,7 +243,7 @@ final class Store {
         }
         if !ids.isEmpty {
             spotsRevision += 1
-            persist()
+            persist(now: true)
         }
         return n
     }
@@ -229,12 +264,13 @@ final class Store {
     }
 
     /// Writes to disk; called on pause, episode change and when the player closes.
-    func persist() {
+    /// `now`: done by the user, so the other devices hear of it at once.
+    func persist(now: Bool = false) {
         save(history, "history")
         save(progress, "progress")
         save(teams, "teams")
         save(removed, "removedTitles")
-        ProgressSync.shared.push()
+        ProgressSync.shared.push(now: now)
     }
 
     // MARK: Other devices
@@ -330,6 +366,7 @@ final class Store {
             if favoriteTeams.count > 8 { favoriteTeams.removeLast(favoriteTeams.count - 8) }
             save(favoriteTeams, "favoriteTeams")
         }
+        SyncItems.shared.changed(.dubs)
     }
 
     /// What «Продолжить просмотр» shows: not taken out since it was watched.
@@ -340,7 +377,7 @@ final class Store {
         hidden[slug] = Date()
         save(hidden, "hiddenFromContinue")
         spotsRevision += 1
-        persist()
+        persist(now: true)
     }
 
     /// Titles taken out on the other devices.
@@ -355,7 +392,7 @@ final class Store {
         history.removeAll { $0.slug == slug }
         removed[slug] = Date()
         spotsRevision += 1
-        persist()
+        persist(now: true)
     }
 
     func clearHistory() {
@@ -365,7 +402,7 @@ final class Store {
         marksCleared = Date().timeIntervalSince1970
         save(marksCleared, "marksCleared")
         spotsRevision += 1
-        persist()
+        persist(now: true)
     }
 
     func restore(history: [HistoryEntry], progress: [Int: EpisodeProgress], teams: [String: TeamChoice], favoriteTeams: [Int]) {
@@ -374,6 +411,7 @@ final class Store {
         self.teams = teams
         self.favoriteTeams = favoriteTeams
         for e in history { removed[e.slug] = nil }
+        SyncItems.shared.changed(.dubs)
         spotsRevision += 1
         persist()
         save(favoriteTeams, "favoriteTeams")

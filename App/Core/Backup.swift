@@ -43,7 +43,7 @@ final class BackupManager {
     /// The folder is common to the user's devices.
     private(set) var isShared: Bool = false
 
-    private static let prefKeys = [
+    static let prefKeys = [
         Prefs.Key.apiHost,
         Prefs.Key.site,
         Prefs.Key.quality,
@@ -87,9 +87,6 @@ final class BackupManager {
         await load()
         folderChanged()
     }
-
-    /// Back to the app's own folder: in iCloud, or on the device without it.
-    func resetFolder() { use(.cloud) }
 
     func use(_ place: SharedFolder.Place) {
         if place == .cloud { SharedFolder.forget() } else { SharedFolder.use(place) }
@@ -193,7 +190,7 @@ final class BackupManager {
             return false
         }
         do {
-            try await createBackup(includeAuth: true, prefix: Self.autoPrefix)
+            try await createBackup(includeAuth: AutoBackup.includesSignIn, prefix: Self.autoPrefix)
             UserDefaults.standard.set(Date(), forKey: AutoBackup.lastKey)
             UserDefaults.standard.set(fingerprint, forKey: AutoBackup.fingerprintKey)
             pruneAuto()
@@ -228,7 +225,7 @@ final class BackupManager {
 
     /// The copy's content without its date, to tell whether anything changed.
     private func contentFingerprint() -> String? {
-        var p = makePayload(includeAuth: true)
+        var p = makePayload(includeAuth: AutoBackup.includesSignIn)
         p.createdAt = .distantPast
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys]
@@ -300,6 +297,7 @@ final class BackupManager {
             for (k, v) in malIds { merged[k] = v }
             SkipDetector.saveJSON(merged, "malids.json")
         }
+        SyncItems.shared.changed(.skips)
         log("Бэкап восстановлен: \(url.lastPathComponent) (история: \(p.history.count), прогресс: \(p.progress.count))")
     }
 
@@ -381,6 +379,9 @@ enum AutoBackup {
     /// How many automatic copies are kept (10 unless set).
     static var keep: Int { UserDefaults.standard.object(forKey: keepKey) as? Int ?? 10 }
     static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    /// The AnimeLib sign-in goes into the copies (on unless turned off).
+    static let signInKey = "backupSignIn"
+    static var includesSignIn: Bool { UserDefaults.standard.object(forKey: signInKey) as? Bool ?? true }
     /// 1, 7 or 30.
     static var periodDays: Int { UserDefaults.standard.object(forKey: periodKey) as? Int ?? 1 }
 }

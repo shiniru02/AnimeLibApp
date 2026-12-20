@@ -98,7 +98,7 @@ final class SiteSync {
     /// watched episode reads as "stopped at 23:43".
     private var lengths: [Int: Double] = [:]
     /// By episode and dub.
-    private var endings: [String: Double] = (UserDefaults.standard.dictionary(forKey: "episodeEndings") as? [String: Double]) ?? [:]
+    private(set) var endings: [String: Double] = (UserDefaults.standard.dictionary(forKey: "episodeEndings") as? [String: Double]) ?? [:]
     @ObservationIgnored private var lookups: [String: Task<Void, Never>] = [:]
     /// Episodes and dubs whose ending nobody has: not asked for again until
     /// the app is started anew.
@@ -139,9 +139,15 @@ final class SiteSync {
             from = from ?? all.compactMap { $0.ending?.from }.max()
             log("Серия \(id) остановлена на \(Timecode.display(position)): длина \(d.map { Timecode.display($0) } ?? "нет"), эндинг с \(from.map { Timecode.display($0) } ?? "нет") (\(dub?.team ?? "озвучка неизвестна"))")
             guard let from, from > 0 else { noEnding.insert(key); return }
-            endings[key] = from
-            UserDefaults.standard.set(endings, forKey: "episodeEndings")
+            takeEndings([key: from])
+            SyncItems.shared.changed(.skips)
         }
+    }
+
+    /// Found now, or on another device.
+    func takeEndings(_ found: [String: Double]) {
+        endings.merge(found) { $1 }
+        UserDefaults.standard.set(endings, forKey: "episodeEndings")
     }
 
     /// The same for the app's own spot of a title, whichever device it is from.

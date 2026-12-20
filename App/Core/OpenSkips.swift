@@ -255,6 +255,7 @@ actor OpenSkips {
                 if let sid = byName["shikimori"]["id"].int, malCache[anime.slug] == nil {
                     malCache[anime.slug] = sid
                     SkipDetector.saveJSON(malCache, "malids.json")
+                    await SyncItems.shared.changed(.skips)
                 }
                 break
             }
@@ -392,6 +393,12 @@ actor OpenSkips {
 
     // MARK: - MAL id resolution
 
+    /// Found on another device.
+    func take(_ ids: [String: Int]) {
+        malCache.merge(ids) { $1 }
+        SkipDetector.saveJSON(malCache, "malids.json")
+    }
+
     private func resolveMalId(anime: Anime) async -> Int? {
         if let cached = malCache[anime.slug] {
             return cached > 0 ? cached : nil
@@ -402,6 +409,7 @@ actor OpenSkips {
             if let id = await queryAniList(search: query) {
                 malCache[anime.slug] = id
                 SkipDetector.saveJSON(malCache, "malids.json")
+                await SyncItems.shared.changed(.skips)
                 log("AniSkip: MAL id \(id) для «\(query)»")
                 return id
             }
