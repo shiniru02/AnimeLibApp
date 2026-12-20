@@ -245,6 +245,7 @@ struct PlayerControls: View {
                     HStack(spacing: 4) {
                         RoutePicker()
                             .frame(width: 34, height: 34)
+                        subtitlesButton
                         speedMenu
                     }
                     .padding(.horizontal, 4)
@@ -318,16 +319,38 @@ struct PlayerControls: View {
             .glass(Capsule())
     }
 
-    /// «…»: a small list of speeds by the button, sized to its rows. While
-    /// it is open the controls stay on screen.
-    private var speedMenu: some View {
-        Button { menuOpen = true } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 15, weight: .bold))
+    /// Subtitles on or off; dimmed when the version has none.
+    private var subtitlesButton: some View {
+        Button {
+            model.toggleSubtitles()
+            hideLater()
+        } label: {
+            Image(systemName: model.subtitlesOn ? "captions.bubble.fill" : "captions.bubble")
+                .font(.system(size: 15, weight: .semibold))
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
         }
+        .disabled(model.cues.isEmpty)
+        .opacity(model.cues.isEmpty ? 0.4 : 1)
+        .accessibilityLabel(model.subtitlesOn ? "Выключить субтитры" : "Включить субтитры")
+        .accessibilityIdentifier("player.subtitles")
+    }
+
+    /// The speed now, e.g. «1×»: a small list of speeds by the button, sized
+    /// to its rows. While it is open the controls stay on screen.
+    private var speedMenu: some View {
+        Button { menuOpen = true } label: {
+            Text("\(model.speed.formatted())×")
+                .font(.system(size: 14, weight: .bold).monospacedDigit())
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minWidth: 34, minHeight: 34)
+                .contentShape(Rectangle())
+        }
         .accessibilityLabel("Скорость")
+        .accessibilityValue("\(model.speed.formatted())×")
+        .accessibilityIdentifier("player.speed")
         .background {
             PlainPopover(isPresented: $menuOpen, size: SpeedList.size) {
                 SpeedList(model: model) { menuOpen = false }

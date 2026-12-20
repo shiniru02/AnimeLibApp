@@ -48,7 +48,7 @@ final class PlayerModel {
     var skipStatus: SkipStatus = .none
 
     /// Subtitles show by themselves when the picked version has them (Settings can turn them off).
-    var subtitlesOn: Bool { Prefs.subtitles }
+    var subtitlesOn = Prefs.subtitles
     /// Where this episode started from, for the line under the title.
     var resumedAt: Double?
     var resumedFromSite = false

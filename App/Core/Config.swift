@@ -106,8 +106,8 @@ enum Prefs {
     /// The same over mobile data (it reads a few minutes of sound per episode).
     static var detectSkipsCellular: Bool { UserDefaults.standard.bool(forKey: Key.detectSkipsCellular) }
     static var markViewed: Bool { UserDefaults.standard.object(forKey: Key.markViewed) as? Bool ?? true }
-    /// Site subtitle files are always drawn when a version has them.
-    static var subtitles: Bool { true }
+    /// Site subtitle files are drawn when a version has them, unless turned off in the player.
+    static var subtitles: Bool { UserDefaults.standard.object(forKey: Key.subtitles) as? Bool ?? true }
     static var autoNext: Bool { UserDefaults.standard.object(forKey: Key.autoNext) as? Bool ?? true }
     /// Picture in picture when leaving the app (on unless turned off).
     static var pip: Bool { UserDefaults.standard.object(forKey: Key.pip) as? Bool ?? true }

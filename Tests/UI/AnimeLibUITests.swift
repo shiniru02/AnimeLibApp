@@ -377,6 +377,32 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("pause-open")
     }
 
+    /// Top right over the video, right to left: speed, subtitles, AirPlay.
+    func testSpeedAndSubtitlesButtons() throws {
+        try openPlayer()
+        let speed = app.buttons["player.speed"].firstMatch
+        let subs = app.buttons["player.subtitles"].firstMatch
+        var shot: (speed: CGRect, subs: CGRect)?
+        XCTAssertTrue(wait({
+            guard self.showControls(speed), let a = try? speed.snapshot(), let b = try? subs.snapshot() else { return false }
+            shot = (a.frame, b.frame)
+            return true
+        }, timeout: 30), "both buttons are on the video")
+        attachScreenshot("speed-subtitles")
+        let f = try XCTUnwrap(shot)
+        XCTAssertGreaterThan(f.speed.minX, f.subs.maxX - 1, "speed is the rightmost one")
+        XCTAssertEqual(f.speed.midY, f.subs.midY, accuracy: 2, "in one row")
+        XCTAssertEqual(speed.label, "Скорость")
+        // The speed list opens from it and shows the speed on the button.
+        speed.tap()
+        let fast = app.buttons["1,5×"].exists ? app.buttons["1,5×"] : app.buttons["1.5×"]
+        XCTAssertTrue(fast.waitForExistence(timeout: 3), "the speed list opened")
+        fast.tap()
+        XCTAssertTrue(wait({ self.showControls(speed) && ["1,5×", "1.5×"].contains(self.seen(speed)?.value as? String ?? "") },
+                           timeout: 10), "the button shows the new speed")
+        attachScreenshot("speed-1.5")
+    }
+
     /// Full screen and back by the button; an iPad held sideways too.
     func testFullScreenButton() throws {
         try openPlayer()

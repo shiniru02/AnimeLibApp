@@ -159,6 +159,14 @@ extension PlayerModel {
         kodikQualities = Set(links.keys).union(kodikQualities).sorted(by: >)
     }
 
+    /// The subtitles button over the video; remembered for the next episodes.
+    func toggleSubtitles() {
+        subtitlesOn.toggle()
+        UserDefaults.standard.set(subtitlesOn, forKey: Prefs.Key.subtitles)
+        log("Субтитры: \(subtitlesOn ? "включены" : "выключены")")
+        setSubtitle(subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: playerTime, in: cues) : nil)
+    }
+
     private func loadSubtitles(_ t: Translation) async {
         if let d = offlineItem, d.translation.id == t.id, let url = DownloadManager.shared.subtitleURL(d),
            let data = try? Data(contentsOf: url) {
