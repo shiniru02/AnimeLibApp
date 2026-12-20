@@ -245,13 +245,16 @@ final class AnimeLibUITests: XCTestCase {
         var onEdge = 0, apart = 0
         var seen: [Bool] = []
         var last: CGFloat = -1, first: CGFloat = -1
+        var still = Date()
         let end = Date().addingTimeInterval(15)
         while Date() < end {
             guard let tree = try? app.snapshot(),
                   let card = find(tree, id: "player.mini")?.frame else { continue }
             if first < 0 { first = card.width }
-            // Two reads at the same size once it has started: the move is over.
-            if abs(card.width - first) >= 0.5, abs(card.width - last) < 0.5 { break }
+            // The same size for a second once it has started: the move is
+            // over (the slow spring barely moves just after the finger lifts).
+            if abs(card.width - last) >= 0.5 { still = Date() }
+            if abs(card.width - first) >= 0.5, Date().timeIntervalSince(still) > 1 { break }
             last = card.width
             guard card.width < app.frame.width - 4 else { continue }
             if seen.count == 2 { attachScreenshot(small ? "line-down" : "line-up") }
