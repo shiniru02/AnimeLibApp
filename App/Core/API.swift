@@ -222,12 +222,25 @@ final class API {
         return items
     }
 
+    private static let detailFields = ["summary", "releaseDate", "background", "episodes_count", "otherNames", "teams", "genres"]
+
     func details(_ slug: String) async throws -> AnimeDetails {
-        let fields = ["summary", "releaseDate", "background", "episodes_count", "otherNames", "teams", "genres"]
         // shikimori_href comes without asking; asking for it is refused with 422.
-        let json = try await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) })
+        let json = try await call("/anime/\(slug)", query: Self.detailFields.map { ("fields[]", $0) })
         guard let d = AnimeDetails(json.data) else { throw APIError(status: 0, message: "Не удалось прочитать тайтл") }
         return d
+    }
+
+    /// The title's page as it came last in this launch, to show at once
+    /// while it is asked again.
+    func keptDetails(_ slug: String) -> AnimeDetails? {
+        let target = url("/anime/\(slug)", Self.detailFields.map { ("fields[]", $0) }).absoluteString
+        for who in ["+ ", "- "] {
+            if let data = answers.get(who + target), let json = try? JSON.parse(data), let d = AnimeDetails(json.data) {
+                return d
+            }
+        }
+        return nil
     }
 
     func kikuTitleMeta(_ slug: String) async -> KikuTitleMeta? {

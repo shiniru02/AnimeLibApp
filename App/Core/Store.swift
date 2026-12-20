@@ -453,8 +453,21 @@ final class Store {
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
+    /// Written off the main thread, one after another in the order asked:
+    /// the whole history and every episode's spot were encoded on it every
+    /// 20 seconds of watching. Leaving the app waits for them (`finishSaving`).
+    private let saving = DispatchQueue(label: "store-save", qos: .utility)
+
     private func save<T: Encodable>(_ value: T, _ key: String) {
-        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+        let defaults = defaults
+        saving.async {
+            if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+        }
+    }
+
+    /// Everything asked to be saved is in the settings once this returns.
+    func finishSaving() {
+        saving.sync {}
     }
 }
 

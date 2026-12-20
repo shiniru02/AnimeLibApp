@@ -275,15 +275,23 @@ struct FeedView: View {
 
     // MARK: Loading
 
-    /// Rows load one after another: four parallel requests at launch
-    /// sometimes left the later rows waiting forever.
+    /// Two at once: «Новые серии» beside the other rows, which load one
+    /// after another. Four parallel requests at launch once left the later
+    /// rows waiting forever; the site's queue now keeps it to its limit.
     private func loadAll() async {
-        if !loadedUpdates { await loadUpdates() }
-        await loadAiring()
-        for sort in Self.sorts where !loaded.contains(sort) {
-            await load(sort)
-            if Task.isCancelled { return }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { @MainActor in
+                if !loadedUpdates { await loadUpdates() }
+            }
+            group.addTask { @MainActor in
+                await loadAiring()
+                for sort in Self.sorts where !loaded.contains(sort) {
+                    await load(sort)
+                    if Task.isCancelled { return }
+                }
+            }
         }
+        if Task.isCancelled { return }
         FeedCache.save(rows: rows, collections: nil, updates: updates, heroes: heroes, airing: airing)
         // Little signs on the covers: they give way to what the user opens.
         await SitePriority.background {
