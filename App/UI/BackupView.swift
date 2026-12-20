@@ -54,7 +54,7 @@ struct BackupView: View {
             } header: {
                 Text("Резервные копии")
             } footer: {
-                Text("Снимок всех данных на случай, если нужно вернуться назад. Создаётся при открытии приложения, если ничего не изменилось — пропускается. Ручные копии не удаляются.")
+                Text("Создаются при открытии приложения, если что-то изменилось. Ручные не удаляются.")
             }
             .onChange(of: autoBackup) { _, on in if on { manager.autoBackupIfDue() } }
 
@@ -117,7 +117,7 @@ struct BackupView: View {
         }
         .tint(.accentColor)
         .tabBarRoom()
-        .navigationTitle("Полная синхронизация")
+        .navigationTitle("Синхронизация")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarShown()
         .logsScreen("Резервные копии")
@@ -180,7 +180,7 @@ struct BackupView: View {
         })
     }
 
-    private static let shared = "Синхронизируются история, место просмотра, отметки серий, озвучки, найденные опенинги и эндинги, настройки и резервные копии. Скачанные серии и вход в аккаунт AnimeLib у каждого устройства свои."
+    private static let shared = "История, отметки, озвучки, опенинги и эндинги, настройки."
 
     private var placeNote: String {
         switch manager.place {
@@ -192,11 +192,11 @@ struct BackupView: View {
         case .drive where GoogleClient.id == nil:
             return "Вход через Google пока не подключён в этой версии AnimeLib. Всё остаётся на устройстве."
         case .drive where !GoogleAuth.shared.isConnected:
-            return "Войдите в Google, и всё станет общим для ваших устройств. Пока входа нет, данные и копии остаются на этом устройстве. " + Self.shared
+            return "Пока нет входа, всё хранится на этом устройстве."
         case .drive:
-            return Self.shared + " Войдите в один и тот же аккаунт на каждом устройстве. Всё лежит в скрытой папке приложения, других ваших файлов на Google Drive AnimeLib не видит."
+            return Self.shared + " На всех устройствах нужен один аккаунт Google."
         case .folder:
-            return Self.shared + " Выберите одну и ту же папку на каждом устройстве."
+            return Self.shared + " На всех устройствах нужна одна папка."
         }
     }
 
