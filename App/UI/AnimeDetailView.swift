@@ -144,7 +144,7 @@ struct AnimeDetailView: View {
                     facts
                         .padding(.bottom, releaseShown ? 6 : 10)
                     if let total = details?.plannedEpisodes, releaseShown {
-                        releaseBar(out: episodes.count, total: total)
+                        releaseCount(out: episodes.count, total: total)
                             .padding(.bottom, 10)
                     }
                     actionButtons
@@ -205,23 +205,12 @@ struct AnimeDetailView: View {
         return total > episodes.count
     }
 
-    /// How much of the season is out: a thin bar and «Вышло 11 из 26».
-    private func releaseBar(out: Int, total: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color(uiColor: .tertiarySystemFill))
-                    Capsule().fill(Color.accentColor)
-                        .frame(width: g.size.width * min(Double(out) / Double(max(total, 1)), 1))
-                }
-            }
-            .frame(height: 4)
-            Text("Вышло \(out) из \(total)")
-                .font(.meta)
-                .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Вышло \(out) серий из \(total)")
+    /// How much of the season is out: «Вышло 11 из 26».
+    private func releaseCount(out: Int, total: Int) -> some View {
+        Text("Вышло \(out) из \(total)")
+            .font(.meta)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Вышло \(out) серий из \(total)")
     }
 
     /// «20 октября 1999 г.» → «1999».
