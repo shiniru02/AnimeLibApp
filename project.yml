@@ -66,6 +66,8 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).downloads.*"]
         # Download progress as a Live Activity (Dynamic Island, lock screen).
         NSSupportsLiveActivities: true
+        # The «Чаще обновлять» switch in the app's Live Activities settings.
+        NSSupportsLiveActivitiesFrequentUpdates: true
         # Animations at 120 Hz on ProMotion iPhones (iOS keeps apps at 60 without it).
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
