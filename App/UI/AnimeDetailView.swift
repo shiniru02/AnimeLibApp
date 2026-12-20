@@ -799,6 +799,7 @@ struct AnimeDetailView: View {
         loading = true
         loads += 1
         error = nil
+        let started = Date()
         async let d = API.shared.details(anime.slug)
         async let e = API.shared.episodes(anime.slug)
         async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
@@ -830,6 +831,7 @@ struct AnimeDetailView: View {
             }
             // A long list appears at once, without animating every row.
             if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
+            log("Тайтл \(anime.slug): серии показаны через \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             prepareNext()
             // The seasons for the player, found while the page is read.
             Task {

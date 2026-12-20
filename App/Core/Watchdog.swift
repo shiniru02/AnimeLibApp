@@ -1,8 +1,10 @@
 import Foundation
+import UIKit
 
 /// Notices when the app stops responding and writes it to the log with the
 /// last steps the player took, so a freeze leaves a trace even if the app
-/// has to be closed by hand.
+/// has to be closed by hand. Short hitches (a quarter of a second and up)
+/// go to the log too, one line at most every few seconds.
 final class MainWatchdog: @unchecked Sendable {
     static let shared = MainWatchdog()
 
@@ -11,6 +13,9 @@ final class MainWatchdog: @unchecked Sendable {
     private var steps: [String] = []
     private var frozen = false
     private var running = false
+    /// When the question now waiting for the main thread was sent.
+    private var askedAt: Date?
+    private var hitchLoggedAt = Date.distantPast
 
     /// Remembers a step (kept in memory; written out only on a freeze).
     func mark(_ step: String) {
@@ -34,17 +39,23 @@ final class MainWatchdog: @unchecked Sendable {
 
     private func loop() {
         while true {
-            DispatchQueue.main.async { [weak self] in self?.answered() }
-            Thread.sleep(forTimeInterval: 1)
+            // A new question only once the last one was answered: a hung
+            // main thread doesn't pile them up.
+            lock.lock()
+            let ask = askedAt == nil
+            if ask { askedAt = Date() }
+            lock.unlock()
+            if ask { DispatchQueue.main.async { [weak self] in self?.answered() } }
+            Thread.sleep(forTimeInterval: 0.2)
             lock.lock()
             let gap = Date().timeIntervalSince(lastAnswer)
             let wasFrozen = frozen
             let recent = steps
             if gap > 3 { frozen = true }
             lock.unlock()
-            // This thread wakes every second; a gap far longer than that at
-            // the first look means the whole app was paused by iOS (in the
-            // background), not that the screen hung.
+            // This thread wakes five times a second; a gap far longer than
+            // that at the first look means the whole app was paused by iOS
+            // (in the background), not that the screen hung.
             if gap > 6, !wasFrozen {
                 lock.lock()
                 lastAnswer = Date()
@@ -59,13 +70,23 @@ final class MainWatchdog: @unchecked Sendable {
     }
 
     private func answered() {
+        let now = Date()
         lock.lock()
-        let gap = Date().timeIntervalSince(lastAnswer)
+        let gap = now.timeIntervalSince(lastAnswer)
+        let wait = askedAt.map { now.timeIntervalSince($0) } ?? 0
         let wasFrozen = frozen
-        lastAnswer = Date()
+        lastAnswer = now
+        askedAt = nil
         frozen = false
+        let quiet = now.timeIntervalSince(hitchLoggedAt) > 5
+        let hitch = !wasFrozen && wait >= 0.25 && wait < 3 && quiet
+        if hitch { hitchLoggedAt = now }
         lock.unlock()
         if wasFrozen { log("Приложение снова отвечает (стояло около \(Int(gap)) с)") }
+        // Only on screen: coming back from the background is no hitch.
+        if hitch, UIApplication.shared.applicationState == .active {
+            log("Подтормаживание: экран не отвечал \(String(format: "%.2f", wait)) с")
+        }
     }
 }
 
