@@ -376,7 +376,10 @@ struct AnimeDetailView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(30)
             }
 
-            if !loading, !episodes.isEmpty, visible.isEmpty {
+            // Worked out once per redraw: a long series (1000+ episodes)
+            // was filtered again for each use.
+            let list = visible
+            if !loading, !episodes.isEmpty, list.isEmpty {
                 Text(order.empty)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -388,7 +391,7 @@ struct AnimeDetailView: View {
             let seasons = multiSeason
             let upcoming = upcoming.flatMap { UpcomingRule.isComing($0, episodes: episodes) ? $0 : nil }
             if order == .newest, let upcoming { upcomingRow(upcoming) }
-            ForEach(visible) { ep in
+            ForEach(list) { ep in
                 VStack(spacing: 0) {
                     episodeButton(ep, line: line, seasons: seasons)
                     Divider().padding(.leading, 16)
