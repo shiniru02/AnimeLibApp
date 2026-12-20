@@ -256,7 +256,7 @@ final class SiteSync {
         if let last = localEntry, let i = episodes.firstIndex(where: { $0.id == last.episodeId }) {
             let watched = Store.shared.progress[last.episodeId]?.watched ?? false
             if watched {
-                fromLocal = i + 1 < episodes.count ? (episodes[i + 1], 0) : (episodes[i], 0)
+                fromLocal = (Self.following(i, in: episodes), 0)
             } else {
                 fromLocal = (episodes[i], last.position)
             }
@@ -267,14 +267,19 @@ final class SiteSync {
                 // The site keeps the last episode at its very end when there
                 // is no next one yet: that one is watched, not to resume.
                 if let id = b.episodeId, isPlayedOut(id, at: b.position) {
-                    let ep = i + 1 < episodes.count ? episodes[i + 1] : episodes[i]
-                    return (episode: ep, position: 0, fromSite: true)
+                    return (episode: Self.following(i, in: episodes), position: 0, fromSite: true)
                 }
                 return (episode: episodes[i], position: b.position, fromSite: true)
             }
         }
         if let fromLocal { return (episode: fromLocal.0, position: fromLocal.1, fromSite: false) }
         return nil
+    }
+
+    /// The episode to go on with after a watched one: the next not marked yet
+    /// (the mark may come from another device), or the last one out.
+    private static func following(_ i: Int, in episodes: [Episode]) -> Episode {
+        episodes[(i + 1)...].first { Store.shared.progress[$0.id]?.watched != true } ?? episodes[episodes.count - 1]
     }
 
     /// The episode's length as far as the app knows it: from playing it, or

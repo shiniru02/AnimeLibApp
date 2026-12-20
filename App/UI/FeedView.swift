@@ -83,6 +83,10 @@ struct FeedView: View {
         .onChange(of: store.history.count) { _, _ in
             Task { await SitePriority.background { await loadNotStarted() } }
         }
+        // Marks from another device: «N новых» counts them.
+        .onChange(of: store.marksTaken) { _, _ in
+            Task { await SitePriority.background { await loadFresh(); await loadNotStarted() } }
+        }
     }
 
     // MARK: Rows

@@ -24,12 +24,28 @@ struct TitleSpot: Codable, Equatable, Sendable {
     var hidden: Date?
 }
 
+/// Which episodes are marked watched and which were unmarked by hand, each
+/// with when (seconds since 1970; 0: before 2.49, the time isn't known).
+struct EpisodeMarks: Codable, Equatable, Sendable {
+    var watched: [Int: Double] = [:]
+    var unwatched: [Int: Double] = [:]
+}
+
 /// One device's file in the shared folder. Each device writes only its own
 /// and reads all, so two devices never overwrite each other.
 struct ProgressFile: Codable, Sendable {
     var version = 1
     var device: String
     var titles: [TitleSpot]
+    /// nil: written by a version before 2.49.
+    var marks: EpisodeMarks? = nil
+
+    /// The titles to compare spots by: where the marks come on their own,
+    /// with their times, the spot's copy of one is left out.
+    var spots: [TitleSpot] {
+        guard marks != nil else { return titles }
+        return titles.map { var s = $0; s.seen = nil; return s }
+    }
 
     static func encode(_ file: ProgressFile) throws -> Data {
         let enc = JSONEncoder()
@@ -52,13 +68,31 @@ enum SpotMerge {
         var best: [String: Date] = [:]
         for s in local { best[s.slug] = max(best[s.slug] ?? .distantPast, s.updated) }
         var won: [String: TitleSpot] = [:]
-        for s in files.flatMap(\.titles) {
+        for s in files.flatMap(\.spots) {
             // A rounding of the time is not a fresher spot.
             if let b = best[s.slug], s.updated.timeIntervalSince(b) < 0.01 { continue }
             best[s.slug] = s.updated
             won[s.slug] = s
         }
         return won.values.sorted { $0.updated > $1.updated }
+    }
+
+    /// The latest mark of every episode among the other devices.
+    static func marks(in files: [ProgressFile]) -> [Int: (watched: Bool, at: Double)] {
+        var best: [Int: (watched: Bool, at: Double)] = [:]
+        for m in files.compactMap(\.marks) {
+            for (id, at) in m.unwatched where at > best[id]?.at ?? -1 { best[id] = (false, at) }
+            for (id, at) in m.watched where at >= best[id]?.at ?? -1 { best[id] = (true, at) }
+        }
+        return best
+    }
+
+    /// Whether another device's mark replaces the one here: the later one
+    /// does. One with no time only fills in an episode with no mark at all.
+    static func wins(_ m: (watched: Bool, at: Double), over mine: Bool?, at: Double?, cleared: Double = 0) -> Bool {
+        if cleared > 0, m.at <= cleared { return false }
+        if m.at <= 0 { return m.watched && mine == nil }
+        return mine == nil || m.at > (at ?? 0) + 0.01
     }
 
     /// When each title was last taken out of «Продолжить просмотр», here or
@@ -102,7 +136,7 @@ final class ProgressSync {
             return
         }
         written = revision
-        let file = ProgressFile(device: device, titles: Store.shared.spots())
+        let file = ProgressFile(device: device, titles: Store.shared.spots(), marks: Store.shared.marks())
         // Leaving the app: the system gives a moment to finish writing.
         let task = UIApplication.shared.beginBackgroundTask(withName: "progress")
         Task {
@@ -214,6 +248,8 @@ final class ProgressSync {
         Store.shared.takeHidden(from: files)
         let fresh = SpotMerge.fresher(than: Store.shared.spots(), in: files)
         let before = Store.shared.take(fresh)
+        let marked = Store.shared.takeMarks(from: files)
+        if marked > 0 { log("С другого устройства: отметки серий, изменилось \(marked)") }
         for s in fresh where s.removed != true { SiteSync.shared.learnEnding(slug: s.slug, episodeId: s.episodeId) }
         guard !before.isEmpty else { return }
         for s in fresh where before[s.slug] != nil {

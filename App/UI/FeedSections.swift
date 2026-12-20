@@ -247,7 +247,7 @@ struct ContinueWatchingRow: View {
     @State private var opening: String?
     /// For an episode seen to the end: the next one (nil: there is none yet,
     /// the card goes away).
-    @State private var next: [String: Episode?] = [:]
+    @State private var next: [Int: Episode?] = [:]
 
     /// Seen to the end, by the same rule as the title page and the player:
     /// from the ending's start, or the last seconds.
@@ -264,7 +264,7 @@ struct ContinueWatchingRow: View {
     private var cards: [HistoryEntry] {
         entries.compactMap { e in
             guard Self.finished(e) else { return e }
-            guard let found = next[e.slug] else { return e }   // still looking
+            guard let found = next[e.episodeId] else { return e }   // still looking
             guard let ep = found else { return nil }
             var n = e
             n.episodeId = ep.id
@@ -293,16 +293,17 @@ struct ContinueWatchingRow: View {
             .padding(.horizontal, 16)
         }
         // Marking an episode watched looks for the next one at once.
-        .task(id: entries.map { "\($0.episodeId)\(Self.finished($0))" }) { await findNext() }
+        .task(id: entries.map { "\($0.episodeId)\(Self.finished($0))" } + ["\(Store.shared.marksTaken)"]) { await findNext() }
     }
 
     private func findNext() async {
         for e in entries { SiteSync.shared.learnEnding(slug: e.slug, episodeId: e.episodeId) }
-        for e in entries where Self.finished(e) && next[e.slug] == nil {
+        for e in entries where Self.finished(e) {
             guard let episodes = try? await SitePriority.background({ try await API.shared.episodes(e.slug) }),
                   let i = episodes.firstIndex(where: { $0.id == e.episodeId }) else { continue }
-            let following: Episode? = i + 1 < episodes.count ? episodes[i + 1] : nil
-            withAnimation { next[e.slug] = .some(following) }
+            // The next one not marked yet: the mark may come from another device.
+            let following = episodes[(i + 1)...].first { Store.shared.progress[$0.id]?.watched != true }
+            if next[e.episodeId] != .some(following) { withAnimation { next[e.episodeId] = .some(following) } }
         }
     }
 
@@ -343,8 +344,13 @@ struct ContinueWatchingRow: View {
         .contentShape(Rectangle())
     }
 
+    /// A card that turned into the episode after the one seen to the end.
+    private func isNext(_ e: HistoryEntry) -> Bool {
+        e.duration == 0 && e.position == 0 && next.values.contains { $0?.id == e.episodeId }
+    }
+
     private func subtitle(_ e: HistoryEntry) -> String {
-        if e.duration == 0, e.position == 0, next[e.slug] != nil { return "\(e.episodeLabel) · следующая" }
+        if isNext(e) { return "\(e.episodeLabel) · следующая" }
         if Self.finished(e) { return "\(e.episodeLabel) просмотрена" }
         let left = max(Int(((e.duration - e.position) / 60).rounded()), 1)
         return e.duration > 0 ? "\(e.episodeLabel) · осталось \(left) мин" : e.episodeLabel
@@ -362,7 +368,7 @@ struct ContinueWatchingRow: View {
             await site
             await shared
             // A card that turned into the next episode starts that one.
-            let start = (next[e.slug] != nil ? episodes.first { $0.id == e.episodeId } : nil)
+            let start = (isNext(e) ? episodes.first { $0.id == e.episodeId } : nil)
                 ?? SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode
                 ?? episodes.first { $0.id == e.episodeId } ?? episodes[0]
             NowPlaying.shared.open(anime: e.anime, episodes: episodes, start: start)

@@ -29,11 +29,16 @@ struct EpisodeProgress: Codable, Hashable {
     /// Seen to the end once: it stays watched while it is watched again.
     /// false: the mark was taken off by hand.
     var seen: Bool? = nil
+    /// When the mark was last set or taken off (seconds since 1970), for the
+    /// other devices; nil: before 2.49.
+    var markedAt: Double? = nil
     var fraction: Double { duration > 0 ? min(position / duration, 1) : 0 }
     var finished: Bool { WatchRule.isFinished(position: position, duration: duration, endingStart: endingStart) }
     var watched: Bool { seen == true || finished }
     /// Unmarked by hand and not seen to the end since.
     var unmarked: Bool { seen == false && !finished }
+    /// true: watched, false: taken off by hand, nil: neither.
+    var mark: Bool? { watched ? true : (unmarked ? false : nil) }
 }
 
 /// When an episode counts as watched: once only the ending is left.
@@ -79,12 +84,17 @@ final class Store {
     private(set) var hidden: [String: Date] = [:]
     /// Grows with every change of a title's spot made here.
     @ObservationIgnored private(set) var spotsRevision = 0
+    /// Grows when marks from another device changed something here.
+    private(set) var marksTaken = 0
+    /// Everything was cleared then: older marks of other devices stay out.
+    @ObservationIgnored private var marksCleared = 0.0
 
     private let defaults = UserDefaults.standard
 
     private init() {
         removed = load("removedTitles") ?? [:]
         hidden = load("hiddenFromContinue") ?? [:]
+        marksCleared = load("marksCleared") ?? 0
         history = load("history") ?? []
         progress = load("progress") ?? [:]
         teams = load("teams") ?? [:]
@@ -154,7 +164,14 @@ final class Store {
         let old = progress[episode.id]
         let ending = endingStart ?? old?.endingStart
         var p = EpisodeProgress(position: position, duration: duration, endingStart: ending)
-        p.seen = seen ?? (p.finished || old?.seen == true ? true : old?.seen)
+        p.seen = seen ?? (p.finished || old?.watched == true ? true : old?.seen)
+        p.markedAt = old?.markedAt
+        // Marked, unmarked, or seen to the end again: the other devices hear
+        // of it, also when the title's spot stays where it is.
+        if p.mark != nil, seen != nil || p.mark != old?.mark || (p.finished && old?.finished != true) {
+            p.markedAt = Date().timeIntervalSince1970
+            spotsRevision += 1
+        }
         progress[episode.id] = p
         if p.watched, old?.watched != true { DownloadManager.shared.watched(episode.id) }
         guard moveHistory else { return }
@@ -175,18 +192,24 @@ final class Store {
     }
 
     /// The mark taken off these episodes, back to the start; returns how
-    /// many had one here.
+    /// many had one here. One watched by the site's spot only gets a record
+    /// too, so that the other devices take its mark off as well.
     @discardableResult
     func unmark(_ ids: [Int]) -> Int {
         var n = 0
+        let now = Date().timeIntervalSince1970
         for id in ids {
-            guard var p = progress[id] else { continue }
+            var p = progress[id] ?? EpisodeProgress(position: 0, duration: 0)
             if p.watched || p.position > 0 { n += 1 }
             p.position = 0
             p.seen = false
+            p.markedAt = now
             progress[id] = p
         }
-        if n > 0 { persist() }
+        if !ids.isEmpty {
+            spotsRevision += 1
+            persist()
+        }
         return n
     }
 
@@ -194,8 +217,12 @@ final class Store {
     func learnEnding(_ id: Int, from: Double) {
         // Unmarked by hand: it stays so until it is watched on.
         guard var p = progress[id], p.endingStart != from, p.seen != false else { return }
+        let was = p.mark
         p.endingStart = from
-        if p.finished { p.seen = true }
+        if p.finished, p.seen != true {
+            p.seen = true
+            if was != true { p.markedAt = Date().timeIntervalSince1970 }
+        }
         progress[id] = p
         spotsRevision += 1
         persist()
@@ -225,6 +252,39 @@ final class Store {
         } + removed.filter { $0.value > since }.map { TitleSpot(slug: $0.key, updated: $0.value, removed: true) }
     }
 
+    /// Every episode's mark, for the other devices.
+    func marks() -> EpisodeMarks {
+        var all = EpisodeMarks()
+        for (id, p) in progress {
+            guard let mark = p.mark else { continue }
+            let at = ((p.markedAt ?? 0) * 1000).rounded() / 1000
+            if mark { all.watched[id] = at } else { all.unwatched[id] = at }
+        }
+        return all
+    }
+
+    /// Takes in marks set or taken off later on other devices. Returns how
+    /// many episodes changed here.
+    @discardableResult
+    func takeMarks(from files: [ProgressFile]) -> Int {
+        var changed = 0, dated = false
+        for (id, m) in SpotMerge.marks(in: files) {
+            let old = progress[id]
+            guard SpotMerge.wins(m, over: old?.mark, at: old?.markedAt, cleared: marksCleared) else { continue }
+            var p = old ?? EpisodeProgress(position: 0, duration: 0)
+            p.seen = m.watched
+            p.markedAt = m.at
+            // Left inside the ending it would still read as watched.
+            if !m.watched, p.finished { p.position = 0 }
+            if p.mark != old?.mark { changed += 1 }
+            progress[id] = p
+            dated = true
+        }
+        if dated { persist() }
+        if changed > 0 { marksTaken += 1 }
+        return changed
+    }
+
     /// Takes in fresher spots from other devices. Returns the titles that
     /// changed, each with the episode it stood on here before.
     func take(_ fresh: [TitleSpot]) -> [String: Int?] {
@@ -243,7 +303,9 @@ final class Store {
                                         updated: s.updated, device: s.device))
             progress[s.episodeId] = EpisodeProgress(position: s.position, duration: s.duration,
                                                     endingStart: s.endingStart ?? progress[s.episodeId]?.endingStart,
-                                                    seen: s.seen ?? progress[s.episodeId]?.seen)
+                                                    seen: s.seen ?? progress[s.episodeId]?.seen,
+                                                    markedAt: s.seen == nil ? progress[s.episodeId]?.markedAt
+                                                        : s.updated.timeIntervalSince1970)
             before[s.slug] = .some(old)
         }
         guard !fresh.isEmpty else { return [:] }
@@ -300,6 +362,8 @@ final class Store {
         for e in history { removed[e.slug] = Date() }
         history = []
         progress = [:]
+        marksCleared = Date().timeIntervalSince1970
+        save(marksCleared, "marksCleared")
         spotsRevision += 1
         persist()
     }
