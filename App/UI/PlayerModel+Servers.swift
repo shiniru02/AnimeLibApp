@@ -56,8 +56,8 @@ extension PlayerModel {
             }
             Task { await EpisodeThumbnails.shared.setPaused(false) }
             mode = .message(SiteSync.shared.online
-                ? "Не удалось загрузить видео. Можно выбрать другую озвучку или качество, подробности в Настройки → Логи."
-                : "Нет интернета. Без сети открываются только скачанные серии.")
+                ? "Видео не загрузилось. Попробуйте другую озвучку или качество."
+                : "Нет интернета. Доступны только скачанные серии.")
             return
         }
         let url = candidates[candidateIndex]

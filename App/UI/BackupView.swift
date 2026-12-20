@@ -112,7 +112,7 @@ struct BackupView: View {
             } header: {
                 Text("Сохранённые бэкапы")
             } footer: {
-                Text("Нажмите на копию, чтобы восстановить из неё.")
+                Text("Нажмите на копию, чтобы восстановить.")
             }
         }
         .tint(.accentColor)
@@ -163,7 +163,7 @@ struct BackupView: View {
             }
             Button("Отмена", role: .cancel) { restoreTarget = nil }
         } message: {
-            Text("Текущая история, прогресс и настройки будут заменены данными из бэкапа.")
+            Text("История, прогресс и настройки заменятся данными из копии.")
         }
         .alert("Резервная копия", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("ОК", role: .cancel) { message = nil }
@@ -187,10 +187,10 @@ struct BackupView: View {
         case .cloud:
             return manager.isShared
                 ? Self.shared
-                : "iCloud этой установке недоступен, копии остаются на устройстве."
+                : "iCloud недоступен, копии остаются на устройстве."
                     + (GoogleClient.id == nil ? "" : " Чтобы всё было общим, выберите Google Drive.")
         case .drive where GoogleClient.id == nil:
-            return "Вход через Google пока не подключён в этой версии AnimeLib. Всё остаётся на устройстве."
+            return "Вход через Google недоступен, всё остаётся на устройстве."
         case .drive where !GoogleAuth.shared.isConnected:
             return "Пока нет входа, всё хранится на этом устройстве."
         case .drive:

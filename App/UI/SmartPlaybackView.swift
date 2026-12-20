@@ -17,7 +17,7 @@ struct SmartPlaybackView: View {
             Section {
                 Toggle("Умное воспроизведение", isOn: $enabled)
             } footer: {
-                Text("Текущая серия сохраняется на телефон по ходу просмотра, следующие качаются заранее. Перемотка и переход к новой серии — без ожидания. В «Скачанное» не попадают.")
+                Text("Серии качаются заранее, чтобы не ждать загрузки.")
             }
 
             if enabled {
@@ -29,7 +29,7 @@ struct SmartPlaybackView: View {
                 } header: {
                     Text("Загрузка")
                 } footer: {
-                    Text("По одной серии, 0,5–1 ГБ в 1080p. Встаёт на паузу, если плееру не хватает скорости, в энергосбережении и когда свободно меньше 2 ГБ.")
+                    Text("Серия в 1080p — 0,5–1 ГБ.")
                 }
 
                 Section {
@@ -48,7 +48,7 @@ struct SmartPlaybackView: View {
                 } header: {
                     Text("Кэш")
                 } footer: {
-                    Text("Просмотренные серии удаляются через сутки, неоткрытые — через неделю. Кадры серий — до 150 МБ.")
+                    Text("Просмотренное удаляется через сутки, неоткрытое — через неделю.")
                 }
             } else {
                 Section {
@@ -57,7 +57,7 @@ struct SmartPlaybackView: View {
                 } header: {
                     Text("Кэш")
                 } footer: {
-                    Text("До 150 МБ, при нехватке места уходят давно не открытые.")
+                    Text("Не больше 150 МБ.")
                 }
 
                 if !cache.entries.isEmpty {
@@ -84,7 +84,7 @@ struct SmartPlaybackView: View {
         }
         .onChange(of: limitGB) { _, _ in cache.applyLimit() }
         .onAppear { frames = EpisodeThumbnails.usage() }
-        .confirmationDialog("Удалить серии и кадры серий из кэша?", isPresented: $confirmClear, titleVisibility: .visible) {
+        .confirmationDialog("Очистить кэш?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Очистить", role: .destructive) {
                 cache.clear()
                 Task {

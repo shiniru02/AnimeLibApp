@@ -71,7 +71,7 @@ extension PlayerModel {
             guard let t = TranslationPicker.choose(translations, slug: anime.slug) else {
                 mode = .message(Auth.shared.isLoggedIn
                     ? "Для этой серии нет видео."
-                    : "Видео в плеере AnimeLib доступно после входа в аккаунт.")
+                    : "Для плеера AnimeLib нужен вход.")
                 return
             }
             await play(t, at: resumeSpot(ep, resume: resume))
@@ -82,7 +82,7 @@ extension PlayerModel {
             cutOff = Self.isCancelled(error) || Self.isOffline(error)
             if Self.isCancelled(error), Self.isAway { return }
             mode = .message(Self.isOffline(error)
-                ? "Нет интернета. Без сети открываются только скачанные серии."
+                ? "Нет интернета. Доступны только скачанные серии."
                 : error.localizedDescription)
         }
     }

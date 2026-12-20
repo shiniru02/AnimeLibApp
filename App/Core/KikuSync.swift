@@ -635,13 +635,13 @@ final class KikuSync {
         if let m = mappings[anime.slug] { return m.id }
         guard let sid = await API.shared.kikuTitleMeta(anime.slug)?.shikimoriId,
               var c = URLComponents(string: Config.kikuAPIBase + "/titles/by-external") else {
-            throw KikuError(status: 0, message: "Не нашёл этот тайтл в Kiku — привяжите его вручную в меню тайтла")
+            throw KikuError(status: 0, message: "Нет в Kiku. Привяжите вручную в меню тайтла.")
         }
         c.queryItems = [URLQueryItem(name: "shikimori", value: sid)]
         let j = try JSON.parse(try await authorizedURLRequest(url: c.url!, method: "GET", body: nil))
         let t = j["title"].isObject ? j["title"] : j
         guard let id = t["id"].int else {
-            throw KikuError(status: 0, message: "Не нашёл этот тайтл в Kiku — привяжите его вручную в меню тайтла")
+            throw KikuError(status: 0, message: "Нет в Kiku. Привяжите вручную в меню тайтла.")
         }
         mappings[anime.slug] = KikuTitleMapping(id: id, title: t["name"].string ?? anime.title)
         persistMappings()

@@ -39,7 +39,7 @@ struct HistoryList: View {
             Group {
                 if store.history.isEmpty {
                     ContentUnavailableView("История пуста", systemImage: "clock",
-                                           description: Text("Здесь появятся аниме, которые вы смотрели."))
+                                           description: Text("Здесь будет то, что вы смотрели."))
                 } else {
                     List {
                         ForEach(groups) { group in
@@ -77,7 +77,7 @@ struct HistoryList: View {
             .confirmationDialog("Очистить всю историю просмотра?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Очистить", role: .destructive) { withAnimation { store.clearHistory() } }
             } message: {
-                if SharedFolder.isShared { Text("Она очистится и на других ваших устройствах.") }
+                if SharedFolder.isShared { Text("И на других ваших устройствах.") }
             }
     }
 

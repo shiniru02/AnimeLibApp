@@ -85,7 +85,7 @@ struct CommentsPreview: View {
                 } else if let error = model?.error {
                     Text(error).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 } else {
-                    Text("Пока никто не написал. Будьте первым на сайте.")
+                    Text("Пока никто не написал.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if compact { Spacer(minLength: 0) }

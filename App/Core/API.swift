@@ -4,7 +4,7 @@ struct APIError: LocalizedError {
     let status: Int
     let message: String
     var errorDescription: String? {
-        if status == 429 { return "Сайт просит подождать: слишком много запросов. Попробуйте через минуту." }
+        if status == 429 { return "Слишком много запросов. Попробуйте через минуту." }
         return status > 0 ? "\(message) (HTTP \(status))" : message
     }
 }

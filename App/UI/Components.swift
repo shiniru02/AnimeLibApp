@@ -203,7 +203,7 @@ struct ErrorView: View {
 }
 
 struct LoginPrompt: View {
-    var text = "Войдите в аккаунт AnimeLib, чтобы видеть свои списки и смотреть в плеере AnimeLib."
+    var text = "Войдите, чтобы видеть списки и смотреть в плеере AnimeLib."
     @State private var showLogin = false
 
     var body: some View {

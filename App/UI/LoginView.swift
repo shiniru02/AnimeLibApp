@@ -22,7 +22,7 @@ struct LoginView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Label("Приложение не видит вход в Safari. Google спросит пароль один раз, потом вход запоминается здесь.",
+                Label("Войдите здесь один раз: вход из Safari не виден.",
                       systemImage: "info.circle")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -56,7 +56,7 @@ struct LoginView: View {
             return
         }
         guard value("state") == pending.state else {
-            error = "Ответ сервера не совпал с запросом. Попробуйте ещё раз."
+            error = "Вход не подтвердился. Попробуйте ещё раз."
             return
         }
         guard let code = value("code") else {

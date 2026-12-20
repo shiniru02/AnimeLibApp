@@ -95,7 +95,7 @@ struct LibraryView: View {
         guard auth.isLoggedIn else { return }
         await auth.ensureUser()
         guard let userId = auth.userId else {
-            error = "Не удалось узнать ваш профиль. Попробуйте выйти и войти снова."
+            error = "Профиль не загрузился. Выйдите и войдите снова."
             return
         }
         do {
@@ -179,7 +179,7 @@ struct ListsEditor: View {
                 Button("Отмена", role: .cancel) { removing = nil }
                 Button("Удалить", role: .destructive) { if let f = removing { delete(f) } }
             } message: {
-                Text("Список удалится на сайте, тайтлы из него пропадут из ваших списков.")
+                Text("Список пропадёт и на сайте, вместе с тайтлами в нём.")
             }
             .alert("Не получилось", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK", role: .cancel) {}

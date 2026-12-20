@@ -312,7 +312,7 @@ struct PlayerScreen: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Войти в AnimeLib")
                                 .font(.subheadline.weight(.semibold))
-                            Text("Плеер AnimeLib с выбором озвучки и продолжение с сайта работают после входа.")
+                            Text("Откроется плеер AnimeLib и место с сайта.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }

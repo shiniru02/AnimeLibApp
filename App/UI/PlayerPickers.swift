@@ -175,7 +175,7 @@ struct DownloadPopover: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                Text("Kodik не дал файл этой серии. Выберите другую озвучку или попробуйте позже.")
+                Text("Kodik не дал файл. Попробуйте другую озвучку.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

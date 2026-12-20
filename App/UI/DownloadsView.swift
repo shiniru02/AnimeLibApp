@@ -35,13 +35,13 @@ struct DownloadsView: View {
                     ContentUnavailableView {
                         Label("Пока ничего не скачано", systemImage: "arrow.down.circle")
                     } description: {
-                        Text("Нажмите на стрелку под видео, чтобы скачать серию и смотреть её без интернета.")
+                        Text("Скачать серию — стрелка под видео.")
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List {
                         if !SiteSync.shared.online {
-                            Label("Нет интернета: можно смотреть скачанное, прогресс отправится на сайт позже",
+                            Label("Нет интернета. Прогресс отправится на сайт позже.",
                                   systemImage: "wifi.slash")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -197,7 +197,7 @@ struct DownloadsView: View {
         case .done:
             if item.total > 0 { parts.append(DownloadPopover.size(item.total)) }
         case .failed:
-            parts = ["Не скачалось, нажмите, чтобы повторить"]
+            parts = ["Не скачалось, повторить"]
         }
         return parts.joined(separator: " · ")
     }
