@@ -458,14 +458,17 @@ struct FeedView: View {
     private func loadFresh() async {
         #if DEBUG
         // UI tests: «Смотрю» is what airs now, «Ван-Пис» stopped on the
-        // episode given and the rest on their newest.
+        // episode given and the rest on their newest, or some before it.
         let stop = UserDefaults.standard.integer(forKey: "UITestWatching")
+        let back = UserDefaults.standard.integer(forKey: "UITestBehind")
         if stop > 0 {
             for a in airing ?? [] {
-                guard let all = try? await API.shared.episodes(a.slug), let last = all.last else { continue }
-                Store.shared.stand(a, on: a.slug.hasSuffix("one-piece-anime") ? all[min(stop, all.count) - 1] : last)
+                guard let all = try? await API.shared.episodes(a.slug), !all.isEmpty else { continue }
+                let i = a.slug.hasSuffix("one-piece-anime") ? stop - 1 : all.count - 1 - back
+                Store.shared.stand(a, on: all[min(max(i, 0), all.count - 1)], of: all)
                 if !watching.contains(a) { watching.append(a) }
             }
+            await markFresh(watching)
             return
         }
         #endif
@@ -477,6 +480,12 @@ struct FeedView: View {
             if !r.hasNext { break }
         }
         if !watching.isEmpty { self.watching = watching }
+        await markFresh(watching)
+    }
+
+    /// «НОВАЯ» in «Смотрю»: only for titles watched up to what is out, or
+    /// nearly. «413 НОВЫХ» says nothing; such a title shows where it stands.
+    private func markFresh(_ watching: [Anime]) async {
         guard let updates, !updates.isEmpty else { return }
         let mine = Set(watching.map(\.slug))
         let candidates = updates.filter { mine.contains($0.anime.slug) }
@@ -492,7 +501,8 @@ struct FeedView: View {
             if let team = Prefs.favoriteDub {
                 unwatched = await Self.inFavoriteDub(unwatched, team: team, title: u.anime.title)
             }
-            if let last = unwatched.last {
+            // Counted in the favourite dub: it may be behind the others.
+            if let last = unwatched.last, UpcomingRule.caughtUp(at: 0, of: unwatched.count) {
                 let caption = Prefs.favoriteDub.map { "\(last.number) эп. · \(Store.shared.teamNames[$0] ?? "любимая озвучка")" }
                 found.append(FreshForMe(anime: u.anime, unwatched: unwatched.count, update: u, caption: caption))
             }

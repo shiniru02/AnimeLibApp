@@ -118,6 +118,23 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertFalse(cover("Ван-Пис", "1181").exists)
     }
 
+    /// «НОВАЯ» in «Смотрю»: the same rule, so no «413 НОВЫХ».
+    func testNewOnlyForTitlesCaughtUp() throws {
+        for (behind, text) in [("0", "НОВАЯ"), ("5", "серия 7 из 12")] {
+            app.terminate()
+            app.launchArguments = ["-UITestFixtures", "-UITestWatching", "768", "-UITestBehind", behind, "-UITestStar", "33065:OnWave"]
+            app.launch()
+            XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            let covers = app.buttons.matching(identifier: "anime.cell").matching(NSPredicate(format: "label CONTAINS 'Токийские мстители'"))
+            let came = covers.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.waitForExistence(timeout: 20)
+            attachScreenshot("new-\(behind)")
+            XCTAssertTrue(came, "\(behind) behind: \(text)")
+            XCTAssertEqual(covers.matching(NSPredicate(format: "label CONTAINS 'НОВ'")).count > 0, behind == "0")
+        }
+    }
+
     /// Each episode's row says whether it is out in the starred dub.
     func testStarredDubOnRows() throws {
         app.terminate()
