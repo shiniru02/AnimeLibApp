@@ -18,8 +18,11 @@ final class LiveDownloads {
     static let shared = LiveDownloads()
 
     private var activity: Activity<DownloadActivityAttributes>?
-    /// Episodes counted in this run of the bar, finished ones included.
+    /// The whole queue, from the first download until none is left, finished
+    /// ones included.
     private var batch: Set<Int> = []
+    private var batchEnded = true
+    private var progress = BatchProgress()
     private var inBackground = false
     private var lastUpdate = Date.distantPast
     private var lastState: DownloadActivityAttributes.ContentState?
@@ -109,7 +112,7 @@ final class LiveDownloads {
             log("Прогресс скачивания не покажу: «Эфир активности» выключен в настройках \(Self.isPad ? "iPad" : "iPhone") для AnimeLib")
             return
         }
-        batch = Set(active.map(\.id))
+        track()
         let state = makeState()
         do {
             activity = try Activity.request(attributes: DownloadActivityAttributes(),
@@ -149,7 +152,6 @@ final class LiveDownloads {
 
     private func returned() {
         inBackground = false
-        if !ContinuedDownload.shared.isRunning { batch = [] }
         lastState = nil
         guard let a = activity else { return }
         activity = nil
@@ -163,17 +165,26 @@ final class LiveDownloads {
     func asked() {
         let active = DownloadManager.shared.active
         guard !active.isEmpty, !ContinuedDownload.shared.isRunning else { return }
-        batch = Set(active.map(\.id))
+        track()
         let state = makeState()
         ContinuedDownload.shared.begin(title: state.anime, line: state.line)
     }
 
     /// nil: nothing is being downloaded.
     var current: DownloadActivityAttributes.ContentState? {
-        let active = DownloadManager.shared.active
-        guard !active.isEmpty else { return nil }
-        batch.formUnion(active.map(\.id))
+        guard !DownloadManager.shared.active.isEmpty else { return nil }
+        track()
         return makeState()
+    }
+
+    /// Keeps `batch`: what is loading or about to is added, and the first
+    /// download after all have ended begins a new one.
+    private func track() {
+        let dm = DownloadManager.shared
+        let running = dm.planned.union(dm.active.map(\.id))
+        if running.isEmpty { batchEnded = true; return }
+        if batchEnded { batch = []; progress = BatchProgress(); batchEnded = false }
+        batch.formUnion(running)
     }
 
     /// The system shows the progress from now on.
@@ -187,12 +198,11 @@ final class LiveDownloads {
     /// most every few seconds unless something finished or failed.
     func refresh(force: Bool) {
         sample()
+        track()
         if ContinuedDownload.shared.isRunning {
-            for i in DownloadManager.shared.active { batch.insert(i.id) }
             return ContinuedDownload.shared.show(makeState())
         }
         guard let activity else { return }
-        for i in DownloadManager.shared.active { batch.insert(i.id) }
         let state = makeState()
         guard state != lastState else { return }
         let due = Date().timeIntervalSince(lastUpdate) > 5
@@ -228,18 +238,19 @@ final class LiveDownloads {
 
     private func makeState() -> DownloadActivityAttributes.ContentState {
         let dm = DownloadManager.shared
-        let items = batch.compactMap { dm.items[$0] }
+        let items = batch.compactMap { dm.items[$0] }.sorted { $0.added < $1.added }
+        // Picked, the server not asked about them yet.
+        let planned = dm.planned.filter { dm.items[$0]?.isActive != true }
         let done = items.filter { $0.state == .done }.count
         let failed = items.filter { $0.state == .failed }.count
-        let active = items.filter(\.isActive).sorted { $0.added < $1.added }
-        let total = max(items.count, 1)
-        let bytesTotal = items.reduce(Int64(0)) { $0 + ($1.state == .failed ? 0 : $1.total) }
-        let bytesDone = items.reduce(Int64(0)) { $0 + ($1.state == .done ? $1.total : ($1.isActive ? $1.received : 0)) }
-        // Episodes whose size isn't known yet count by number.
-        let byCount = Double(done) / Double(total)
-        let fraction: Double = bytesTotal > 0 && active.allSatisfy({ $0.total > 0 })
-            ? Double(bytesDone) / Double(bytesTotal) : byCount
-        let finished = active.isEmpty
+        let active = items.filter(\.isActive)
+        let total = max(Set(items.map(\.id)).union(planned).count, 1)
+        let parts = items.filter { $0.state != .failed && !planned.contains($0.id) }.map {
+            BatchProgress.Part(id: $0.id, received: $0.received, total: $0.total, quality: $0.quality, isDone: $0.state == .done)
+        } + planned.map { BatchProgress.Part(id: $0, quality: active.first?.quality ?? 0) }
+        let (bytesDone, bytesTotal) = BatchProgress.bytes(parts)
+        let fraction = progress.fraction(parts)
+        let finished = active.isEmpty && planned.isEmpty
         let current = active.first
         let anime = current?.anime.title ?? items.first?.anime.title ?? "AnimeLib"
         var line: String

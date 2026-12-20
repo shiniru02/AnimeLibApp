@@ -153,6 +153,9 @@ final class DownloadManager {
         item.subtitleFile.map { Self.folder().appendingPathComponent($0) }
     }
 
+    /// Picked with others, not asked about yet.
+    private(set) var planned: Set<Int> = []
+
     var active: [DownloadItem] { items.values.filter(\.isActive) }
 
     var bytesOnDisk: Int64 {
@@ -212,7 +215,13 @@ final class DownloadManager {
     func startMany(anime: Anime, animeId: Int?, episodes all: [Episode], picks: [Episode],
                    teamId: Int?, quality: Int) async {
         log("Скачивание нескольких серий: \(anime.title), \(picks.count) шт.")
+        // All are counted from the start, not as each one's turn to be asked about comes.
+        planned.formUnion(picks.map(\.id).filter { items[$0].map { !$0.isActive && $0.state != .done } ?? true })
         for ep in picks {
+            defer {
+                planned.remove(ep.id)
+                LiveDownloads.shared.refresh(force: false)
+            }
             if let i = items[ep.id], i.isActive || i.state == .done { continue }
             guard let info = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
                 log("Серия \(ep.number): не удалось узнать озвучки, пропускаю")
