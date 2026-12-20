@@ -25,7 +25,7 @@ final class SyncItemsTests: XCTestCase {
 
         func set(_ key: String, _ v: String?, at: Double) {
             kept[key] = v
-            items.changed(key.hasPrefix("pref:") ? .settings : key.hasPrefix("skip:") || key.hasPrefix("end:") ? .skips : .dubs)
+            items.changed(SyncItems.Kind.allCases.first { $0.prefixes.contains(where: key.hasPrefix) }!)
             items.note(at: at)
         }
 
@@ -144,7 +144,23 @@ final class SyncItemsTests: XCTestCase {
         XCTAssertNil(old.items)
     }
 
+    /// A change made here without a word about it is not lost to an older one.
+    func testChangeNotToldOfYetIsSeenBeforeTaking() {
+        let a = Device(["pref:quality": "480"]), b = Device()
+        b.set("pref:quality", "720", at: now - 60)
+        a.kept["pref:quality"] = "1080"
+        XCTAssertTrue(a.take(b).isEmpty)
+        XCTAssertEqual(a.kept["pref:quality"], "1080")
+    }
+
     // MARK: What the app itself keeps
+
+    /// Later than anything this app has noted.
+    private func soon() -> Double {
+        SyncItems.Kind.allCases.forEach(SyncItems.shared.changed)
+        SyncItems.shared.note()
+        return max(Date().timeIntervalSince1970, SyncItems.shared.ledger.values.map(\.at).max() ?? 0) + 60
+    }
 
     /// Settings and dubs really are written in, and read back the same.
     func testAppTakesSettingsAndDubs() throws {
@@ -157,7 +173,7 @@ final class SyncItemsTests: XCTestCase {
             let back = star.map { #"{"id":\#($0),"name":\#(SyncItems.json(starName ?? "") ?? "\"\"")}"# }
             store.takeDubs(["star": back, "team:" + slug: nil])
         }
-        let later = Date().timeIntervalSince1970 + 60
+        let later = soon()
         let came = ["pref:pip": SyncItem(v: "false", at: later), "pref:quality": SyncItem(v: "480", at: later),
                     "star": SyncItem(v: #"{"id":990077,"name":"Test Dub"}"#, at: later),
                     "team:" + slug: SyncItem(v: #"{"player":"Kodik","teamId":990077,"typeId":2}"#, at: later)]
@@ -174,7 +190,7 @@ final class SyncItemsTests: XCTestCase {
 
     func testAppTakesFoundSkips() async throws {
         let id = 990_000_000 + Int.random(in: 0..<900_000)
-        let later = Date().timeIntervalSince1970 + 60
+        let later = soon()
         SyncItems.shared.take([["skip:\(id)-5-2": SyncItem(v: #"[{"from":10,"kind":"opening","to":100}]"#, at: later),
                                 "end:\(id)-5": SyncItem(v: "1286", at: later)]])
         XCTAssertEqual(SiteSync.shared.endings["\(id)-5"], 1286)
