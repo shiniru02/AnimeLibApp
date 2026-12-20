@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 struct BackupView: View {
     private var manager: BackupManager { BackupManager.shared }
 
-    @State private var includeAuth = true
+    @AppStorage(AutoBackup.signInKey) private var includeAuth = true
     @AppStorage(AutoBackup.enabledKey) private var autoBackup = true
     @AppStorage(AutoBackup.periodKey) private var autoDays = 1
     @AppStorage(AutoBackup.keepKey) private var autoKeep = 10
@@ -16,9 +16,9 @@ struct BackupView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Место", selection: place) {
-                    Text("iCloud").tag(SharedFolder.Place.cloud)
+                Picker("Где хранить", selection: place) {
                     Text("Google Drive").tag(SharedFolder.Place.drive)
+                    Text("iCloud").tag(SharedFolder.Place.cloud)
                     Text("Папка").tag(SharedFolder.Place.folder)
                 }
                 if manager.place == .drive {
@@ -27,13 +27,13 @@ struct BackupView: View {
                     LabeledContent("Папка", value: manager.folderName)
                 }
                 if manager.isShared, manager.place != .drive, let at = ProgressSync.shared.lastExchange {
-                    LabeledContent("Место просмотра", value: "обновлено в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
+                    LabeledContent("Синхронизировано", value: "в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
                 }
                 if manager.place == .folder {
                     Button("Выбрать другую папку…") { pickingFolder = true }
                 }
             } header: {
-                Text("Где хранить")
+                Text("Общее для всех устройств")
             } footer: {
                 Text(placeNote)
             }
@@ -52,9 +52,9 @@ struct BackupView: View {
                     .onChange(of: autoKeep) { _, _ in manager.pruneAuto() }
                 }
             } header: {
-                Text("Автоматические копии")
+                Text("Резервные копии")
             } footer: {
-                Text("Создаётся при открытии приложения, если ничего не изменилось — пропускается. Ручные копии не удаляются.")
+                Text("Снимок всех данных на случай, если нужно вернуться назад. Создаётся при открытии приложения, если ничего не изменилось — пропускается. Ручные копии не удаляются.")
             }
             .onChange(of: autoBackup) { _, on in if on { manager.autoBackupIfDue() } }
 
@@ -117,7 +117,7 @@ struct BackupView: View {
         }
         .tint(.accentColor)
         .tabBarRoom()
-        .navigationTitle("Синхронизация и копии")
+        .navigationTitle("Полная синхронизация")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarShown()
         .logsScreen("Резервные копии")
@@ -180,19 +180,23 @@ struct BackupView: View {
         })
     }
 
+    private static let shared = "Синхронизируются история, место просмотра, отметки серий, озвучки, найденные опенинги и эндинги, настройки и резервные копии. Скачанные серии и вход в аккаунт AnimeLib у каждого устройства свои."
+
     private var placeNote: String {
         switch manager.place {
         case .cloud:
             return manager.isShared
-                ? "Копии и место, где вы остановились, общие для всех ваших устройств."
+                ? Self.shared
                 : "iCloud этой установке недоступен, копии остаются на устройстве."
-                    + (GoogleClient.id == nil ? "" : " Чтобы место просмотра было общим, выберите Google Drive.")
+                    + (GoogleClient.id == nil ? "" : " Чтобы всё было общим, выберите Google Drive.")
         case .drive where GoogleClient.id == nil:
-            return "Вход через Google пока не подключён в этой версии AnimeLib. Место просмотра и копии остаются на устройстве."
+            return "Вход через Google пока не подключён в этой версии AnimeLib. Всё остаётся на устройстве."
+        case .drive where !GoogleAuth.shared.isConnected:
+            return "Войдите в Google, и всё станет общим для ваших устройств. Пока входа нет, данные и копии остаются на этом устройстве. " + Self.shared
         case .drive:
-            return "Место, где вы остановились, и копии хранятся в скрытой папке приложения на вашем Google Drive. Других ваших файлов AnimeLib не видит. Войдите в один и тот же аккаунт на каждом устройстве, дальше всё обновляется само."
+            return Self.shared + " Войдите в один и тот же аккаунт на каждом устройстве. Всё лежит в скрытой папке приложения, других ваших файлов на Google Drive AnimeLib не видит."
         case .folder:
-            return "Выберите одну и ту же папку на каждом устройстве: копии и место, где вы остановились, станут общими."
+            return Self.shared + " Выберите одну и ту же папку на каждом устройстве."
         }
     }
 
@@ -203,7 +207,7 @@ struct BackupView: View {
             if let problem = DriveSync.shared.problem {
                 Text(problem).font(.meta).foregroundStyle(.orange)
             } else if let at = DriveSync.shared.lastSync {
-                LabeledContent("Место просмотра", value: "обновлено в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
+                LabeledContent("Синхронизировано", value: "в \(at.formatted(Date.FormatStyle(time: .shortened).locale(.ru)))")
             }
             Button("Выйти из Google Drive", role: .destructive) {
                 Task {
