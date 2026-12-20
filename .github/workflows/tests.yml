@@ -23,7 +23,8 @@ jobs:
   test:
     # Intel: arm64 runners are often short and a job may never start.
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    # The iPad runs take longer than an hour on the Intel runner.
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
