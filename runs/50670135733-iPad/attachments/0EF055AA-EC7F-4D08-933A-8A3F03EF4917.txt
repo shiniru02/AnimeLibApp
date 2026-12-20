@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Target Application 'io.github.shiniru02.animelib'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"player.playPause" IN identifiers'
+      ↪︎Find: First Match

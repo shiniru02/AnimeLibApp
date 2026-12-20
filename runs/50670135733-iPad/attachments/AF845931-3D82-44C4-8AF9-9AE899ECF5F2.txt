@@ -1,0 +1,177 @@
+Application, 0x10d956700, pid: 59080, label: 'AnimeLib' <App element pid: 59080>
+  Window (Main), 0x10d948650, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4495276672.3>
+    Other, 0x10d9513a0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4495330160.4>
+      Other, 0x10d957230, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4495331696.5>
+        Other, 0x10d951250, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4495283664.6>
+          Other, 0x10d9554c0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4504768128.7>
+            Other, 0x10d957350, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4506329200.8>
+              Other, 0x10d957f10, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4492343840.9>
+                NavigationBar, 0x10d958030, {{0.0, 32.0}, {834.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting' <AX element pid: 59080, elementOrHash.elementID: 4492340224.15>
+                Other, 0x10d958150, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4505881248.16>
+                  Other, 0x10d958270, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4495840448.29>
+                    Other, 0x10d958390, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4495323472.32>
+                      Other, 0x10d9584b0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4506381008.34>
+                        ScrollView, 0x10d9585d0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4497315328.35>
+                          Other, 0x10d9586f0, {{0.0, 86.0}, {834.0, 60.0}} <AX element pid: 59080, elementOrHash.elementID: 4492461152.139>
+                            Other, 0x10d958810, {{0.0, 86.0}, {834.0, 60.0}} <AX element pid: 59080, elementOrHash.elementID: 4492462256.150>
+                              Other, 0x10d958930, {{367.0, 66.0}, {100.0, 100.0}} <AX element pid: 59080, elementOrHash.elementID: 4504922048.160>
+                                Other, 0x10d958a50, {{367.0, 66.0}, {100.0, 100.0}} <AX element pid: 59080, elementOrHash.elementID: 4504922464.168>
+                                  Other, 0x10d958b70, {{415.5, 101.0}, {3.5, 10.0}} <AX element pid: 59080, elementOrHash.elementID: 4504923904.174>
+                              StaticText, 0x10d958c90, {{10.0, 134.5}, {814.0, 0.0}} <AX element pid: 59080, elementOrHash.elementID: 4504919888.161>
+                          Other, 0x10d958db0, {{0.0, 86.0}, {834.0, 1206.0}} <AX element pid: 59080, elementOrHash.elementID: 4505953600.38>
+                            Other, 0x10d958ed0, {{0.0, 94.0}, {834.0, 1190.0}} <AX element pid: 59080, elementOrHash.elementID: 4506375280.41>
+                              CollectionView, 0x10d958ff0, {{0.0, 94.0}, {834.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4539108864.43>
+                                Cell, 0x10d959110, {{0.0, 94.0}, {834.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4506258448.50>
+                                  Other, 0x10d959410, {{0.0, 94.0}, {834.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4492679472.58>
+                                    Other, 0x10d959530, {{0.0, 94.0}, {834.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4492481152.63>
+                                      Other, 0x10d959650, {{0.0, 94.0}, {834.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4496275856.206>
+                                        Other, 0x10d959770, {{16.0, 94.0}, {802.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4496275072.207>
+                                          Button, 0x10d959890, {{16.0, 94.0}, {802.0, 340.0}}, label: 'Онгоинг, Свадьба светлячков, ★ 9.2 · Драма · Романтика' <AX element pid: 59080, elementOrHash.elementID: 4493035280.208>
+                                            Image, 0x10d9599b0, {{-39.5, 94.0}, {913.0, 340.0}} <AX element pid: 59080, elementOrHash.elementID: 4493070080.213>
+                                            Image, 0x10d959ad0, {{25.5, 236.5}, {131.0, 183.5}} <AX element pid: 59080, elementOrHash.elementID: 4496280944.209>
+                                            StaticText, 0x10d959bf0, {{164.4, 353.5}, {55.0, 16.0}}, label: 'Онгоинг' <AX element pid: 59080, elementOrHash.elementID: 4492344288.210>
+                                            StaticText, 0x10d959d10, {{164.4, 373.5}, {219.5, 26.5}}, label: 'Свадьба светлячков' <AX element pid: 59080, elementOrHash.elementID: 4492828496.211>
+                                            StaticText, 0x10d9505c0, {{164.4, 404.0}, {168.5, 16.0}}, label: '★ 9.2 · Драма · Романтика' <AX element pid: 59080, elementOrHash.elementID: 4492660928.212>
+                                Other, 0x10d9506e0, {{801.0, 94.0}, {30.0, 340.0}}, label: 'Vertical scroll bar, 7 pages', value: 0% <AX element pid: 59080, elementOrHash.elementID: 4495870080.51>
+                                Other, 0x10d950800, {{801.0, 94.0}, {30.0, 340.0}}, label: 'Vertical scroll bar, 7 pages', value: 0% <AX element pid: 59080, elementOrHash.elementID: 4495870080.51>
+                              StaticText, 0x10d957970, {{16.0, 460.0}, {221.5, 24.0}}, label: 'Продолжить просмотр' <AX element pid: 59080, elementOrHash.elementID: 4492793328.44>
+                              ScrollView, 0x10d957a90, {{0.0, 496.0}, {834.0, 186.0}} <AX element pid: 59080, elementOrHash.elementID: 4547463168.45>
+                                Other, 0x10d957bb0, {{0.0, 496.0}, {282.0, 186.0}} <AX element pid: 59080, elementOrHash.elementID: 4504880704.52>
+                                  Other, 0x10d957cd0, {{16.0, 496.0}, {250.0, 186.0}} <AX element pid: 59080, elementOrHash.elementID: 4504924320.60>
+                                    Button, 0x10d95b2e0, {{16.0, 496.0}, {250.0, 186.0}}, identifier: 'continue.card', label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, Серия 1 · Тяжёлый рыцарь Эльма · осталось 21 мин' <AX element pid: 59080, elementOrHash.elementID: 4492806320.64>
+                                      Image, 0x10d95b520, {{16.0, 389.0}, {250.0, 354.0}} <AX element pid: 59080, elementOrHash.elementID: 4492794112.80>
+                                      Image, 0x10d95b640, {{134.5, 558.0}, {15.0, 16.5}}, identifier: 'play.fill', label: 'Play' <AX element pid: 59080, elementOrHash.elementID: 4492801280.81>
+                                      StaticText, 0x10d95b760, {{16.0, 642.0}, {247.5, 18.0}}, label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры' <AX element pid: 59080, elementOrHash.elementID: 4492802064.82>
+                                      StaticText, 0x10d95b880, {{16.0, 666.0}, {247.0, 16.0}}, label: 'Серия 1 · Тяжёлый рыцарь Эльма · осталось 21 мин' <AX element pid: 59080, elementOrHash.elementID: 4492802848.83>
+                              StaticText, 0x10d95b9a0, {{16.0, 708.0}, {164.0, 24.0}}, label: 'Онгоинги сезона' <AX element pid: 59080, elementOrHash.elementID: 4505092336.46>
+                              ScrollView, 0x10d95bac0, {{0.0, 744.0}, {834.0, 239.0}} <AX element pid: 59080, elementOrHash.elementID: 4547466240.47>
+                                Other, 0x10d95bbe0, {{0.0, 744.0}, {540.0, 239.0}} <AX element pid: 59080, elementOrHash.elementID: 4504887264.53>
+                                  Other, 0x10d95bd00, {{16.0, 744.0}, {508.0, 239.0}} <AX element pid: 59080, elementOrHash.elementID: 4492822048.61>
+                                    Button, 0x10d95be20, {{16.0, 744.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: '★ 7.3, Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4506362480.65>
+                                      Image, 0x10d95bf40, {{12.5, 744.0}, {125.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4505880448.84>
+                                      StaticText, 0x10d95c060, {{88.5, 753.0}, {33.5, 13.5}}, label: '★ 7.3' <AX element pid: 59080, elementOrHash.elementID: 4506336720.85>
+                                      StaticText, 0x10d95c180, {{16.0, 927.0}, {113.0, 38.0}}, label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры' <AX element pid: 59080, elementOrHash.elementID: 4506358224.86>
+                                      StaticText, 0x10d95c2a0, {{16.0, 967.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4506359008.87>
+                                    Button, 0x10d95c3c0, {{146.0, 744.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: '★ 9.7, Чёрный клевер 2, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492811936.66>
+                                      Image, 0x10d95c4e0, {{142.5, 744.0}, {125.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4492809536.88>
+                                      StaticText, 0x10d95c600, {{218.5, 753.0}, {33.5, 13.5}}, label: '★ 9.7' <AX element pid: 59080, elementOrHash.elementID: 4492809968.89>
+                                      StaticText, 0x10d95c720, {{146.0, 927.0}, {66.0, 38.0}}, label: 'Чёрный клевер 2' <AX element pid: 59080, elementOrHash.elementID: 4492810400.90>
+                                      StaticText, 0x10d95c840, {{146.0, 967.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492810832.91>
+                                    Button, 0x10d95c960, {{276.0, 744.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: '★ 9.2, Свадьба светлячков, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492821152.67>
+                                      Image, 0x10d95ca80, {{272.0, 744.0}, {126.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4492816384.92>
+                                      StaticText, 0x10d95cba0, {{348.5, 753.0}, {33.5, 13.5}}, label: '★ 9.2' <AX element pid: 59080, elementOrHash.elementID: 4492816816.93>
+                                      StaticText, 0x10d95ccc0, {{276.0, 927.0}, {84.5, 38.0}}, label: 'Свадьба светлячков' <AX element pid: 59080, elementOrHash.elementID: 4492817248.94>
+                                      StaticText, 0x10d95cde0, {{276.0, 967.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492817680.95>
+                                    Button, 0x10d95cf00, {{406.0, 744.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: '★ 9.2, Токийские мстители: Битва трёх небожителей, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492827136.68>
+                                      Image, 0x10d95d020, {{404.0, 744.0}, {122.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4492822720.96>
+                                      StaticText, 0x10d95d140, {{478.5, 753.0}, {33.5, 13.5}}, label: '★ 9.2' <AX element pid: 59080, elementOrHash.elementID: 4492823152.97>
+                                      StaticText, 0x10d95d260, {{406.0, 927.0}, {111.5, 38.0}}, label: 'Токийские мстители: Битва трёх небожителей' <AX element pid: 59080, elementOrHash.elementID: 4492823584.98>
+                                      StaticText, 0x10d95d380, {{406.0, 967.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492824016.99>
+                              Button, 0x10d95d4a0, {{0.0, 1009.0}, {834.0, 24.0}}, label: 'Топ просмотров, Все' <AX element pid: 59080, elementOrHash.elementID: 4492832064.48>
+                                StaticText, 0x10d95d5c0, {{16.0, 1009.0}, {156.5, 24.0}}, label: 'Топ просмотров' <AX element pid: 59080, elementOrHash.elementID: 4492808864.54>
+                                StaticText, 0x10d95d6e0, {{777.0, 1014.2}, {27.5, 18.0}}, label: 'Все' <AX element pid: 59080, elementOrHash.elementID: 4492829184.55>
+                                Image, 0x10d95d800, {{810.0, 1017.5}, {7.0, 11.5}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 59080, elementOrHash.elementID: 4492829616.56>
+                              ScrollView, 0x10d95d920, {{0.0, 1045.0}, {834.0, 239.0}} <AX element pid: 59080, elementOrHash.elementID: 4547469312.49>
+                                Other, 0x10d95da40, {{0.0, 1045.0}, {851.0, 239.0}} <AX element pid: 59080, elementOrHash.elementID: 4504896912.57>
+                                  Other, 0x10d95db60, {{16.0, 1045.0}, {818.5, 239.0}} <AX element pid: 59080, elementOrHash.elementID: 4506372000.62>
+                                    StaticText, 0x10d95dc80, {{16.0, 1155.5}, {32.5, 76.5}}, label: '1' <AX element pid: 59080, elementOrHash.elementID: 4492832960.69>
+                                    Button, 0x10d95dda0, {{44.5, 1045.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: 'Ван-Пис, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492837408.70>
+                                      Image, 0x10d95dec0, {{44.5, 1045.0}, {118.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4492833392.100>
+                                      StaticText, 0x10d95dfe0, {{44.5, 1228.0}, {64.0, 38.0}}, label: 'Ван-Пис' <AX element pid: 59080, elementOrHash.elementID: 4492833824.101>
+                                      StaticText, 0x10d95e100, {{44.5, 1268.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492834608.102>
+                                    StaticText, 0x10d95e220, {{174.5, 1155.5}, {40.5, 76.5}}, label: '2' <AX element pid: 59080, elementOrHash.elementID: 4492838976.71>
+                                    Button, 0x10d95e340, {{211.0, 1045.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492842208.72>
+                                      Image, 0x10d95e460, {{207.5, 1045.0}, {125.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4492807392.103>
+                                      StaticText, 0x10d95e580, {{211.0, 1228.0}, {113.0, 38.0}}, label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры' <AX element pid: 59080, elementOrHash.elementID: 4492807824.104>
+                                      StaticText, 0x10d95e6a0, {{211.0, 1268.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492839408.105>
+                                    StaticText, 0x10d95e7c0, {{341.0, 1155.5}, {42.0, 76.5}}, label: '3' <AX element pid: 59080, elementOrHash.elementID: 4492844080.73>
+                                    Button, 0x10d95e8e0, {{379.0, 1045.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: 'Чёрный клевер 2, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492848176.74>
+                                      Image, 0x10d95ea00, {{375.5, 1045.0}, {125.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4492844512.106>
+                                      StaticText, 0x10d95eb20, {{379.0, 1228.0}, {66.0, 38.0}}, label: 'Чёрный клевер 2' <AX element pid: 59080, elementOrHash.elementID: 4492844944.107>
+                                      StaticText, 0x10d95ec40, {{379.0, 1268.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4492845376.108>
+                                    StaticText, 0x10d95ed60, {{509.0, 1155.5}, {43.5, 76.5}}, label: '4' <AX element pid: 59080, elementOrHash.elementID: 4506304800.75>
+                                    Button, 0x10d95ee80, {{548.5, 1045.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: 'Свадьба светлячков, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4506365792.76>
+                                      Image, 0x10d95efa0, {{544.5, 1045.0}, {126.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4505798256.109>
+                                      StaticText, 0x10d95f0c0, {{548.5, 1228.0}, {84.5, 38.0}}, label: 'Свадьба светлячков' <AX element pid: 59080, elementOrHash.elementID: 4506362912.110>
+                                      StaticText, 0x10d95f1e0, {{548.5, 1268.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4506363344.111>
+                                    StaticText, 0x10d95f300, {{678.5, 1155.5}, {42.0, 76.5}}, label: '5' <AX element pid: 59080, elementOrHash.elementID: 4506367360.77>
+                                    Button, 0x10d95f420, {{716.5, 1045.0}, {118.0, 239.0}}, identifier: 'anime.cell', label: 'Токийские мстители: Битва трёх небожителей, TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4506371104.78>
+                                      Image, 0x10d95f540, {{714.5, 1045.0}, {122.0, 177.0}} <AX element pid: 59080, elementOrHash.elementID: 4506367792.112>
+                                      StaticText, 0x10d95f660, {{716.5, 1228.0}, {111.5, 38.0}}, label: 'Токийские мстители: Битва трёх небожителей' <AX element pid: 59080, elementOrHash.elementID: 4506368224.113>
+                                      StaticText, 0x10d95f780, {{716.5, 1268.0}, {68.0, 16.0}}, label: 'TV Сериал' <AX element pid: 59080, elementOrHash.elementID: 4506368656.114>
+                          Other, 0x10d95f8a0, {{801.0, 86.0}, {30.0, 1038.0}}, label: 'Vertical scroll bar, 2 pages', value: 0% <AX element pid: 59080, elementOrHash.elementID: 4504928608.39>
+                          Other, 0x10d95f9c0, {{801.0, 86.0}, {30.0, 1038.0}}, label: 'Vertical scroll bar, 2 pages', value: 0% <AX element pid: 59080, elementOrHash.elementID: 4504928608.39>
+                Other, 0x10d95fae0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4492349248.17>
+                  Other, 0x10d95fc00, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 59080, elementOrHash.elementID: 4492358032.127>
+                  Other, 0x10d95fd20, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4492353376.30>
+              Other, 0x10d95fe40, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4492949376.123>
+                NavigationBar, 0x10d95ff60, {{0.0, 32.0}, {834.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting' <AX element pid: 59080, elementOrHash.elementID: 4492908016.124>
+                  Other, 0x10d960080, {{14.0, 33.5}, {182.5, 41.0}}, label: 'Скачанное' <AX element pid: 59080, elementOrHash.elementID: 4539879936.128>
+                    Other, 0x10d9601a0, {{14.0, 33.5}, {182.5, 41.0}} <AX element pid: 59080, elementOrHash.elementID: 4496215408.132>
+                      StaticText, 0x10d9602c0, {{14.0, 33.5}, {182.5, 41.0}}, label: 'Скачанное' <AX element pid: 59080, elementOrHash.elementID: 4496212896.135>
+                  Other, 0x10d9603e0, {{721.0, 43.5}, {99.0, 21.0}}, label: 'Удалить всё' <AX element pid: 59080, elementOrHash.elementID: 4548081152.129>
+                    Other, 0x10d960500, {{721.0, 43.5}, {99.0, 21.0}} <AX element pid: 59080, elementOrHash.elementID: 4496200368.133>
+                      Button, 0x10d960620, {{721.0, 44.0}, {99.0, 20.5}}, label: 'Удалить всё' <AX element pid: 59080, elementOrHash.elementID: 4496197904.136>
+                Other, 0x10d960740, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4506468832.125>
+                  Other, 0x10d960860, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4496174528.130>
+                    Other, 0x10d960980, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4506466704.134>
+                      Other, 0x10d960aa0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4897926560.137>
+                        CollectionView, 0x10d960bc0, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4556358656.138>
+                          Other, 0x10d960ce0, {{-20.0, -2326.0}, {874.0, 2683.5}} <AX element pid: 59080, elementOrHash.elementID: 4492997312.140>
+                          Other, 0x10d960e00, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4492936656.141>
+                          Other, 0x10d960f20, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4492936240.142>
+                          Cell, 0x10d961040, {{20.0, 94.0}, {794.0, 78.0}} <AX element pid: 59080, elementOrHash.elementID: 4497159168.143>
+                            Other, 0x10d961160, {{20.0, 94.0}, {794.0, 78.0}} <AX element pid: 59080, elementOrHash.elementID: 4506554944.151>
+                            Other, 0x10d961280, {{20.0, 94.0}, {794.0, 78.0}} <AX element pid: 59080, elementOrHash.elementID: 4506559328.152>
+                              Other, 0x10d9613a0, {{20.0, 94.0}, {794.0, 78.0}} <AX element pid: 59080, elementOrHash.elementID: 4555823104.162>
+                                Other, 0x10d9614c0, {{20.0, 94.0}, {794.0, 78.0}} <AX element pid: 59080, elementOrHash.elementID: 4897976896.170>
+                                  StaticText, 0x10d9615e0, {{20.0, 94.0}, {794.0, 78.0}}, label: 'Чёрный клевер 2' <AX element pid: 59080, elementOrHash.elementID: 4496220592.176>
+                          Cell, 0x10d961700, {{20.0, 172.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4547655680.144>
+                            Other, 0x10d961820, {{20.0, 172.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4496191520.153>
+                              Other, 0x10d961940, {{20.0, 172.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4496209424.163>
+                            Other, 0x10d961a60, {{20.0, 172.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4505297776.154>
+                              Other, 0x10d961b80, {{20.0, 172.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4498948096.164>
+                                Other, 0x10d961ca0, {{20.0, 172.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4897982256.171>
+                                  Button, 0x10d961dc0, {{20.0, 172.0}, {794.0, 84.0}}, identifier: 'download.143259', label: 'Серия 1, Studio Band · 360p · 19 КБ' <AX element pid: 59080, elementOrHash.elementID: 4897981360.177>
+                                    Image, 0x10d961ee0, {{40.0, 187.0}, {96.0, 54.0}} <AX element pid: 59080, elementOrHash.elementID: 4897977328.181>
+                                    StaticText, 0x10d962000, {{148.0, 196.0}, {58.0, 18.0}}, label: 'Серия 1' <AX element pid: 59080, elementOrHash.elementID: 4897978112.182>
+                                    StaticText, 0x10d962120, {{148.0, 216.0}, {162.5, 16.0}}, label: 'Studio Band · 360p · 19 КБ' <AX element pid: 59080, elementOrHash.elementID: 4897979232.183>
+                          Cell, 0x10d962240, {{20.0, 256.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4499068928.145>
+                            Other, 0x10d962360, {{20.0, 256.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4506558416.155>
+                              Other, 0x10d962480, {{20.0, 256.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4506558912.165>
+                            Other, 0x10d9625a0, {{20.0, 256.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4506557152.156>
+                              Other, 0x10d9626c0, {{20.0, 256.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4497157632.166>
+                                Other, 0x10d9627e0, {{20.0, 256.0}, {794.0, 84.0}} <AX element pid: 59080, elementOrHash.elementID: 4897987648.172>
+                                  Button, 0x10d962900, {{20.0, 256.0}, {794.0, 84.0}}, identifier: 'download.146857', label: 'Серия 2, Studio Band · 360p · 19 КБ' <AX element pid: 59080, elementOrHash.elementID: 4897986752.178>
+                                    Image, 0x10d962a20, {{40.0, 271.0}, {96.0, 54.0}} <AX element pid: 59080, elementOrHash.elementID: 4897983088.184>
+                                    StaticText, 0x10d962b40, {{148.0, 280.0}, {60.0, 18.0}}, label: 'Серия 2' <AX element pid: 59080, elementOrHash.elementID: 4897983520.185>
+                                    StaticText, 0x10d962c60, {{148.0, 300.0}, {162.5, 16.0}}, label: 'Studio Band · 360p · 19 КБ' <AX element pid: 59080, elementOrHash.elementID: 4897983952.186>
+                          Other, 0x10d962d80, {{148.0, 255.0}, {646.0, 1.0}} <AX element pid: 59080, elementOrHash.elementID: 4492998928.146>
+                          Other, 0x10d962ea0, {{-20.0, 357.5}, {874.0, 2467.5}} <AX element pid: 59080, elementOrHash.elementID: 4493000720.147>
+                          Cell, 0x10d962fc0, {{20.0, 375.0}, {794.0, 30.0}} <AX element pid: 59080, elementOrHash.elementID: 4548565504.148>
+                            Other, 0x10d9630e0, {{20.0, 375.0}, {794.0, 30.0}} <AX element pid: 59080, elementOrHash.elementID: 4505335680.157>
+                            Other, 0x10d963200, {{20.0, 375.0}, {794.0, 30.0}} <AX element pid: 59080, elementOrHash.elementID: 4505312800.158>
+                              Other, 0x10d963320, {{20.0, 375.0}, {794.0, 30.0}} <AX element pid: 59080, elementOrHash.elementID: 4497160704.167>
+                                Other, 0x10d963440, {{20.0, 375.0}, {794.0, 30.0}} <AX element pid: 59080, elementOrHash.elementID: 4897988912.173>
+                                  StaticText, 0x10d963560, {{20.0, 375.0}, {794.0, 30.0}}, label: 'Занято на телефоне: 38 КБ' <AX element pid: 59080, elementOrHash.elementID: 4897988480.179>
+                          Other, 0x10d963680, {{801.0, 86.0}, {30.0, 1038.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 59080, elementOrHash.elementID: 4506116880.149>
+                            Other, 0x10d9637a0, {{828.0, 808.0}, {3.0, 313.0}} <AX element pid: 59080, elementOrHash.elementID: 4506202784.159>
+                          Other, 0x10d9638c0, {{801.0, 86.0}, {30.0, 1038.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 59080, elementOrHash.elementID: 4506116880.149>
+                            Other, 0x10d9639e0, {{828.0, 808.0}, {3.0, 313.0}} <AX element pid: 59080, elementOrHash.elementID: 4506202784.159>
+                Other, 0x10d963b00, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4506473568.126>
+                  Other, 0x10d963c20, {{0.0, 0.0}, {834.0, 1210.0}} <AX element pid: 59080, elementOrHash.elementID: 4506475840.131>
+              Button, 0x10d963d40, {{212.5, 1265.0}, {63.5, 54.0}}, identifier: 'tab.feed', label: 'Лента' <AX element pid: 59080, elementOrHash.elementID: 4505936736.10>
+                Image, 0x10d963e60, {{233.5, 1275.5}, {21.5, 18.5}}, identifier: 'rectangle.grid.1x2.fill', label: 'rectangle.grid.1x2.fill' <AX element pid: 59080, elementOrHash.elementID: 4505933264.18>
+                StaticText, 0x10d963f80, {{228.5, 1299.5}, {31.5, 12.0}}, label: 'Лента' <AX element pid: 59080, elementOrHash.elementID: 4505933696.19>
+              Button, 0x10d9640a0, {{276.0, 1265.0}, {93.5, 54.0}}, identifier: 'tab.library', label: 'Библиотека' <AX element pid: 59080, elementOrHash.elementID: 4506288320.11>
+                Image, 0x10d9641c0, {{311.0, 1274.0}, {24.0, 21.0}}, identifier: 'books.vertical.fill', label: 'Bookshelf' <AX element pid: 59080, elementOrHash.elementID: 4505938240.20>
+                StaticText, 0x10d9642e0, {{292.0, 1299.5}, {61.5, 12.0}}, label: 'Библиотека' <AX element pid: 59080, elementOrHash.elementID: 4505938672.21>
+              Button, 0x10d964400, {{369.5, 1265.0}, {89.0, 54.0}}, identifier: 'tab.downloads', label: 'Скачанное', Selected <AX element pid: 59080, elementOrHash.elementID: 4505979456.12>
+                Image, 0x10d964520, {{404.5, 1275.0}, {19.5, 19.5}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle' <AX element pid: 59080, elementOrHash.elementID: 4506113680.22>
+                StaticText, 0x10d964640, {{385.5, 1299.5}, {57.0, 12.0}}, label: 'Скачанное' <AX element pid: 59080, elementOrHash.elementID: 4506114112.23>
+              Button, 0x10d964760, {{458.5, 1265.0}, {89.0, 54.0}}, identifier: 'tab.settings', label: 'Настройки' <AX element pid: 59080, elementOrHash.elementID: 4506331744.13>
+                Image, 0x10d964880, {{493.0, 1274.5}, {20.0, 20.0}}, identifier: 'gearshape.fill', label: 'gearshape.fill' <AX element pid: 59080, elementOrHash.elementID: 4505981024.24>
+                StaticText, 0x10d9649a0, {{474.5, 1299.5}, {57.0, 12.0}}, label: 'Настройки' <AX element pid: 59080, elementOrHash.elementID: 4506329968.25>
+              Button, 0x10d964ac0, {{562.5, 1260.0}, {64.0, 64.0}}, identifier: 'tab.catalog', label: 'Поиск' <AX element pid: 59080, elementOrHash.elementID: 4506335520.14>
+                Image, 0x10d964be0, {{585.5, 1275.0}, {18.5, 19.0}}, identifier: 'magnifyingglass', label: 'Search' <AX element pid: 59080, elementOrHash.elementID: 4506333312.26>
+                StaticText, 0x10d964d00, {{578.0, 1299.5}, {33.0, 12.0}}, label: 'Поиск' <AX element pid: 59080, elementOrHash.elementID: 4506333744.27>
