@@ -99,6 +99,11 @@ final class LiveDownloads {
         let active = DownloadManager.shared.active
         // An iPad may be showing them itself.
         guard !active.isEmpty, activity == nil, !ContinuedDownload.shared.isRunning else { return }
+        if let problem = WidgetCheck.problem {
+            // It would stay empty.
+            log("Прогресс скачивания не покажу: \(problem)")
+            return
+        }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             log("Прогресс скачивания не покажу: «Эфир активности» выключен в настройках \(Self.isPad ? "iPad" : "iPhone") для AnimeLib")
             return

@@ -7,6 +7,7 @@ struct AnimeLibApp: App {
 
     init() {
         log("Запуск \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")), API \(Prefs.apiHost), сайт \(Prefs.site)")
+        log(WidgetCheck.line)
     }
 
     var body: some Scene {

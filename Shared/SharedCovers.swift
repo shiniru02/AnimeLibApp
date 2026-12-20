@@ -67,16 +67,18 @@ enum SharedCovers {
 
     /// App groups granted in embedded.mobileprovision (a signed property list).
     private static func profileGroups() -> [String] {
-        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+        profile(of: .main)?["com.apple.security.application-groups"] as? [String] ?? []
+    }
+
+    /// The entitlements in a bundle's embedded.mobileprovision.
+    static func profile(of bundle: Bundle) -> [String: Any]? {
+        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex)
-        else { return [] }
+        else { return nil }
         let xml = data.subdata(in: start.lowerBound..<end.upperBound)
-        guard let plist = try? PropertyListSerialization.propertyList(from: xml, format: nil) as? [String: Any],
-              let entitlements = plist["Entitlements"] as? [String: Any],
-              let groups = entitlements["com.apple.security.application-groups"] as? [String]
-        else { return [] }
-        return groups
+        let plist = try? PropertyListSerialization.propertyList(from: xml, format: nil) as? [String: Any]
+        return plist?["Entitlements"] as? [String: Any]
     }
 }

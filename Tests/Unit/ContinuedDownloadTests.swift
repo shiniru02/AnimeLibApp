@@ -5,14 +5,14 @@ import XCTest
 @MainActor
 final class ContinuedDownloadTests: XCTestCase {
     func testName() {
-        XCTAssertEqual(ContinuedDownload.name(in: ["a.b.downloads.*"], run: "1"), "a.b.downloads.1")
-        XCTAssertNil(ContinuedDownload.name(in: [], run: "1"), "nothing permitted, nothing asked for")
+        XCTAssertEqual(ContinuedDownload.name(in: ["a.b.downloads.*"], app: "a.b", run: "1"), "a.b.downloads.1")
+        XCTAssertNil(ContinuedDownload.name(in: ["a.b.downloads.*"], app: "c.d", run: "1"), "signed under another id: iOS would refuse it")
     }
 
     /// Info.plist has it, begun with the app's own id as iPadOS demands.
     func testPermittedInInfo() throws {
         let list = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])
-        let name = try XCTUnwrap(ContinuedDownload.name(in: list, run: "1"))
-        XCTAssertEqual(name, try XCTUnwrap(Bundle.main.bundleIdentifier) + ".downloads.1")
+        let app = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        XCTAssertEqual(ContinuedDownload.name(in: list, app: app, run: "1"), app + ".downloads.1")
     }
 }
