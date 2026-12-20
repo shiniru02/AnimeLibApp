@@ -33,7 +33,7 @@ targets:
       configs:
         # The UI tests' saved API answers stay out of the release build.
         Release:
-          EXCLUDED_SOURCE_FILE_NAMES: "api_*.json"
+          EXCLUDED_SOURCE_FILE_NAMES: "api_*.json api_*.mp4"
     # The build is unsigned; this signs it ad hoc with the app group and
     # iCloud, so the tool that installs it (AltStore, SideStore, Sideloadly)
     # sees them and grants what it can. The widget reads the island's covers from that group.

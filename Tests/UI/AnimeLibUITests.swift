@@ -354,6 +354,77 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ cards.count < count || cards.firstMatch.label != label }), "the card went away")
     }
 
+    // MARK: «Удалять просмотренные серии»
+
+    /// The two saved episodes of «-UITestSaved» (half a minute each).
+    private let saved = ["download.143259", "download.146857"]
+
+    private func openDownloads(_ arguments: [String]) {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-deleteWatchedDownloads", "YES", "-autoNext", "YES"] + arguments
+        app.launch()
+        let tab = app.buttons["tab.downloads"]
+        XCTAssertTrue(waitHittable(tab, timeout: 20), "the tab can be pressed")
+        tab.tap()
+    }
+
+    /// A saved episode seen to the end goes once the next one opens, the
+    /// next one once the player is closed.
+    func testWatchedDownloadIsDeleted() throws {
+        openDownloads(["-UITestSaved", "YES"])
+        let first = app.buttons[saved[0]], second = app.buttons[saved[1]]
+        XCTAssertTrue(waitHittable(first), "the saved episode is there")
+        attachScreenshot("saved")
+        first.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player screen is shown")
+        shrink()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 60), "seen to the end, it is gone with the next one open")
+        XCTAssertTrue(second.exists, "the one playing now stays")
+        attachScreenshot("next")
+        // Its last twenty seconds count as watched.
+        Thread.sleep(forTimeInterval: 15)
+        XCTAssertTrue(second.exists, "watched, but still in the player")
+        let window = app.descendants(matching: .any)["player.mini"].frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.maxX - 22, dy: window.minY + 22)).tap()
+        XCTAssertTrue(second.waitForNonExistence(timeout: 10), "gone with the player closed")
+        attachScreenshot("closed")
+    }
+
+    /// The app is closed for good in the ending: the file goes at the next start.
+    func testWatchedDownloadIsDeletedAfterRestart() throws {
+        openDownloads(["-UITestSaved", "YES"])
+        let first = app.buttons[saved[0]]
+        XCTAssertTrue(waitHittable(first), "the saved episode is there")
+        first.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player screen is shown")
+        XCTAssertTrue(app.buttons["Просмотрено, снять отметку"].waitForExistence(timeout: 30), "it counts as watched")
+        // As the user closes it: left first, then swept away.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended || pad, "the app is left")
+        openDownloads([])
+        XCTAssertTrue(app.buttons[saved[1]].waitForExistence(timeout: 10), "the other one is still saved")
+        XCTAssertTrue(first.waitForNonExistence(timeout: 10), "the watched one is gone")
+    }
+
+    /// Marked watched on another device: its mark comes through the common folder.
+    func testDownloadWatchedElsewhereIsDeleted() throws {
+        let cloud = FileManager.default.temporaryDirectory.appendingPathComponent("cloud-\(UUID().uuidString)")
+        let folder = cloud.appendingPathComponent("AnimeLib/Progress")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cloud) }
+        openDownloads(["-UITestSaved", "YES", "-syncEnabled", "YES", "-syncPlace", "cloud", "-UITestCloudFolder", cloud.path])
+        let first = app.buttons[saved[0]], second = app.buttons[saved[1]]
+        XCTAssertTrue(first.waitForExistence(timeout: 10) && second.exists, "both are saved")
+        let file = #"{"version":1,"device":"TEST","titles":[],"marks":{"watched":{"143259":\#(Date().timeIntervalSince1970)},"unwatched":{}}}"#
+        try Data(file.utf8).write(to: folder.appendingPathComponent("TEST.json"))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended || pad, "the app is left")
+        app.activate()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 15), "the episode watched elsewhere is gone")
+        XCTAssertTrue(second.exists, "the other one stays")
+        attachScreenshot("elsewhere")
+    }
+
     private func spot(_ e: XCUIElement) -> XCUICoordinate {
         let f = e.frame
         return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY))

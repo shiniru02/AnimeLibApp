@@ -130,6 +130,11 @@ final class Store {
         if let favoriteTeam, parts.count > 1 { teamNames[favoriteTeam] = parts[1] }
     }
 
+    func forget(_ slug: String, _ all: [Episode]) {
+        history.removeAll { $0.slug == slug }
+        all.forEach { progress[$0.id] = nil }
+    }
+
     func stand(_ anime: Anime, on episode: Episode, of all: [Episode]) {
         all.forEach { progress[$0.id] = nil }
         history.removeAll { $0.slug == anime.slug }

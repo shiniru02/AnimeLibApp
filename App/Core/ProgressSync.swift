@@ -256,6 +256,8 @@ final class ProgressSync {
         let marked = Store.shared.takeMarks(from: files)
         if marked > 0 { log("С другого устройства: отметки серий, изменилось \(marked)") }
         let items = SyncItems.shared.take(files.compactMap(\.items))
+        // Watched on another device, or «Удалять просмотренные» set there.
+        DownloadManager.shared.removeWatched()
         if !items.isEmpty { log("С другого устройства: настройки, озвучки и пропуски, изменилось \(items.count)") }
         for s in fresh where s.removed != true { SiteSync.shared.learnEnding(slug: s.slug, episodeId: s.episodeId) }
         guard !before.isEmpty else { return }

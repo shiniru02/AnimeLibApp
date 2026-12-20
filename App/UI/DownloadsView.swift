@@ -144,6 +144,7 @@ struct DownloadsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("download.\(item.id)")
         // While it downloads, the icon is its own button: one tap stops it.
         if item.isActive {
             Button {

@@ -84,6 +84,9 @@ final class DownloadManager {
 
     private init() {
         load()
+        #if DEBUG
+        seedForTests()
+        #endif
         let cfg = URLSessionConfiguration.background(withIdentifier: Self.sessionId)
         cfg.sessionSendsLaunchEvents = true
         cfg.isDiscretionary = false
@@ -103,6 +106,34 @@ final class DownloadManager {
             MainActor.assumeIsolated { DownloadManager.shared.reconcile() }
         }
     }
+
+    #if DEBUG
+    /// UI tests, «-UITestSaved YES»: the first two episodes of «Чёрный
+    /// клевер 2» are saved, half a minute of video each, not watched.
+    private func seedForTests() {
+        func fixture(_ name: String) -> JSON? {
+            Bundle.main.url(forResource: name, withExtension: "json")
+                .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSON.parse($0).data }
+        }
+        let slug = "26289--black-clover-2nd-season-anime"
+        guard UserDefaults.standard.bool(forKey: "UITestSaved"),
+              let list = fixture("api_episodes_" + slug), let info = fixture("api_episodes_143259"),
+              let t = info["players"].array.compactMap(Translation.init).first,
+              let video = Bundle.main.url(forResource: "api_saved", withExtension: "mp4") else { return }
+        let anime = Anime(slug: slug, title: "Чёрный клевер 2", cover: nil)
+        let episodes = list.array.enumerated().compactMap { Episode($0.element, index: $0.offset) }
+        titles[slug] = DownloadTitle(anime: anime, animeId: 26289, episodes: episodes)
+        let size = Self.size(video)
+        for e in episodes.prefix(2) {
+            removeFiles(e.id)
+            try? FileManager.default.copyItem(at: video, to: Self.folder().appendingPathComponent("\(e.id).mp4"))
+            items[e.id] = DownloadItem(id: e.id, anime: anime, animeId: 26289, episode: e, translation: t, quality: 360,
+                                       state: .done, received: size, total: size, file: "\(e.id).mp4", urls: [], added: Date())
+        }
+        save()
+        Store.shared.forget(slug, episodes)
+    }
+    #endif
 
     // MARK: Questions
 
