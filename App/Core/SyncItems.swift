@@ -121,6 +121,8 @@ final class SyncItems {
     /// Takes in what is fresher on the other devices. Returns the keys.
     @discardableResult
     func take(_ others: [[String: SyncItem]]) -> [String] {
+        // A switch turned this very moment may not have been told of yet.
+        dirty.insert(.settings)
         note()
         // A newer version may tell of things this one knows nothing about.
         let won = ItemMerge.fresher(than: ledger, in: others).filter { Self.knows($0.key) }
