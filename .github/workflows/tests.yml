@@ -23,7 +23,12 @@ jobs:
   test:
     # Intel: arm64 runners are often short and a job may never start.
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    # The iPad runs take longer than an hour on the Intel runner.
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
     steps:
       - uses: actions/checkout@v4
 
@@ -34,16 +39,23 @@ jobs:
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
           xcodebuild -version
 
-      - name: Pick an iPhone simulator
+      - name: Pick a simulator
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           xcrun simctl list runtimes
           UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
+          import json, os, sys
           d = json.load(sys.stdin)["devices"]
+          kind = os.environ["DEVICE"]
           ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
           for rt in reversed(ios):
-              phones = [x for x in d[rt] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]] \
-                       or [x for x in d[rt] if x["name"].startswith("iPhone")]
+              if kind == "iPad":
+                  phones = [x for x in d[rt] if x["name"].startswith("iPad Pro") and "11" in x["name"]] \
+                           or [x for x in d[rt] if x["name"].startswith("iPad")]
+              else:
+                  phones = [x for x in d[rt] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]] \
+                           or [x for x in d[rt] if x["name"].startswith("iPhone")]
               if phones:
                   print(phones[-1]["udid"]); print(phones[-1]["name"], rt, file=sys.stderr); break
           ')
@@ -87,7 +99,7 @@ jobs:
       - name: Keep the results on the results branch
         if: always()
         run: |
-          DEST="runs/${{ github.run_id }}"
+          DEST="runs/${{ github.run_id }}-${{ matrix.device }}"
           OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT/attachments"
           cp build.log test.log "$OUT/" 2>/dev/null || true
           if [ -d results.xcresult ]; then
@@ -102,5 +114,5 @@ jobs:
           git rm -rq --cached . 2>/dev/null || true
           git clean -fdqx
           mkdir -p "$DEST" && cp -R "$OUT/." "$DEST/"
-          git add runs && git commit -qm "Test run ${{ github.run_id }} (${{ github.sha }})"
+          git add runs && git commit -qm "Test run ${{ github.run_id }} ${{ matrix.device }} (${{ github.sha }})"
           for i in 1 2 3; do git push origin "$RESULTS_BRANCH" && break; git pull --rebase origin "$RESULTS_BRANCH"; done

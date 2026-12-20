@@ -433,6 +433,7 @@ final class DownloadManager {
     // MARK: In front
 
     private func loading(_ id: Int, _ received: Int64, _ total: Int64? = nil) {
+        unshown[id] = nil
         guard var i = items[id] else { return }
         i.state = .downloading
         i.received = received
@@ -625,12 +626,30 @@ final class DownloadManager {
 
     // MARK: Events from the transfer (main thread)
 
+    /// The newest bytes of each download, not yet on screen.
+    @ObservationIgnored private var unshown: [Int: (written: Int64, expected: Int64)] = [:]
+    @ObservationIgnored private var shownAt = Date.distantPast
+
+    /// Every screen that shows downloads redraws when `items` changes, so
+    /// the bytes of all downloads go in together, twice a second, instead
+    /// of with each piece of each file.
     fileprivate func progress(_ id: Int, written: Int64, expected: Int64) {
-        guard var i = items[id], i.isActive else { return }
-        i.state = .downloading
-        i.received = written
-        if expected > 0 { i.total = expected }
-        items[id] = i
+        guard let i = items[id], i.isActive else { return }
+        unshown[id] = (written, expected)
+        guard i.state != .downloading || Date().timeIntervalSince(shownAt) >= 0.5 else { return }
+        shownAt = Date()
+        var all = items
+        for (key, p) in unshown {
+            // Started just now, or still going: a download paused or done
+            // since keeps what it shows.
+            guard var x = all[key], key == id ? x.isActive : x.state == .downloading else { continue }
+            x.state = .downloading
+            x.received = p.written
+            if p.expected > 0 { x.total = p.expected }
+            all[key] = x
+        }
+        unshown.removeAll()
+        items = all
         LiveDownloads.shared.refresh(force: false)
     }
 

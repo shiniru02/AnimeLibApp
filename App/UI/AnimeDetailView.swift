@@ -183,7 +183,9 @@ struct AnimeDetailView: View {
         if let year = shown.year.flatMap(Self.yearOnly) { parts.append(Text(year)) }
         if releaseShown {
             // Out so far and how many there will be: the bar under this line.
-        } else if let total = details?.plannedEpisodes, episodes.isEmpty {
+        } else if let total = details?.plannedEpisodes, episodes.isEmpty, !loading || loads > 1 {
+            // Not while the page is read the first time: the description
+            // comes before the episodes, and «Вышло 11 из 26» would follow.
             parts.append(Text("\(total) \(plural(total))"))
         } else if !episodes.isEmpty {
             parts.append(Text("\(episodes.count) \(plural(episodes.count))"))
@@ -376,7 +378,10 @@ struct AnimeDetailView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(30)
             }
 
-            if !loading, !episodes.isEmpty, visible.isEmpty {
+            // Worked out once per redraw: a long series (1000+ episodes)
+            // was filtered again for each use.
+            let list = visible
+            if !loading, !episodes.isEmpty, list.isEmpty {
                 Text(order.empty)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -388,7 +393,7 @@ struct AnimeDetailView: View {
             let seasons = multiSeason
             let upcoming = upcoming.flatMap { UpcomingRule.isComing($0, episodes: episodes) ? $0 : nil }
             if order == .newest, let upcoming { upcomingRow(upcoming) }
-            ForEach(visible) { ep in
+            ForEach(list) { ep in
                 VStack(spacing: 0) {
                     episodeButton(ep, line: line, seasons: seasons)
                     Divider().padding(.leading, 16)
@@ -799,6 +804,10 @@ struct AnimeDetailView: View {
         loading = true
         loads += 1
         error = nil
+        let started = Date()
+        // Opened before in this launch: its description at once, the fresh
+        // one replaces it when it comes.
+        if details == nil, let kept = API.shared.keptDetails(anime.slug) { details = kept }
         // The seasons are looked for beside the page, not after it: they
         // take a few answers of their own (Kiku, then the site's search).
         if related.isEmpty {
@@ -812,12 +821,16 @@ struct AnimeDetailView: View {
         async let e = API.shared.episodes(anime.slug)
         async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
         async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
+        // The description as soon as it comes; only the episodes wait for
+        // the site's spot and the other devices, so their marks don't jump.
+        let early = try? await d
+        if let early { withAnimation { details = early } }
         _ = await site
         await shared
         do {
             let dd = try await d
             // What came is shown even when the episodes didn't.
-            withAnimation { details = dd }
+            if early == nil { withAnimation { details = dd } }
             let ee = try await e
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
@@ -832,6 +845,7 @@ struct AnimeDetailView: View {
             }
             // A long list appears at once, without animating every row.
             if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
+            log("Тайтл \(anime.slug): серии показаны через \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             prepareNext()
             // The seasons for the player, found while the page is read.
             Task {

@@ -96,7 +96,10 @@ struct RootView: View {
         }
         .modifier(NameTranslationHost())
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { Store.shared.persist() }
+            if phase != .active {
+                Store.shared.persist()
+                Store.shared.finishSaving()
+            }
             if phase == .active {
                 SharedFolder.cloud.recheck()
                 Task { await ProgressSync.shared.pull(returning: true) }
