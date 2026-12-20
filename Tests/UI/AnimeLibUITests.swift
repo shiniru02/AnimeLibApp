@@ -191,6 +191,33 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertNotEqual(mini.label, first, "it is the other episode")
     }
 
+    /// Held down, a card of «Продолжить просмотр» offers «Убрать» under it;
+    /// letting go opens nothing.
+    func testRemoveFromContinueIsUnderTheCard() throws {
+        let cards = app.buttons.matching(identifier: "continue.card")
+        if !cards.firstMatch.waitForExistence(timeout: 5) {
+            try openPlayer()
+            let button = app.buttons["player.playPause"].firstMatch
+            XCTAssertTrue(wait({ self.seen(button)?.label == "Пауза" }, timeout: 30), "the video plays")
+            Thread.sleep(forTimeInterval: 2)
+            press(button, dx: 0.5)
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20), "the title is there to continue")
+        }
+        let card = cards.firstMatch, label = card.label, count = cards.count
+        XCTAssertTrue(waitHittable(card), "the card can be pressed")
+        let place = card.frame
+        card.press(forDuration: 0.9)
+        let remove = app.buttons["Убрать"].firstMatch
+        XCTAssertTrue(waitHittable(remove), "«Убрать» is offered")
+        XCTAssertFalse(playerScreen.exists, "the episode was not opened")
+        XCTAssertGreaterThanOrEqual(remove.frame.minY, place.maxY - 2, "it is under the card")
+        attachScreenshot("remove")
+        remove.tap()
+        XCTAssertTrue(wait({ cards.count < count || cards.firstMatch.label != label }), "the card went away")
+    }
+
     private func spot(_ e: XCUIElement) -> XCUICoordinate {
         let f = e.frame
         return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY))

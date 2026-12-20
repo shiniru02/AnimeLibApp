@@ -245,6 +245,8 @@ struct FeedHeroCarousel: View {
 struct ContinueWatchingRow: View {
     let entries: [HistoryEntry]
     @State private var opening: String?
+    /// Held down: «Убрать» is shown under this title's card.
+    @State private var removing: String?
     /// For an episode seen to the end: the next one (nil: there is none yet,
     /// the card goes away).
     @State private var next: [Int: Episode?] = [:]
@@ -279,14 +281,25 @@ struct ContinueWatchingRow: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(cards) { e in
-                    Button { open(e) } label: { card(e) }
+                    Button { if removing == nil { open(e) } } label: { card(e) }
                         .buttonStyle(DarkOverlayButtonStyle())
-                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                        .contextMenu {
-                            Button("Убрать", systemImage: "minus.circle") {
-                                log("«\(e.title)» убран из «Продолжить просмотр»")
-                                withAnimation { Store.shared.hideFromContinue(e.slug) }
+                        .simultaneousGesture(LongPressGesture().onEnded { _ in
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            removing = e.slug
+                        })
+                        .accessibilityIdentifier("continue.card")
+                        .accessibilityAction(named: "Убрать") { remove(e) }
+                        // Under the card; a system menu picks its side by itself.
+                        .popover(isPresented: Binding(get: { removing == e.slug }, set: { if !$0 { removing = nil } }),
+                                 arrowEdge: .top) {
+                            Button { remove(e) } label: {
+                                Label("Убрать", systemImage: "minus.circle")
+                                    .padding(.horizontal, 20)
+                                    .frame(height: 48)
+                                    .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .presentationCompactAdaptation(.popover)
                         }
                 }
             }
@@ -294,6 +307,12 @@ struct ContinueWatchingRow: View {
         }
         // Marking an episode watched looks for the next one at once.
         .task(id: entries.map { "\($0.episodeId)\(Self.finished($0))" } + ["\(Store.shared.marksTaken)"]) { await findNext() }
+    }
+
+    private func remove(_ e: HistoryEntry) {
+        removing = nil
+        log("«\(e.title)» убран из «Продолжить просмотр»")
+        withAnimation { Store.shared.hideFromContinue(e.slug) }
     }
 
     private func findNext() async {
