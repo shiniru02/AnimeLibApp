@@ -576,7 +576,10 @@ final class AnimeLibUITests: XCTestCase {
 
     private func openDownloads(_ arguments: [String]) {
         app.terminate()
-        app.launchArguments = ["-UITestFixtures", "-deleteWatchedDownloads", "YES", "-autoNext", "YES"] + arguments
+        // The simulator's own Drive folder stays out: marks written there by
+        // an earlier run would delete the saved episodes before the test.
+        let sync = arguments.contains("-syncEnabled") ? [] : ["-syncEnabled", "<false/>"]
+        app.launchArguments = ["-UITestFixtures", "-deleteWatchedDownloads", "YES", "-autoNext", "YES"] + sync + arguments
         app.launch()
         let tab = app.buttons["tab.downloads"]
         XCTAssertTrue(waitHittable(tab, timeout: 20), "the tab can be pressed")
