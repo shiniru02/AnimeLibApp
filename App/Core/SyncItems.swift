@@ -12,11 +12,11 @@ enum ItemMerge {
     /// met for the first time, from before the times were kept; it is small,
     /// so any change made since wins over it.
     static func changes(_ now: [String: String], since ledger: [String: SyncItem], kinds: [String], lasting: [String],
-                        at time: Double, seed: ((String) -> Double)?) -> [String: SyncItem] {
+                        at time: Double, seed: (String) -> Double?) -> [String: SyncItem] {
         var out: [String: SyncItem] = [:]
         for (key, v) in now where ledger[key]?.v != v {
             // Later than what it replaces, even with a clock that is behind.
-            out[key] = SyncItem(v: v, at: seed?(key) ?? max(time, (ledger[key]?.at ?? 0) + 0.001))
+            out[key] = SyncItem(v: v, at: seed(key) ?? max(time, (ledger[key]?.at ?? 0) + 0.001))
         }
         // Found skips are only ever added.
         for (key, old) in ledger where old.v != nil && now[key] == nil
@@ -46,7 +46,7 @@ final class SyncItems {
         case settings, dubs, skips
         var prefixes: [String] {
             switch self {
-            case .settings: ["pref:"]
+            case .settings: ["pref:", "order:", "list:", "search", "kiku:"]
             case .dubs: ["star", "recent", "team:"]
             case .skips: ["skip:", "mal:", "end:"]
             }
@@ -106,12 +106,19 @@ final class SyncItems {
         var now: [String: String] = [:]
         let kinds = dirty
         for k in kinds { now.merge(read(k)) { $1 } }
-        let new = ItemMerge.changes(now, since: ledger, kinds: kinds.flatMap(\.prefixes), lasting: Kind.skips.prefixes,
-                                    at: time, seed: started ? nil : seed)
+        // The first look of this version: what 2.50 did not carry is no news.
+        let catchingUp = kinds.contains(.settings) && ledger[Self.seeded] == nil
+        let new = ItemMerge.changes(now, since: ledger, kinds: kinds.flatMap(\.prefixes), lasting: Kind.skips.prefixes, at: time) {
+            !started || (catchingUp && Self.isNew($0)) ? seed($0) : nil
+        }
         dirty = []
         let first = !started
         started = true
-        guard !new.isEmpty || first else { return false }
+        if catchingUp { ledger[Self.seeded] = SyncItem(v: "1", at: 0) }
+        guard !new.isEmpty || first else {
+            if catchingUp { save() }
+            return false
+        }
         ledger.merge(new) { $1 }
         revision += 1
         save()
@@ -145,8 +152,22 @@ final class SyncItems {
 
     private static func knows(_ key: String) -> Bool {
         if key.hasPrefix("pref:") { return BackupManager.prefKeys.contains(String(key.dropFirst(5))) }
+        if Kind.settings.prefixes.contains(where: key.hasPrefix) { return true }
         return key == "star" || key == "recent" || (Kind.skips.prefixes + ["team:"]).contains(where: key.hasPrefix)
     }
+
+    /// In the ledger once the settings added in 2.51 were looked at. Other
+    /// devices leave it alone.
+    private static let seeded = "sync:2.51"
+    private static func isNew(_ key: String) -> Bool {
+        ["order:", "list:", "search", "kiku:"].contains(where: key.hasPrefix)
+            || ["pref:" + Prefs.Key.deleteWatchedDownloads, "pref:" + NameTranslator.key, "pref:" + AutoBackup.signInKey].contains(key)
+    }
+
+    #if DEBUG
+    /// For a test: as if this were the first start of 2.51.
+    func forgetCatchingUp() { ledger[Self.seeded] = nil }
+    #endif
 
     private func save() { if let file { SkipDetector.saveJSON(ledger, file) } }
 
@@ -171,6 +192,7 @@ final class SyncItems {
             // Not what a launch argument says for a test.
             let kept = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
             for k in BackupManager.prefKeys { out["pref:" + k] = kept[k].flatMap(AnyCodable.init).flatMap(json) }
+            out.merge(readLists(kept)) { $1 }
         case .dubs:
             out = Store.shared.dubItems()
         case .skips:
@@ -183,26 +205,69 @@ final class SyncItems {
         return out
     }
 
+    /// A setting from another device or a saved version; nil: as at first.
+    static func setPref(_ key: String, _ value: Any?) {
+        if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        if key == Prefs.Key.pip { PiPManager.shared.updateSource() }
+        // It keeps the switch itself.
+        if key == NameTranslator.key { NameTranslator.shared.enabled = value as? Bool ?? false }
+    }
+
+    /// The choices kept as lists: each title's episode order, the library's
+    /// lists (order, hidden), recent searches, titles linked in Kiku.
+    static func readLists(_ kept: [String: Any] = UserDefaults.standard.dictionaryRepresentation()) -> [String: String] {
+        var out: [String: String] = [:]
+        for (slug, o) in kept[EpisodeOrder.byTitleKey] as? [String: String] ?? [:] { out["order:" + slug] = json(o) }
+        if let order = kept[ListFolders.orderKey] as? [Int] { out["list:order"] = json(order) }
+        if let hidden = kept[ListFolders.hiddenKey] as? [Int] { out["list:hidden"] = json(hidden.sorted()) }
+        if let recent = kept[SearchState.key] as? [String] { out["search"] = json(recent) }
+        for (slug, m) in KikuSync.shared.mappings { out["kiku:" + slug] = json(m) }
+        return out
+    }
+
+    static func writeLists(_ items: [String: String?]) {
+        let d = UserDefaults.standard
+        var orders = d.dictionary(forKey: EpisodeOrder.byTitleKey) as? [String: String] ?? [:]
+        var links: [String: KikuTitleMapping?] = [:]
+        for (key, v) in items {
+            if key.hasPrefix("order:") {
+                orders[String(key.dropFirst(6))] = value(v)
+            } else if key == "list:order" {
+                ListFolders.order = value(v) ?? []
+            } else if key == "list:hidden" {
+                ListFolders.hidden = value(v) ?? []
+            } else if key == "search" {
+                SearchState.shared.take(value(v) ?? [])
+            } else if key.hasPrefix("kiku:") {
+                links.updateValue(value(v), forKey: String(key.dropFirst(5)))
+            }
+        }
+        if items.keys.contains(where: { $0.hasPrefix("order:") }) { d.set(orders, forKey: EpisodeOrder.byTitleKey) }
+        if !links.isEmpty { KikuSync.shared.takeMappings(links) }
+    }
+
     private static func writeApp(_ items: [String: String?]) {
         var skips: [String: [SkipSegment]] = [:], mal: [String: Int] = [:], ends: [String: Double] = [:], dubs: [String: String?] = [:]
+        var lists: [String: String?] = [:]
         for (key, v) in items {
             if key.hasPrefix("pref:") {
                 let k = String(key.dropFirst(5))
                 guard BackupManager.prefKeys.contains(k) else { continue }
-                if let v { if let kept: AnyCodable = value(v) { UserDefaults.standard.set(kept.raw, forKey: k) } } else {
-                    UserDefaults.standard.removeObject(forKey: k)
-                }
-                if k == Prefs.Key.pip { PiPManager.shared.updateSource() }
+                let kept: AnyCodable? = value(v)
+                if v == nil || kept != nil { setPref(k, kept?.raw) }
             } else if key.hasPrefix("skip:") {
                 skips[String(key.dropFirst(5))] = value(v)
             } else if key.hasPrefix("mal:") {
                 mal[String(key.dropFirst(4))] = value(v)
             } else if key.hasPrefix("end:") {
                 ends[String(key.dropFirst(4))] = value(v)
+            } else if Kind.settings.prefixes.contains(where: key.hasPrefix) {
+                lists[key] = v
             } else {
                 dubs[key] = v
             }
         }
+        if !lists.isEmpty { writeLists(lists) }
         if !dubs.isEmpty { Store.shared.takeDubs(dubs) }
         if !ends.isEmpty { SiteSync.shared.takeEndings(ends) }
         if !skips.isEmpty { let s = skips; Task { await SkipDetector.shared.take(s) } }

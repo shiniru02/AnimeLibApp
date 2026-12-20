@@ -52,6 +52,28 @@ final class AnimeLibUITests: XCTestCase {
         checkButtonsAfterCancel("zoom dismiss")
     }
 
+    /// One switch for the sync; the saved versions are a page of their own.
+    func testSyncPageHasOneSwitchAndVersions() throws {
+        app.buttons["Настройки"].firstMatch.tap()
+        let row = app.buttons["Синхронизация"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let sync = app.switches["sync.switch"].firstMatch
+        XCTAssertTrue(sync.waitForExistence(timeout: 10))
+        XCTAssertEqual(sync.value as? String, "1")
+        for old in ["Автоматически", "Включать вход в аккаунт"] { XCTAssertFalse(app.switches[old].exists) }
+        attachScreenshot("sync-on")
+        let knob = sync.switches.firstMatch.exists ? sync.switches.firstMatch : sync
+        knob.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(wait({ sync.value as? String == "0" }), "it turned off")
+        attachScreenshot("sync-off")
+        knob.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(wait({ sync.value as? String == "1" }), "and on again")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Сохранённые версии'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Сохранить сейчас"].waitForExistence(timeout: 10))
+        attachScreenshot("versions")
+    }
+
     /// The site refused the episode list: that is said, not «Серий пока нет».
     func testRefusedEpisodesAreNotNoEpisodes() throws {
         app.terminate()

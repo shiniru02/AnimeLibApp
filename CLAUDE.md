@@ -35,7 +35,7 @@
   - `BrowseView.swift`, `SearchState.swift`: Поиск.
   - `LibraryView.swift`, `ListStatus.swift`: Списки.
   - `DownloadsView.swift`: Загрузки.
-  - `SettingsView.swift`, `SmartPlaybackView.swift`, `BackupView.swift`: Настройки.
+  - `SettingsView.swift`, `SmartPlaybackView.swift`, `SyncView.swift`, `VersionsView.swift`: Настройки.
   - `HistoryView.swift`: История.
   - `AnimeDetailView.swift`, `EpisodeSelection.swift`: страница тайтла.
 - `App/UI/Components.swift`: общие куски. Zoom-переход, `animeDestinations`, `navigationBarShown()` и `NavBarKeeper` (верхняя панель), `BackSwipe`.

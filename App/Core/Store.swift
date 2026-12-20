@@ -406,14 +406,19 @@ final class Store {
     }
 
     func restore(history: [HistoryEntry], progress: [Int: EpisodeProgress], teams: [String: TeamChoice], favoriteTeams: [Int]) {
-        self.history = history
-        self.progress = progress
+        // It must hold on the other devices too, not be overwritten by them.
+        let now = Date()
+        let back = RestoreStamp.history(history, over: self.history, removed: removed, at: now, device: ProgressSync.device)
+        for slug in back.gone { removed[slug] = now }
+        self.history = back.history
+        self.progress = RestoreStamp.progress(progress, over: self.progress, at: now.timeIntervalSince1970)
         self.teams = teams
         self.favoriteTeams = favoriteTeams
         for e in history { removed[e.slug] = nil }
         SyncItems.shared.changed(.dubs)
         spotsRevision += 1
-        persist()
+        marksTaken += 1
+        persist(now: true)
         save(favoriteTeams, "favoriteTeams")
     }
 
@@ -424,6 +429,45 @@ final class Store {
 
     private func save<T: Encodable>(_ value: T, _ key: String) {
         if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+    }
+}
+
+/// Going back to a saved version: what it changes is dated now, so it wins
+/// on the other devices as well. What it leaves as it was keeps its time.
+enum RestoreStamp {
+    static func history(_ saved: [HistoryEntry], over now: [HistoryEntry], removed: [String: Date], at: Date, device: String?)
+        -> (history: [HistoryEntry], gone: [String]) {
+        let current = Dictionary(now.map { ($0.slug, $0) }, uniquingKeysWith: { a, _ in a })
+        var out: [HistoryEntry] = [], moved = 0.0
+        for var e in saved {
+            if let c = current[e.slug] {
+                if c.episodeId == e.episodeId, abs(c.position - e.position) < 0.5 { out.append(c); continue }
+            } else if removed[e.slug] == nil { out.append(e); continue }
+            // Kept in the order they had.
+            e.updated = at.addingTimeInterval(-moved * 0.02)
+            e.device = device
+            moved += 1
+            out.append(e)
+        }
+        let kept = Set(saved.map(\.slug))
+        return (out.sorted { $0.updated > $1.updated }, now.map(\.slug).filter { !kept.contains($0) })
+    }
+
+    static func progress(_ saved: [Int: EpisodeProgress], over now: [Int: EpisodeProgress], at: Double) -> [Int: EpisodeProgress] {
+        var out = saved
+        for (id, c) in now {
+            guard let mark = c.mark else { continue }
+            var p = saved[id] ?? EpisodeProgress(position: 0, duration: 0)
+            if p.mark == mark {
+                p.markedAt = c.markedAt
+            } else {
+                if p.mark == nil { p.seen = false }
+                // Never marked then and taken off since: the same thing.
+                p.markedAt = p.mark == mark ? c.markedAt : at
+            }
+            out[id] = p
+        }
+        return out
     }
 }
 

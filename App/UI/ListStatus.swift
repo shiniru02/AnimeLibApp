@@ -149,8 +149,8 @@ enum ListFolders {
     }
 
     // The order and the hidden lists are the app's own; the site keeps its lists.
-    private static let orderKey = "listOrder"
-    private static let hiddenKey = "listHidden"
+    static let orderKey = "listOrder"
+    static let hiddenKey = "listHidden"
 
     static var order: [Int] {
         get { UserDefaults.standard.array(forKey: orderKey) as? [Int] ?? [] }

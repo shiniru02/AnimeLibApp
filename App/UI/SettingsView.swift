@@ -218,7 +218,8 @@ struct SettingsView: View {
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
                 case .history: HistoryList(ns: ns)
-                case .backups: BackupView()
+                case .backups: SyncView()
+                case .versions: VersionsView()
                 case .logs: LogView()
                 case .smartPlayback: SmartPlaybackView().logsScreen("Умное воспроизведение")
                 }

@@ -40,6 +40,11 @@ enum SharedFolder {
 
     static func use(_ place: Place) { UserDefaults.standard.set(place.rawValue, forKey: placeKey) }
 
+    /// The one switch in Settings → Синхронизация, this device's own. Off:
+    /// nothing is sent or taken in, no copies are made by themselves.
+    static let enabledKey = "syncEnabled"
+    static var syncs: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+
     static var isPicked: Bool { place == .folder }
     static var isDrive: Bool { place == .drive }
     /// A folder common to the devices is in use: the picked one or iCloud's.

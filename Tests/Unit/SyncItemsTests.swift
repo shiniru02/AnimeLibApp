@@ -203,7 +203,109 @@ final class SyncItemsTests: XCTestCase {
         XCTAssertEqual(found, [SkipSegment(kind: .opening, from: 10, to: 100)])
     }
 
+    /// Everything in the settings but the covers per row goes over.
+    func testAppTakesListsAndTheRestOfTheSettings() {
+        let d = UserDefaults.standard, search = SearchState.shared.recent
+        let order = d.object(forKey: ListFolders.orderKey), hidden = d.object(forKey: ListFolders.hiddenKey)
+        let delete = d.object(forKey: Prefs.Key.deleteWatchedDownloads), names = NameTranslator.shared.enabled
+        let slug = "test-list-\(UUID().uuidString)"
+        defer {
+            SyncItems.writeLists(["order:" + slug: nil, "kiku:" + slug: nil])
+            SearchState.shared.take(search)
+            d.set(order, forKey: ListFolders.orderKey); d.set(hidden, forKey: ListFolders.hiddenKey)
+            d.set(delete, forKey: Prefs.Key.deleteWatchedDownloads); NameTranslator.shared.enabled = names
+        }
+        let later = soon()
+        let came = ["order:" + slug: SyncItem(v: #""newest""#, at: later), "list:order": SyncItem(v: "[3,1,2]", at: later),
+                    "list:hidden": SyncItem(v: "[2,9]", at: later), "search": SyncItem(v: #"["наруто","блич"]"#, at: later),
+                    "kiku:" + slug: SyncItem(v: #"{"id":7,"title":"T"}"#, at: later),
+                    "pref:deleteWatchedDownloads": SyncItem(v: "true", at: later),
+                    "pref:translateEpisodeNames": SyncItem(v: "true", at: later),
+                    "pref:gridColumnsPortrait": SyncItem(v: "5", at: later)]
+        let taken = SyncItems.shared.take([came])
+        XCTAssertFalse(taken.contains("pref:gridColumnsPortrait"), "each device keeps its own grid")
+        XCTAssertEqual(EpisodeOrder.stored(for: slug), "newest")
+        XCTAssertEqual(ListFolders.order, [3, 1, 2])
+        XCTAssertEqual(ListFolders.hidden, [2, 9])
+        XCTAssertEqual(SearchState.shared.recent, ["наруто", "блич"])
+        XCTAssertEqual(KikuSync.shared.mappings[slug]?.id, 7)
+        XCTAssertTrue(Prefs.deleteWatchedDownloads)
+        XCTAssertTrue(NameTranslator.shared.enabled)
+        SyncItems.shared.changed(.settings)
+        XCTAssertFalse(SyncItems.shared.note(), "no echo")
+    }
+
+    /// The update to 2.51: what 2.50 did not carry is not taken for a change
+    /// made today, so the device used last decides.
+    func testSettingsNewToTheSyncAreNoNews() {
+        let old = Device(usedAt: now - 9999), recent = Device(usedAt: now)
+        for d in [old, recent] { d.items.forgetCatchingUp() }
+        old.set("order:x", "1", at: now + 50)
+        recent.set("order:x", "2", at: now)
+        old.take(recent)
+        XCTAssertEqual(old.kept["order:x"], "2")
+        // And from then on as any other.
+        old.set("order:x", "3", at: now)
+        recent.take(old)
+        XCTAssertEqual(recent.kept["order:x"], "3")
+    }
+
+    // MARK: Going back to a saved version
+
+    private func entry(_ slug: String, _ episode: Int, _ position: Double, at: Double) -> HistoryEntry {
+        HistoryEntry(slug: slug, title: slug, cover: nil, episodeId: episode, episodeLabel: "", position: position,
+                     duration: 1400, updated: Date(timeIntervalSince1970: at), device: "A")
+    }
+
+    func testRestoredSpotsWinOnOtherDevices() {
+        let saved = [entry("a", 1, 100, at: now - 500), entry("same", 5, 50, at: now - 600), entry("b", 2, 10, at: now - 700)]
+        let current = [entry("new", 9, 1, at: now - 10), entry("a", 3, 200, at: now - 20), entry("b", 4, 10, at: now - 30),
+                       entry("same", 5, 50, at: now - 600)]
+        let back = RestoreStamp.history(saved, over: current, removed: [:], at: Date(timeIntervalSince1970: now), device: "A")
+        XCTAssertEqual(back.history.map(\.slug), ["a", "b", "same"])
+        XCTAssertEqual(back.history.map(\.episodeId), [1, 2, 5])
+        XCTAssertEqual(back.gone, ["new"])
+        for e in back.history.prefix(2) {
+            XCTAssertGreaterThan(e.updated, current.first { $0.slug == e.slug }!.updated)
+        }
+        XCTAssertEqual(back.history[2].updated, saved[1].updated)
+    }
+
+    func testRestoredMarksWinOnOtherDevices() {
+        func p(_ seen: Bool?, _ at: Double?) -> EpisodeProgress {
+            EpisodeProgress(position: 0, duration: 1400, seen: seen, markedAt: at)
+        }
+        let back = RestoreStamp.progress([1: p(true, 5), 2: p(true, 5), 4: p(nil, nil)],
+                                         over: [1: p(true, 9), 2: p(false, 9), 3: p(true, 9), 4: p(true, 9)], at: now)
+        XCTAssertEqual(back[1]?.markedAt, 9)
+        XCTAssertEqual(back[2], p(true, now))
+        for id in [3, 4] {
+            XCTAssertEqual(back[id]?.mark, false)
+            XCTAssertEqual(back[id]?.markedAt, now)
+        }
+    }
+
+    func testListsMadeSinceTheVersionGo() {
+        let back = BackupManager.back(to: ["search": "1", "order:a": "2"], from: ["order:a": "3", "order:b": "4"])
+        XCTAssertEqual(back, ["search": "1", "order:a": "2", "order:b": nil])
+        XCTAssertEqual(back.count, 3)
+    }
+
+    func testVersionsAreDatedByTheirNames() throws {
+        let made = try XCTUnwrap(BackupManager.made("AnimeLib_auto_iPhone-0FF3B176_2026-12-20_12-45-57"))
+        let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: made)
+        XCTAssertEqual([c.year, c.month, c.day, c.hour, c.minute], [2026, 12, 20, 12, 45])
+        XCTAssertNil(BackupManager.made("мой файл"))
+        let url = URL(fileURLWithPath: "/a")
+        for (name, from) in [("AnimeLib_auto_iPhone-0FF3B176_2026-12-20_12-45-57", "iPhone"),
+                             ("AnimeLib_auto_2026-12-16_21-17-00", "Автоматически"), ("AnimeLib_2026-12-20_15-16-00", "Вручную")] {
+            XCTAssertEqual(BackupManager.Entry(url: url, name: name, date: made, size: 0).origin, from)
+        }
+    }
+
     // MARK: The place
+
+
 
     func testGoogleDriveIsTheDefault() {
         XCTAssertEqual(SharedFolder.place(kept: nil, hasFolder: false, usesCloud: false), .drive)

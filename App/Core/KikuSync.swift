@@ -648,6 +648,12 @@ final class KikuSync {
         return id
     }
 
+    /// Titles linked, or unlinked, on another device.
+    func takeMappings(_ links: [String: KikuTitleMapping?]) {
+        for (slug, m) in links { mappings[slug] = m }
+        persistMappings()
+    }
+
     private func persistMappings() {
         UserDefaults.standard.set(try? JSONEncoder().encode(mappings), forKey: Self.mapKey)
     }

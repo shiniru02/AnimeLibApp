@@ -132,7 +132,7 @@ final class ProgressSync {
     /// Writes this device's file, if anything changed since the last time.
     /// `now`: it goes to Google at once even while an episode plays.
     func push(now: Bool = false) {
-        guard SharedFolder.mayBeShared, let device = Self.device else { return }
+        guard SharedFolder.syncs, SharedFolder.mayBeShared, let device = Self.device else { return }
         SyncItems.shared.note()
         let revision = Store.shared.spotsRevision + SyncItems.shared.revision
         guard written != revision else {
@@ -202,7 +202,7 @@ final class ProgressSync {
     /// slower answer from iCloud is still taken in when it comes.
     /// `returning`: the app came back, so a paused player moves along too.
     func pull(maxAge: TimeInterval = 0, within: TimeInterval = 1.5, returning: Bool = false) async {
-        guard SharedFolder.mayBeShared else { return }
+        guard SharedFolder.syncs, SharedFolder.mayBeShared else { return }
         if pulling == nil {
             guard Date().timeIntervalSince(pulledAt) > maxAge else { return }
             pulling = Task {

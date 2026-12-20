@@ -18,7 +18,7 @@ final class SearchState {
     /// as the system search tab does in Aidoku.
     private(set) var focusRequest = 0
 
-    private static let key = "recentSearches"
+    nonisolated static let key = "recentSearches"
 
     private init() {
         recent = UserDefaults.standard.stringArray(forKey: Self.key) ?? []
@@ -45,6 +45,12 @@ final class SearchState {
         recent.removeAll { $0.caseInsensitiveCompare(q) == .orderedSame }
         recent.insert(q, at: 0)
         if recent.count > 20 { recent.removeLast(recent.count - 20) }
+        UserDefaults.standard.set(recent, forKey: Self.key)
+    }
+
+    /// The searches made on another device.
+    func take(_ list: [String]) {
+        recent = list
         UserDefaults.standard.set(recent, forKey: Self.key)
     }
 

@@ -290,5 +290,5 @@ final class TabRouter {
 
 /// Pages under Settings, opened by value so the stack can be reset.
 enum SettingsRoute: Hashable {
-    case history, backups, logs, smartPlayback
+    case history, backups, versions, logs, smartPlayback
 }

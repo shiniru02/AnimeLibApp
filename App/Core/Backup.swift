@@ -25,6 +25,8 @@ final class BackupManager {
         var username: String?
         var skips: [String: [SkipSegment]]?
         var malIds: [String: Int]?
+        /// Episode orders, the library's lists, searches, Kiku links (2.51+).
+        var lists: [String: String]?
     }
 
     struct Entry: Identifiable, Hashable {
@@ -33,6 +35,14 @@ final class BackupManager {
         let date: Date
         let size: Int64
         var id: URL { url }
+
+        /// «iPhone» for a copy made by itself there, else «Вручную».
+        var origin: String {
+            let auto = "AnimeLib_auto_"
+            guard name.hasPrefix(auto) else { return "Вручную" }
+            let device = name.dropFirst(auto.count).prefix { $0.isLetter }
+            return device.isEmpty ? "Автоматически" : String(device)
+        }
     }
 
     private(set) var items: [Entry] = []
@@ -64,6 +74,9 @@ final class BackupManager {
         AutoBackup.enabledKey,
         AutoBackup.periodKey,
         AutoBackup.keepKey,
+        AutoBackup.signInKey,
+        Prefs.Key.deleteWatchedDownloads,
+        NameTranslator.key,
     ]
 
     /// The folder can be in iCloud, so it is only touched off the main thread.
@@ -98,8 +111,14 @@ final class BackupManager {
 
     /// A copy was made or deleted: Google Drive gets the same.
     private func sendToDrive() {
-        guard SharedFolder.isDrive, GoogleAuth.shared.isConnected, let device = ProgressSync.device else { return }
+        guard SharedFolder.syncs, SharedFolder.isDrive, GoogleAuth.shared.isConnected, let device = ProgressSync.device else { return }
         Task { if await DriveSync.shared.sync(device: device) { await load() } }
+    }
+
+    /// The switch in Settings → Синхронизация was turned on.
+    func syncTurnedOn() {
+        ProgressSync.shared.folderChanged()
+        autoBackupIfDue()
     }
 
     private func folderChanged() {
@@ -131,9 +150,26 @@ final class BackupManager {
 
     private nonisolated static func entries(in dirs: [URL]) -> [Entry] {
         dirs.flatMap { SharedFolder.jsonFiles(in: $0) }
-            .map { Entry(url: $0.url, name: $0.url.deletingPathExtension().lastPathComponent, date: $0.date, size: $0.size) }
+            .map {
+                let name = $0.url.deletingPathExtension().lastPathComponent
+                return Entry(url: $0.url, name: name, date: made(name) ?? $0.date, size: $0.size)
+            }
             .sorted { $0.date > $1.date }
     }
+
+    /// When the copy was made, by its name: a file that came from another
+    /// device has the date it came.
+    nonisolated static func made(_ name: String) -> Date? {
+        stamp.date(from: String(name.suffix(19)))
+    }
+
+    /// The date at the end of a copy's name.
+    private nonisolated static let stamp: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+        return f
+    }()
 
     func makePayload(includeAuth: Bool) -> Payload {
         let store = Store.shared
@@ -158,15 +194,16 @@ final class BackupManager {
             userId: includeAuth ? Auth.shared.userId : nil,
             username: includeAuth ? Auth.shared.username : nil,
             skips: skips,
-            malIds: malIds
+            malIds: malIds,
+            lists: SyncItems.readLists()
         )
     }
 
-    /// Made by itself once a day, week or month (Settings → Резервные
-    /// копии), when the app opens or comes back; the last ten such copies
-    /// are kept, the ones made by hand are never touched.
+    /// Part of the sync: made by itself once a day, when the app opens or
+    /// comes back; the last ten such copies are kept, the ones made by hand
+    /// are never touched.
     func autoBackupIfDue() {
-        guard AutoBackup.enabled, !autoRunning else { return }
+        guard SharedFolder.syncs, !autoRunning else { return }
         autoRunning = true
         Task {
             defer { autoRunning = false }
@@ -181,7 +218,7 @@ final class BackupManager {
     /// True when a copy was made.
     private func autoBackup(evenIfNotDue first: Bool) async -> Bool {
         let last = UserDefaults.standard.object(forKey: AutoBackup.lastKey) as? Date ?? .distantPast
-        guard first || Date().timeIntervalSince(last) >= Double(AutoBackup.periodDays) * 86_400 - 600 else { return false }
+        guard first || Date().timeIntervalSince(last) >= 86_400 - 600 else { return false }
         // Nothing changed since the last copy: no new one with the same in it.
         let fingerprint = contentFingerprint()
         if !first, let fingerprint, fingerprint == UserDefaults.standard.string(forKey: AutoBackup.fingerprintKey) {
@@ -243,9 +280,7 @@ final class BackupManager {
         enc.dateEncodingStrategy = .iso8601
         let data = try enc.encode(payload)
 
-        let fmt = DateFormatter()
-        fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-        let fileName = "\(prefix)\(fmt.string(from: Date())).json"
+        let fileName = "\(prefix)\(Self.stamp.string(from: Date())).json"
 
         let target: URL = try await files.run {
             let shared: URL? = try SharedFolder.withRoot { root in
@@ -276,13 +311,17 @@ final class BackupManager {
         dec.dateDecodingStrategy = .iso8601
         let p = try dec.decode(Payload.self, from: data)
 
+        // It changes every device, so there is a way back from it.
+        do { try await createBackup(includeAuth: AutoBackup.includesSignIn, prefix: Self.autoPrefix) } catch {
+            log("Копия перед восстановлением не сделана: \(error.localizedDescription)")
+        }
         Store.shared.restore(history: p.history, progress: p.progress, teams: p.teams, favoriteTeams: p.favoriteTeams)
         if let fav = p.favoriteTeam { Store.shared.restoreFavorite(fav, name: p.favoriteTeamName) }
         if let prefs = p.prefs {
-            let defaults = UserDefaults.standard
-            for (k, v) in prefs {
-                defaults.set(v.raw, forKey: k)
-            }
+            for (k, v) in prefs { SyncItems.setPref(k, v.raw) }
+            // What was never touched then is as at first again. Older copies
+            // don't know of every setting: the ones they lack stay.
+            if p.lists != nil { for k in Self.prefKeys where prefs[k] == nil { SyncItems.setPref(k, nil) } }
         }
         if p.token != nil || p.userId != nil || p.username != nil {
             Auth.shared.restoreSession(token: p.token, userId: p.userId, username: p.username)
@@ -297,8 +336,17 @@ final class BackupManager {
             for (k, v) in malIds { merged[k] = v }
             SkipDetector.saveJSON(merged, "malids.json")
         }
+        if let lists = p.lists { SyncItems.writeLists(Self.back(to: lists, from: SyncItems.readLists())) }
+        SyncItems.shared.changed(.settings)
         SyncItems.shared.changed(.skips)
         log("Бэкап восстановлен: \(url.lastPathComponent) (история: \(p.history.count), прогресс: \(p.progress.count))")
+    }
+
+    /// The lists as saved; what came since goes.
+    nonisolated static func back(to saved: [String: String], from now: [String: String]) -> [String: String?] {
+        var out: [String: String?] = saved.mapValues { $0 }
+        for k in now.keys where saved[k] == nil { out.updateValue(nil, forKey: k) }
+        return out
     }
 
     func delete(_ entry: Entry) {
@@ -367,8 +415,9 @@ enum AnyCodable: Codable {
     }
 }
 
-/// Automatic backups: on by default, once a day unless set otherwise.
+/// The copies the sync makes by itself.
 enum AutoBackup {
+    /// Switches of the versions before 2.51, still passed on to them.
     static let enabledKey = "autoBackup"
     static let periodKey = "autoBackupDays"
     static let lastKey = "autoBackupLast"
@@ -378,10 +427,7 @@ enum AutoBackup {
     static let sharedKey = "autoBackupShared"
     /// How many automatic copies are kept (10 unless set).
     static var keep: Int { UserDefaults.standard.object(forKey: keepKey) as? Int ?? 10 }
-    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
     /// The AnimeLib sign-in goes into the copies (on unless turned off).
     static let signInKey = "backupSignIn"
     static var includesSignIn: Bool { UserDefaults.standard.object(forKey: signInKey) as? Bool ?? true }
-    /// 1, 7 or 30.
-    static var periodDays: Int { UserDefaults.standard.object(forKey: periodKey) as? Int ?? 1 }
 }
