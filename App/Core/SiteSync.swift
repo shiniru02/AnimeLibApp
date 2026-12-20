@@ -173,7 +173,9 @@ final class SiteSync {
 
     @ObservationIgnored private var lastPush: [String: (episode: Int, position: Double, at: Date)] = [:]
 
-    var enabled: Bool { Auth.shared.isLoggedIn && Prefs.markViewed }
+    var enabled: Bool { enabledInTests ?? (Auth.shared.isLoggedIn && Prefs.markViewed) }
+    /// Tests send through their own `save`, whatever the account and the setting.
+    @ObservationIgnored var enabledInTests: Bool?
 
     @ObservationIgnored private var fetchedAt: [String: Date] = [:]
 
@@ -216,6 +218,8 @@ final class SiteSync {
     @discardableResult
     func refresh(_ slug: String) async -> SiteBookmark? {
         guard Auth.shared.isLoggedIn else { return nil }
+        // Not while a spot is on its way there: the answer would be the old one.
+        await sending[slug]?.value
         do {
             let b = try await API.shared.siteBookmark(slug)
             bookmarks[slug] = b
@@ -356,23 +360,44 @@ final class SiteSync {
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
         bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),
                                        team: translation?.teamId, kodik: translation?.isKodik)
-        let t = translation
-        Task {
+        send(.init(kind: .progress, slug: slug, episode: target, seconds: seconds,
+                   status: status, translation: translation, at: Date()),
+             done: !finished ? nil : next == nil
+                ? "Сайт: последняя серия \(episode.number) просмотрена (\(Timecode.display(position)) из \(Timecode.display(duration)))"
+                : "Сайт: серия \(episode.number) просмотрена на \(Timecode.display(position)) из \(Timecode.display(duration)), дальше \(target.title)")
+    }
+
+    /// The request itself; tests put their own here.
+    @ObservationIgnored var save: (Pending) async throws -> Void = { p in
+        guard let ep = p.episode else { return }
+        try await API.shared.saveSiteProgress(slug: p.slug, episode: ep, seconds: p.seconds,
+                                              status: p.status, translation: p.translation)
+    }
+    @ObservationIgnored private var sending: [String: Task<Void, Never>] = [:]
+
+    /// Sends a title's spot after the ones sent before it: side by side, the
+    /// spot saved a moment earlier could arrive last and undo a mark taken off.
+    private func send(_ p: Pending, done: String?) {
+        let before = sending[p.slug]
+        sending[p.slug] = Task {
+            await before?.value
             do {
-                try await API.shared.saveSiteProgress(slug: slug, episode: target, seconds: seconds,
-                                                      status: status, translation: t)
-                if finished {
-                    log(next == nil
-                        ? "Сайт: последняя серия \(episode.number) просмотрена (\(Timecode.display(position)) из \(Timecode.display(duration)))"
-                        : "Сайт: серия \(episode.number) просмотрена на \(Timecode.display(position)) из \(Timecode.display(duration)), дальше \(target.title)")
+                try await save(p)
+                // What was still waiting for this title is older.
+                if queue.contains(where: { $0.kind == .progress && $0.slug == p.slug && $0.at < p.at }) {
+                    queue.removeAll { $0.kind == .progress && $0.slug == p.slug && $0.at < p.at }
+                    saveQueue()
                 }
+                if let done { log(done) }
             } catch {
-                log("Прогресс на сайт не сохранился: \(error.localizedDescription)")
-                SiteSync.shared.enqueue(.init(kind: .progress, slug: slug, episode: target, seconds: seconds,
-                                              status: status, translation: t, at: Date()))
+                log("Место на сайте не сохранилось: \(error.localizedDescription)")
+                enqueue(p)
             }
         }
     }
+
+    /// Waits until everything about the title has been sent.
+    func sent(_ slug: String) async { await sending[slug]?.value }
 
     /// The «Просмотрено» button: a watched episode moves the site on to the
     /// next one (the last one stays, at its end); an unwatched one puts the
@@ -382,7 +407,7 @@ final class SiteSync {
     func setWatched(_ watched: Bool, anime: Anime, episode: Episode, next: Episode?, position: Double,
                     duration: Double, translation: Translation?, moveSite: Bool = true) {
         guard moveSite else {
-            log("Сайт: серия \(episode.number) \(watched ? "отмечена" : "снята") только в приложении — сайт уже дальше")
+            log("Сайт: серия \(episode.number) \(watched ? "отмечена" : "снята") только в приложении — сайт стоит на другой серии")
             return
         }
         if watched {
@@ -402,18 +427,9 @@ final class SiteSync {
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
         bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),
                                        team: translation?.teamId, kodik: translation?.isKodik)
-        let t = translation
-        Task {
-            do {
-                try await API.shared.saveSiteProgress(slug: slug, episode: target, seconds: seconds,
-                                                      status: status, translation: t)
-                log("Сайт: серия \(episode.number) \(watched ? "отмечена просмотренной" : "снова не просмотрена") по кнопке")
-            } catch {
-                log("Отметка на сайте не сохранилась: \(error.localizedDescription)")
-                SiteSync.shared.enqueue(.init(kind: .progress, slug: slug, episode: target, seconds: seconds,
-                                              status: status, translation: t, at: Date()))
-            }
-        }
+        send(.init(kind: .progress, slug: slug, episode: target, seconds: seconds,
+                   status: status, translation: translation, at: Date()),
+             done: "Сайт: серия \(episode.number) \(watched ? "отмечена просмотренной" : "снова не просмотрена") по кнопке")
     }
 
     // MARK: Offline

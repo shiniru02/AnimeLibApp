@@ -32,13 +32,14 @@ extension PlayerModel {
         let pointAt = point.flatMap { p in episodes.firstIndex { $0.id == p.id } }
         // Taking the mark off takes it off every episode after this one too:
         // the site goes back to this one.
-        let moveSite: Bool = {
-            guard let pointAt else { return true }
-            return watched ? at >= pointAt : true
-        }()
-        _ = pointAt
-        let history = moveSite
+        // An episode the site isn't up to yet stays unwatched there anyway:
+        // going to it would mark the ones before it.
+        let siteAt = SiteSync.shared.bookmarks[anime.slug].flatMap { b in episodes.firstIndex { $0.id == b.episodeId } }
+        let history = watched ? at >= (pointAt ?? 0) : at <= (pointAt ?? at)
+        let moveSite = watched ? history : at <= (siteAt ?? at)
+        let finishedNow = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
         manualWatched = watched
+        unmarkedAtEnd = !watched && finishedNow
         rewatching = nil
         log("Серия \(episode.number): \(watched ? "отмечена просмотренной" : "отметка снята") вручную")
         if watched {
@@ -54,7 +55,10 @@ extension PlayerModel {
             markedViewed.remove(episode.id)
             let later = Array(episodes.dropFirst(at + 1))
             for e in later { markedViewed.remove(e.id) }
-            let n = Store.shared.unmark(later.map(\.id))
+            let line = SiteSync.shared.watchedLine(slug: anime.slug, episodes: episodes)
+            let n = Store.shared.unmark(later.filter {
+                Store.shared.progress[$0.id] != nil || SiteSync.shared.isWatched($0, line: line)
+            }.map(\.id))
             if !later.isEmpty { log("Отметка снята и с \(later.count) следующих серий (\(n) были отмечены в приложении)") }
             if at == 0 {
                 // The first one unmarked: the title isn't begun any more.
@@ -66,12 +70,13 @@ extension PlayerModel {
                 notBegunAt = pos
                 log("Тайтл снова не начат: убран из «Продолжить просмотр»")
             } else if length > 0 {
-                let finished = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
-                Store.shared.record(anime: anime, episode: episode, position: finished ? 0 : pos,
+                Store.shared.record(anime: anime, episode: episode, position: finishedNow ? 0 : pos,
                                     duration: length, force: true, history: history, seen: false)
+            } else {
+                // Not loaded yet, its length isn't known: the mark goes all the same.
+                Store.shared.unmark([episode.id])
             }
         }
-        let finishedNow: Bool = WatchRule.isFinished(position: pos, duration: length, endingStart: endingStart)
         let sitePosition: Double = watched ? length : (at == 0 || finishedNow ? 0 : pos)
         SiteSync.shared.setWatched(watched, anime: anime, episode: episode, next: next,
                                    position: sitePosition, duration: length, translation: current,
@@ -107,7 +112,7 @@ extension PlayerModel {
         if !autoplay, NowPlaying.shared.model === self { autoplay = true }
         kodikPosition = t
         record(force: false)
-        if WatchRule.isFinished(position: t, duration: kodikLength, endingStart: endingStart), !markedViewed.contains(episode.id) {
+        if !unmarkedAtEnd, WatchRule.isFinished(position: t, duration: kodikLength, endingStart: endingStart), !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
@@ -122,7 +127,7 @@ extension PlayerModel {
 
     func kodikEnded() {
         guard case .kodik = mode else { return }
-        if kodikLength > 0 {
+        if kodikLength > 0, !unmarkedAtEnd {
             saveSpot(kodikLength, kodikLength, force: true, save: true, ending: nil)
         }
         if Prefs.autoNext, let next { Task { await load(next, resume: false) } }
@@ -134,7 +139,7 @@ extension PlayerModel {
 
     func didEnd(_ item: AVPlayerItem?) {
         guard let item, item === player.currentItem else { return }
-        saveSpot(duration, duration, force: true, save: true, ending: nil)
+        if !unmarkedAtEnd { saveSpot(duration, duration, force: true, save: true, ending: nil) }
         if Prefs.autoNext, let next {
             Task { await load(next, resume: false) }
         }

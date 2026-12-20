@@ -138,6 +138,10 @@ final class PlayerModel {
     /// not begun until it is watched on for a while (30 s), so the player
     /// left open or closed right away doesn't put it back in «Продолжить».
     @ObservationIgnored var notBegunAt: Double?
+    /// Unmarked by hand while standing in the ending: until the spot is back
+    /// before it nothing is recorded, or the same second would mark the
+    /// episode again, here and on the site.
+    @ObservationIgnored var unmarkedAtEnd = false
     /// Off while the player is only made ready ahead of time (or kept after
     /// closing): it then loads and seeks but stays paused and records nothing.
     @ObservationIgnored var autoplay = true

@@ -14,6 +14,7 @@ extension PlayerModel {
         DownloadManager.shared.removeWatched()
         notBegunAt = nil
         manualWatched = nil
+        unmarkedAtEnd = false
         rewatching = nil
         followed = false
         mode = .loading

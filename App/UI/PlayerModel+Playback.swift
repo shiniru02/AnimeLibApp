@@ -437,7 +437,7 @@ extension PlayerModel {
         // Only after a few seconds of real playback at the new spot, so a
         // resume or a seek doesn't count as watching.
         let settled = settledAt.map { Date().timeIntervalSince($0) > 8 } ?? false
-        if settled, WatchRule.isFinished(position: t, duration: d, endingStart: endingStart),
+        if settled, !unmarkedAtEnd, WatchRule.isFinished(position: t, duration: d, endingStart: endingStart),
            !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if manualWatched == false { manualWatched = nil }
@@ -469,6 +469,10 @@ extension PlayerModel {
             return
         }
         guard dur > 0, pos > 0 else { return }
+        if unmarkedAtEnd {
+            guard !WatchRule.isFinished(position: pos, duration: dur, endingStart: endingStart) else { return }
+            unmarkedAtEnd = false
+        }
         if let from = notBegunAt {
             guard abs(pos - from) >= 30 else { return }
             notBegunAt = nil
