@@ -17,6 +17,20 @@ struct KikuCredentials: Codable {
     }
 }
 
+/// The row of the episode still to come, under the ones that are out.
+enum UpcomingRule {
+    /// Kiku may go on naming an episode for hours after it came out: once it
+    /// is in the list, or its time has passed, there is nothing to wait for.
+    static func isComing(_ u: (at: Date, number: Int?), episodes: [Episode], now: Date = Date()) -> Bool {
+        u.at > now && !isOut(u.number, episodes: episodes)
+    }
+
+    static func isOut(_ number: Int?, episodes: [Episode]) -> Bool {
+        guard let number else { return false }
+        return episodes.contains { Int($0.number) == number }
+    }
+}
+
 struct KikuTitleMapping: Codable, Hashable {
     let id: Int
     let title: String
@@ -620,6 +634,13 @@ final class KikuSync {
 
     /// When the next episode comes out, by Kiku, and its number.
     func nextEpisode(for anime: Anime) async -> (at: Date, number: Int?)? {
+        #if DEBUG
+        // A test says which episode is next and in how many hours: «13:24».
+        if let s = UserDefaults.standard.string(forKey: "UITestNextEpisode") {
+            let p = s.split(separator: ":").compactMap { Int($0) }
+            return p.count == 2 ? (Date().addingTimeInterval(Double(p[1]) * 3600), p[0]) : nil
+        }
+        #endif
         guard isConnected, let id = try? await kikuTitleId(for: anime),
               let data = try? await authorizedRequest(path: "/titles/\(id)", method: "GET", body: nil),
               let j = try? JSON.parse(data) else { return nil }

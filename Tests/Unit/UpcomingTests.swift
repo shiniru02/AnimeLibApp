@@ -1,0 +1,37 @@
+import XCTest
+@testable import AnimeLib
+
+/// «Серия 12 · Сегодня в 11:00» under the list: only while it is still to come.
+final class UpcomingTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_797_769_800)
+
+    private func episodes(_ numbers: [String]) throws -> [Episode] {
+        try numbers.enumerated().map { i, n in
+            try XCTUnwrap(Episode(JSON.parse(Data(#"{"id":\#(i + 1),"number":"\#(n)"}"#.utf8)), index: i))
+        }
+    }
+
+    private func coming(_ number: Int?, hours: Double, _ numbers: [String]) throws -> Bool {
+        UpcomingRule.isComing((now.addingTimeInterval(hours * 3600), number), episodes: try episodes(numbers), now: now)
+    }
+
+    func testEpisodeAlreadyOutIsNotComing() throws {
+        // «Ао Аси 2»: the 12th was out, Kiku still named it, at 11:00 today.
+        XCTAssertFalse(try coming(12, hours: -4.5, ["11", "12"]))
+        // Out ahead of its time too.
+        XCTAssertFalse(try coming(12, hours: 3, ["11", "12"]))
+    }
+
+    func testPassedTimeIsNotShown() throws {
+        XCTAssertFalse(try coming(13, hours: -0.1, ["11", "12"]))
+        XCTAssertFalse(try coming(nil, hours: -0.1, ["11", "12"]))
+    }
+
+    func testEpisodeStillToComeIsShown() throws {
+        XCTAssertTrue(try coming(13, hours: 24, ["11", "12"]))
+        XCTAssertTrue(try coming(nil, hours: 24, ["11", "12"]))
+        XCTAssertTrue(try coming(1, hours: 24, []))
+        // Numbers going on from an earlier season are not taken for it.
+        XCTAssertTrue(try coming(12, hours: 24, ["25", "26"]))
+    }
+}

@@ -52,6 +52,25 @@ final class AnimeLibUITests: XCTestCase {
         checkButtonsAfterCancel("zoom dismiss")
     }
 
+    /// The row of the next episode goes once that episode is out.
+    func testUpcomingRowOnlyWhileItIsToCome() throws {
+        for (next, shown) in [("13:24", true), ("12:-4", false), ("13:-1", false)] {
+            app.terminate()
+            app.launchArguments = ["-UITestFixtures", "-UITestNextEpisode", next]
+            app.launch()
+            try openTitle(named: "Чёрный клевер 2")
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Порядок серий'")).firstMatch.tap()
+            app.buttons["С последней серии"].firstMatch.tap()
+            let row = app.descendants(matching: .any)["episode.upcoming"].firstMatch
+            if shown {
+                XCTAssertTrue(row.waitForExistence(timeout: 10), "\(next): to come")
+            } else {
+                XCTAssertFalse(row.waitForExistence(timeout: 3), "\(next): nothing to wait for")
+            }
+            attachScreenshot("upcoming-\(next)")
+        }
+    }
+
     /// One switch for the sync; the saved versions are a page of their own.
     func testSyncPageHasOneSwitchAndVersions() throws {
         app.buttons["Настройки"].firstMatch.tap()
@@ -279,10 +298,10 @@ final class AnimeLibUITests: XCTestCase {
         return app.navigationBars.buttons.matching(NSPredicate(format: "identifier != 'title.menu'")).firstMatch
     }
 
-    private func openTitle(episodes: Bool = true) throws {
+    private func openTitle(named name: String? = nil, episodes: Bool = true) throws {
         XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
         let cells = app.buttons.matching(identifier: "anime.cell")
-        let cell = (0..<min(cells.count, 12)).map { cells.element(boundBy: $0) }.first { $0.isHittable } ?? firstCell
+        let cell = (0..<min(cells.count, 12)).map { cells.element(boundBy: $0) }.first { $0.isHittable && (name == nil || $0.label.contains(name!)) } ?? firstCell
         cell.tap()
         XCTAssertTrue(titleMenu.waitForExistence(timeout: 10), "the title page opened")
         if episodes {

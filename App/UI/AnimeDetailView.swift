@@ -326,6 +326,8 @@ struct AnimeDetailView: View {
 
     /// «Серия 13 · завтра в 18:30»; without a date, just which one is next.
     private var nextAirTitle: String {
+        // What Kiku said of an episode that is out since says nothing of the next.
+        let upcoming = UpcomingRule.isOut(self.upcoming?.number, episodes: episodes) ? nil : self.upcoming
         let number = upcoming?.number ?? ((episodes.last.flatMap { Int($0.number) } ?? episodes.count) + 1)
         guard let at = upcoming?.at else { return "Серия \(number) · дата пока неизвестна" }
         let day = Self.airDay(at)
@@ -381,6 +383,7 @@ struct AnimeDetailView: View {
 
             let line = watchLine
             let seasons = multiSeason
+            let upcoming = upcoming.flatMap { UpcomingRule.isComing($0, episodes: episodes) ? $0 : nil }
             if order == .newest, let upcoming { upcomingRow(upcoming) }
             ForEach(visible) { ep in
                 VStack(spacing: 0) {
@@ -418,6 +421,8 @@ struct AnimeDetailView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("episode.upcoming")
             Divider().padding(.leading, 16)
         }
     }
@@ -810,8 +815,8 @@ struct AnimeDetailView: View {
                     }
                 }
             }
-            if upcoming == nil, KikuSync.shared.isConnected,
-               let status = dd.anime.status?.lowercased(), status.contains("онгоинг") || status.contains("анонс") {
+            // Asked anew each time the page is loaded: the date moves on.
+            if let status = dd.anime.status?.lowercased(), status.contains("онгоинг") || status.contains("анонс") {
                 Task {
                     if let u = await KikuSync.shared.nextEpisode(for: dd.anime) {
                         log("Kiku: следующая серия «\(dd.anime.title)» — \(Self.airDay(u.at))")
