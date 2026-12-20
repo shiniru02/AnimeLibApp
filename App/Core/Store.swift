@@ -190,6 +190,17 @@ final class Store {
         return n
     }
 
+    /// The ending's start of an episode stopped at earlier, found since.
+    func learnEnding(_ id: Int, from: Double) {
+        // Unmarked by hand: it stays so until it is watched on.
+        guard var p = progress[id], p.endingStart != from, p.seen != false else { return }
+        p.endingStart = from
+        if p.finished { p.seen = true }
+        progress[id] = p
+        spotsRevision += 1
+        persist()
+    }
+
     /// Writes to disk; called on pause, episode change and when the player closes.
     func persist() {
         save(history, "history")

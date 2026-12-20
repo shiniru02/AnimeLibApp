@@ -23,6 +23,8 @@ extension PlayerModel {
     func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil,
                       tried: Set<Translation> = []) async {
         current = t
+        kodikEnding = nil
+        if t.isKodik { findKodikEnding(t) }
         skips = []
         setActiveSkip(nil)
         skipStatus = .none

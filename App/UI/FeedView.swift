@@ -445,6 +445,7 @@ struct FeedView: View {
         var found: [FreshForMe] = []
         for u in candidates {
             await SiteSync.shared.refreshIfStale(u.anime.slug)
+            await SiteSync.shared.settled(u.anime.slug)
             guard let episodes = try? await API.shared.episodes(u.anime.slug),
                   let resume = SiteSync.shared.resumePoint(slug: u.anime.slug, episodes: episodes),
                   let i = episodes.firstIndex(where: { $0.id == resume.episode.id }) else { continue }

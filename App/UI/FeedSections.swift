@@ -297,6 +297,7 @@ struct ContinueWatchingRow: View {
     }
 
     private func findNext() async {
+        for e in entries { SiteSync.shared.learnEnding(slug: e.slug, episodeId: e.episodeId) }
         for e in entries where Self.finished(e) && next[e.slug] == nil {
             guard let episodes = try? await SitePriority.background({ try await API.shared.episodes(e.slug) }),
                   let i = episodes.firstIndex(where: { $0.id == e.episodeId }) else { continue }

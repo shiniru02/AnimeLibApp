@@ -123,6 +123,9 @@ final class PlayerModel {
     var markedViewed: Set<Int> = []
     /// Skipped by itself once per episode; seeking back in plays it.
     var autoSkipped: Set<SkipSegment> = []
+    /// Where the ending starts in the Kodik dub that plays (its marks are on
+    /// its page, not in the site's answer).
+    @ObservationIgnored var kodikEnding: Double?
     var loadToken = UUID()
     /// Pause was pressed: the end of a seek, late data or a link asked for
     /// again must not start the video by themselves. Any play lifts it.

@@ -214,6 +214,7 @@ final class ProgressSync {
         Store.shared.takeHidden(from: files)
         let fresh = SpotMerge.fresher(than: Store.shared.spots(), in: files)
         let before = Store.shared.take(fresh)
+        for s in fresh where s.removed != true { SiteSync.shared.learnEnding(slug: s.slug, episodeId: s.episodeId) }
         guard !before.isEmpty else { return }
         for s in fresh where before[s.slug] != nil {
             log(s.removed == true ? "С другого устройства: \(s.slug) убран из истории"

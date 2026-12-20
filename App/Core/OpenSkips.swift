@@ -74,6 +74,13 @@ actor OpenSkips {
 
     // MARK: - 0. Kodik page timestamps
 
+    /// Where the ending starts by Kodik's marks: of this dub first (dubs are
+    /// cut differently), then of the others.
+    func kodikEnding(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double) async -> Double? {
+        await fetchKodik(episodeId: episodeId, target: target, candidates: candidates, duration: duration)
+            .first { $0.kind == .ending }?.from
+    }
+
     private func fetchKodik(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double) async -> [SkipSegment] {
         let key = "\(episodeId)-\(target?.teamId ?? 0)"
         if let hit = kodikCache[key] { return hit }
@@ -98,7 +105,7 @@ actor OpenSkips {
         return []
     }
 
-    private static func orderKodik(_ list: [Translation], for target: Translation?) -> [Translation] {
+    static func orderKodik(_ list: [Translation], for target: Translation?) -> [Translation] {
         let kodiks = list.filter { $0.isKodik && $0.src != nil }
         guard let target else {
             return kodiks.sorted { ($0.isSubs ? 0 : 1, -$0.views) < ($1.isSubs ? 0 : 1, -$1.views) }

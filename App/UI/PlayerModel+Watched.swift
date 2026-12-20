@@ -107,7 +107,7 @@ extension PlayerModel {
         if !autoplay, NowPlaying.shared.model === self { autoplay = true }
         kodikPosition = t
         record(force: false)
-        if WatchRule.isFinished(position: t, duration: kodikLength), !markedViewed.contains(episode.id) {
+        if WatchRule.isFinished(position: t, duration: kodikLength, endingStart: endingStart), !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)

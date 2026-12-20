@@ -264,6 +264,19 @@ extension PlayerModel {
         return spot > 5 ? (spot, used) : nil
     }
 
+    /// Where the ending starts in a Kodik dub: without it an episode left in
+    /// its ending looked unfinished.
+    func findKodikEnding(_ t: Translation) {
+        guard t.ending == nil else { return }
+        let ep = episode, anime = anime, kodiks = kodikTranslations
+        let known = Store.shared.progress[ep.id]?.duration ?? 0
+        Task {
+            let found = await OpenSkips.shared.segments(anime: anime, episode: ep, target: t, kodikCandidates: kodiks, duration: known)
+            guard let from = found.first(where: { $0.kind == .ending })?.from, current == t, episode.id == ep.id else { return }
+            kodikEnding = from
+        }
+    }
+
     /// Skipped without asking, by the settings.
     func skipsByItself(_ s: SkipSegment) -> Bool {
         s.atStart ? Prefs.skipOpening : Prefs.skipEnding
@@ -465,8 +478,7 @@ extension PlayerModel {
         let save = force || Date().timeIntervalSince(lastSave) > 20
         lastRecord = Date()
         if save { lastSave = Date() }
-        let ending = mode == .native ? endingStart : nil
-        saveSpot(pos, dur, force: force, save: save, ending: ending)
+        saveSpot(pos, dur, force: force, save: save, ending: endingStart)
     }
 
     var isRewatch: Bool {
@@ -492,6 +504,7 @@ extension PlayerModel {
 
     /// Where this episode's ending starts, from any source the player has.
     var endingStart: Double? {
-        skips.first(where: { $0.kind == .ending })?.from ?? current?.ending?.from
+        if current?.isKodik == true { return current?.ending?.from ?? kodikEnding }
+        return skips.first(where: { $0.kind == .ending })?.from ?? current?.ending?.from
     }
 }

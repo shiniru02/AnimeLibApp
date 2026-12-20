@@ -9,6 +9,9 @@ struct SiteBookmark: Hashable {
     let position: Double
     let status: Int?
     let updated: Date?
+    /// The dub it was watched in: the ending starts at its own time in each.
+    var team: Int? = nil
+    var kodik: Bool? = nil
 }
 
 /// "12:40" and "1:02:03" both ways, as the site writes them.
@@ -44,7 +47,9 @@ extension API {
             return SiteBookmark(episodeId: d["item_id"].int,
                                 position: Timecode.seconds(d["progress"].string),
                                 status: d["status"].int,
-                                updated: updated)
+                                updated: updated,
+                                team: d["meta"]["team"].int,
+                                kodik: d["meta"]["player"].string.map { $0 == "Kodik" })
         } catch let e as APIError where e.status == 404 {
             return nil
         }
@@ -92,22 +97,80 @@ final class SiteSync {
     /// when the phone has not played them: without them a spot at 23:43 of a
     /// watched episode reads as "stopped at 23:43".
     private var lengths: [Int: Double] = [:]
-    private var endings: [Int: Double] = [:]
-    @ObservationIgnored private var lookingUp: Set<Int> = []
+    /// By episode and dub.
+    private var endings: [String: Double] = (UserDefaults.standard.dictionary(forKey: "episodeEndings") as? [String: Double]) ?? [:]
+    @ObservationIgnored private var lookups: [String: Task<Void, Never>] = [:]
+    /// Episodes and dubs whose ending nobody has: not asked for again until
+    /// the app is started anew.
+    @ObservationIgnored private var noEnding: Set<String> = []
 
-    private func learnLength(_ id: Int) {
-        guard knownLength(id) == nil, endings[id] == nil, !lookingUp.contains(id) else { return }
-        lookingUp.insert(id)
-        Task {
-            if let r = try? await SitePriority.background({ try await API.shared.episode(id) }),
-               let e = r.translations.compactMap({ $0.ending?.from }).max(), e > 0 {
-                endings[id] = e
+    private static func key(_ id: Int, _ team: Int?) -> String { "\(id)-\(team ?? 0)" }
+
+    /// A spot that may be inside the ending without the app knowing: far in,
+    /// but not yet in the last seconds that count as the end by themselves.
+    static func mayBeEnding(_ position: Double, of duration: Double) -> Bool {
+        duration > 0 && position > duration * 0.75 && !WatchRule.isFinished(position: position, duration: duration)
+    }
+
+    /// Looks up what is missing to tell a watched episode by where it was
+    /// left: its length, and where the ending starts in the dub it was
+    /// watched in. Neither the site nor Kodik's player say it with the spot.
+    private func learn(_ id: Int, at position: Double, team: Int?, kodik: Bool?) {
+        let key = Self.key(id, team)
+        let length = knownLength(id)
+        guard endings[key] == nil, !noEnding.contains(key), lookups[key] == nil,
+              length.map({ Self.mayBeEnding(position, of: $0) }) ?? true else { return }
+        lookups[key] = Task {
+            defer { lookups[key] = nil }
+            var d = length
+            if d == nil {
+                d = await EpisodeThumbnails.shared.length(for: id)
+                if let d { lengths[id] = d }
             }
-            if let d = await EpisodeThumbnails.shared.length(for: id) { lengths[id] = d }
-            log("Длина серии \(id) для закладки сайта: \(lengths[id].map { Timecode.display($0) } ?? "нет"), эндинг с \(endings[id].map { Timecode.display($0) } ?? "нет")")
-            lookingUp.remove(id)
+            // With no length either the ending alone has to do.
+            if let d, !Self.mayBeEnding(position, of: d) { return }
+            guard let all = try? await SitePriority.background({ try await API.shared.episode(id) }).translations else { return }
+            let same = all.filter { team != nil && $0.teamId == team }
+            let dub = same.first { $0.isKodik == kodik } ?? same.first
+            var from = dub?.ending?.from
+            if from == nil {
+                from = await OpenSkips.shared.kodikEnding(episodeId: id, target: dub, candidates: all.filter(\.isKodik), duration: d ?? 0)
+            }
+            from = from ?? all.compactMap { $0.ending?.from }.max()
+            log("Серия \(id) остановлена на \(Timecode.display(position)): длина \(d.map { Timecode.display($0) } ?? "нет"), эндинг с \(from.map { Timecode.display($0) } ?? "нет") (\(dub?.team ?? "озвучка неизвестна"))")
+            guard let from, from > 0 else { noEnding.insert(key); return }
+            endings[key] = from
+            UserDefaults.standard.set(endings, forKey: "episodeEndings")
         }
     }
+
+    /// The same for the app's own spot of a title, whichever device it is from.
+    func learnEnding(slug: String, episodeId id: Int) {
+        guard let p = Store.shared.progress[id], p.endingStart == nil, p.seen != false,
+              Self.mayBeEnding(p.position, of: p.duration) else { return }
+        // The site's record of the very same spot knows the dub for sure.
+        let b = bookmarks[slug].flatMap { $0.episodeId == id && abs($0.position - p.position) < 5 ? $0 : nil }
+        let saved = Store.shared.teams[slug]
+        let team = b?.team ?? saved?.teamId
+        learn(id, at: p.position, team: team, kodik: b?.kodik ?? saved.map { $0.player == "Kodik" })
+        Task {
+            await lookups[Self.key(id, team)]?.value
+            if let from = endings[Self.key(id, team)] { Store.shared.learnEnding(id, from: from) }
+        }
+    }
+
+    /// Waits until it is known whether the title's spot is an ending.
+    func settled(_ slug: String) async {
+        if let b = bookmarks[slug], let id = b.episodeId { await lookups[Self.key(id, b.team)]?.value }
+    }
+
+    /// Where the episode's ending starts, in the dub of the site's spot if it
+    /// stands on this episode.
+    private func knownEnding(_ id: Int) -> Double? {
+        bookmarks.values.first { $0.episodeId == id }.flatMap { endings[Self.key(id, $0.team)] }
+            ?? Store.shared.progress[id]?.endingStart
+    }
+
     @ObservationIgnored private var lastPush: [String: (episode: Int, position: Double, at: Date)] = [:]
 
     var enabled: Bool { Auth.shared.isLoggedIn && Prefs.markViewed }
@@ -140,7 +203,8 @@ final class SiteSync {
         _ = try await API.shared.call("/bookmarks", method: "POST", body: [
             "media_type": "anime", "media_slug": slug, "bookmark": bookmark, "meta": [String: Any](),
         ])
-        bookmarks[slug] = SiteBookmark(episodeId: b?.episodeId, position: b?.position ?? 0, status: status, updated: Date())
+        bookmarks[slug] = SiteBookmark(episodeId: b?.episodeId, position: b?.position ?? 0, status: status, updated: Date(),
+                                       team: b?.team, kodik: b?.kodik)
         log("Сайт: «\(anime.title)» перенесён в список \(status)")
     }
 
@@ -156,7 +220,8 @@ final class SiteSync {
             let b = try await API.shared.siteBookmark(slug)
             bookmarks[slug] = b
             fetchedAt[slug] = Date()
-            if let id = b?.episodeId, let at = b?.position, at > 0 { learnLength(id) }
+            if let b, let id = b.episodeId, b.position > 0 { learn(id, at: b.position, team: b.team, kodik: b.kodik) }
+            if let e = Store.shared.lastEntry(slug) { learnEnding(slug: slug, episodeId: e.episodeId) }
             if let b {
                 log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))")
             }
@@ -228,11 +293,10 @@ final class SiteSync {
         guard position > 0 else { return false }
         guard let d = length ?? knownLength(episodeId), d > 0 else {
             // No length yet: the ending's start from the site's timecodes will do.
-            if let e = endings[episodeId] { return position >= e - 30 }
+            if let e = knownEnding(episodeId) { return position >= e - 30 }
             return false
         }
-        return WatchRule.isFinished(position: position, duration: d,
-                                    endingStart: Store.shared.progress[episodeId]?.endingStart)
+        return WatchRule.isFinished(position: position, duration: d, endingStart: knownEnding(episodeId))
     }
 
     /// Watched by the app's own record, or because the site has moved past it.
@@ -285,7 +349,8 @@ final class SiteSync {
         }
         lastPush[slug] = (target.id, seconds, Date())
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
-        bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date())
+        bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),
+                                       team: translation?.teamId, kodik: translation?.isKodik)
         let t = translation
         Task {
             do {
@@ -330,7 +395,8 @@ final class SiteSync {
         let slug = anime.slug
         lastPush[slug] = (target.id, seconds, Date())
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
-        bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date())
+        bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),
+                                       team: translation?.teamId, kodik: translation?.isKodik)
         let t = translation
         Task {
             do {
