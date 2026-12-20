@@ -799,6 +799,15 @@ struct AnimeDetailView: View {
         loading = true
         loads += 1
         error = nil
+        // The seasons are looked for beside the page, not after it: they
+        // take a few answers of their own (Kiku, then the site's search).
+        if related.isEmpty {
+            Task {
+                if let items = try? await API.shared.franchise(of: anime) {
+                    withAnimation { related = items }
+                }
+            }
+        }
         async let d = API.shared.details(anime.slug)
         async let e = API.shared.episodes(anime.slug)
         async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
@@ -812,13 +821,6 @@ struct AnimeDetailView: View {
             let ee = try await e
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
-            if related.isEmpty {
-                Task {
-                    if let items = try? await API.shared.franchise(of: dd.anime) {
-                        withAnimation { related = items }
-                    }
-                }
-            }
             // Asked anew each time the page is loaded: the date moves on.
             if let status = dd.anime.status?.lowercased(), status.contains("онгоинг") || status.contains("анонс") {
                 Task {
