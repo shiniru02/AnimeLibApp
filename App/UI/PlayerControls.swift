@@ -249,7 +249,7 @@ struct PlayerControls: View {
                         speedMenu
                     }
                     .padding(.horizontal, 4)
-                    .glass(Capsule())
+                    .glassBehind(Capsule())
                 }
                 Spacer()
             }
