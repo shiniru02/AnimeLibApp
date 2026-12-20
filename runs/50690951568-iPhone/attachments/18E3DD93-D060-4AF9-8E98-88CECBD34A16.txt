@@ -1,0 +1,101 @@
+Application, 0x10f85f1c0, pid: 53549, label: 'AnimeLib' <App element pid: 53549>
+  Window (Main), 0x10f858750, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4477494912.3>
+    Other, 0x10f85d4d0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4520749856.4>
+      Other, 0x10f85d5f0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4520750880.5>
+        Other, 0x10f85d380, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4519448400.6>
+          Other, 0x10f85d710, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4520972624.7>
+            Other, 0x10f8553f0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4519456416.8>
+              NavigationBar, 0x10f853680, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting' <AX element pid: 53549, elementOrHash.elementID: 4520758240.14>
+                Button, 0x10f8537a0, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Back' <AX element pid: 53549, elementOrHash.elementID: 105553141308544.150>
+                Other, 0x10f8538c0, {{346.0, 66.0}, {36.0, 36.0}}, identifier: 'title.menu', label: 'More' <AX element pid: 53549, elementOrHash.elementID: 4521492992.151>
+                  Other, 0x10f8539e0, {{346.0, 66.0}, {36.0, 36.0}} <AX element pid: 53549, elementOrHash.elementID: 4521339920.153>
+                    Button, 0x10f853b00, {{349.0, 66.0}, {30.0, 36.0}}, identifier: 'title.menu', label: 'More' <AX element pid: 53549, elementOrHash.elementID: 4519141072.158>
+                      Button, 0x10f853c20, {{349.0, 66.0}, {30.0, 36.0}} <AX element pid: 53549, elementOrHash.elementID: 4520209568.160>
+                        Image, 0x10f853d40, {{353.0, 73.0}, {22.0, 22.0}}, identifier: 'ellipsis.circle', label: 'More' <AX element pid: 53549, elementOrHash.elementID: 4519126096.164>
+              Other, 0x10f853e60, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4519712288.15>
+                Other, 0x10f853f80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4519806560.28>
+                  Other, 0x10f8540a0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4521274784.155>
+                    Other, 0x10f85d8f0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4521446880.159>
+                      Other, 0x10f85da10, {{201.0, 478.0}, {0.0, 0.0}} <AX element pid: 53549, elementOrHash.elementID: 4521051040.161>
+                      ScrollView, 0x10f85db30, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4489820672.162>
+                        Other, 0x10f85dc50, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4518980224.165>
+                          Other, 0x10f85dd70, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 53549, elementOrHash.elementID: 4478195968.170>
+                        Other, 0x10f859d60, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4477971696.166>
+                        Other, 0x10f859e80, {{0.0, 116.0}, {402.0, 3166.0}} <AX element pid: 53549, elementOrHash.elementID: 4477971232.167>
+                          Other, 0x10f859fa0, {{0.0, 126.0}, {402.0, 1470.3}} <AX element pid: 53549, elementOrHash.elementID: 4521454752.171>
+                            Image, 0x10f8593a0, {{12.7, 126.0}, {120.7, 171.0}} <AX element pid: 53549, elementOrHash.elementID: 4521411760.174>
+                            StaticText, 0x10f8594c0, {{142.0, 136.3}, {242.7, 85.3}}, label: 'Изгнанный реинкарнированный тяжёлый рыцарь не имеет себе равных в знаниях игры' <AX element pid: 53549, elementOrHash.elementID: 4521412544.175>
+                            StaticText, 0x10f8595e0, {{142.0, 225.7}, {242.0, 18.0}}, label: 'The Exiled Heavy Knight Knows How to Game the System' <AX element pid: 53549, elementOrHash.elementID: 4520909120.176>
+                            StaticText, 0x10f859700, {{142.0, 249.7}, {174.3, 15.7}}, label: 'Онгоинг · TV Сериал · 2026' <AX element pid: 53549, elementOrHash.elementID: 4521417648.177>
+                            StaticText, 0x10f859820, {{142.0, 271.3}, {101.0, 15.7}}, label: 'Вышло 25 серий из 26' <AX element pid: 53549, elementOrHash.elementID: 4521418080.178>
+                            Button, 0x10f889a80, {{16.0, 311.0}, {370.0, 38.0}}, label: 'Пройдя через положенный всем пятнадцатилетним ритуал благословения… Ещё' <AX element pid: 53549, elementOrHash.elementID: 4521418864.179>
+                            Button, 0x10f889ba0, {{16.0, 365.0}, {370.0, 50.0}}, label: 'Продолжить · Серия 1 с 4:23' <AX element pid: 53549, elementOrHash.elementID: 4521419760.180>
+                            Button, 0x10f889cc0, {{16.0, 435.0}, {160.0, 38.0}}, label: 'Порядок серий: Непросмотренные' <AX element pid: 53549, elementOrHash.elementID: 4521421088.181>
+                              Image, 0x10f889de0, {{32.0, 446.7}, {18.0, 14.7}}, identifier: 'arrow.up.arrow.down', label: 'Sort' <AX element pid: 53549, elementOrHash.elementID: 4521420656.194>
+                              StaticText, 0x10f889f00, {{57.0, 445.0}, {87.3, 18.0}}, label: 'Не смотрел' <AX element pid: 53549, elementOrHash.elementID: 4521421696.195>
+                              Image, 0x10f88a020, {{150.7, 451.0}, {10.0, 6.0}}, identifier: 'chevron.down', label: 'Go Down' <AX element pid: 53549, elementOrHash.elementID: 4521422480.196>
+                            Button, 0x10f88a140, {{276.3, 435.0}, {109.7, 38.0}}, label: 'Выбрать серии для скачивания' <AX element pid: 53549, elementOrHash.elementID: 4521428784.182>
+                              Image, 0x10f88a260, {{292.3, 446.0}, {11.7, 16.0}}, identifier: 'arrow.down.to.line', label: 'End' <AX element pid: 53549, elementOrHash.elementID: 4521426576.197>
+                              StaticText, 0x10f88a380, {{311.0, 445.0}, {61.0, 18.0}}, label: 'Скачать' <AX element pid: 53549, elementOrHash.elementID: 4521427008.198>
+                            Button, 0x10f88a4a0, {{0.0, 483.3}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 1, Тяжёлый рыцарь Эльма, Осталось 19 мин' <AX element pid: 53549, elementOrHash.elementID: 4521434176.183>
+                              Image, 0x10f88a5c0, {{16.0, 420.0}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4895903712.221>
+                              StaticText, 0x10f88a6e0, {{196.0, 511.2}, {57.7, 18.0}}, label: 'Серия 1' <AX element pid: 53549, elementOrHash.elementID: 4521430512.199>
+                              StaticText, 0x10f88a800, {{196.0, 532.2}, {150.7, 15.7}}, label: 'Тяжёлый рыцарь Эльма' <AX element pid: 53549, elementOrHash.elementID: 4521430944.200>
+                              StaticText, 0x10f85bc40, {{196.0, 550.8}, {106.3, 15.7}}, label: 'Осталось 19 мин' <AX element pid: 53549, elementOrHash.elementID: 4521431376.201>
+                            Button, 0x10f85bd60, {{0.0, 594.7}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 2, Буйствующий паукозьян' <AX element pid: 53549, elementOrHash.elementID: 4521438112.184>
+                              Image, 0x10f85be80, {{16.0, 531.3}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521434608.222>
+                              StaticText, 0x10f85bfa0, {{196.0, 631.8}, {59.7, 18.0}}, label: 'Серия 2' <AX element pid: 53549, elementOrHash.elementID: 4521435904.202>
+                              StaticText, 0x10f85c0c0, {{196.0, 652.8}, {155.0, 15.7}}, label: 'Буйствующий паукозьян' <AX element pid: 53549, elementOrHash.elementID: 4521436336.203>
+                            Button, 0x10f85c1e0, {{0.0, 706.0}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 3, Охота' <AX element pid: 53549, elementOrHash.elementID: 4521442048.185>
+                              Image, 0x10f85c300, {{16.0, 642.7}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521438544.223>
+                              StaticText, 0x10f85c420, {{196.0, 743.2}, {60.0, 18.0}}, label: 'Серия 3' <AX element pid: 53549, elementOrHash.elementID: 4521439840.204>
+                              StaticText, 0x10f85c540, {{196.0, 764.2}, {37.7, 15.7}}, label: 'Охота' <AX element pid: 53549, elementOrHash.elementID: 4521440272.205>
+                            Button, 0x10f85c660, {{0.0, 817.3}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 4, Эволюция' <AX element pid: 53549, elementOrHash.elementID: 4521445984.186>
+                              Image, 0x10f85c780, {{16.0, 754.0}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521442480.224>
+                              StaticText, 0x10f85c8a0, {{196.0, 854.5}, {60.3, 18.0}}, label: 'Серия 4' <AX element pid: 53549, elementOrHash.elementID: 4521443776.206>
+                              StaticText, 0x10f85c9c0, {{196.0, 875.5}, {64.7, 15.7}}, label: 'Эволюция' <AX element pid: 53549, elementOrHash.elementID: 4521444208.207>
+                            Button, 0x10f85cae0, {{0.0, 928.7}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 5, Клыки чадящего безумия' <AX element pid: 53549, elementOrHash.elementID: 4521449920.187>
+                              Image, 0x10f85cc00, {{16.0, 865.3}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521446416.225>
+                              StaticText, 0x10f85cd20, {{196.0, 965.8}, {60.0, 18.0}}, label: 'Серия 5' <AX element pid: 53549, elementOrHash.elementID: 4521447712.208>
+                              StaticText, 0x10f85ce40, {{196.0, 986.8}, {161.7, 15.7}}, label: 'Клыки чадящего безумия' <AX element pid: 53549, elementOrHash.elementID: 4521448144.209>
+                            Button, 0x10f851630, {{0.0, 1040.0}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 6, Арлекин Луче' <AX element pid: 53549, elementOrHash.elementID: 4521453856.188>
+                              Image, 0x10f851750, {{16.0, 976.7}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521450352.226>
+                              StaticText, 0x10f851870, {{196.0, 1077.2}, {60.3, 18.0}}, label: 'Серия 6' <AX element pid: 53549, elementOrHash.elementID: 4521451648.210>
+                              StaticText, 0x10f851990, {{196.0, 1098.2}, {88.7, 15.7}}, label: 'Арлекин Луче' <AX element pid: 53549, elementOrHash.elementID: 4521452080.211>
+                            Button, 0x10f851ab0, {{0.0, 1151.3}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 7, Охота на Раану Богатейку' <AX element pid: 53549, elementOrHash.elementID: 4521457792.189>
+                              Image, 0x10f851bd0, {{16.0, 1088.0}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521454288.227>
+                              StaticText, 0x10f851cf0, {{196.0, 1188.5}, {59.3, 18.0}}, label: 'Серия 7' <AX element pid: 53549, elementOrHash.elementID: 4521455584.212>
+                              StaticText, 0x10f85a2f0, {{196.0, 1209.5}, {165.0, 15.7}}, label: 'Охота на Раану Богатейку' <AX element pid: 53549, elementOrHash.elementID: 4521456016.213>
+                            Button, 0x10f85a410, {{0.0, 1262.7}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 8, Блуждание' <AX element pid: 53549, elementOrHash.elementID: 4895820064.190>
+                              Image, 0x10f85a530, {{16.0, 1199.3}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4521458224.228>
+                              StaticText, 0x10f85a650, {{196.0, 1299.8}, {60.3, 18.0}}, label: 'Серия 8' <AX element pid: 53549, elementOrHash.elementID: 4895817856.214>
+                              StaticText, 0x10f85a770, {{196.0, 1320.8}, {70.7, 15.7}}, label: 'Блуждание' <AX element pid: 53549, elementOrHash.elementID: 4895818288.215>
+                            Button, 0x10f85a890, {{0.0, 1374.0}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 9, Хозяин подземелья' <AX element pid: 53549, elementOrHash.elementID: 4895823328.191>
+                              Image, 0x10f85a9b0, {{16.0, 1310.7}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4895913488.229>
+                              StaticText, 0x10f85aad0, {{196.0, 1411.2}, {60.3, 18.0}}, label: 'Серия 9' <AX element pid: 53549, elementOrHash.elementID: 4895821792.216>
+                              StaticText, 0x10f85abf0, {{196.0, 1432.2}, {124.3, 15.7}}, label: 'Хозяин подземелья' <AX element pid: 53549, elementOrHash.elementID: 4895822224.217>
+                            Button, 0x10f88b0b0, {{0.0, 1485.3}, {402.0, 111.0}}, identifier: 'episode.row', label: 'Серия 10, Переговоры' <AX element pid: 53549, elementOrHash.elementID: 4895827264.192>
+                              Image, 0x10f88b1d0, {{16.0, 1422.0}, {168.0, 237.7}} <AX element pid: 53549, elementOrHash.elementID: 4895823760.230>
+                              StaticText, 0x10f88b2f0, {{196.0, 1522.5}, {67.3, 18.0}}, label: 'Серия 10' <AX element pid: 53549, elementOrHash.elementID: 4895825056.218>
+                              StaticText, 0x10f88b410, {{196.0, 1543.5}, {78.3, 15.7}}, label: 'Переговоры' <AX element pid: 53549, elementOrHash.elementID: 4895825488.219>
+                        Other, 0x10f88b530, {{369.0, 116.0}, {30.0, 660.0}}, label: 'Vertical scroll bar, 5 pages', value: 0% <AX element pid: 53549, elementOrHash.elementID: 4520223504.168>
+                          Other, 0x10f88b650, {{396.0, 119.0}, {3.0, 169.7}} <AX element pid: 53549, elementOrHash.elementID: 4520223968.172>
+                        Other, 0x10f88b770, {{369.0, 116.0}, {30.0, 660.0}}, label: 'Vertical scroll bar, 5 pages', value: 0% <AX element pid: 53549, elementOrHash.elementID: 4520223504.168>
+                          Other, 0x10f88b890, {{396.0, 119.0}, {3.0, 169.7}} <AX element pid: 53549, elementOrHash.elementID: 4520223968.172>
+              Other, 0x10f88b9b0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4519712704.16>
+                Other, 0x10f88bad0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 53549, elementOrHash.elementID: 4477548688.29>
+            Button, 0x10f88bbf0, {{20.0, 917.0}, {52.0, 54.0}}, identifier: 'tab.feed', label: 'Лента', Selected <AX element pid: 53549, elementOrHash.elementID: 4520947808.9>
+              Image, 0x10f88bd10, {{35.3, 927.3}, {21.3, 18.3}}, identifier: 'rectangle.grid.1x2.fill', label: 'rectangle.grid.1x2.fill' <AX element pid: 53549, elementOrHash.elementID: 4520941968.17>
+              StaticText, 0x10f88be30, {{30.2, 951.5}, {31.3, 12.0}}, label: 'Лента' <AX element pid: 53549, elementOrHash.elementID: 4520862656.18>
+            Button, 0x10f88bf50, {{72.0, 917.0}, {81.7, 54.0}}, identifier: 'tab.library', label: 'Библиотека' <AX element pid: 53549, elementOrHash.elementID: 4520954640.10>
+              Image, 0x10f88c070, {{100.7, 926.0}, {24.0, 21.0}}, identifier: 'books.vertical.fill', label: 'Bookshelf' <AX element pid: 53549, elementOrHash.elementID: 4520950048.19>
+              StaticText, 0x10f88c190, {{82.1, 951.5}, {61.3, 12.0}}, label: 'Библиотека' <AX element pid: 53549, elementOrHash.elementID: 4520952512.20>
+            Button, 0x10f88c2b0, {{153.7, 917.0}, {77.3, 54.0}}, identifier: 'tab.downloads', label: 'Скачанное' <AX element pid: 53549, elementOrHash.elementID: 4520959840.11>
+              Image, 0x10f88c3d0, {{182.3, 926.7}, {19.7, 19.7}}, identifier: 'arrow.down.circle.fill', label: 'Arrow Down Circle' <AX element pid: 53549, elementOrHash.elementID: 4520956368.21>
+              StaticText, 0x10f88c4f0, {{163.9, 951.5}, {56.7, 12.0}}, label: 'Скачанное' <AX element pid: 53549, elementOrHash.elementID: 4520957712.22>
+            Button, 0x10f88c610, {{231.0, 917.0}, {77.0, 54.0}}, identifier: 'tab.settings', label: 'Настройки' <AX element pid: 53549, elementOrHash.elementID: 4520965040.12>
+              Image, 0x10f88c730, {{259.3, 926.7}, {20.0, 20.0}}, identifier: 'gearshape.fill', label: 'gearshape.fill' <AX element pid: 53549, elementOrHash.elementID: 4520961568.23>
+              StaticText, 0x10f88c850, {{241.1, 951.5}, {56.7, 12.0}}, label: 'Настройки' <AX element pid: 53549, elementOrHash.elementID: 4520962912.24>
+            Button, 0x10f88c970, {{323.0, 912.0}, {64.0, 64.0}}, identifier: 'tab.catalog', label: 'Поиск' <AX element pid: 53549, elementOrHash.elementID: 4520970896.13>
+              Image, 0x10f88ca90, {{345.7, 927.0}, {18.7, 18.7}}, identifier: 'magnifyingglass', label: 'Search' <AX element pid: 53549, elementOrHash.elementID: 4520966768.25>
+              StaticText, 0x10f88cbb0, {{338.7, 951.5}, {32.7, 12.0}}, label: 'Поиск' <AX element pid: 53549, elementOrHash.elementID: 4520969120.26>

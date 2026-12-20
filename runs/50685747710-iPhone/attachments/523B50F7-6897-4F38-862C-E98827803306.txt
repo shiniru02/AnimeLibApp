@@ -1,2 +1,0 @@
-Query chain:
- →Find: Target Application 'io.github.shiniru02.animelib'
