@@ -219,9 +219,9 @@ final class AnimeLibUITests: XCTestCase {
         // To the middle, so the watched part of the line can be seen.
         line.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
         Thread.sleep(forTimeInterval: 1)
-        // A short flick: the slow move does the rest of the way.
+        // A flick past the point where it closes: the slow move does the rest.
         let video = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
-        let lower = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let lower = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         video.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .fast, thenHoldForDuration: 0)
         let down = middleFrames(small: true)
         XCTAssertGreaterThan(down.onEdge, 1, "on the way down the line rides on the video")
