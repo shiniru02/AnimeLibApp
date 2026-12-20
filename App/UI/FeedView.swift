@@ -15,6 +15,8 @@ struct FeedView: View {
     @State private var watching: [Anime] = []
     /// When the next episode airs, by Kiku, per title.
     @State private var nextAir: [String: NextAir] = [:]
+    /// Titles whose day was asked of Kiku since the feed was last pulled.
+    @State private var askedAir = Set<String>()
     /// «Смотрю» titles not begun yet: how many episodes are out, and of how many.
     @State private var notStarted: [String: (out: Int, total: Int?)] = [:]
     /// «Смотрю» titles with nothing new and nothing coming: where they stand.
@@ -61,6 +63,7 @@ struct FeedView: View {
                     await ProgressSync.shared.pull()
                     loaded = []
                     loadedUpdates = false
+                    askedAir = []
                     await loadAll()
                 }
                 .overlay(alignment: .top) {
@@ -118,6 +121,7 @@ struct FeedView: View {
     /// «Смотрю»: titles with new episodes first («НОВАЯ»), then the airing
     /// ones by the day their next episode comes. Empty: no row at all.
     private var watchItems: [(anime: Anime, fresh: FreshForMe?, next: NextAir?)] {
+        let nextAir = coming
         let freshBySlug = Dictionary(fresh.map { ($0.anime.slug, $0) }, uniquingKeysWith: { a, _ in a })
         let withNew = fresh.map { (anime: $0.anime, fresh: Optional($0), next: nextAir[$0.anime.slug]) }
         let coming = watching
@@ -129,6 +133,13 @@ struct FeedView: View {
             .filter { freshBySlug[$0.slug] == nil && nextAir[$0.slug] == nil }
             .map { (anime: $0, fresh: FreshForMe?.none, next: NextAir?.none) }
         return withNew + coming + rest
+    }
+
+    /// The days still ahead: an episode that is out, or whose time has
+    /// passed, is not coming any more.
+    private var coming: [String: NextAir] {
+        let newest = Dictionary((updates ?? []).map { ($0.anime.slug, $0.episode) }, uniquingKeysWith: { a, _ in a })
+        return nextAir.filter { UpcomingRule.isComing($0.value, newest: newest[$0.key]) }
     }
 
     private var watchRow: some View {
@@ -180,7 +191,8 @@ struct FeedView: View {
     }
 
     private var seasonRow: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let nextAir = coming
+        return VStack(alignment: .leading, spacing: 12) {
             SectionHeader("Онгоинги сезона")
                 .padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -470,14 +482,16 @@ struct FeedView: View {
     /// Next episode days from Kiku: for «Смотрю» titles still airing and the
     /// season's first titles, a few at a time.
     private func loadNextAir() async {
-        guard KikuSync.shared.isConnected else { return }
+        guard KikuSync.shared.knowsDates else { return }
+        let coming = coming
         let airingWatched = watching.filter { a in
             let s = (a.status ?? "").lowercased()
             return s.contains("онгоинг") || s.contains("анонс") || fresh.contains { $0.anime.slug == a.slug }
         }
         let season = Array((seasonTitles ?? []).prefix(15))
         var queue: [Anime] = []
-        for a in airingWatched + season where !queue.contains(where: { $0.slug == a.slug }) && nextAir[a.slug] == nil {
+        for a in airingWatched + season where !queue.contains(where: { $0.slug == a.slug }) 
+            && (coming[a.slug] == nil || !askedAir.contains(a.slug)) {
             queue.append(a)
         }
         for chunk in stride(from: 0, to: queue.count, by: 4).map({ Array(queue[$0..<min($0 + 4, queue.count)]) }) {
@@ -493,6 +507,7 @@ struct FeedView: View {
                 return out
             }
             if Task.isCancelled { return }
+            askedAir.formUnion(chunk.map(\.slug))
             if !got.isEmpty { withAnimation { for (k, v) in got { nextAir[k] = v } } }
         }
         log("Лента: дни следующих серий из Kiku — \(nextAir.count) из \(queue.count)")

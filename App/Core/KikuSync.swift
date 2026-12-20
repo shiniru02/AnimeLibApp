@@ -17,12 +17,18 @@ struct KikuCredentials: Codable {
     }
 }
 
-/// The row of the episode still to come, under the ones that are out.
+/// The episode still to come: the row under the ones that are out, and the
+/// caption on a cover in the feed.
 enum UpcomingRule {
     /// Kiku may go on naming an episode for hours after it came out: once it
     /// is in the list, or its time has passed, there is nothing to wait for.
     static func isComing(_ u: (at: Date, number: Int?), episodes: [Episode], now: Date = Date()) -> Bool {
         u.at > now && !isOut(u.number, episodes: episodes)
+    }
+
+    /// The feed knows only the newest episode out, from the site's updates.
+    static func isComing(_ n: NextAir, newest: String?, now: Date = Date()) -> Bool {
+        n.at > now && (n.number == nil || newest.flatMap { Int($0) } != n.number)
     }
 
     static func isOut(_ number: Int?, episodes: [Episode]) -> Bool {
@@ -630,6 +636,14 @@ final class KikuSync {
             _ = try await authorizedRequest(path: "/list/\(id)", method: "DELETE", body: nil)
         } catch let e as KikuError where e.status == 404 {}
         log("Kiku: «\(anime.title)» убран из списков")
+    }
+
+    /// Whether there is anyone to ask for the dates.
+    var knowsDates: Bool {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "UITestNextEpisode") != nil { return true }
+        #endif
+        return isConnected
     }
 
     /// When the next episode comes out, by Kiku, and its number.

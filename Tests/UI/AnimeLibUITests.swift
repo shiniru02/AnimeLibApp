@@ -71,6 +71,24 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// «13 эп. · завтра» on a cover in the feed: gone once its time has passed.
+    func testFeedCaptionOnlyWhileItIsToCome() throws {
+        for (next, shown) in [("13:24", true), ("12:-4", false)] {
+            app.terminate()
+            app.launchArguments = ["-UITestFixtures", "-UITestNextEpisode", next]
+            app.launch()
+            XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
+            let number = next.split(separator: ":")[0]
+            let caption = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "\(number) эп.")).firstMatch
+            let came = caption.waitForExistence(timeout: shown ? 20 : 8)
+            // The captions stand behind the tab bar on a phone.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            attachScreenshot("feed-\(next)")
+            XCTAssertEqual(came, shown, next)
+        }
+    }
+
     /// One switch for the sync; the saved versions are a page of their own.
     func testSyncPageHasOneSwitchAndVersions() throws {
         app.buttons["Настройки"].firstMatch.tap()

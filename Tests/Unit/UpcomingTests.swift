@@ -27,6 +27,19 @@ final class UpcomingTests: XCTestCase {
         XCTAssertFalse(try coming(nil, hours: -0.1, ["11", "12"]))
     }
 
+    /// The caption «12 эп. · сегодня» on a cover in the feed.
+    func testFeedCaption() {
+        func coming(_ number: Int?, hours: Double, newest: String?) -> Bool {
+            UpcomingRule.isComing(NextAir(at: now.addingTimeInterval(hours * 3600), number: number), newest: newest, now: now)
+        }
+        XCTAssertFalse(coming(12, hours: -4.5, newest: "12"))
+        XCTAssertFalse(coming(12, hours: 3, newest: "12"), "out ahead of its time")
+        XCTAssertFalse(coming(12, hours: -0.1, newest: nil), "its time has passed")
+        XCTAssertTrue(coming(13, hours: 24, newest: "12"))
+        XCTAssertTrue(coming(13, hours: 24, newest: nil))
+        XCTAssertTrue(coming(nil, hours: 24, newest: "12"))
+    }
+
     func testEpisodeStillToComeIsShown() throws {
         XCTAssertTrue(try coming(13, hours: 24, ["11", "12"]))
         XCTAssertTrue(try coming(nil, hours: 24, ["11", "12"]))
