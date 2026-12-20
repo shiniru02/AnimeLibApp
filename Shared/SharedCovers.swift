@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import UIKit
 
 /// Title covers for the download Live Activity, kept in the app group's
@@ -35,8 +36,18 @@ enum SharedCovers {
     }
 
     static func image(named name: String) -> UIImage? {
-        guard let url = folder?.appendingPathComponent(name) else { return nil }
-        return UIImage(contentsOfFile: url.path)
+        guard let url = folder?.appendingPathComponent(name), let data = try? Data(contentsOf: url) else { return nil }
+        return picture(data)
+    }
+
+    /// The picture read in full at once. UIImage reads it only when it is
+    /// drawn: one the widget can't read would leave an empty place there.
+    static func picture(_ data: Data) -> UIImage? {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceShouldCacheImmediately: true,
+                       kCGImageSourceThumbnailMaxPixelSize: 400] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     /// The picture cut to the size it is shown at, three pixels to a point.

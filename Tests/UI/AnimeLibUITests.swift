@@ -357,8 +357,13 @@ final class AnimeLibUITests: XCTestCase {
     /// What the widget draws in the Dynamic Island, not only that it was asked to.
     func testIslandIsDrawn() throws {
         try XCTSkipIf(pad, "an iPad has no island")
+        // The cover from the shared folder, then the one inside the activity.
+        for noFile in ["NO", "YES"] { try checkIsland(noFile: noFile) }
+    }
+
+    private func checkIsland(noFile: String) throws {
         app.terminate()
-        app.launchArguments = ["-UITestFixtures", "-UITestLive", "YES"]
+        app.launchArguments = ["-UITestFixtures", "-UITestLive", "YES", "-UITestNoFile", noFile]
         app.launch()
         XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
         XCUIDevice.shared.press(.home)
@@ -369,6 +374,19 @@ final class AnimeLibUITests: XCTestCase {
         if !drawn { print(springboard.debugDescription) }
         XCTAssertTrue(drawn, "the percent is in the island")
         XCTAssertLessThan(percent.frame.maxY, 60, "at the top of the screen")
+        XCTAssertTrue(wait({ self.greenInIsland() }), "the cover is in the island (no file: \(noFile))")
+    }
+
+    /// The test's cover is plain green; nothing else up there is.
+    private func greenInIsland() -> Bool {
+        guard let all = XCUIScreen.main.screenshot().image.cgImage,
+              let top = all.cropping(to: CGRect(x: all.width / 4, y: 0, width: all.width / 4, height: all.height / 16)) else { return false }
+        var px = [UInt8](repeating: 0, count: top.width * top.height * 4)
+        let c = CGContext(data: &px, width: top.width, height: top.height, bitsPerComponent: 8, bytesPerRow: top.width * 4,
+                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        c?.draw(top, in: CGRect(x: 0, y: 0, width: top.width, height: top.height))
+        let green = stride(from: 0, to: px.count, by: 4).filter { px[$0 + 1] > 150 && px[$0] < 110 && px[$0 + 2] < 130 }.count
+        return green > 500
     }
 
     // MARK: «Удалять просмотренные серии»

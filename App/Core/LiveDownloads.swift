@@ -81,7 +81,8 @@ final class LiveDownloads {
         }
         let state = DownloadActivityAttributes.ContentState(
             anime: "Чёрный клевер 2", line: "Серия 1", fraction: 0.42, done: 0, total: 1, etaStart: nil, etaEnd: nil,
-            finished: false, failed: 0, cover: Self.tiny(cover), coverFile: Self.saveShared(cover, slug: "ui-test"))
+            finished: false, failed: 0, cover: Self.tiny(cover),
+            coverFile: UserDefaults.standard.bool(forKey: "UITestNoFile") ? nil : Self.saveShared(cover, slug: "ui-test"))
         do {
             activity = try Activity.request(attributes: DownloadActivityAttributes(),
                                             content: ActivityContent(state: state, staleDate: nil), pushType: nil)
@@ -116,7 +117,7 @@ final class LiveDownloads {
                                             pushType: nil)
             lastState = state
             lastUpdate = Date()
-            log("Прогресс скачивания показан \(Self.place)")
+            log("Прогресс скачивания показан \(Self.place), обложка: \(state.coverFile == nil ? "без файла" : "файл"), \(state.cover.map { "вложено \($0.count) байт" } ?? "без вложенной")")
         } catch {
             log("Прогресс скачивания не запустился: \(error.localizedDescription) (\(error))")
         }
@@ -339,8 +340,8 @@ final class LiveDownloads {
     /// the names.
     nonisolated static let tinyLimit = 2500
 
-    /// The cover shrunk and squeezed until it is under `tinyLimit`. HEIC keeps
-    /// about twice the detail of JPEG at this size; JPEG if HEIC fails.
+    /// The cover shrunk and squeezed until it is under `tinyLimit`. A plain
+    /// JPEG: HEIC looks better, but on a phone the widget showed no picture.
     nonisolated static func tiny(_ image: UIImage) -> Data? {
         let sizes: [CGSize] = [CGSize(width: 114, height: 162), CGSize(width: 96, height: 136), CGSize(width: 84, height: 119),
                                CGSize(width: 72, height: 102), CGSize(width: 60, height: 85)]
@@ -348,9 +349,6 @@ final class LiveDownloads {
         let limit = Self.tinyLimit
         for size in sizes {
             guard let cg = crop(image, to: size).cgImage else { continue }
-            for q in qualities {
-                if let d = encode(cg, type: .heic, quality: q), d.count <= limit { return d }
-            }
             for q in qualities {
                 if let d = encode(cg, type: .jpeg, quality: q), d.count <= limit { return d }
             }
