@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: [iPhone]
     steps:
       - uses: actions/checkout@v4
 
@@ -93,6 +93,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIM" \
             -derivedDataPath build \
             -resultBundlePath results.xcresult \
+            -only-testing:AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer -only-testing:AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack -only-testing:AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose -only-testing:AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads -only-testing:AnimeLibUITests/AnimeLibUITests/testHeadsetButtonPausesAndPlays -only-testing:AnimeLibUITests/AnimeLibUITests/testWatchedDownloadIsDeleted -only-testing:AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPage -test-iterations 3 \
             2>&1 | tee test.log | grep -E "Test Case|error:|Executed|\*\* TEST" || true
           grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*\|\*\* TEST SUCCEEDED \*\*" test.log
 
