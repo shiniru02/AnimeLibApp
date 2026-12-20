@@ -53,7 +53,7 @@ final class PlayerModel {
     var resumedAt: Double?
     var resumedFromSite = false
 
-    private(set) var player = AVPlayer()
+    private(set) var player = AVPlayer.playsOn()
 
     /// Picture in picture is running; it may outlive this screen.
     var inPictureInPicture = false

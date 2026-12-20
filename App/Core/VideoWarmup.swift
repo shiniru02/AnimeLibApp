@@ -141,7 +141,7 @@ final class VideoWarmup {
         prerolled?.player.replaceCurrentItem(with: nil)
         prerolled = nil
         prerolling?.replaceCurrentItem(with: nil)
-        let p = AVPlayer()
+        let p = AVPlayer.playsOn()
         p.isMuted = true
         p.automaticallyWaitsToMinimizeStalling = false
         prerolling = p
@@ -353,5 +353,15 @@ final class VideoWarmup {
         let ms = Int(Date().timeIntervalSince(start) * 1000)
         let kb = data.count / 1024
         await MainActor.run { log("Заранее подгрузил место: \(label), \(kb) КБ за \(ms) мс") }
+    }
+}
+
+extension AVPlayer {
+    /// A player whose video goes on when the app leaves the screen (the
+    /// notification shade pulled, the phone locked): iOS would pause it.
+    static func playsOn() -> AVPlayer {
+        let p = AVPlayer()
+        p.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
+        return p
     }
 }

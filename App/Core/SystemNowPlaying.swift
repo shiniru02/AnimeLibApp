@@ -3,8 +3,9 @@ import MediaPlayer
 import UIKit
 
 /// The system's «Сейчас играет» card (Dynamic Island, lock screen, Control
-/// Center). It shows only while the app is in the background and the video
-/// keeps playing there without picture in picture. Inside the app and in
+/// Center). It shows once the app is no longer in front (the notification
+/// shade pulled, or in the background) and the video keeps playing there
+/// without picture in picture. Inside the app and in
 /// picture in picture nothing is published, so iOS has no card to show;
 /// the buttons of AirPods and headsets work everywhere.
 @MainActor
@@ -57,13 +58,23 @@ final class SystemNowPlaying {
         if let cover = m.anime.cover {
             if cover != artworkURL {
                 artworkURL = cover
-                artwork = ImageLoader.shared.cached(cover).map { img in
-                    MPMediaItemArtwork(boundsSize: img.size) { _ in img }
+                artwork = ImageLoader.shared.cached(cover).map(Self.artwork)
+                // Not in memory: the card gets it as soon as it is loaded.
+                if artwork == nil {
+                    Task {
+                        guard let img = await ImageLoader.shared.image(cover), artworkURL == cover else { return }
+                        artwork = Self.artwork(img)
+                        refresh()
+                    }
                 }
             }
             if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private static func artwork(_ img: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: img.size) { _ in img }
     }
 
     private func hide() {
