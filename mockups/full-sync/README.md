@@ -12,10 +12,18 @@
 | Любимая озвучка ★ | `testStarTakenOffIsTakenOffEverywhere` | ✅ поставлена; снятие только тестом |
 | Опенинги и эндинги | `testAppTakesFoundSkips` | ✅ записи для проверки внесены вручную |
 | Настройки | `testAppTakesSettingsAndDubs` | ✅ качество, автопереход, картинка в картинке; остальные идут тем же путём |
-| Резервные копии | `testTwoDevicesMeet` | ✅ |
+| «Удалять просмотренные серии», перевод названий серий, «Хранить вход в AnimeLib» | `testAppTakesListsAndTheRestOfTheSettings` | ✅ новое |
+| Порядок серий у каждого тайтла | `testAppTakesListsAndTheRestOfTheSettings` | ✅ новое |
+| Порядок и скрытие списков в Библиотеке | `testAppTakesListsAndTheRestOfTheSettings` | ✅ новое |
+| Недавние запросы в поиске | `testAppTakesListsAndTheRestOfTheSettings` | ✅ новое |
+| Тайтлы, привязанные в Kiku | `testAppTakesListsAndTheRestOfTheSettings` | только тест, новое |
+| Сохранённые версии | `testTwoDevicesMeet` | ✅ |
+| Возврат к версии: меняется на всех устройствах | `testRestoredSpotsWinOnOtherDevices`, `testRestoredMarksWinOnOtherDevices`, `testListsMadeSinceTheVersionGo` | ✅ место просмотра и настройки; отметки только тестом |
 
-Не переносятся: скачанные серии, вход в AnimeLib (он только в резервной копии, по галочке), «Удалять просмотренные серии», обложки в ряд, перевод названий серий.
+Не переносятся: обложки в ряд, скачанные серии, вход в AnimeLib и Kiku (вход в AnimeLib хранится в версиях, если включено), сама галочка синхронизации и место хранения.
+
+«Новое» появится в следующей версии, в 2.50 этого нет.
 
 Не проверено: два устройства, открытые одновременно (на Маке симуляторы запускались по очереди), и iOS 26.3.
 
-![iPhone](1-iphone.png)
+![iPhone](../sync-tab/1-sync.png)
