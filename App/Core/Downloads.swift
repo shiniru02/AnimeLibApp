@@ -179,6 +179,7 @@ final class DownloadManager {
         LiveDownloads.shared.prepareCover(anime)
         save()
         pump()
+        LiveDownloads.shared.asked()
         if !t.subtitles.isEmpty { Task { await fetchSubtitles(episode.id, t) } }
     }
 
@@ -296,6 +297,7 @@ final class DownloadManager {
         items[id] = i
         save()
         pump()
+        LiveDownloads.shared.asked()
     }
 
     /// Asks Kodik for the file's address again and downloads from it.
@@ -355,7 +357,7 @@ final class DownloadManager {
         guard let i = items[id], i.urlIndex < i.urls.count else { return }
         if startedAt[id] == nil { startedAt[id] = Date() }
         if takeSaved(id) { return }
-        let left = away || UIApplication.shared.applicationState == .background
+        let left = (away || UIApplication.shared.applicationState == .background) && !ContinuedDownload.shared.isRunning
         // What the system had begun it goes on with itself.
         if left || FileManager.default.fileExists(atPath: Self.resume(id).path) { hand(id) } else { fetch(id) }
     }
@@ -498,6 +500,17 @@ final class DownloadManager {
     /// system goes on from where the files stop.
     private func leaving() {
         away = true
+        // An iPad lets the app go on by itself.
+        guard !ContinuedDownload.shared.isRunning else { return }
+        handAll()
+    }
+
+    /// The iPad doesn't let the app go on any more.
+    func lostBackground() {
+        if away { handAll() }
+    }
+
+    private func handAll() {
         let ids = Array(fetchers.keys) + Array(following)
         guard !ids.isEmpty else { return }
         for id in ids {

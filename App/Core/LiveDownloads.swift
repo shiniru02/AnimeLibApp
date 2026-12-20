@@ -72,7 +72,8 @@ final class LiveDownloads {
 
     private func leaving() {
         let active = DownloadManager.shared.active
-        guard !active.isEmpty, activity == nil else { return }
+        // An iPad may be showing them itself.
+        guard !active.isEmpty, activity == nil, !ContinuedDownload.shared.isRunning else { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             log("Прогресс скачивания не покажу: «Эфир активности» выключен в настройках \(Self.isPad ? "iPad" : "iPhone") для AnimeLib")
             return
@@ -117,7 +118,7 @@ final class LiveDownloads {
 
     private func returned() {
         inBackground = false
-        batch = []
+        if !ContinuedDownload.shared.isRunning { batch = [] }
         lastState = nil
         guard let a = activity else { return }
         activity = nil
@@ -125,10 +126,40 @@ final class LiveDownloads {
         Task { await a.end(nil, dismissalPolicy: .immediate) }
     }
 
+    // MARK: The iPad's own progress
+
+    /// A download was asked for by a tap.
+    func asked() {
+        let active = DownloadManager.shared.active
+        guard !active.isEmpty, !ContinuedDownload.shared.isRunning else { return }
+        batch = Set(active.map(\.id))
+        let state = makeState()
+        ContinuedDownload.shared.begin(title: state.anime, line: state.line)
+    }
+
+    /// nil: nothing is being downloaded.
+    var current: DownloadActivityAttributes.ContentState? {
+        let active = DownloadManager.shared.active
+        guard !active.isEmpty else { return nil }
+        batch.formUnion(active.map(\.id))
+        return makeState()
+    }
+
+    /// The system shows the progress from now on.
+    func replaced() {
+        guard let a = activity else { return }
+        activity = nil
+        Task { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
     /// Called on each piece of news from the downloads; updates go out at
     /// most every few seconds unless something finished or failed.
     func refresh(force: Bool) {
         sample()
+        if ContinuedDownload.shared.isRunning {
+            for i in DownloadManager.shared.active { batch.insert(i.id) }
+            return ContinuedDownload.shared.show(makeState())
+        }
         guard let activity else { return }
         for i in DownloadManager.shared.active { batch.insert(i.id) }
         let state = makeState()

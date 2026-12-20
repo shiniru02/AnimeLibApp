@@ -62,6 +62,8 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        # An iPad goes on downloading after the app is left and shows it itself.
+        BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).downloads.*"]
         # Download progress as a Live Activity (Dynamic Island, lock screen).
         NSSupportsLiveActivities: true
         # Animations at 120 Hz on ProMotion iPhones (iOS keeps apps at 60 without it).
