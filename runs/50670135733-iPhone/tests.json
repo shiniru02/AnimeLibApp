@@ -1,0 +1,1976 @@
+{
+  "devices" : [
+    {
+      "architecture" : "x86_64",
+      "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+      "deviceName" : "iPhone 16 Pro",
+      "modelName" : "iPhone 16 Pro",
+      "osBuildNumber" : "23C54",
+      "osVersion" : "26.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.0081s",
+                  "durationInSeconds" : 0.008130073547363281,
+                  "name" : "testBrokenValueFailsTheDecode()",
+                  "nodeIdentifier" : "BackupCodingTests/testBrokenValueFailsTheDecode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests/testBrokenValueFailsTheDecode",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.014s",
+                  "durationInSeconds" : 0.013911008834838867,
+                  "name" : "testFromUserDefaults()",
+                  "nodeIdentifier" : "BackupCodingTests/testFromUserDefaults()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests/testFromUserDefaults",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0081s",
+                  "durationInSeconds" : 0.008138060569763184,
+                  "name" : "testOtherTypesAreLeftOut()",
+                  "nodeIdentifier" : "BackupCodingTests/testOtherTypesAreLeftOut()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests/testOtherTypesAreLeftOut",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.011184096336364746,
+                  "name" : "testRoundTrip()",
+                  "nodeIdentifier" : "BackupCodingTests/testRoundTrip()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests/testRoundTrip",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.0023660659790039062,
+                  "name" : "testWholeDoubleComesBackAsTheSameNumber()",
+                  "nodeIdentifier" : "BackupCodingTests/testWholeDoubleComesBackAsTheSameNumber()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests/testWholeDoubleComesBackAsTheSameNumber",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0038s",
+                  "durationInSeconds" : 0.003799915313720703,
+                  "name" : "testWrapsWhatSettingsHold()",
+                  "nodeIdentifier" : "BackupCodingTests/testWrapsWhatSettingsHold()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests/testWrapsWhatSettingsHold",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "BackupCodingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BackupCodingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0034s",
+                  "durationInSeconds" : 0.0033550262451171875,
+                  "name" : "testCountsBytesNotEpisodes()",
+                  "nodeIdentifier" : "BatchProgressTests/testCountsBytesNotEpisodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BatchProgressTests/testCountsBytesNotEpisodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0052s",
+                  "durationInSeconds" : 0.005223989486694336,
+                  "name" : "testFiveEpisodes()",
+                  "nodeIdentifier" : "BatchProgressTests/testFiveEpisodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BatchProgressTests/testFiveEpisodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0018841028213500977,
+                  "name" : "testHoldsWhenAFileStartsAgainAndDropsForNewEpisodes()",
+                  "nodeIdentifier" : "BatchProgressTests/testHoldsWhenAFileStartsAgainAndDropsForNewEpisodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BatchProgressTests/testHoldsWhenAFileStartsAgainAndDropsForNewEpisodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0018209218978881836,
+                  "name" : "testUnknownSizes()",
+                  "nodeIdentifier" : "BatchProgressTests/testUnknownSizes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BatchProgressTests/testUnknownSizes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "BatchProgressTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/BatchProgressTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0025s",
+                  "durationInSeconds" : 0.002480030059814453,
+                  "name" : "testName()",
+                  "nodeIdentifier" : "ContinuedDownloadTests/testName()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ContinuedDownloadTests/testName",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.002393960952758789,
+                  "name" : "testPermittedInInfo()",
+                  "nodeIdentifier" : "ContinuedDownloadTests/testPermittedInInfo()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ContinuedDownloadTests/testPermittedInInfo",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ContinuedDownloadTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ContinuedDownloadTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0064s",
+                  "durationInSeconds" : 0.0063620805740356445,
+                  "name" : "testBytesPastTheAskedPlaceAreNotDoubled()",
+                  "nodeIdentifier" : "DownloadPartsTests/testBytesPastTheAskedPlaceAreNotDoubled()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testBytesPastTheAskedPlaceAreNotDoubled",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.2952990531921387,
+                  "name" : "testGoesOnFromWhatIsThereAndAsksDroppedPiecesAgain()",
+                  "nodeIdentifier" : "DownloadPartsTests/testGoesOnFromWhatIsThereAndAsksDroppedPiecesAgain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testGoesOnFromWhatIsThereAndAsksDroppedPiecesAgain",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0021s",
+                  "durationInSeconds" : 0.002086043357849121,
+                  "name" : "testLabels()",
+                  "nodeIdentifier" : "DownloadPartsTests/testLabels()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testLabels",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.0799490213394165,
+                  "name" : "testLostConnectionLeavesAWholeStart()",
+                  "nodeIdentifier" : "DownloadPartsTests/testLostConnectionLeavesAWholeStart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testLostConnectionLeavesAWholeStart",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.23s",
+                  "durationInSeconds" : 0.2284330129623413,
+                  "name" : "testPiecesMakeTheSameFile()",
+                  "nodeIdentifier" : "DownloadPartsTests/testPiecesMakeTheSameFile()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testPiecesMakeTheSameFile",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.22s",
+                  "durationInSeconds" : 0.2191770076751709,
+                  "name" : "testServersWithTheSameFileShareIt()",
+                  "nodeIdentifier" : "DownloadPartsTests/testServersWithTheSameFileShareIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testServersWithTheSameFileShareIt",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0043s",
+                  "durationInSeconds" : 0.004312992095947266,
+                  "name" : "testShorterStartIsRefused()",
+                  "nodeIdentifier" : "DownloadPartsTests/testShorterStartIsRefused()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testShorterStartIsRefused",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0042s",
+                  "durationInSeconds" : 0.0042459964752197266,
+                  "name" : "testTheEndGoesAfterTheStart()",
+                  "nodeIdentifier" : "DownloadPartsTests/testTheEndGoesAfterTheStart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests/testTheEndGoesAfterTheStart",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DownloadPartsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DownloadPartsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0038s",
+                  "durationInSeconds" : 0.00380706787109375,
+                  "name" : "testAnswerOfAnotherSignInIsRefused()",
+                  "nodeIdentifier" : "DriveSyncTests/testAnswerOfAnotherSignInIsRefused()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testAnswerOfAnotherSignInIsRefused",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0013599395751953125,
+                  "name" : "testClientID()",
+                  "nodeIdentifier" : "DriveSyncTests/testClientID()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testClientID",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0017290115356445312,
+                  "name" : "testDeletedBackupIsDeletedOnTheOtherSideAndANewOneIsNot()",
+                  "nodeIdentifier" : "DriveSyncTests/testDeletedBackupIsDeletedOnTheOtherSideAndANewOneIsNot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testDeletedBackupIsDeletedOnTheOtherSideAndANewOneIsNot",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.0013320446014404297,
+                  "name" : "testEmptyDeviceDeletesNothing()",
+                  "nodeIdentifier" : "DriveSyncTests/testEmptyDeviceDeletesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testEmptyDeviceDeletesNothing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.026s",
+                  "durationInSeconds" : 0.02561807632446289,
+                  "name" : "testExpiredKeyIsRenewedOnce()",
+                  "nodeIdentifier" : "DriveSyncTests/testExpiredKeyIsRenewedOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testExpiredKeyIsRenewedOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0022s",
+                  "durationInSeconds" : 0.002205967903137207,
+                  "name" : "testFreshKeyIsNotRenewed()",
+                  "nodeIdentifier" : "DriveSyncTests/testFreshKeyIsNotRenewed()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testFreshKeyIsNotRenewed",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.068s",
+                  "durationInSeconds" : 0.06821608543395996,
+                  "name" : "testMarksGoOverTheDrive()",
+                  "nodeIdentifier" : "DriveSyncTests/testMarksGoOverTheDrive()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testMarksGoOverTheDrive",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.001316070556640625,
+                  "name" : "testNothingMovesWhenBothSidesAreTheSame()",
+                  "nodeIdentifier" : "DriveSyncTests/testNothingMovesWhenBothSidesAreTheSame()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testNothingMovesWhenBothSidesAreTheSame",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0015070438385009766,
+                  "name" : "testOlderTwinIsDeleted()",
+                  "nodeIdentifier" : "DriveSyncTests/testOlderTwinIsDeleted()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testOlderTwinIsDeleted",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0014400482177734375,
+                  "name" : "testOwnSpotsGoUpAndOthersComeDown()",
+                  "nodeIdentifier" : "DriveSyncTests/testOwnSpotsGoUpAndOthersComeDown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testOwnSpotsGoUpAndOthersComeDown",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.025421977043151855,
+                  "name" : "testRefusedKeyIsRenewedBeforeItsTime()",
+                  "nodeIdentifier" : "DriveSyncTests/testRefusedKeyIsRenewedBeforeItsTime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testRefusedKeyIsRenewedBeforeItsTime",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.024s",
+                  "durationInSeconds" : 0.02377605438232422,
+                  "name" : "testServerFaultKeepsTheSignIn()",
+                  "nodeIdentifier" : "DriveSyncTests/testServerFaultKeepsTheSignIn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testServerFaultKeepsTheSignIn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.02491903305053711,
+                  "name" : "testTakenBackSignInAsksForANewOne()",
+                  "nodeIdentifier" : "DriveSyncTests/testTakenBackSignInAsksForANewOne()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testTakenBackSignInAsksForANewOne",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.037s",
+                  "durationInSeconds" : 0.03652489185333252,
+                  "name" : "testTwoDevicesMeet()",
+                  "nodeIdentifier" : "DriveSyncTests/testTwoDevicesMeet()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testTwoDevicesMeet",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.011s",
+                  "durationInSeconds" : 0.011390924453735352,
+                  "name" : "testWithoutInternetNothingIsLost()",
+                  "nodeIdentifier" : "DriveSyncTests/testWithoutInternetNothingIsLost()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests/testWithoutInternetNothingIsLost",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DriveSyncTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DriveSyncTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.012s",
+                  "durationInSeconds" : 0.01236104965209961,
+                  "name" : "testOutIsKeptBetweenLaunchesAndNotYetIsNot()",
+                  "nodeIdentifier" : "DubsOutTests/testOutIsKeptBetweenLaunchesAndNotYetIsNot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DubsOutTests/testOutIsKeptBetweenLaunchesAndNotYetIsNot",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "DubsOutTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/DubsOutTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.0013020038604736328,
+                  "name" : "testBooleansAreNotNumbers()",
+                  "nodeIdentifier" : "JSONTests/testBooleansAreNotNumbers()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testBooleansAreNotNumbers",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0018320083618164062,
+                  "name" : "testDataUnwrap()",
+                  "nodeIdentifier" : "JSONTests/testDataUnwrap()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testDataUnwrap",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0051s",
+                  "durationInSeconds" : 0.00509190559387207,
+                  "name" : "testFindAnimeInCatalog()",
+                  "nodeIdentifier" : "JSONTests/testFindAnimeInCatalog()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testFindAnimeInCatalog",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0025s",
+                  "durationInSeconds" : 0.0024900436401367188,
+                  "name" : "testFindAnimeLimit()",
+                  "nodeIdentifier" : "JSONTests/testFindAnimeLimit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testFindAnimeLimit",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0018759965896606445,
+                  "name" : "testFindAnimeSkipsRootAndRepeats()",
+                  "nodeIdentifier" : "JSONTests/testFindAnimeSkipsRootAndRepeats()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testFindAnimeSkipsRootAndRepeats",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0044s",
+                  "durationInSeconds" : 0.0043849945068359375,
+                  "name" : "testParseCatalog()",
+                  "nodeIdentifier" : "JSONTests/testParseCatalog()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testParseCatalog",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0016210079193115234,
+                  "name" : "testParseEmptyAndBroken()",
+                  "nodeIdentifier" : "JSONTests/testParseEmptyAndBroken()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testParseEmptyAndBroken",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0041s",
+                  "durationInSeconds" : 0.004079937934875488,
+                  "name" : "testTypesReadLoosely()",
+                  "nodeIdentifier" : "JSONTests/testTypesReadLoosely()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests/testTypesReadLoosely",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "JSONTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/JSONTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0038s",
+                  "durationInSeconds" : 0.003825068473815918,
+                  "name" : "testDubForSeveralEpisodes()",
+                  "nodeIdentifier" : "KodikDownloadTests/testDubForSeveralEpisodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikDownloadTests/testDubForSeveralEpisodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.0026960372924804688,
+                  "name" : "testFileBehindTheStream()",
+                  "nodeIdentifier" : "KodikDownloadTests/testFileBehindTheStream()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikDownloadTests/testFileBehindTheStream",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.002819061279296875,
+                  "name" : "testKodikGivingNothingIsSaid()",
+                  "nodeIdentifier" : "KodikDownloadTests/testKodikGivingNothingIsSaid()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikDownloadTests/testKodikGivingNothingIsSaid",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.002686023712158203,
+                  "name" : "testPickedQualityOrTheNearestBelow()",
+                  "nodeIdentifier" : "KodikDownloadTests/testPickedQualityOrTheNearestBelow()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikDownloadTests/testPickedQualityOrTheNearestBelow",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "KodikDownloadTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikDownloadTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.92s",
+                  "durationInSeconds" : 0.919079065322876,
+                  "name" : "testDeadLinkIsRenewedAtTheSameSpot()",
+                  "nodeIdentifier" : "KodikReturnTests/testDeadLinkIsRenewedAtTheSameSpot()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikReturnTests/testDeadLinkIsRenewedAtTheSameSpot",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.17s",
+                  "durationInSeconds" : 0.17239296436309814,
+                  "name" : "testDeadLinksAreNotAskedForever()",
+                  "nodeIdentifier" : "KodikReturnTests/testDeadLinksAreNotAskedForever()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikReturnTests/testDeadLinksAreNotAskedForever",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.11s",
+                  "durationInSeconds" : 0.11407196521759033,
+                  "name" : "testOpeningCutOffIsTakenUpOnReturn()",
+                  "nodeIdentifier" : "KodikReturnTests/testOpeningCutOffIsTakenUpOnReturn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikReturnTests/testOpeningCutOffIsTakenUpOnReturn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.15s",
+                  "durationInSeconds" : 0.1493690013885498,
+                  "name" : "testVideoLostWhileAwayGoesOnAfterReturn()",
+                  "nodeIdentifier" : "KodikReturnTests/testVideoLostWhileAwayGoesOnAfterReturn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikReturnTests/testVideoLostWhileAwayGoesOnAfterReturn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "KodikReturnTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikReturnTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0026s",
+                  "durationInSeconds" : 0.0025680065155029297,
+                  "name" : "testCloseMarksJoin()",
+                  "nodeIdentifier" : "KodikSkipParseTests/testCloseMarksJoin()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests/testCloseMarksJoin",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.001963019371032715,
+                  "name" : "testEndingByPlaceInTheEpisode()",
+                  "nodeIdentifier" : "KodikSkipParseTests/testEndingByPlaceInTheEpisode()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests/testEndingByPlaceInTheEpisode",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0017310380935668945,
+                  "name" : "testHoursAndPlainSeconds()",
+                  "nodeIdentifier" : "KodikSkipParseTests/testHoursAndPlainSeconds()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests/testHoursAndPlainSeconds",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.001479029655456543,
+                  "name" : "testNoMarks()",
+                  "nodeIdentifier" : "KodikSkipParseTests/testNoMarks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests/testNoMarks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0021s",
+                  "durationInSeconds" : 0.002107977867126465,
+                  "name" : "testSavedPage()",
+                  "nodeIdentifier" : "KodikSkipParseTests/testSavedPage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests/testSavedPage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0017809867858886719,
+                  "name" : "testTooShortAndBrokenPartsAreSkipped()",
+                  "nodeIdentifier" : "KodikSkipParseTests/testTooShortAndBrokenPartsAreSkipped()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests/testTooShortAndBrokenPartsAreSkipped",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "KodikSkipParseTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/KodikSkipParseTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0023s",
+                  "durationInSeconds" : 0.0023130178451538086,
+                  "name" : "testAllSumsTheCounts()",
+                  "nodeIdentifier" : "ListFoldersTests/testAllSumsTheCounts()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ListFoldersTests/testAllSumsTheCounts",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.001665949821472168,
+                  "name" : "testBuiltInLists()",
+                  "nodeIdentifier" : "ListFoldersTests/testBuiltInLists()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ListFoldersTests/testBuiltInLists",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019609928131103516,
+                  "name" : "testKikuStatusBySiteName()",
+                  "nodeIdentifier" : "ListFoldersTests/testKikuStatusBySiteName()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ListFoldersTests/testKikuStatusBySiteName",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0014400482177734375,
+                  "name" : "testKikuStatusIgnoresCase()",
+                  "nodeIdentifier" : "ListFoldersTests/testKikuStatusIgnoresCase()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ListFoldersTests/testKikuStatusIgnoresCase",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.001519918441772461,
+                  "name" : "testOwnListsHaveNoKikuStatus()",
+                  "nodeIdentifier" : "ListFoldersTests/testOwnListsHaveNoKikuStatus()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ListFoldersTests/testOwnListsHaveNoKikuStatus",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ListFoldersTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ListFoldersTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.44s",
+                  "durationInSeconds" : 0.43814802169799805,
+                  "name" : "testAnotherDubPickedOnPausePlays()",
+                  "nodeIdentifier" : "PauseTests/testAnotherDubPickedOnPausePlays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/PauseTests/testAnotherDubPickedOnPausePlays",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.3184739351272583,
+                  "name" : "testPauseDuringJumpHolds()",
+                  "nodeIdentifier" : "PauseTests/testPauseDuringJumpHolds()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/PauseTests/testPauseDuringJumpHolds",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.2155539989471436,
+                  "name" : "testPauseDuringSeekHolds()",
+                  "nodeIdentifier" : "PauseTests/testPauseDuringSeekHolds()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/PauseTests/testPauseDuringSeekHolds",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.160433053970337,
+                  "name" : "testPauseDuringStallHolds()",
+                  "nodeIdentifier" : "PauseTests/testPauseDuringStallHolds()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/PauseTests/testPauseDuringStallHolds",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.16s",
+                  "durationInSeconds" : 0.16467499732971191,
+                  "name" : "testSeekWhilePlayingPlaysOn()",
+                  "nodeIdentifier" : "PauseTests/testSeekWhilePlayingPlaysOn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/PauseTests/testSeekWhilePlayingPlaysOn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "PauseTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/PauseTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.001789093017578125,
+                  "name" : "testAppFolderIsMadeOnce()",
+                  "nodeIdentifier" : "ProgressSyncTests/testAppFolderIsMadeOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testAppFolderIsMadeOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015720129013061523,
+                  "name" : "testBrokenFileIsAnError()",
+                  "nodeIdentifier" : "ProgressSyncTests/testBrokenFileIsAnError()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testBrokenFileIsAnError",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.001394033432006836,
+                  "name" : "testCloudFolderIsFoundOnce()",
+                  "nodeIdentifier" : "ProgressSyncTests/testCloudFolderIsFoundOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testCloudFolderIsFoundOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0014270544052124023,
+                  "name" : "testCloudFolderTitle()",
+                  "nodeIdentifier" : "ProgressSyncTests/testCloudFolderTitle()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testCloudFolderTitle",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0023s",
+                  "durationInSeconds" : 0.0022699832916259766,
+                  "name" : "testEarlierPlaceWatchedLaterWins()",
+                  "nodeIdentifier" : "ProgressSyncTests/testEarlierPlaceWatchedLaterWins()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testEarlierPlaceWatchedLaterWins",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0082s",
+                  "durationInSeconds" : 0.00816500186920166,
+                  "name" : "testFileRoundTrip()",
+                  "nodeIdentifier" : "ProgressSyncTests/testFileRoundTrip()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testFileRoundTrip",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019779205322265625,
+                  "name" : "testFilesStillInICloud()",
+                  "nodeIdentifier" : "ProgressSyncTests/testFilesStillInICloud()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testFilesStillInICloud",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0016880035400390625,
+                  "name" : "testFresherSpotWins()",
+                  "nodeIdentifier" : "ProgressSyncTests/testFresherSpotWins()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testFresherSpotWins",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0017600059509277344,
+                  "name" : "testHiddenSurvivesTheFileAndOldFilesAreRead()",
+                  "nodeIdentifier" : "ProgressSyncTests/testHiddenSurvivesTheFileAndOldFilesAreRead()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testHiddenSurvivesTheFileAndOldFilesAreRead",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0088s",
+                  "durationInSeconds" : 0.00884401798248291,
+                  "name" : "testHiddenTitleIsBackOnceWatchedAgain()",
+                  "nodeIdentifier" : "ProgressSyncTests/testHiddenTitleIsBackOnceWatchedAgain()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testHiddenTitleIsBackOnceWatchedAgain",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.001934051513671875,
+                  "name" : "testHiddenTitleIsTakenFromAnotherDevice()",
+                  "nodeIdentifier" : "ProgressSyncTests/testHiddenTitleIsTakenFromAnotherDevice()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testHiddenTitleIsTakenFromAnotherDevice",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0013659000396728516,
+                  "name" : "testLatestOfSeveralDevicesWinsInAnyOrder()",
+                  "nodeIdentifier" : "ProgressSyncTests/testLatestOfSeveralDevicesWinsInAnyOrder()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testLatestOfSeveralDevicesWinsInAnyOrder",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015729665756225586,
+                  "name" : "testMissingCloudFolderIsAskedAgainOnReturn()",
+                  "nodeIdentifier" : "ProgressSyncTests/testMissingCloudFolderIsAskedAgainOnReturn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testMissingCloudFolderIsAskedAgainOnReturn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015829801559448242,
+                  "name" : "testOlderSpotIsLeft()",
+                  "nodeIdentifier" : "ProgressSyncTests/testOlderSpotIsLeft()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testOlderSpotIsLeft",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0018870830535888672,
+                  "name" : "testOnlyOwnAutomaticCopiesAreCleared()",
+                  "nodeIdentifier" : "ProgressSyncTests/testOnlyOwnAutomaticCopiesAreCleared()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testOnlyOwnAutomaticCopiesAreCleared",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0018270015716552734,
+                  "name" : "testOwnSpotComingBackChangesNothing()",
+                  "nodeIdentifier" : "ProgressSyncTests/testOwnSpotComingBackChangesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testOwnSpotComingBackChangesNothing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0018470287322998047,
+                  "name" : "testRemovedTitleDoesNotComeBack()",
+                  "nodeIdentifier" : "ProgressSyncTests/testRemovedTitleDoesNotComeBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testRemovedTitleDoesNotComeBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0022s",
+                  "durationInSeconds" : 0.0022460222244262695,
+                  "name" : "testTitlesAreMergedOneByOne()",
+                  "nodeIdentifier" : "ProgressSyncTests/testTitlesAreMergedOneByOne()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testTitlesAreMergedOneByOne",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.03s",
+                  "durationInSeconds" : 0.029509902000427246,
+                  "name" : "testWriteAndReadBack()",
+                  "nodeIdentifier" : "ProgressSyncTests/testWriteAndReadBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests/testWriteAndReadBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ProgressSyncTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ProgressSyncTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.019s",
+                  "durationInSeconds" : 0.018695950508117676,
+                  "name" : "testFittedIsTheSizeOfItsPlace()",
+                  "nodeIdentifier" : "SharedCoversTests/testFittedIsTheSizeOfItsPlace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SharedCoversTests/testFittedIsTheSizeOfItsPlace",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.098s",
+                  "durationInSeconds" : 0.0984199047088623,
+                  "name" : "testInlineCover()",
+                  "nodeIdentifier" : "SharedCoversTests/testInlineCover()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SharedCoversTests/testInlineCover",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SharedCoversTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SharedCoversTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0096s",
+                  "durationInSeconds" : 0.009609103202819824,
+                  "name" : "testDetailsReadIt()",
+                  "nodeIdentifier" : "ShikimoriIdTests/testDetailsReadIt()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ShikimoriIdTests/testDetailsReadIt",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0016169548034667969,
+                  "name" : "testDigitsInTheHostDoNotCount()",
+                  "nodeIdentifier" : "ShikimoriIdTests/testDigitsInTheHostDoNotCount()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ShikimoriIdTests/testDigitsInTheHostDoNotCount",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0016260147094726562,
+                  "name" : "testFromLinks()",
+                  "nodeIdentifier" : "ShikimoriIdTests/testFromLinks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ShikimoriIdTests/testFromLinks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.0014640092849731445,
+                  "name" : "testNothing()",
+                  "nodeIdentifier" : "ShikimoriIdTests/testNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ShikimoriIdTests/testNothing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.0017570257186889648,
+                  "name" : "testOtherShapes()",
+                  "nodeIdentifier" : "ShikimoriIdTests/testOtherShapes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ShikimoriIdTests/testOtherShapes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "ShikimoriIdTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/ShikimoriIdTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.025323033332824707,
+                  "name" : "testClosedScreenDropsItsRequest()",
+                  "nodeIdentifier" : "SiteQueueTests/testClosedScreenDropsItsRequest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testClosedScreenDropsItsRequest",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0032s",
+                  "durationInSeconds" : 0.0032039880752563477,
+                  "name" : "testImpatientGetsTheRefusalAtOnce()",
+                  "nodeIdentifier" : "SiteQueueTests/testImpatientGetsTheRefusalAtOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testImpatientGetsTheRefusalAtOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0041s",
+                  "durationInSeconds" : 0.004124045372009277,
+                  "name" : "testOnlyAFewAtOnce()",
+                  "nodeIdentifier" : "SiteQueueTests/testOnlyAFewAtOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testOnlyAFewAtOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.002382040023803711,
+                  "name" : "testRefusalIsWaitedOutLongerEachTime()",
+                  "nodeIdentifier" : "SiteQueueTests/testRefusalIsWaitedOutLongerEachTime()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testRefusalIsWaitedOutLongerEachTime",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.0024230480194091797,
+                  "name" : "testReserveIsKeptForScreens()",
+                  "nodeIdentifier" : "SiteQueueTests/testReserveIsKeptForScreens()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testReserveIsKeptForScreens",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.025s",
+                  "durationInSeconds" : 0.024528980255126953,
+                  "name" : "testSameQuestionIsAskedOnce()",
+                  "nodeIdentifier" : "SiteQueueTests/testSameQuestionIsAskedOnce()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testSameQuestionIsAskedOnce",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.046s",
+                  "durationInSeconds" : 0.04611504077911377,
+                  "name" : "testScreenGoesBeforeBackground()",
+                  "nodeIdentifier" : "SiteQueueTests/testScreenGoesBeforeBackground()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testScreenGoesBeforeBackground",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.0023980140686035156,
+                  "name" : "testWaitsAsLongAsTheSiteSays()",
+                  "nodeIdentifier" : "SiteQueueTests/testWaitsAsLongAsTheSiteSays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests/testWaitsAsLongAsTheSiteSays",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SiteQueueTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SiteQueueTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.041s",
+                  "durationInSeconds" : 0.041303038597106934,
+                  "name" : "testAppTakesFoundSkips()",
+                  "nodeIdentifier" : "SyncItemsTests/testAppTakesFoundSkips()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testAppTakesFoundSkips",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.048s",
+                  "durationInSeconds" : 0.04769599437713623,
+                  "name" : "testAppTakesListsAndTheRestOfTheSettings()",
+                  "nodeIdentifier" : "SyncItemsTests/testAppTakesListsAndTheRestOfTheSettings()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testAppTakesListsAndTheRestOfTheSettings",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.041s",
+                  "durationInSeconds" : 0.041226983070373535,
+                  "name" : "testAppTakesSettingsAndDubs()",
+                  "nodeIdentifier" : "SyncItemsTests/testAppTakesSettingsAndDubs()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testAppTakesSettingsAndDubs",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0092s",
+                  "durationInSeconds" : 0.009152054786682129,
+                  "name" : "testChangeNotToldOfYetIsSeenBeforeTaking()",
+                  "nodeIdentifier" : "SyncItemsTests/testChangeNotToldOfYetIsSeenBeforeTaking()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testChangeNotToldOfYetIsSeenBeforeTaking",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0022s",
+                  "durationInSeconds" : 0.002218961715698242,
+                  "name" : "testClockThatIsBehindStillWinsWithALaterChange()",
+                  "nodeIdentifier" : "SyncItemsTests/testClockThatIsBehindStillWinsWithALaterChange()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testClockThatIsBehindStillWinsWithALaterChange",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.0023920536041259766,
+                  "name" : "testEachItemIsMergedOnItsOwn()",
+                  "nodeIdentifier" : "SyncItemsTests/testEachItemIsMergedOnItsOwn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testEachItemIsMergedOnItsOwn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0018759965896606445,
+                  "name" : "testEmptyDeviceWipesNothing()",
+                  "nodeIdentifier" : "SyncItemsTests/testEmptyDeviceWipesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testEmptyDeviceWipesNothing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0026s",
+                  "durationInSeconds" : 0.0025780200958251953,
+                  "name" : "testEveryKindGoesOver()",
+                  "nodeIdentifier" : "SyncItemsTests/testEveryKindGoesOver()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testEveryKindGoesOver",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.001707911491394043,
+                  "name" : "testFilesOfOlderVersionsAreRead()",
+                  "nodeIdentifier" : "SyncItemsTests/testFilesOfOlderVersionsAreRead()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testFilesOfOlderVersionsAreRead",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019539594650268555,
+                  "name" : "testFoundSkipsAreOnlyAdded()",
+                  "nodeIdentifier" : "SyncItemsTests/testFoundSkipsAreOnlyAdded()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testFoundSkipsAreOnlyAdded",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0018s",
+                  "durationInSeconds" : 0.001752018928527832,
+                  "name" : "testGoogleDriveIsTheDefault()",
+                  "nodeIdentifier" : "SyncItemsTests/testGoogleDriveIsTheDefault()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testGoogleDriveIsTheDefault",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0019369125366210938,
+                  "name" : "testLaterChangeWinsWhicheverWayItIsRead()",
+                  "nodeIdentifier" : "SyncItemsTests/testLaterChangeWinsWhicheverWayItIsRead()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testLaterChangeWinsWhicheverWayItIsRead",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0016220808029174805,
+                  "name" : "testListsMadeSinceTheVersionGo()",
+                  "nodeIdentifier" : "SyncItemsTests/testListsMadeSinceTheVersionGo()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testListsMadeSinceTheVersionGo",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0018559694290161133,
+                  "name" : "testNoEcho()",
+                  "nodeIdentifier" : "SyncItemsTests/testNoEcho()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testNoEcho",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0036s",
+                  "durationInSeconds" : 0.0035899877548217773,
+                  "name" : "testRestoredMarksWinOnOtherDevices()",
+                  "nodeIdentifier" : "SyncItemsTests/testRestoredMarksWinOnOtherDevices()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testRestoredMarksWinOnOtherDevices",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0026s",
+                  "durationInSeconds" : 0.002557992935180664,
+                  "name" : "testRestoredSpotsWinOnOtherDevices()",
+                  "nodeIdentifier" : "SyncItemsTests/testRestoredSpotsWinOnOtherDevices()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testRestoredSpotsWinOnOtherDevices",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.002035975456237793,
+                  "name" : "testSettingsNewToTheSyncAreNoNews()",
+                  "nodeIdentifier" : "SyncItemsTests/testSettingsNewToTheSyncAreNoNews()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testSettingsNewToTheSyncAreNoNews",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0022s",
+                  "durationInSeconds" : 0.0021619796752929688,
+                  "name" : "testStarTakenOffIsTakenOffEverywhere()",
+                  "nodeIdentifier" : "SyncItemsTests/testStarTakenOffIsTakenOffEverywhere()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testStarTakenOffIsTakenOffEverywhere",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.0026819705963134766,
+                  "name" : "testUndatedDataOfBothDevicesMeets()",
+                  "nodeIdentifier" : "SyncItemsTests/testUndatedDataOfBothDevicesMeets()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testUndatedDataOfBothDevicesMeets",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.016s",
+                  "durationInSeconds" : 0.016412973403930664,
+                  "name" : "testUnknownThingsOfANewerVersionAreLeft()",
+                  "nodeIdentifier" : "SyncItemsTests/testUnknownThingsOfANewerVersionAreLeft()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testUnknownThingsOfANewerVersionAreLeft",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0028s",
+                  "durationInSeconds" : 0.0027769804000854492,
+                  "name" : "testVersionsAreDatedByTheirNames()",
+                  "nodeIdentifier" : "SyncItemsTests/testVersionsAreDatedByTheirNames()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests/testVersionsAreDatedByTheirNames",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "SyncItemsTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/SyncItemsTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0049s",
+                  "durationInSeconds" : 0.004945993423461914,
+                  "name" : "testDisplay()",
+                  "nodeIdentifier" : "TimecodeTests/testDisplay()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testDisplay",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0014230012893676758,
+                  "name" : "testDisplayNeverBreaks()",
+                  "nodeIdentifier" : "TimecodeTests/testDisplayNeverBreaks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testDisplayNeverBreaks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0077s",
+                  "durationInSeconds" : 0.007742047309875488,
+                  "name" : "testSecondsFromNothing()",
+                  "nodeIdentifier" : "TimecodeTests/testSecondsFromNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testSecondsFromNothing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0018519163131713867,
+                  "name" : "testSecondsFromSiteText()",
+                  "nodeIdentifier" : "TimecodeTests/testSecondsFromSiteText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testSecondsFromSiteText",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0013899803161621094,
+                  "name" : "testSiteText()",
+                  "nodeIdentifier" : "TimecodeTests/testSiteText()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testSiteText",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0013s",
+                  "durationInSeconds" : 0.001334071159362793,
+                  "name" : "testSiteTextNeverBreaks()",
+                  "nodeIdentifier" : "TimecodeTests/testSiteTextNeverBreaks()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testSiteTextNeverBreaks",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015579462051391602,
+                  "name" : "testSiteTextReadsBack()",
+                  "nodeIdentifier" : "TimecodeTests/testSiteTextReadsBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests/testSiteTextReadsBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "TimecodeTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TimecodeTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0051s",
+                  "durationInSeconds" : 0.005077958106994629,
+                  "name" : "testBestNotAboveTheLimit()",
+                  "nodeIdentifier" : "TranslationQualityTests/testBestNotAboveTheLimit()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests/testBestNotAboveTheLimit",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015759468078613281,
+                  "name" : "testLimitAboveAll()",
+                  "nodeIdentifier" : "TranslationQualityTests/testLimitAboveAll()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests/testLimitAboveAll",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.001744985580444336,
+                  "name" : "testLimitBelowAllTakesTheLowest()",
+                  "nodeIdentifier" : "TranslationQualityTests/testLimitBelowAllTakesTheLowest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests/testLimitBelowAllTakesTheLowest",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0015769004821777344,
+                  "name" : "testNoLimitTakesTheBest()",
+                  "nodeIdentifier" : "TranslationQualityTests/testNoLimitTakesTheBest()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests/testNoLimitTakesTheBest",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0033s",
+                  "durationInSeconds" : 0.0032989978790283203,
+                  "name" : "testNoQualities()",
+                  "nodeIdentifier" : "TranslationQualityTests/testNoQualities()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests/testNoQualities",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.001909017562866211,
+                  "name" : "testQualitiesSortedBestFirst()",
+                  "nodeIdentifier" : "TranslationQualityTests/testQualitiesSortedBestFirst()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests/testQualitiesSortedBestFirst",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "TranslationQualityTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/TranslationQualityTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0024s",
+                  "durationInSeconds" : 0.0023980140686035156,
+                  "name" : "testEpisodeAlreadyOutIsNotComing()",
+                  "nodeIdentifier" : "UpcomingTests/testEpisodeAlreadyOutIsNotComing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/UpcomingTests/testEpisodeAlreadyOutIsNotComing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0021s",
+                  "durationInSeconds" : 0.002079010009765625,
+                  "name" : "testEpisodeStillToComeIsShown()",
+                  "nodeIdentifier" : "UpcomingTests/testEpisodeStillToComeIsShown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/UpcomingTests/testEpisodeStillToComeIsShown",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0023s",
+                  "durationInSeconds" : 0.0023299455642700195,
+                  "name" : "testFeedCaption()",
+                  "nodeIdentifier" : "UpcomingTests/testFeedCaption()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/UpcomingTests/testFeedCaption",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.0019519329071044922,
+                  "name" : "testOnlyWhoCaughtUpWaitsForTheNext()",
+                  "nodeIdentifier" : "UpcomingTests/testOnlyWhoCaughtUpWaitsForTheNext()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/UpcomingTests/testOnlyWhoCaughtUpWaitsForTheNext",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.04s",
+                  "durationInSeconds" : 0.04017496109008789,
+                  "name" : "testPassedTimeIsNotShown()",
+                  "nodeIdentifier" : "UpcomingTests/testPassedTimeIsNotShown()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/UpcomingTests/testPassedTimeIsNotShown",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "UpcomingTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/UpcomingTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0027s",
+                  "durationInSeconds" : 0.0027059316635131836,
+                  "name" : "testEndingAtOrAfterTheEndIsIgnored()",
+                  "nodeIdentifier" : "WatchRuleTests/testEndingAtOrAfterTheEndIsIgnored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testEndingAtOrAfterTheEndIsIgnored",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0016s",
+                  "durationInSeconds" : 0.0016489028930664062,
+                  "name" : "testEndingBeforeTheMiddleIsIgnored()",
+                  "nodeIdentifier" : "WatchRuleTests/testEndingBeforeTheMiddleIsIgnored()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testEndingBeforeTheMiddleIsIgnored",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.0017290115356445312,
+                  "name" : "testHalfAMinuteBeforeTheEnding()",
+                  "nodeIdentifier" : "WatchRuleTests/testHalfAMinuteBeforeTheEnding()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testHalfAMinuteBeforeTheEnding",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0015s",
+                  "durationInSeconds" : 0.001522064208984375,
+                  "name" : "testNothingWatchedOrNoLength()",
+                  "nodeIdentifier" : "WatchRuleTests/testNothingWatchedOrNoLength()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testNothingWatchedOrNoLength",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.088s",
+                  "durationInSeconds" : 0.08755803108215332,
+                  "name" : "testProgressUsesTheRule()",
+                  "nodeIdentifier" : "WatchRuleTests/testProgressUsesTheRule()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testProgressUsesTheRule",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0019s",
+                  "durationInSeconds" : 0.0019099712371826172,
+                  "name" : "testShortEpisodes()",
+                  "nodeIdentifier" : "WatchRuleTests/testShortEpisodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testShortEpisodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0017s",
+                  "durationInSeconds" : 0.001701951026916504,
+                  "name" : "testWithoutEndingTheLast90Seconds()",
+                  "nodeIdentifier" : "WatchRuleTests/testWithoutEndingTheLast90Seconds()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests/testWithoutEndingTheLast90Seconds",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "WatchRuleTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchRuleTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.03s",
+                  "durationInSeconds" : 0.029834985733032227,
+                  "name" : "testClearedHistoryDoesNotComeBack()",
+                  "nodeIdentifier" : "WatchedMarkTests/testClearedHistoryDoesNotComeBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testClearedHistoryDoesNotComeBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.21s",
+                  "durationInSeconds" : 0.20818698406219482,
+                  "name" : "testEndingFoundLater()",
+                  "nodeIdentifier" : "WatchedMarkTests/testEndingFoundLater()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testEndingFoundLater",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.029s",
+                  "durationInSeconds" : 0.02878403663635254,
+                  "name" : "testEpisodeLeftInTheEndingOfItsDub()",
+                  "nodeIdentifier" : "WatchedMarkTests/testEpisodeLeftInTheEndingOfItsDub()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testEpisodeLeftInTheEndingOfItsDub",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.017s",
+                  "durationInSeconds" : 0.017464041709899902,
+                  "name" : "testFilesOfOlderVersions()",
+                  "nodeIdentifier" : "WatchedMarkTests/testFilesOfOlderVersions()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testFilesOfOlderVersions",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.074s",
+                  "durationInSeconds" : 0.0735330581665039,
+                  "name" : "testKodikEndingCountsAsWatched()",
+                  "nodeIdentifier" : "WatchedMarkTests/testKodikEndingCountsAsWatched()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testKodikEndingCountsAsWatched",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.051s",
+                  "durationInSeconds" : 0.05123007297515869,
+                  "name" : "testLaterMarkWinsBothWays()",
+                  "nodeIdentifier" : "WatchedMarkTests/testLaterMarkWinsBothWays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testLaterMarkWinsBothWays",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.037s",
+                  "durationInSeconds" : 0.03651392459869385,
+                  "name" : "testMarkBehindTheSpotIsWritten()",
+                  "nodeIdentifier" : "WatchedMarkTests/testMarkBehindTheSpotIsWritten()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testMarkBehindTheSpotIsWritten",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.037s",
+                  "durationInSeconds" : 0.036651015281677246,
+                  "name" : "testMarkFromTheOtherDeviceFillsIn()",
+                  "nodeIdentifier" : "WatchedMarkTests/testMarkFromTheOtherDeviceFillsIn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testMarkFromTheOtherDeviceFillsIn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.019s",
+                  "durationInSeconds" : 0.019284963607788086,
+                  "name" : "testOwnDubIsAskedFirst()",
+                  "nodeIdentifier" : "WatchedMarkTests/testOwnDubIsAskedFirst()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testOwnDubIsAskedFirst",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.34s",
+                  "durationInSeconds" : 0.34226393699645996,
+                  "name" : "testSpotsArriveInOrder()",
+                  "nodeIdentifier" : "WatchedMarkTests/testSpotsArriveInOrder()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testSpotsArriveInOrder",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.04s",
+                  "durationInSeconds" : 0.040328025817871094,
+                  "name" : "testUnmarkAheadOfTheSiteMovesNothing()",
+                  "nodeIdentifier" : "WatchedMarkTests/testUnmarkAheadOfTheSiteMovesNothing()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testUnmarkAheadOfTheSiteMovesNothing",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.074s",
+                  "durationInSeconds" : 0.07395100593566895,
+                  "name" : "testUnmarkInTheEndingStays()",
+                  "nodeIdentifier" : "WatchedMarkTests/testUnmarkInTheEndingStays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testUnmarkInTheEndingStays",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.049s",
+                  "durationInSeconds" : 0.04949295520782471,
+                  "name" : "testUnmarkInTheMiddleKeepsThePlace()",
+                  "nodeIdentifier" : "WatchedMarkTests/testUnmarkInTheMiddleKeepsThePlace()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testUnmarkInTheMiddleKeepsThePlace",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.034s",
+                  "durationInSeconds" : 0.033699989318847656,
+                  "name" : "testUnmarkWithNoLengthYet()",
+                  "nodeIdentifier" : "WatchedMarkTests/testUnmarkWithNoLengthYet()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests/testUnmarkWithNoLengthYet",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "WatchedMarkTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WatchedMarkTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            },
+            {
+              "children" : [
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.0013890266418457031,
+                  "name" : "testBroken()",
+                  "nodeIdentifier" : "WidgetCheckTests/testBroken()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WidgetCheckTests/testBroken",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0014s",
+                  "durationInSeconds" : 0.001412034034729004,
+                  "name" : "testThisBuild()",
+                  "nodeIdentifier" : "WidgetCheckTests/testThisBuild()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WidgetCheckTests/testThisBuild",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.002s",
+                  "durationInSeconds" : 0.00200498104095459,
+                  "name" : "testWorking()",
+                  "nodeIdentifier" : "WidgetCheckTests/testWorking()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WidgetCheckTests/testWorking",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "WidgetCheckTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests/WidgetCheckTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "AnimeLibTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        },
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "43s",
+                  "durationInSeconds" : 43.420961022377014,
+                  "name" : "testCancelledBackSwipeKeepsButtons()",
+                  "nodeIdentifier" : "AnimeLibUITests/testCancelledBackSwipeKeepsButtons()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledBackSwipeKeepsButtons",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "26s",
+                  "durationInSeconds" : 26.68193209171295,
+                  "name" : "testCancelledZoomDismissKeepsButtons()",
+                  "nodeIdentifier" : "AnimeLibUITests/testCancelledZoomDismissKeepsButtons()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledZoomDismissKeepsButtons",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "43s",
+                  "durationInSeconds" : 43.06269407272339,
+                  "name" : "testCollapseToMiniAndBack()",
+                  "nodeIdentifier" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "28s",
+                  "durationInSeconds" : 28.9112069606781,
+                  "name" : "testDownloadWatchedElsewhereIsDeleted()",
+                  "nodeIdentifier" : "AnimeLibUITests/testDownloadWatchedElsewhereIsDeleted()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testDownloadWatchedElsewhereIsDeleted",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "45s",
+                  "durationInSeconds" : 45.63473200798035,
+                  "name" : "testFeedCaptionOnlyWhileItIsToCome()",
+                  "nodeIdentifier" : "AnimeLibUITests/testFeedCaptionOnlyWhileItIsToCome()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFeedCaptionOnlyWhileItIsToCome",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "AnimeLibUITests.swift:320: XCTAssertTrue failed - «Во весь экран» worked",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "1m 5s",
+                  "durationInSeconds" : 65.45914804935455,
+                  "name" : "testFullScreenButton()",
+                  "nodeIdentifier" : "AnimeLibUITests/testFullScreenButton()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFullScreenButton",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "39s",
+                  "durationInSeconds" : 39.50899004936218,
+                  "name" : "testHeadsetButtonPausesAndPlays()",
+                  "nodeIdentifier" : "AnimeLibUITests/testHeadsetButtonPausesAndPlays()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testHeadsetButtonPausesAndPlays",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "50s",
+                  "durationInSeconds" : 50.0096390247345,
+                  "name" : "testIslandIsDrawn()",
+                  "nodeIdentifier" : "AnimeLibUITests/testIslandIsDrawn()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testIslandIsDrawn",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "43s",
+                  "durationInSeconds" : 43.27259600162506,
+                  "name" : "testNewOnlyForTitlesCaughtUp()",
+                  "nodeIdentifier" : "AnimeLibUITests/testNewOnlyForTitlesCaughtUp()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testNewOnlyForTitlesCaughtUp",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "28s",
+                  "durationInSeconds" : 28.614458084106445,
+                  "name" : "testOpenEpisodeShowsPlayer()",
+                  "nodeIdentifier" : "AnimeLibUITests/testOpenEpisodeShowsPlayer()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "25s",
+                  "durationInSeconds" : 25.199803948402405,
+                  "name" : "testOpenTitleAndBack()",
+                  "nodeIdentifier" : "AnimeLibUITests/testOpenTitleAndBack()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenTitleAndBack",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "AnimeLibUITests.swift:300: XCTAssertTrue failed - paused by a press at 0.5",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "59s",
+                  "durationInSeconds" : 59.97363901138306,
+                  "name" : "testPauseButtonOnOpenPlayer()",
+                  "nodeIdentifier" : "AnimeLibUITests/testPauseButtonOnOpenPlayer()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPauseButtonOnOpenPlayer",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "1m 1s",
+                  "durationInSeconds" : 61.27488601207733,
+                  "name" : "testPlayerTitleOpensItsPage()",
+                  "nodeIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "48s",
+                  "durationInSeconds" : 48.609439969062805,
+                  "name" : "testPlayerTitleOpensItsPageFromDownloads()",
+                  "nodeIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "24s",
+                  "durationInSeconds" : 24.60934603214264,
+                  "name" : "testRefusedEpisodesAreNotNoEpisodes()",
+                  "nodeIdentifier" : "AnimeLibUITests/testRefusedEpisodesAreNotNoEpisodes()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testRefusedEpisodesAreNotNoEpisodes",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "17s",
+                  "durationInSeconds" : 17.830508947372437,
+                  "name" : "testRemoveFromContinueIsUnderTheCard()",
+                  "nodeIdentifier" : "AnimeLibUITests/testRemoveFromContinueIsUnderTheCard()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testRemoveFromContinueIsUnderTheCard",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "AnimeLibUITests.swift:604: XCTAssertTrue failed - the player screen is shown",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "30s",
+                  "durationInSeconds" : 30.69164800643921,
+                  "name" : "testReopenRightAfterClose()",
+                  "nodeIdentifier" : "AnimeLibUITests/testReopenRightAfterClose()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "46s",
+                  "durationInSeconds" : 46.14212203025818,
+                  "name" : "testSeasonFromPlayerOpensAsAPage()",
+                  "nodeIdentifier" : "AnimeLibUITests/testSeasonFromPlayerOpensAsAPage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSeasonFromPlayerOpensAsAPage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "33s",
+                  "durationInSeconds" : 33.403696060180664,
+                  "name" : "testSeasonOpensAsAPage()",
+                  "nodeIdentifier" : "AnimeLibUITests/testSeasonOpensAsAPage()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSeasonOpensAsAPage",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "34s",
+                  "durationInSeconds" : 34.10090899467468,
+                  "name" : "testSoonOnlyForTitlesCaughtUp()",
+                  "nodeIdentifier" : "AnimeLibUITests/testSoonOnlyForTitlesCaughtUp()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSoonOnlyForTitlesCaughtUp",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "AnimeLibUITests.swift:588: Failed to determine hittability of \"anime.cell\" Button: Activation point invalid and no suggested hit points based on element frame",
+                      "nodeType" : "Failure Message"
+                    }
+                  ],
+                  "duration" : "19s",
+                  "durationInSeconds" : 19.255947947502136,
+                  "name" : "testStarredDubOnRows()",
+                  "nodeIdentifier" : "AnimeLibUITests/testStarredDubOnRows()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testStarredDubOnRows",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "32s",
+                  "durationInSeconds" : 32.42638397216797,
+                  "name" : "testSyncPageHasOneSwitchAndVersions()",
+                  "nodeIdentifier" : "AnimeLibUITests/testSyncPageHasOneSwitchAndVersions()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSyncPageHasOneSwitchAndVersions",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1m 19s",
+                  "durationInSeconds" : 79.2359299659729,
+                  "name" : "testUpcomingRowOnlyWhileItIsToCome()",
+                  "nodeIdentifier" : "AnimeLibUITests/testUpcomingRowOnlyWhileItIsToCome()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testUpcomingRowOnlyWhileItIsToCome",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "51s",
+                  "durationInSeconds" : 51.23568308353424,
+                  "name" : "testWatchedDownloadIsDeletedAfterRestart()",
+                  "nodeIdentifier" : "AnimeLibUITests/testWatchedDownloadIsDeletedAfterRestart()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testWatchedDownloadIsDeletedAfterRestart",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "Invalid frame dimension (negative or non-finite).",
+                      "nodeType" : "Runtime Warning"
+                    }
+                  ],
+                  "duration" : "1m 16s",
+                  "durationInSeconds" : 76.23174202442169,
+                  "name" : "testWatchedDownloadIsDeleted()",
+                  "nodeIdentifier" : "AnimeLibUITests/testWatchedDownloadIsDeleted()",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testWatchedDownloadIsDeleted",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "AnimeLibUITests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "AnimeLibUITests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests",
+          "nodeType" : "UI test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "AnimeLib",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

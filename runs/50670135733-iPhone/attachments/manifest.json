@@ -1,0 +1,707 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "5DCE0B25-542D-4137-BFD8-BBE59339A963.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "cancel-swipe_0_24E68DD3-B570-4CCD-9872-83E3ADAB6ADD.png",
+        "timestamp" : 1797795951.782
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCancelledBackSwipeKeepsButtons()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledBackSwipeKeepsButtons"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "47D2B7C3-619B-4D7F-A438-E72E629D4238.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "cancel-zoom_0_13503601-705C-473E-B678-14DC21DAD917.png",
+        "timestamp" : 1797795980.762
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCancelledZoomDismissKeepsButtons()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCancelledZoomDismissKeepsButtons"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "414A0ABF-12F0-4361-B0F4-CFAA2FFAE830.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "mini_0_6DD488B1-931B-4C27-B5F8-B799E9AF2BBF.png",
+        "timestamp" : 1797796020.203
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "87A3432B-4B25-4169-AFC0-DC07FF9C7E80.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "elsewhere_0_AD4CE783-0FE0-48DC-88AB-D1FF6D6DCCEE.png",
+        "timestamp" : 1797796055.179
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testDownloadWatchedElsewhereIsDeleted()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testDownloadWatchedElsewhereIsDeleted"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "F12BB629-4E19-42FA-9DA1-B24200B853E4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "feed-12-4_0_9790C357-AECD-48BC-B673-4140BB5EE904.png",
+        "timestamp" : 1797796101.168
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "73B95D62-C9EE-4B41-AB83-F2B6D631EA8B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "feed-1324_0_8C5C38D5-D95D-412B-9DE9-6FAB0C4AAFDC.png",
+        "timestamp" : 1797796078.997
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testFeedCaptionOnlyWhileItIsToCome()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFeedCaptionOnlyWhileItIsToCome"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "8E3C1781-DD25-4636-9780-A67DA95D2D2D",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 07.49.13 PM",
+        "timestamp" : 1797796153.131
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "97932327-87C4-4C52-B2C0-2E207EDE59B0",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.49.14 PM",
+        "timestamp" : 1797796154.189
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "BC085EBA-4BD6-46B9-892C-DD593437B248",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 07.49.07 PM",
+        "timestamp" : 1797796147.175
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "0EC338EF-B047-4CBD-89ED-038440AAE41F",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.49.09 PM",
+        "timestamp" : 1797796149.141
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "65BE686D-46C3-4548-85D8-F7795D75B54F",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 07.48.50 PM",
+        "timestamp" : 1797796130.87
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "A5D3EF4B-6C43-42F3-9909-929EFCC6EB66",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.48.53 PM",
+        "timestamp" : 1797796133.418
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "6EE60705-227D-4832-B2A1-E9C0D7FD43F3",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.48.41 PM",
+        "timestamp" : 1797796121.021
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "32414C00-46CA-48CC-94B0-41B9E59A43ED",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.48.32 PM",
+        "timestamp" : 1797796112.65
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "D8E0146C-3760-4771-93B7-9A29EE43B090.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 07.48.22 PM.mp4",
+        "timestamp" : 1797796102.839
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testFullScreenButton()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFullScreenButton"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "1E05BE68-70A4-4E8A-80CB-F6C634ECF1F8.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "headset_0_0E81E7E8-EA32-42D0-8C63-EBEC13C357AF.png",
+        "timestamp" : 1797796206.31
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testHeadsetButtonPausesAndPlays()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testHeadsetButtonPausesAndPlays"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "A1D370B6-DED2-412B-A325-23920D537ADF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "island_0_A841CA8F-BE44-4B8C-B42B-9DC4AA14AA75.png",
+        "timestamp" : 1797796254.404
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "1A06CEDB-385F-4B71-A4B0-048FDDD787EF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "island_0_30555FBE-8017-406E-B9DA-82356B199309.png",
+        "timestamp" : 1797796235.653
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testIslandIsDrawn()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testIslandIsDrawn"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "7D05D22E-B739-4B52-8F97-475D087F0BDA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "new-5_0_C5C2AEE1-CCD7-4099-9FDE-FDC8A41FB443.png",
+        "timestamp" : 1797796299.223
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "6A6B7B1F-4029-47E5-A8EE-1C59BE31A0A2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "new-0_0_8331CE53-3172-4AC9-8DFE-4D3B21041D1D.png",
+        "timestamp" : 1797796281.933
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testNewOnlyForTitlesCaughtUp()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testNewOnlyForTitlesCaughtUp"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "8082D43F-9967-4854-812B-C2ED18EB7A1D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "player_0_0D4257D7-B577-456A-8D7E-B232969FF7CD.png",
+        "timestamp" : 1797796326.967
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testOpenEpisodeShowsPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "15D14DA3-1C76-4935-8725-C95E6C0AF6CB",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 07.53.25 PM",
+        "timestamp" : 1797796405.758
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "358F339C-849D-4338-B7DD-6E564C9E0937",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.53.26 PM",
+        "timestamp" : 1797796406.838
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "1D872957-5E36-4193-96A8-131A2DC826E5",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.53.21 PM",
+        "timestamp" : 1797796401.752
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "A8E46791-B6E6-4362-A731-B49552DED82F",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.53.09 PM",
+        "timestamp" : 1797796389.988
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "B2A9DCAA-CF05-4AFF-BD20-98003D24DF6B",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.52.55 PM",
+        "timestamp" : 1797796375.768
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "54EFE752-E7C0-47D1-87A3-9A74D55C4363",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.52.46 PM",
+        "timestamp" : 1797796366.968
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "5B03A505-BD1A-405E-A0A3-C39A42D213F0.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 07.52.34 PM.mp4",
+        "timestamp" : 1797796354.909
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testPauseButtonOnOpenPlayer()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPauseButtonOnOpenPlayer"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "EEFB4F05-B797-40E2-8E2D-664AFB786636.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "title-from-player_0_0BEAF587-6408-4DBB-8B40-F1B33D99C738.png",
+        "timestamp" : 1797796446.295
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPage()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPage"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "F20EB234-322C-4C9F-A7A3-7C6D0E581AFA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "title-from-downloads_0_096CDB4E-4F9F-43D5-948A-C8981D0D6442.png",
+        "timestamp" : 1797796515.817
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "35FB8793-C367-4219-B7F5-942953FBD84B.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "refused-episodes_0_D145BA2E-3263-4AEA-A0D0-1F3D589490C0.png",
+        "timestamp" : 1797796547.562
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testRefusedEpisodesAreNotNoEpisodes()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testRefusedEpisodesAreNotNoEpisodes"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "A6958BA4-DC2A-4790-BE85-F16ADE9CA890.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "remove_0_DF1F0CE0-A974-4EC2-93DC-6B6BE707413B.png",
+        "timestamp" : 1797796563.343
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testRemoveFromContinueIsUnderTheCard()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testRemoveFromContinueIsUnderTheCard"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "776ED8AE-A67E-42DD-B2EB-A8F162410A00.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for io.github.shiniru02_0_8FBB541F-0229-4633-8F46-0EFBC22A9BA7.animelib",
+        "timestamp" : 1797796596.341
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "942B13F3-D4C5-45AD-B49F-DF3A739643D4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 07.56.36 PM",
+        "timestamp" : 1797796596.341
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "7DE32057-B033-41E9-B374-D918E6783F9E.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_BF30BCBC-52C2-4CF5-868B-80CCF35820D5.txt",
+        "timestamp" : 1797796596.002
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "2A4EB755-FFDA-4277-BCEE-C263114841ED.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_BD0340AE-532D-422D-9BD7-CD3FFDDF31EC.txt",
+        "timestamp" : 1797796595.037
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "8696848A-F4F7-4208-9EC8-1DAA002B6282.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_ABB4F506-51D4-42DF-86FC-706D61747725.txt",
+        "timestamp" : 1797796594.017
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "02B3A11A-B7DB-497E-ABF9-67CC590F1ED0.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_72D3D730-5EA3-45DD-A75C-37F48F1A3F5D.txt",
+        "timestamp" : 1797796593.007
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "30CEEB50-F39D-4F29-A723-8927EBBB21D8.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_3352F783-77E3-4036-80AE-F92F5772F096.txt",
+        "timestamp" : 1797796592.07
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "631198B8-EABB-47B2-9273-C08E4B50B4EA.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_22665C79-E931-4FA0-B58B-799D55ABAA7B.txt",
+        "timestamp" : 1797796591.019
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "56666171-814B-400F-8E08-846EF7AFD50A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_22954234-6AC1-45FF-BB19-CCD6FF8BC7C9.txt",
+        "timestamp" : 1797796590.085
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "0BC4603C-E218-449F-B230-0650388C41C6.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_8487C263-5E56-4D59-8335-45FEC9EB19C3.txt",
+        "timestamp" : 1797796589.034
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "4B0D9C9A-21EB-4025-B566-317FC24532ED.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_220B1678-A78A-421F-9A46-493989A8C8D1.txt",
+        "timestamp" : 1797796588.072
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "490BF27A-3D83-423F-8AD2-C7CB14CB080B.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"player.screen\" Any`_0_FB072821-352D-4246-864B-DA8393C809EA.txt",
+        "timestamp" : 1797796587.029
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "8DE2DB72-6A4C-43E2-91BF-1BDB9CBAE5FB",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.56.25 PM",
+        "timestamp" : 1797796585.854
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "E2E9494A-31E7-4B52-A922-3E4968E89D70",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-20 at 07.56.15 PM",
+        "timestamp" : 1797796575.941
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "9310FD7E-667C-4FBD-A3E6-32010A241F57.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 07.56.07 PM.mp4",
+        "timestamp" : 1797796567.211
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testReopenRightAfterClose()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "9742D44E-FB48-452D-ABFB-DABD630D06EF.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "season-from-player-1_0_7D438E52-3E1E-48C8-9343-A258B7052F7B.png",
+        "timestamp" : 1797796637.591
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSeasonFromPlayerOpensAsAPage()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSeasonFromPlayerOpensAsAPage"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "8199A59A-8F64-4095-8B9B-59A01E131A13.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "season-page_0_58AE1286-CADB-46D7-8CCD-94ECC3088340.png",
+        "timestamp" : 1797796671.924
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "E89847D7-B88D-4200-94B4-627A7A1AFF89.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "seasons-list_0_180A6C9C-1CBD-4055-8E55-0B8F0778293E.png",
+        "timestamp" : 1797796665.579
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSeasonOpensAsAPage()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSeasonOpensAsAPage"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "EA5B0D94-F98C-44CA-A3CD-BD8BCC9AD62A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "soon_0_9541DC91-045A-4FA9-B198-CE1A59E48B86.png",
+        "timestamp" : 1797796707.857
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSoonOnlyForTitlesCaughtUp()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSoonOnlyForTitlesCaughtUp"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "2E6D918A-50F7-4D6B-973A-C919D720746A.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-20 at 07.58.31 PM.mp4",
+        "timestamp" : 1797796711.557
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "BC04DE59-4F70-40B9-AC62-D6C03255B321.txt",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "App UI hierarchy for io.github.shiniru02_0_CD3A7159-8C2E-48CD-800C-A9EE42025F28.animelib",
+        "timestamp" : 1797796729.35
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "B16E338D-EFB3-4660-91A0-CF0104511A31",
+        "isAssociatedWithFailure" : true,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-20 at 07.58.49 PM",
+        "timestamp" : 1797796729.35
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testStarredDubOnRows()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testStarredDubOnRows"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "8762D4EE-79C9-4F9A-9C60-CF22C0D0B5E9.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "versions_0_72186160-9CC2-4E93-A7FC-1C5B8DE96B2D.png",
+        "timestamp" : 1797796761.655
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "4BB77D2A-A429-4661-8F10-FC963C5DFCA6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "sync-off_0_AEBE027C-A962-4AAE-8D6D-E90E2B0D032B.png",
+        "timestamp" : 1797796754.319
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "3A1F8D07-5C4D-4BD8-9D87-7FFA6EC24600.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "sync-on_0_CDAE8AB1-0A67-465D-9403-8F4D68397F74.png",
+        "timestamp" : 1797796748.859
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testSyncPageHasOneSwitchAndVersions()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testSyncPageHasOneSwitchAndVersions"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "984D41BA-9E59-4CA5-8A3D-D594E954C88C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "upcoming-13-1_0_02025F01-76CE-47D5-B04E-6C4D49545F41.png",
+        "timestamp" : 1797796840.992
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "15E7A851-9219-41E5-A3BC-634D65B5E60D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "upcoming-12-4_0_DA47FB0E-5057-44E6-AC87-A69D6CAEE108.png",
+        "timestamp" : 1797796816.13
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "7075833C-DC79-48B9-9B69-0812B85C158F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "upcoming-1324_0_F6A93358-EC80-4E7F-A023-16823561C99D.png",
+        "timestamp" : 1797796791.902
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testUpcomingRowOnlyWhileItIsToCome()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testUpcomingRowOnlyWhileItIsToCome"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "2053BE0D-DC0C-4424-94C5-88C208589BFB.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "closed_0_3E729B62-5901-494B-91C5-C1415DB73112.png",
+        "timestamp" : 1797796968.136
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "CDE36CDB-12C5-427E-A86C-8C93814C4077.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "next_0_475C2FA3-08A4-4FB7-80C6-2615509FAA1D.png",
+        "timestamp" : 1797796949.593
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "exportedFileName" : "A679A1DA-6268-4E8A-8B39-A3916A907B87.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "saved_0_AFEA651F-D528-40EC-A128-28C307700DDA.png",
+        "timestamp" : 1797796914.106
+      }
+    ],
+    "testIdentifier" : "AnimeLibUITests/testWatchedDownloadIsDeleted()",
+    "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testWatchedDownloadIsDeleted"
+  }
+]
