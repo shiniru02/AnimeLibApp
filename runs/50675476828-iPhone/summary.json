@@ -1,0 +1,114 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "modelName" : "iPhone 16 Pro",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 8,
+      "passedTests" : 182,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "AnimeLib · Built with macOS 15.8.3",
+  "expectedFailures" : 0,
+  "failedTests" : 8,
+  "finishTime" : 1797800157.253,
+  "passedTests" : 182,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797798719.946,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertTrue failed - the player screen is shown",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 168,
+      "testIdentifierString" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack",
+      "testName" : "testCollapseToMiniAndBack()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the button offers «Во весь экран»",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 171,
+      "testIdentifierString" : "AnimeLibUITests/testFullScreenButton()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testFullScreenButton",
+      "testName" : "testFullScreenButton()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the percent is in the island",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 173,
+      "testIdentifierString" : "AnimeLibUITests/testIslandIsDrawn()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testIslandIsDrawn",
+      "testName" : "testIslandIsDrawn()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the player screen is shown",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 175,
+      "testIdentifierString" : "AnimeLibUITests/testOpenEpisodeShowsPlayer()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testOpenEpisodeShowsPlayer",
+      "testName" : "testOpenEpisodeShowsPlayer()"
+    },
+    {
+      "failureText" : "No element snapshot found for \"player.screen\" Any[0.30, 0.12]",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 177,
+      "testIdentifierString" : "AnimeLibUITests/testPauseButtonOnOpenPlayer()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPauseButtonOnOpenPlayer",
+      "testName" : "testPauseButtonOnOpenPlayer()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the player screen is shown",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 179,
+      "testIdentifierString" : "AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads",
+      "testName" : "testPlayerTitleOpensItsPageFromDownloads()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the player screen is shown",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 182,
+      "testIdentifierString" : "AnimeLibUITests/testReopenRightAfterClose()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose",
+      "testName" : "testReopenRightAfterClose()"
+    },
+    {
+      "failureText" : "Failed to determine hittability of \"anime.cell\" Button: Activation point invalid and no suggested hit points based on element frame",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 186,
+      "testIdentifierString" : "AnimeLibUITests/testStarredDubOnRows()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testStarredDubOnRows",
+      "testName" : "testStarredDubOnRows()"
+    }
+  ],
+  "title" : "Test - AnimeLib",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "50% of failures",
+      "text" : "4 runs of 4 tests failed with XCTAssertTrue failed - the player screen is shown"
+    },
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "64% of duration",
+      "text" : "6 longest test runs with outlier durations exceeding 1.15s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 190
+}
