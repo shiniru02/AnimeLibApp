@@ -70,7 +70,32 @@ final class LiveDownloads {
         }
     }
 
+    #if DEBUG
+    /// UI tests, «-UITestLive YES»: an activity at 42 % as the app is left,
+    /// with a cover made here; nothing is downloaded.
+    private func showForTests() -> Bool {
+        guard UserDefaults.standard.bool(forKey: "UITestLive"), activity == nil else { return false }
+        let cover = UIGraphicsImageRenderer(size: CGSize(width: 250, height: 350)).image {
+            UIColor.systemGreen.setFill()
+            $0.fill(CGRect(x: 0, y: 0, width: 250, height: 350))
+        }
+        let state = DownloadActivityAttributes.ContentState(
+            anime: "Чёрный клевер 2", line: "Серия 1", fraction: 0.42, done: 0, total: 1, etaStart: nil, etaEnd: nil,
+            finished: false, failed: 0, cover: Self.tiny(cover), coverFile: Self.saveShared(cover, slug: "ui-test"))
+        do {
+            activity = try Activity.request(attributes: DownloadActivityAttributes(),
+                                            content: ActivityContent(state: state, staleDate: nil), pushType: nil)
+        } catch {
+            log("Проверочный Эфир активности не запустился: \(error.localizedDescription)")
+        }
+        return true
+    }
+    #endif
+
     private func leaving() {
+        #if DEBUG
+        if showForTests() { return }
+        #endif
         let active = DownloadManager.shared.active
         // An iPad may be showing them itself.
         guard !active.isEmpty, activity == nil, !ContinuedDownload.shared.isRunning else { return }

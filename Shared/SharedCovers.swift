@@ -39,6 +39,22 @@ enum SharedCovers {
         return UIImage(contentsOfFile: url.path)
     }
 
+    /// The picture cut to the size it is shown at, three pixels to a point.
+    /// iOS may leave a Live Activity empty when a picture in it is bigger than
+    /// its place, however small it is drawn.
+    static func fitted(_ image: UIImage, to size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.opaque = true
+        format.preferredRange = .standard
+        let k = max(size.width / image.size.width, size.height / image.size.height)
+        let drawn = CGSize(width: image.size.width * k, height: image.size.height * k)
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2,
+                                  width: drawn.width, height: drawn.height))
+        }
+    }
+
     /// The group names to try: those in the installed profile that start
     /// with ours (shortest first), any other group there, then ours as built.
     private static func candidates() -> [String] {

@@ -79,8 +79,8 @@ private struct Cover: View {
     /// The full cover from the shared folder; the small one sent with the
     /// activity when the folder can't be read.
     private var image: UIImage? {
-        if let name = state.coverFile, let img = SharedCovers.image(named: name) { return img }
-        return state.cover.flatMap { UIImage(data: $0) }
+        let full = state.coverFile.flatMap { SharedCovers.image(named: $0) } ?? state.cover.flatMap { UIImage(data: $0) }
+        return full.map { SharedCovers.fitted($0, to: CGSize(width: width, height: height)) }
     }
 
     var body: some View {

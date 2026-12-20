@@ -354,6 +354,23 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ cards.count < count || cards.firstMatch.label != label }), "the card went away")
     }
 
+    /// What the widget draws in the Dynamic Island, not only that it was asked to.
+    func testIslandIsDrawn() throws {
+        try XCTSkipIf(pad, "an iPad has no island")
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestLive", "YES"]
+        app.launch()
+        XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let percent = springboard.staticTexts["42"].firstMatch
+        let drawn = percent.waitForExistence(timeout: 15)
+        attachScreenshot("island")
+        if !drawn { print(springboard.debugDescription) }
+        XCTAssertTrue(drawn, "the percent is in the island")
+        XCTAssertLessThan(percent.frame.maxY, 60, "at the top of the screen")
+    }
+
     // MARK: «Удалять просмотренные серии»
 
     /// The two saved episodes of «-UITestSaved» (half a minute each).
