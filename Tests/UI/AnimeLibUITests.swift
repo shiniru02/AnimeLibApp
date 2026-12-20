@@ -244,13 +244,14 @@ final class AnimeLibUITests: XCTestCase {
     private func middleFrames(small: Bool) -> (onEdge: Int, apart: Int, back: Bool) {
         var onEdge = 0, apart = 0
         var seen: [Bool] = []
-        var last: CGFloat = -1
+        var last: CGFloat = -1, first: CGFloat = -1
         let end = Date().addingTimeInterval(15)
         while Date() < end {
             guard let tree = try? app.snapshot(),
                   let card = find(tree, id: "player.mini")?.frame else { continue }
-            // Two reads at the same size: the move is over.
-            if abs(card.width - last) < 0.5 { break }
+            if first < 0 { first = card.width }
+            // Two reads at the same size once it has started: the move is over.
+            if abs(card.width - first) >= 0.5, abs(card.width - last) < 0.5 { break }
             last = card.width
             guard card.width < app.frame.width - 4 else { continue }
             if seen.count == 2 { attachScreenshot(small ? "line-down" : "line-up") }
