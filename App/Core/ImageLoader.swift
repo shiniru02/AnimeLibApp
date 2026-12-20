@@ -29,9 +29,7 @@ actor ImageLoader {
     func image(_ url: URL) async -> UIImage? {
         if let img = cache.object(forKey: url as NSURL) { return img }
         if let task = running[url] { return await task.value }
-        // Off the actor: covers are made ready for the screen side by side,
-        // not one after another while the rest of a scrolled row waits.
-        let task = Task<UIImage?, Never>.detached(priority: .userInitiated) {
+        let task = Task<UIImage?, Never> {
             var req = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 12)
             req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
             req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
