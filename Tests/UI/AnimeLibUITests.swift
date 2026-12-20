@@ -213,7 +213,7 @@ final class AnimeLibUITests: XCTestCase {
         let button = app.buttons["player.playPause"].firstMatch
         XCTAssertTrue(wait({ self.seen(button)?.label == "Пауза" }, timeout: 30), "the video plays")
         for dx in [0.5, 0.12, 0.88] {
-            press(button, dx: dx)
+            pressWhilePlaying(button, dx: dx)
             XCTAssertTrue(wait({ self.seen(button)?.label == "Смотреть" }), "paused by a press at \(dx)")
             Thread.sleep(forTimeInterval: 3)
             XCTAssertEqual(seen(button)?.label, "Смотреть", "it stays paused")
@@ -233,7 +233,7 @@ final class AnimeLibUITests: XCTestCase {
             let button = app.buttons["player.fullScreen"].firstMatch
             for (label, full) in [("Во весь экран", false), ("Свернуть", true)] {
                 XCTAssertTrue(wait({ self.seen(button, full: full)?.label == label }, timeout: 30), "the button offers «\(label)»")
-                press(button, dx: 0.5, full: full)
+                pressWhilePlaying(button, dx: 0.5, full: full)
                 XCTAssertTrue(wait({ self.seen(button, full: !full).map { $0.label != label } ?? false }, timeout: 10), "«\(label)» worked")
                 attachScreenshot("full-\(side.rawValue)-\(label)")
             }
@@ -253,9 +253,21 @@ final class AnimeLibUITests: XCTestCase {
     }
 
     private func press(_ button: XCUIElement, dx: Double, full: Bool = false) {
-        guard let f = seen(button, full: full)?.frame else { return XCTFail("the button is not on screen") }
+        // While the video is still loading the controls come back on their own;
+        // a tap at that very moment puts them away again, so one may not do.
+        var now: XCUIElementSnapshot?
+        _ = wait({ now = self.seen(button, full: full); return now != nil }, timeout: 15)
+        guard let f = now?.frame else { return XCTFail("the button is not on screen") }
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: f.minX + f.width * dx, dy: f.midY)).tap()
+    }
+
+    /// While the video plays the controls go 3 s after the last touch, and a
+    /// press at that very moment lands on the video, which only brings them
+    /// back. So they are let go first and pressed as soon as they are back.
+    private func pressWhilePlaying(_ button: XCUIElement, dx: Double, full: Bool = false) {
+        _ = button.waitForNonExistence(timeout: 6)
+        press(button, dx: dx, full: full)
     }
 
     /// The button on AirPods: the system's own play/pause command, sent the
