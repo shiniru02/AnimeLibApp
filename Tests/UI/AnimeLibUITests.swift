@@ -89,6 +89,25 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// Each episode's row says whether it is out in the starred dub.
+    func testStarredDubOnRows() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestStar", "32416:AniDUB"]
+        app.launch()
+        try openTitle(named: "Токийские мстители")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Порядок серий'")).firstMatch.tap()
+        app.buttons["С последней серии"].firstMatch.tap()
+        func row(_ n: Int, _ text: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier == 'episode.row' AND label CONTAINS %@ AND label CONTAINS %@",
+                                             "Серия \(n)", text)).firstMatch
+        }
+        XCTAssertTrue(row(12, "Нет в озвучке AniDUB").waitForExistence(timeout: 10))
+        XCTAssertTrue(row(11, "Вышла в озвучке AniDUB").waitForExistence(timeout: 10))
+        // The site doesn't answer about the 10th: nothing is claimed.
+        XCTAssertFalse(row(10, "AniDUB").exists)
+        attachScreenshot("dub")
+    }
+
     /// One switch for the sync; the saved versions are a page of their own.
     func testSyncPageHasOneSwitchAndVersions() throws {
         app.buttons["Настройки"].firstMatch.tap()

@@ -115,7 +115,21 @@ final class Store {
         } else if favoriteTeam != nil {
             keepFavorite()  // starred before the keychain copy existed
         }
+        #if DEBUG
+        takeTestStar()
+        #endif
     }
+
+    #if DEBUG
+    /// UI tests: the star and the titles' spots for this launch only, as
+    /// «-UITestStar 32416:AniDUB».
+    func takeTestStar() {
+        guard let s = defaults.string(forKey: "UITestStar") else { return }
+        let parts = s.split(separator: ":").map(String.init)
+        favoriteTeam = parts.first.flatMap { Int($0) }
+        if let favoriteTeam, parts.count > 1 { teamNames[favoriteTeam] = parts[1] }
+    }
+    #endif
 
     /// The star from a backup.
     func restoreFavorite(_ id: Int, name: String?) {

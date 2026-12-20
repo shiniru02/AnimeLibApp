@@ -8,6 +8,8 @@ struct AnimeDetailView: View {
 
     @State private var details: AnimeDetails?
     @State private var episodes: [Episode] = []
+    /// Grows each time the page is loaded: the rows ask about the dub anew.
+    @State private var loads = 0
     @State private var loading = true
     @State private var error: String?
     @State private var descriptionExpanded = false
@@ -571,7 +573,7 @@ struct AnimeDetailView: View {
                            resumeAt: resume?.episode == ep ? resume?.position : nil,
                            isLast: resume?.episode == ep,
                            fallback: details?.background ?? shown.cover,
-                           animeSlug: anime.slug)
+                           animeSlug: anime.slug, loads: loads)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("episode.row")
@@ -794,6 +796,7 @@ struct AnimeDetailView: View {
 
     private func load() async {
         loading = true
+        loads += 1
         error = nil
         async let d = API.shared.details(anime.slug)
         async let e = API.shared.episodes(anime.slug)
@@ -958,6 +961,8 @@ struct EpisodeRow: View {
     let isLast: Bool
     let fallback: URL?
     let animeSlug: String
+    /// Grows each time the page is loaded.
+    var loads = 0
     @State private var duration: Double?
 
     /// Watched, or stopped in its last seconds (the site keeps the last
@@ -1039,12 +1044,48 @@ struct EpisodeRow: View {
                         .foregroundStyle(watched ? Color.secondary : Color.accentColor)
                         .lineLimit(1)
                 }
+                if let team = Store.shared.favoriteTeam {
+                    StarredDubLine(episode: episode.id, team: team, loads: loads)
+                }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .contentShape(Rectangle())
+    }
+}
+
+/// «★ AniDUB» on an episode out in the starred dub, «☆ Нет в AniDUB» on one
+/// that isn't; nothing until the site has said.
+private struct StarredDubLine: View {
+    let episode: Int
+    let team: Int
+    let loads: Int
+    @State private var out: Bool?
+
+    private struct Ask: Equatable { var episode: Int, team: Int, loads: Int }
+
+    var body: some View {
+        let name = Store.shared.teamNames[team] ?? "любимая озвучка"
+        let out = DubsOut.shared.known(episode, team: team) ? true : out
+        HStack(spacing: 4) {
+            if let out {
+                Image(systemName: out ? "star.fill" : "star")
+                    .font(.caption2)
+                    .foregroundStyle(out ? Color.accentColor : .secondary)
+                Text(out ? name : "Нет в \(name)")
+                    .font(.meta)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(out.map { $0 ? "Вышла в озвучке \(name)" : "Нет в озвучке \(name)" } ?? "")
+        .accessibilityHidden(out == nil)
+        .task(id: Ask(episode: episode, team: team, loads: loads)) {
+            if let answer = await DubsOut.shared.isOut(episode, team: team) { self.out = answer }
+        }
     }
 }
 
