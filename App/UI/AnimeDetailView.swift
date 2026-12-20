@@ -183,7 +183,9 @@ struct AnimeDetailView: View {
         if let year = shown.year.flatMap(Self.yearOnly) { parts.append(Text(year)) }
         if releaseShown {
             // Out so far and how many there will be: the bar under this line.
-        } else if let total = details?.plannedEpisodes, episodes.isEmpty {
+        } else if let total = details?.plannedEpisodes, episodes.isEmpty, !loading || loads > 1 {
+            // Not while the page is read the first time: the description
+            // comes before the episodes, and «Вышло 11 из 26» would follow.
             parts.append(Text("\(total) \(plural(total))"))
         } else if !episodes.isEmpty {
             parts.append(Text("\(episodes.count) \(plural(episodes.count))"))
@@ -807,12 +809,16 @@ struct AnimeDetailView: View {
         async let e = API.shared.episodes(anime.slug)
         async let site: SiteBookmark? = SiteSync.shared.refresh(anime.slug)
         async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
+        // The description as soon as it comes; only the episodes wait for
+        // the site's spot and the other devices, so their marks don't jump.
+        let early = try? await d
+        if let early { withAnimation { details = early } }
         _ = await site
         await shared
         do {
             let dd = try await d
             // What came is shown even when the episodes didn't.
-            withAnimation { details = dd }
+            if early == nil { withAnimation { details = dd } }
             let ee = try await e
             KikuSync.shared.cacheMeta(slug: anime.slug, otherNames: dd.otherNames, shikimoriId: dd.shikimoriId)
             Task { await EpisodeNames.shared.load(slug: anime.slug, shikimoriId: dd.shikimoriId) }
