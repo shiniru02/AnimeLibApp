@@ -1,4 +1,0 @@
-Query chain:
- →Find: Target Application 'io.github.shiniru02.animelib'
-  ↪︎Find: Descendants matching type Button
-    ↪︎Find: Elements matching predicate '"season.1--black-clover-anime" IN identifiers'
