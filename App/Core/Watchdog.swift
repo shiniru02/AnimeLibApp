@@ -46,16 +46,20 @@ final class MainWatchdog: @unchecked Sendable {
             if ask { askedAt = Date() }
             lock.unlock()
             if ask { DispatchQueue.main.async { [weak self] in self?.answered() } }
-            Thread.sleep(forTimeInterval: 0.2)
+            // Once a second, as before: asking the main thread more often kept
+            // the app from ever looking idle to the UI tests, which then
+            // waited on every step. A hitch is noticed when a question lands
+            // in it, so the ones that come again show up soon enough.
+            Thread.sleep(forTimeInterval: 1)
             lock.lock()
             let gap = Date().timeIntervalSince(lastAnswer)
             let wasFrozen = frozen
             let recent = steps
             if gap > 3 { frozen = true }
             lock.unlock()
-            // This thread wakes five times a second; a gap far longer than
-            // that at the first look means the whole app was paused by iOS
-            // (in the background), not that the screen hung.
+            // This thread wakes every second; a gap far longer than that at
+            // the first look means the whole app was paused by iOS (in the
+            // background), not that the screen hung.
             if gap > 6, !wasFrozen {
                 lock.lock()
                 lastAnswer = Date()
