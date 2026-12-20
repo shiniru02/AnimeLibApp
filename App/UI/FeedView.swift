@@ -24,6 +24,8 @@ struct FeedView: View {
     /// «Смотрю» titles seen up to the newest episode, or nearly: only these
     /// wait for the next one, «СКОРО».
     @State private var caughtUp = Set<String>()
+    /// Which count of where the titles stand is the latest.
+    @State private var standingRun = 0
     /// Shown from the last launch until the fresh rows come.
     @State private var loaded: Set<API.Sort> = []
     @State private var loadedUpdates = false
@@ -297,6 +299,8 @@ struct FeedView: View {
     /// it shows where it stands, «серия 768 из 1180», as one with nothing
     /// coming does.
     private func loadNotStarted() async {
+        standingRun += 1
+        let run = standingRun
         let items = watchItems
         let quiet = Set(items.filter { $0.fresh == nil }.map(\.anime.slug))
         let titles = items.map(\.anime).filter { Store.shared.lastEntry($0.slug) == nil || quiet.contains($0.slug) }
@@ -347,6 +351,8 @@ struct FeedView: View {
                 if up { upToDate.insert(k) }
             }
         }
+        // One begun later knows the list better, even if it ended first.
+        guard run == standingRun else { return }
         if !begunNot.isEmpty { log("Лента: в «Смотрю» не начаты — \(begunNot.count)") }
         withAnimation {
             notStarted = begunNot
