@@ -68,8 +68,8 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         # Google Drive: the OAuth client ID (type iOS) from Google Cloud. It
-        # is not a secret. Empty: it is pasted in the app's settings.
-        GoogleClientID: ""
+        # is not a secret. Empty: the sign-in button is off.
+        GoogleClientID: 856006654088-g7td19lchdp0qkplikusk7qrvgh4jslt.apps.googleusercontent.com
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         # The app's folder in iCloud is seen in Files as «AnimeLib».

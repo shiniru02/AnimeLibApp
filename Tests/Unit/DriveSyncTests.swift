@@ -54,6 +54,7 @@ final class DriveSyncTests: XCTestCase {
     // MARK: The sign-in
 
     func testClientID() {
+        XCTAssertNotNil(GoogleClient.id, "the app is built without its client ID")
         XCTAssertNil(GoogleClient.valid("hello"))
         XCTAssertNil(GoogleClient.valid(".apps.googleusercontent.com"))
         XCTAssertEqual(GoogleClient.valid(" 12-ab.apps.googleusercontent.com\n"), "12-ab.apps.googleusercontent.com")
