@@ -1,0 +1,597 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild build-for-testing -project AnimeLib.xcodeproj -scheme AnimeLib -configuration Debug -destination "platform=iOS Simulator,id=15ADD702-F910-4481-A923-7A030B0B44DB" -derivedDataPath build
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (4 targets)
+    Target 'AnimeLibUITests' in project 'AnimeLib'
+        ➜ Explicit dependency on target 'AnimeLib' in project 'AnimeLib'
+    Target 'AnimeLibTests' in project 'AnimeLib'
+        ➜ Explicit dependency on target 'AnimeLib' in project 'AnimeLib'
+    Target 'AnimeLib' in project 'AnimeLib'
+        ➜ Explicit dependency on target 'AnimeLibWidgets' in project 'AnimeLib'
+    Target 'AnimeLibWidgets' in project 'AnimeLib' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/AnimeLibApp/AnimeLibApp/App/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: bbc5b622ea2f66a765fcf7100e8834a6
+Build description path: /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/XCBuildData/bbc5b622ea2f66a765fcf7100e8834a6.xcbuilddata
+ClangStatCache /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk /Users/runner/work/AnimeLibApp/AnimeLibApp/build/SDKStatCaches.noindex/iphonesimulator26.2-23C57-e244bd9a5feaf902f95f61bf06266e52.sdkstatcache
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/SDKStatCaches.noindex/iphonesimulator26.2-23C57-e244bd9a5feaf902f95f61bf06266e52.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    builtin-create-build-directory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    builtin-create-build-directory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex
+
+CreateBuildDirectory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    builtin-create-build-directory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    builtin-create-build-directory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib-fc27db71a4ee6deb6f9ca40ea1f9d5d1-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib-fc27db71a4ee6deb6f9ca40ea1f9d5d1-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    builtin-create-build-directory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLib.xcodeproj
+    builtin-create-build-directory /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-all-non-framework-target-headers.hmap (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.hmap (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources/Entitlements-Simulated.plist (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-project-headers.hmap (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-all-target-headers.hmap (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-own-target-headers.hmap (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-generated-files.hmap (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets_const_extract_protocols.json (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-OutputFileMap.json (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-DebugEntryPoint-normal-x86_64.txt (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-DebugEntryPoint-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.SwiftConstValuesFileList (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.LinkFileList (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-DebugDylibPath-normal-x86_64.txt (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-DebugDylibPath-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-DebugDylibInstallName-normal-x86_64.txt (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-DebugDylibInstallName-normal-x86_64.txt
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.appex (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.appex
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.SwiftFileList (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.DependencyStaticMetadataFileList (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.DependencyMetadataFileList (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/empty-AnimeLibUITests.plist (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/empty-AnimeLibUITests.plist
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/ProductTypeInfoPlistAdditions.plist (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests_const_extract_protocols.json (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests-OutputFileMap.json (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests.hmap (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/DerivedSources/Entitlements-Simulated.plist (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-project-headers.hmap (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-own-target-headers.hmap (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-generated-files.hmap (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests.SwiftFileList (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests.SwiftConstValuesFileList (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests.LinkFileList (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/Objects-normal/x86_64/AnimeLibUITests.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests.DependencyStaticMetadataFileList (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests.DependencyMetadataFileList (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-all-target-headers.hmap (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-all-non-framework-target-headers.hmap (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibUITests.build/AnimeLibUITests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/empty-AnimeLibTests.plist (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/empty-AnimeLibTests.plist
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests_const_extract_protocols.json (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests.SwiftFileList (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests.SwiftConstValuesFileList (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests.LinkFileList (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests-OutputFileMap.json (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/Objects-normal/x86_64/AnimeLibTests-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests.hmap (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests.DependencyStaticMetadataFileList (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests.DependencyMetadataFileList (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-own-target-headers.hmap (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-project-headers.hmap (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-generated-files.hmap (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-all-target-headers.hmap (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-all-non-framework-target-headers.hmap (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibTests.build/AnimeLibTests-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Script-51E86412B7EF14822E641C71.sh (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Script-51E86412B7EF14822E641C71.sh
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib_const_extract_protocols.json (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib.SwiftFileList (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib.SwiftConstValuesFileList (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib.LinkFileList (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib-OutputFileMap.json (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/Objects-normal/x86_64/AnimeLib-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.hmap (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/Entitlements-Simulated.plist (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.DependencyStaticMetadataFileList (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.DependencyMetadataFileList (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-project-headers.hmap (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-own-target-headers.hmap (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-generated-files.hmap (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-all-target-headers.hmap (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-all-non-framework-target-headers.hmap (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-DebugDylibPath-normal-x86_64.txt (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-DebugDylibPath-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-DebugDylibInstallName-normal-x86_64.txt (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    write-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib-DebugDylibInstallName-normal-x86_64.txt
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibUITests-Runner.app/PlugIns/AnimeLibUITests.xctest (in target 'AnimeLibUITests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibUITests-Runner.app/PlugIns/AnimeLibUITests.xctest
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app/PlugIns/AnimeLibTests.xctest (in target 'AnimeLibTests' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app/PlugIns/AnimeLibTests.xctest
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app/PlugIns (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app/PlugIns
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app/Frameworks (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app/Frameworks
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app
+
+ProcessProductPackaging "" /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.io.github.shiniru02.animelib.widgets";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent.der (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /usr/bin/derq query -f xml -i /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent.der --raw
+
+Ld /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.appex/__preview.dylib normal (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios18.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator -install_name @rpath/AnimeLibWidgets.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets_dependency_info.dat -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets.appex-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.appex/__preview.dylib
+
+ProcessInfoPlistFile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.appex/Info.plist /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLibWidgets/Info.plist (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-infoPlistUtility /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLibWidgets/Info.plist -producttype com.apple.product-type.app-extension -expandbuildsettings -format binary -platform iphonesimulator -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.appex/Info.plist
+
+SwiftDriver AnimeLibWidgets normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-SwiftDriver -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AnimeLibWidgets -Onone -enforce-exclusivity\=checked @/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios18.0-simulator -g -module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -application-extension -enable-testing -index-store-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/SDKStatCaches.noindex/iphonesimulator26.2-23C57-e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-generated-files.hmap -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-own-target-headers.hmap -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-project-headers.hmap -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-Swift.h -working-directory /Users/runner/work/AnimeLibApp/AnimeLibApp -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/ptrcheck-PQWDGDB03AXLOHFM310S83JC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/ActivityKit-2MMSMWHATNC2RHXBM4ZW36D74.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/ptrauth-AA4SEOTFXDJCKDRZ9U7JRS4BH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_stdarg-BBUT1ROJJX3MQ5H8ZZXJ1UN1W.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/SwiftShims-AR5PZY6AFR1JG9UUWD13D44EX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/DeveloperToolsSupport-48NPN61VM4MAYMUM0YE9B1P8B.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_SwiftConcurrencyShims-BH1805FMZCV5W7E7HWUS425UV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_AvailabilityInternal-WC1U7S4P2RJV6Y7D3OBQQOSW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_stdbool-C13RW23R65VFE89I7DZ8DC4KP.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_float-DTMTOTRC23QMWXAHA33N4XS2F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_stddef-6TE3RSFR72UGYNB361RYV3YXT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_DarwinFoundation1-8NNVUPXNT5F64MS9IX3WHA5PW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/ExtensionFoundation-3N8K391YBQATH45VYI0OWLMPN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_limits-4X2PJQFJT3FE3O3U5I09DDSLQ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_DarwinFoundation2-3SMC69B6DI19PFGZFIAV0L43N.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_stdint-42OONUIDQ0IAW0N2LELNIC3WK.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/sys_types-4G38C6TRUWBF4HXBWSVE6GJIF.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_tgmath-2DZPOEXJIZI9WYY38TLH962JL.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_DarwinFoundation3-6JF4FFYGCV84LCNAODHALVM9D.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_stdatomic-9YYBNY7SZ1FASVMR1UFDVKAQQ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_intrinsics-D25JDNSI924F3V1YN3A7K3Z7C.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_Builtin_inttypes-C7RKWM1NGFHVPONY9OB690A7W.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Darwin-8NTJQDFOO74G3ERLARQQ1PUTF.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/ObjectiveC-1BBUK737HKJ1DYYV5KS1G12PK.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/MachO-BRPA72SHG1OTM9XLZV92NBMCD.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/os_object-DFBGOLPT2RJNER5NNWENFBL2X.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/os_workgroup-3PDKTLP7GZ40QOMPN3HYZCXCJ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Dispatch-1HRWECSVBAVN3SR4DQLMI06RU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreFoundation-7HL8NPXU1YZFWIGIG84HZQQ4H.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/XPC-D0NS79EX890V4S25OQIH63XTU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/dnssd-8BW01U04PPTAMBN82IMA28O4T.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/os-IX2QO05DOKX1MIU1M1AEIYZN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/simd-EYP632O79ORMMW7KSF5DFUFDW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Security-C1426EFKCO7K8NW5GJ85SYPDX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CFNetwork-4TD91LBDOGMMIZUEY2BTJGY2Z.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreGraphics-34UXJDQKU7A28X6GES00BUD48.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Foundation-UUZQ0F0LZ7FD37J11J5AFX9P.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/ImageIO-9DJYXMP40KH4MDNQZ4SMHN4O2.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreText-4R6LXW94CXB1CAR5SBTCDGXH7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreData-C1VWR5ZE2ZVTYUMV5HDAQHUX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/OpenGLES-TIN00A7TO3QUNURNGB04CXGO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/_LocationEssentials-EKXMCD4CXG775LKCFUOHIDBZH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Symbols-68S5R2Y22Z819K5NV9CULRCCM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/RelevanceKit-AS1UVW1SI3Y7S7WVC4PBYN6FK.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/WidgetKit-4F6IL1DE680EER9A9K51Y6XBD.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/UniformTypeIdentifiers-5E10OIEPQSOEJZNZUXVX7SZ5.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/FileProvider-3UN6XO7ZGEJ2QSIPDUFAMMYEW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Network-6HXRCX4ACNV1QY25HV1UCVFLS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/IOSurface-8NHRQ538VPV2EDW9OUTI6KB4H.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/UIUtilities-5TRVDP6FX0GWYCF67NEOH90BT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreLocation-203MBZEDKKHF9TFZ4JE2HAZ48.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/UserNotifications-B3TVZG5V7S59OI2IR1N7LYI6C.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Metal-OFP0LS7BA6TBUM36OID1WY1G.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/OSLog-B9USQXB4EC5LNYHCJAXDHQ1A1.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Spatial-2D3J38H89K0XBI8UNLH81F9J9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreTransferable-74LDUVF8540UENQTAZ1WNPX9M.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Accessibility-96NLVBW2EJVMBDRUTKTPBCVGU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreSpotlight-6OZ8MJ8L6MPH07KXZSH1WKU4F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/DataDetection-109UI8SMOVUJOWSKQ9U3TCO0J.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Intents-BP6V0GWBXMBMUUPNLZBLIKDX1.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/AppIntents-XDQKAZOERB1TPT3WE0J25317.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreVideo-9ZNRHQGEOB7SZDS1U3S84CYED.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/QuartzCore-9G4G8YZ579GISSEIIS6JOC6JW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/CoreImage-919Q1JUD6ZBDDL6ULHMS6ZEZ2.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/SwiftUICore-7JRYQL58U5CGUZQQYAW0JORXC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/UIKit-9NYNRNMTD9GKEUAPSGY9VL7SZ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/SwiftUI-7X677FNHYUWHI8L6NSFJWS4ZS.pcm
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ AnimeLibWidgets (in target 'AnimeLibWidgets' from project 'AnimeLib')
+
+EmitSwiftModule normal x86_64 (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    
+
+SwiftCompile normal x86_64 Compiling\ DownloadLiveActivity.swift /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLibWidgets/DownloadLiveActivity.swift (in target 'AnimeLibWidgets' from project 'AnimeLib')
+SwiftCompile normal x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/AnimeLibWidgets/DownloadLiveActivity.swift (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    
+
+SwiftCompile normal x86_64 Compiling\ DownloadActivity.swift /Users/runner/work/AnimeLibApp/AnimeLibApp/Shared/DownloadActivity.swift (in target 'AnimeLibWidgets' from project 'AnimeLib')
+
+SwiftCompile normal x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/Shared/DownloadActivity.swift (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    
+
+SwiftCompile normal x86_64 Compiling\ SharedCovers.swift /Users/runner/work/AnimeLibApp/AnimeLibApp/Shared/SharedCovers.swift (in target 'AnimeLibWidgets' from project 'AnimeLib')
+
+SwiftCompile normal x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/Shared/SharedCovers.swift (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for AnimeLibWidgets (in target 'AnimeLibWidgets' from project 'AnimeLib')
+
+SwiftDriver\ Compilation\ Requirements AnimeLibWidgets normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AnimeLibWidgets -Onone -enforce-exclusivity\=checked @/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios18.0-simulator -g -module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -application-extension -enable-testing -index-store-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/SDKStatCaches.noindex/iphonesimulator26.2-23C57-e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AnimeLibApp/AnimeLibApp/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-generated-files.hmap -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-own-target-headers.hmap -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/AnimeLibWidgets-project-headers.hmap -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-Swift.h -working-directory /Users/runner/work/AnimeLibApp/AnimeLibApp -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources/AnimeLibWidgets-Swift.h /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-Swift.h (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-swiftHeaderTool -arch x86_64 /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets-Swift.h -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/DerivedSources/AnimeLibWidgets-Swift.h
+
+Copy /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftmodule (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftmodule /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftdoc (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftdoc /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/x86_64-apple-ios-simulator.abi.json /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.abi.json (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.abi.json /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftsourceinfo (in target 'AnimeLibWidgets' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLibWidgets.build/Objects-normal/x86_64/AnimeLibWidgets.swiftsourceinfo /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLibWidgets.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+ProcessProductPackaging "" /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.app-Simulated.xcent (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.io.github.shiniru02.animelib";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.app-Simulated.xcent /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.app-Simulated.xcent.der (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /usr/bin/derq query -f xml -i /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.app-Simulated.xcent -o /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/AnimeLib.app-Simulated.xcent.der --raw
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_output/unthinned (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_output/thinned (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /bin/mkdir -p /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/AnimeLibApp/AnimeLibApp/App/Assets.xcassets (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool /Users/runner/work/AnimeLibApp/AnimeLibApp/App/Assets.xcassets --compile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 18.0 --platform iphonesimulator --bundle-identifier io.github.shiniru02.animelib --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CompileAssetCatalogVariant thinned /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Products/Debug-iphonesimulator/AnimeLib.app /Users/runner/work/AnimeLibApp/AnimeLibApp/App/Assets.xcassets (in target 'AnimeLib' from project 'AnimeLib')
+    cd /Users/runner/work/AnimeLibApp/AnimeLibApp
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool /Users/runner/work/AnimeLibApp/AnimeLibApp/App/Assets.xcassets --compile /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/AnimeLibApp/AnimeLibApp/build/Build/Intermediates.noindex/AnimeLib.build/Debug-iphonesimulator/AnimeLib.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone17,1 --filter-for-device-os-version 26.2 --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 18.0 --platform iphonesimulator
