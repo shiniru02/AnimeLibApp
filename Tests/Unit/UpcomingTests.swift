@@ -40,6 +40,15 @@ final class UpcomingTests: XCTestCase {
         XCTAssertTrue(coming(nil, hours: 24, newest: "12"))
     }
 
+    /// «Ван-Пис»: stopped on the 768th of 1180, the 1181st is no news.
+    func testOnlyWhoCaughtUpWaitsForTheNext() {
+        XCTAssertFalse(UpcomingRule.caughtUp(at: 767, of: 1180))
+        XCTAssertFalse(UpcomingRule.caughtUp(at: 9, of: 12))
+        XCTAssertTrue(UpcomingRule.caughtUp(at: 10, of: 12))
+        XCTAssertTrue(UpcomingRule.caughtUp(at: 11, of: 12))
+        XCTAssertTrue(UpcomingRule.caughtUp(at: 0, of: 1))
+    }
+
     func testEpisodeStillToComeIsShown() throws {
         XCTAssertTrue(try coming(13, hours: 24, ["11", "12"]))
         XCTAssertTrue(try coming(nil, hours: 24, ["11", "12"]))

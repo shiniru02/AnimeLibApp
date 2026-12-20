@@ -129,6 +129,12 @@ final class Store {
         favoriteTeam = parts.first.flatMap { Int($0) }
         if let favoriteTeam, parts.count > 1 { teamNames[favoriteTeam] = parts[1] }
     }
+
+    func stand(_ anime: Anime, on episode: Episode) {
+        history.removeAll { $0.slug == anime.slug }
+        history.insert(HistoryEntry(slug: anime.slug, title: anime.title, cover: anime.cover?.absoluteString, episodeId: episode.id,
+                                    episodeLabel: episode.title, position: 300, duration: 1430, updated: Date()), at: 0)
+    }
     #endif
 
     /// The star from a backup.

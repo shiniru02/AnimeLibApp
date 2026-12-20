@@ -89,6 +89,35 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// «СКОРО» in «Смотрю»: not for a title hundreds of episodes behind.
+    func testSoonOnlyForTitlesCaughtUp() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestNextEpisode", "1181:24", "-UITestWatching", "768"]
+        app.launch()
+        XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
+        func cover(_ title: String, _ text: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", title, text)).firstMatch
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        XCTAssertTrue(cover("Чёрный клевер 2", "СКОРО").waitForExistence(timeout: 20), "seen to the newest: waits for the next")
+        // The far behind one stands at the row's end.
+        // Off screen a cover has no place to press, so places are compared.
+        let screen = app.frame
+        func seen(_ e: XCUIElement) -> Bool { e.exists && !e.frame.isEmpty && screen.contains(e.frame) }
+        let covers = app.buttons.matching(identifier: "anime.cell")
+        let onePiece = covers.matching(NSPredicate(format: "label CONTAINS 'Ван-Пис' AND (label CONTAINS 'СКОРО' OR label CONTAINS 'из 1180')")).firstMatch
+        let y = cover("Чёрный клевер 2", "СКОРО").frame.midY / screen.height
+        for _ in 0..<6 where !seen(onePiece) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: y)))
+        }
+        attachScreenshot("soon")
+        XCTAssertTrue(cover("Ван-Пис", "серия 768 из 1180").exists, "where it stands")
+        XCTAssertFalse(cover("Ван-Пис", "СКОРО").exists)
+        XCTAssertFalse(cover("Ван-Пис", "1181").exists)
+    }
+
     /// Each episode's row says whether it is out in the starred dub.
     func testStarredDubOnRows() throws {
         app.terminate()

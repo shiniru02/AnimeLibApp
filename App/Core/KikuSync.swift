@@ -31,6 +31,10 @@ enum UpcomingRule {
         n.at > now && (n.number == nil || newest.flatMap { Int($0) } != n.number)
     }
 
+    /// The next episode matters to one who has seen what is out: at most one
+    /// more is left after the one they stand on.
+    static func caughtUp(at index: Int, of count: Int) -> Bool { count - index <= 2 }
+
     static func isOut(_ number: Int?, episodes: [Episode]) -> Bool {
         guard let number else { return false }
         return episodes.contains { Int($0.number) == number }

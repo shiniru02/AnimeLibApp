@@ -19,8 +19,11 @@ struct FeedView: View {
     @State private var askedAir = Set<String>()
     /// «Смотрю» titles not begun yet: how many episodes are out, and of how many.
     @State private var notStarted: [String: (out: Int, total: Int?)] = [:]
-    /// «Смотрю» titles with nothing new and nothing coming: where they stand.
+    /// «Смотрю» titles with nothing new: where they stand.
     @State private var standing: [String: String] = [:]
+    /// «Смотрю» titles seen up to the newest episode, or nearly: only these
+    /// wait for the next one, «СКОРО».
+    @State private var caughtUp = Set<String>()
     /// Shown from the last launch until the fresh rows come.
     @State private var loaded: Set<API.Sort> = []
     @State private var loadedUpdates = false
@@ -121,7 +124,7 @@ struct FeedView: View {
     /// «Смотрю»: titles with new episodes first («НОВАЯ»), then the airing
     /// ones by the day their next episode comes. Empty: no row at all.
     private var watchItems: [(anime: Anime, fresh: FreshForMe?, next: NextAir?)] {
-        let nextAir = coming
+        let nextAir = coming.filter { caughtUp.contains($0.key) }
         let freshBySlug = Dictionary(fresh.map { ($0.anime.slug, $0) }, uniquingKeysWith: { a, _ in a })
         let withNew = fresh.map { (anime: $0.anime, fresh: Optional($0), next: nextAir[$0.anime.slug]) }
         let coming = watching
@@ -290,13 +293,14 @@ struct FeedView: View {
 
     /// A title in «Смотрю» not begun (nothing watched here; on the site at
     /// most the very start of the first episode) gets no «СКОРО» and no
-    /// day: «вышло 11/26 эп.» instead. One with nothing new and nothing
-    /// coming shows where it stands: «серия 5 из 12».
+    /// day: «вышло 11/26 эп.» instead. Nor does one far behind what is out:
+    /// it shows where it stands, «серия 768 из 1180», as one with nothing
+    /// coming does.
     private func loadNotStarted() async {
         let items = watchItems
-        let quiet = Set(items.filter { $0.fresh == nil && $0.next == nil }.map(\.anime.slug))
+        let quiet = Set(items.filter { $0.fresh == nil }.map(\.anime.slug))
         let titles = items.map(\.anime).filter { Store.shared.lastEntry($0.slug) == nil || quiet.contains($0.slug) }
-        enum Found { case notBegun(Int, Int?), standing(String) }
+        enum Found { case notBegun(Int, Int?), standing(String, caughtUp: Bool) }
         var found: [String: Found] = [:]
         for chunk in stride(from: 0, to: titles.count, by: 4).map({ Array(titles[$0..<min($0 + 4, titles.count)]) }) {
             let got = await withTaskGroup(of: (String, Found)?.self) { group in
@@ -321,7 +325,8 @@ struct FeedView: View {
                         let line = SiteSync.shared.watchedLine(slug: a.slug, episodes: episodes)
                         let done = i == episodes.count - 1 && r.position < 1
                             && (SiteSync.shared.isWatched(episodes[i], line: line) || Store.shared.progress[episodes[i].id]?.watched == true)
-                        return (a.slug, .standing(done ? "всё просмотрено" : "серия \(i + 1) из \(episodes.count)"))
+                        return (a.slug, .standing(done ? "всё просмотрено" : "серия \(i + 1) из \(episodes.count)",
+                                                  caughtUp: UpcomingRule.caughtUp(at: i, of: episodes.count)))
                     }
                 }
                 var out: [(String, Found)] = []
@@ -333,16 +338,20 @@ struct FeedView: View {
         }
         var begunNot: [String: (out: Int, total: Int?)] = [:]
         var stand: [String: String] = [:]
+        var upToDate = Set<String>()
         for (k, v) in found {
             switch v {
             case .notBegun(let out, let total): begunNot[k] = (out, total)
-            case .standing(let c): stand[k] = c
+            case .standing(let c, let up):
+                stand[k] = c
+                if up { upToDate.insert(k) }
             }
         }
         if !begunNot.isEmpty { log("Лента: в «Смотрю» не начаты — \(begunNot.count)") }
         withAnimation {
             notStarted = begunNot
             standing = stand
+            caughtUp = upToDate
         }
     }
 
@@ -447,6 +456,19 @@ struct FeedView: View {
 
     /// Titles in «Смотрю» that got episodes the user hasn't watched yet.
     private func loadFresh() async {
+        #if DEBUG
+        // UI tests: «Смотрю» is what airs now, «Ван-Пис» stopped on the
+        // episode given and the rest on their newest.
+        let stop = UserDefaults.standard.integer(forKey: "UITestWatching")
+        if stop > 0 {
+            for a in airing ?? [] {
+                guard let all = try? await API.shared.episodes(a.slug), let last = all.last else { continue }
+                Store.shared.stand(a, on: a.slug.hasSuffix("one-piece-anime") ? all[min(stop, all.count) - 1] : last)
+                if !watching.contains(a) { watching.append(a) }
+            }
+            return
+        }
+        #endif
         guard let userId = auth.userId else { return }
         var watching: [Anime] = []
         for page in 1...3 {
