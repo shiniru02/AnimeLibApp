@@ -51,6 +51,8 @@ enum SubtitleParser {
                   let si = format.firstIndex(of: "start"), let ei = format.firstIndex(of: "end"),
                   let ti = format.firstIndex(of: "text"),
                   let start = time(fields[si]), let end = time(fields[ei]) else { continue }
+            // A copy drawn only as an outline under the real line: its fill is see-through.
+            if hiddenFill(fields[ti]) { continue }
             let body = fields[ti]
                 .replacingOccurrences(of: "\\{[^}]*\\}", with: "", options: .regularExpression)
                 .replacingOccurrences(of: "\\N", with: "\n")
@@ -81,9 +83,17 @@ enum SubtitleParser {
             .replacingOccurrences(of: "&nbsp;", with: " ")
     }
 
-    /// Text shown at `t`, nil when nothing is on screen.
+    /// The line's own tags make its fill fully see-through (\1a&HFF& or \alpha&HFF&).
+    static func hiddenFill(_ text: String) -> Bool {
+        guard let tags = text.range(of: "^\\{[^}]*\\}", options: .regularExpression) else { return false }
+        return text[tags].range(of: "\\\\(1a|alpha)&?H?FF", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Text shown at `t`, nil when nothing is on screen. A line repeated at
+    /// the same moment (a sign and its outline copy) shows once.
     static func text(at t: Double, in cues: [SubtitleCue]) -> String? {
-        let active = cues.filter { $0.start <= t && t < $0.end }
+        var seen = Set<String>()
+        let active = cues.filter { $0.start <= t && t < $0.end && seen.insert($0.text).inserted }
         return active.isEmpty ? nil : active.map(\.text).joined(separator: "\n")
     }
 }
