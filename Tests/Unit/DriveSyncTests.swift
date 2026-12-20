@@ -155,6 +155,27 @@ final class DriveSyncTests: XCTestCase {
         XCTAssertNil(syncA.problem)
     }
 
+    /// Marks set on the iPad reach the iPhone through Google Drive.
+    func testMarksGoOverTheDrive() async throws {
+        let drive = PretendDrive()
+        let pad = try device("A"), phone = try device("B")
+        defer { for d in [pad, phone] { try? FileManager.default.removeItem(at: d) } }
+        let id = 990_000_000 + Int.random(in: 0..<900_000)
+        func put(_ m: EpisodeMarks) async throws {
+            try ProgressFile.encode(ProgressFile(device: "A", titles: [], marks: m))
+                .write(to: pad.appendingPathComponent("Progress/A.json"))
+            await DriveSync(root: pad, api: drive.api).sync(device: "A")
+            await DriveSync(root: phone, api: drive.api).sync(device: "B")
+            let came = try ProgressFile.decode(Data(contentsOf: phone.appendingPathComponent("Progress/A.json")))
+            Store.shared.takeMarks(from: [came])
+        }
+        try await put(EpisodeMarks(watched: [id: 1000]))
+        XCTAssertEqual(Store.shared.progress[id]?.watched, true)
+        try await put(EpisodeMarks(unwatched: [id: 2000]))
+        XCTAssertEqual(Store.shared.progress[id]?.watched, false)
+        XCTAssertEqual(Store.shared.progress[id]?.unmarked, true)
+    }
+
     func testWithoutInternetNothingIsLost() async throws {
         let drive = PretendDrive()
         let a = try device("A")
