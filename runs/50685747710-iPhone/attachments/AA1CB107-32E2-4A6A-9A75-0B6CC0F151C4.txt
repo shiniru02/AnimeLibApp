@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'io.github.shiniru02.animelib'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"title.menu" IN identifiers'

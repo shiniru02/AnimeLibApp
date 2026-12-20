@@ -1,0 +1,80 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "15ADD702-F910-4481-A923-7A030B0B44DB",
+        "deviceName" : "iPhone 16 Pro",
+        "modelName" : "iPhone 16 Pro",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 10,
+      "passedTests" : 11,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "AnimeLib · Built with macOS 15.8.3",
+  "expectedFailures" : 0,
+  "failedTests" : 4,
+  "finishTime" : 1797806567.144,
+  "passedTests" : 3,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797805042.785,
+  "statistics" : [
+    {
+      "subtitle" : "21 test runs",
+      "title" : "1 configuration ran with test repetitions"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "XCTAssertTrue failed - the player shrank into the small window",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "AnimeLibUITests/testCollapseToMiniAndBack()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testCollapseToMiniAndBack",
+      "testName" : "testCollapseToMiniAndBack()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the player shrank into the small window",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 4,
+      "testIdentifierString" : "AnimeLibUITests/testPlayerTitleOpensItsPage()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPage",
+      "testName" : "testPlayerTitleOpensItsPage()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the title's page opened",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 5,
+      "testIdentifierString" : "AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testPlayerTitleOpensItsPageFromDownloads",
+      "testName" : "testPlayerTitleOpensItsPageFromDownloads()"
+    },
+    {
+      "failureText" : "XCTAssertTrue failed - the player shrank into the small window",
+      "targetName" : "AnimeLibUITests",
+      "testIdentifier" : 6,
+      "testIdentifierString" : "AnimeLibUITests/testReopenRightAfterClose()",
+      "testIdentifierURL" : "test://com.apple.xcode/AnimeLib/AnimeLibUITests/AnimeLibUITests/testReopenRightAfterClose",
+      "testName" : "testReopenRightAfterClose()"
+    }
+  ],
+  "title" : "Test - AnimeLib",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "75% of failures",
+      "text" : "8 runs of 3 tests failed with XCTAssertTrue failed - the player shrank into the small window"
+    }
+  ],
+  "totalTestCount" : 7
+}
