@@ -107,8 +107,9 @@ struct RootView: View {
                 SiteSync.shared.flushQueue()
                 KikuSync.shared.flushQueue()
             }
-            if phase == .background { SystemNowPlaying.shared.setBackground(true) }
-            if phase == .active { SystemNowPlaying.shared.setBackground(false) }
+            // Also while the notification shade is pulled: the card is
+            // ready the moment it shows.
+            SystemNowPlaying.shared.setBackground(phase != .active)
         }
     }
 
