@@ -241,6 +241,54 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(app.buttons[saved[1]].waitForExistence(timeout: 5), "back in the downloads")
     }
 
+    private var firstSeason: XCUIElement { app.buttons["season.1--black-clover-anime"] }
+    private func onPage(_ title: String) -> Bool {
+        titleMenu.isHittable && app.staticTexts.matching(NSPredicate(format: "label == %@", title)).allElementsBoundByIndex.contains { $0.isHittable }
+    }
+
+    /// Another season picked on a title's page opens as a page of its own, not
+    /// in a window over it.
+    func testSeasonOpensAsAPage() throws {
+        try openTitle(named: "Чёрный клевер 2")
+        let seasons = app.buttons["title.seasons"]
+        XCTAssertTrue(waitHittable(seasons, timeout: 10), "the title has seasons")
+        seasons.tap()
+        XCTAssertTrue(waitHittable(firstSeason), "the list of seasons is open")
+        attachScreenshot("seasons-list")
+        firstSeason.tap()
+        XCTAssertTrue(waitGone(firstSeason), "the list closed")
+        XCTAssertTrue(wait({ self.onPage("Чёрный клевер") }), "the season's page is open")
+        XCTAssertFalse(app.buttons["Закрыть"].exists, "not in a window")
+        XCTAssertTrue(waitHittable(app.buttons["tab.feed"]), "the tab bar is there, as on any page")
+        attachScreenshot("season-page")
+        tapBack()
+        XCTAssertTrue(wait({ self.onPage("Чёрный клевер 2") }), "back on the first title")
+    }
+
+    func testSeasonFromPlayerOpensAsAPage() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        // On an iPad held sideways the seasons are in the column by the video.
+        for side in pad ? [UIDeviceOrientation.portrait, .landscapeLeft] : [.portrait] {
+            app.terminate()
+            app.launch()
+            XCUIDevice.shared.orientation = side
+            try openTitle(named: "Чёрный клевер 2")
+            let row = app.buttons.matching(identifier: "episode.row").firstMatch
+            XCTAssertTrue(waitHittable(row), "the first episode can be pressed")
+            row.tap()
+            XCTAssertTrue(waitHittable(app.buttons["player.seasons"], timeout: 15), "the player shows the seasons")
+            app.buttons["player.seasons"].tap()
+            XCTAssertTrue(waitHittable(firstSeason), "the list of seasons is open")
+            firstSeason.tap()
+            let mini = app.descendants(matching: .any)["player.mini"]
+            XCTAssertTrue(wait({ self.isSmall(mini) }), "the player shrank into the small window")
+            XCTAssertTrue(wait({ self.onPage("Чёрный клевер") }), "the season's page is open")
+            attachScreenshot("season-from-player-\(side.rawValue)")
+            tapBack()
+            XCTAssertTrue(wait({ self.onPage("Чёрный клевер 2") }), "back on the first title")
+        }
+    }
+
     /// The big button over the video: one press pauses and it stays paused,
     /// pressed in the middle or near its edge, also right after a jump.
     func testPauseButtonOnOpenPlayer() throws {

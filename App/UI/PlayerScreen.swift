@@ -70,7 +70,7 @@ struct PlayerScreen: View {
             CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title)
         }
         .sheet(isPresented: $showSeasons) {
-            SeasonsList(items: related, onOpen: { model.pause() })
+            SeasonsList(items: related, onOpen: openTitle)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.screen")
@@ -87,7 +87,7 @@ struct PlayerScreen: View {
                 .id(model.episode.id)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             } else if railPanel == .seasons {
-                SeasonsList(items: related, onOpen: { model.pause() }) {
+                SeasonsList(items: related, onOpen: openTitle) {
                     withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = nil }
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))

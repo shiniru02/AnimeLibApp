@@ -87,9 +87,18 @@ final class API {
         return json
     }
 
+    /// UI tests answer from files, see `fixture`.
+    static var fixtures: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-UITestFixtures")
+        #else
+        false
+        #endif
+    }
+
     private func send(_ url: URL, method: String, body: Data?, token: String?) async throws -> SiteQueue.Answer {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-UITestFixtures") {
+        if Self.fixtures {
             let (data, status, _) = Self.fixture(url, method: method)
             return SiteQueue.Answer(data: data, status: status, retryAfter: status == 429 ? 1 : nil)
         }

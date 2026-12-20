@@ -61,7 +61,7 @@ extension API {
     /// links each season to the one before and after it, so the chain is
     /// walked step by step through those links.
     func franchise(of anime: Anime) async throws -> [RelatedTitle] {
-        if let cached = await FranchiseCache.shared.get(anime.slug) { return cached }
+        if !Self.fixtures, let cached = await FranchiseCache.shared.get(anime.slug) { return cached }
         // The title page starts it already; the player waits for that one.
         if let running = await FranchiseCache.shared.running(anime.slug) { return try await running.value }
         let task = Task { try await self.walkFranchise(anime) }
@@ -136,7 +136,7 @@ extension API {
         if result.count == 1 { result = [] }
         result += others.filter { titles[$0.anime.slug] == nil }
         log("Сезоны \(anime.slug): в цепочке \(chain.count), другое связанное \(others.count)")
-        await FranchiseCache.shared.set(anime.slug, result)
+        if !Self.fixtures { await FranchiseCache.shared.set(anime.slug, result) }
         return result
     }
 }
@@ -145,7 +145,7 @@ extension API {
     /// The order from Kiku, each title matched to AnimeLib by its Shikimori id.
     /// Nil when Kiku doesn't know the title: AnimeLib's own links are used then.
     fileprivate func kikuFranchise(_ anime: Anime) async -> [RelatedTitle]? {
-        guard let sid = await kikuTitleMeta(anime.slug)?.shikimoriId else { return nil }
+        guard !Self.fixtures, let sid = await kikuTitleMeta(anime.slug)?.shikimoriId else { return nil }
         let k: KikuFranchise.Answer
         do { k = try await KikuFranchise.related(shikimori: sid) } catch {
             log("Сезоны \(anime.slug): Kiku не ответил (\(error.localizedDescription))")
@@ -313,6 +313,7 @@ struct SeasonsPreview: View {
             .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("player.seasons")
     }
 }
 
@@ -320,12 +321,11 @@ struct SeasonsPreview: View {
 /// what it is. A sheet on a phone, the right column on a wide iPad.
 struct SeasonsList: View {
     let items: [RelatedTitle]
-    /// Pauses the video before a title opens over it.
-    let onOpen: () -> Void
+    /// Opens the picked title's page; the list is closed by then.
+    let onOpen: (Anime) -> Void
     /// Set in the iPad's column: a cross instead of «Готово».
     var onClose: (() -> Void)?
 
-    @State private var opened: RelatedTitle?
     @Environment(\.dismiss) private var dismiss
 
     private var chain: [RelatedTitle] { items.filter(\.inChain) }
@@ -377,17 +377,14 @@ struct SeasonsList: View {
                 }
             }
         }
-        .sheet(item: $opened) { r in
-            RelatedTitleSheet(anime: r.anime)
-        }
     }
 
     private func row(_ r: RelatedTitle, number: Int?) -> some View {
         Button {
             // The one playing stays as it is: it is already open under the list.
             guard !r.isCurrent, r.onLib else { return }
-            onOpen()
-            opened = r
+            if let onClose { onClose() } else { dismiss() }
+            onOpen(r.anime)
         } label: {
             HStack(spacing: 12) {
                 if let number {
@@ -421,6 +418,7 @@ struct SeasonsList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("season.\(r.anime.slug)")
         .opacity(r.onLib ? 1 : 0.5)
         .listRowBackground(r.isCurrent ? Color.accentColor.opacity(0.12) : nil)
     }
@@ -465,22 +463,4 @@ struct SeasonsList: View {
 
 private extension String {
     var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
-}
-
-/// A related title opened from the watch screen.
-struct RelatedTitleSheet: View {
-    let anime: Anime
-    @Namespace private var namespace
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            AnimeDetailView(anime: anime, namespace: namespace)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Закрыть") { dismiss() }
-                    }
-                }
-        }
-    }
 }

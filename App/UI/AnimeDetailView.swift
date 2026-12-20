@@ -105,7 +105,7 @@ struct AnimeDetailView: View {
         // For the «Перенести в «Просмотрено»» button.
         .task { if ListFolders.cached.isEmpty, Auth.shared.isLoggedIn { _ = await ListFolders.load() } }
         .sheet(isPresented: $showSeasons) {
-            SeasonsList(items: related, onOpen: {})
+            SeasonsList(items: related, onOpen: { TabRouter.shared.open($0) })
         }
         .onAppear { if !episodes.isEmpty { prepareNext() } }
         .onDisappear {
@@ -233,6 +233,7 @@ struct AnimeDetailView: View {
                     }
                 }
                 .buttonStyle(CapsuleButtonStyle())
+                .accessibilityIdentifier("title.seasons")
                 .transition(.opacity)
             }
         }
