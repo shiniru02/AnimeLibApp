@@ -51,8 +51,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Просмотр")
-                } footer: {
-                    Text("Качество «Авто» — до 1080p на iPhone.")
                 }
 
                 Section {
