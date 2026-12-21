@@ -21,7 +21,10 @@ final class NowPlaying {
 
     private(set) var model: PlayerModel?
     /// Open screen or small window, as the app sees it.
-    private(set) var expanded = false
+    private(set) var expanded = false {
+        // The system's card is not shown over the open player.
+        didSet { if expanded != oldValue { SystemNowPlaying.shared.refresh() } }
+    }
     private(set) var progress: CGFloat = 0
     private(set) var corner: Corner = .bottomTrailing
     /// How far a finger has moved the small window from its corner.

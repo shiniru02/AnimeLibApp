@@ -3,8 +3,9 @@ import MediaPlayer
 import UIKit
 
 /// The system's «Сейчас играет» card (Dynamic Island, lock screen, Control
-/// Center, the AirPlay list): filled while the video plays, in the app and
-/// in picture in picture (the player's own session leaves it to the app);
+/// Center, the AirPlay list): filled while the video plays, in picture in
+/// picture and in the app, except over the open player (the island would
+/// cover it) unless the AirPlay list is open or the video is on a TV;
 /// the buttons of AirPods and headsets work everywhere.
 @MainActor
 final class SystemNowPlaying {
@@ -49,7 +50,9 @@ final class SystemNowPlaying {
             guard !m.isPrepared else { return false }
             return m.mode == .native ? m.isPlaying || listening : m.mode == .loading && listening
         } ?? false)
-        guard let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
+        let overPlayer = !inBackground && !PiPManager.shared.isActive && NowPlaying.shared.expanded
+            && !AirPlayButton.shared.listOpen && !AirPlayButton.shared.active
+        guard !overPlayer, let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
               m.isPlaying || shown else {
             hide()
             return

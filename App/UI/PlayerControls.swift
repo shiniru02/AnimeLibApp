@@ -569,6 +569,8 @@ final class AirPlayButton: NSObject, AVRoutePickerViewDelegate {
     @ObservationIgnored var opened: (Bool) -> Void = { _ in }
     /// Sound or video goes to another device: the glyph turns violet.
     private(set) var active = false
+    /// The list is on screen: it shows what plays from the system's card.
+    @ObservationIgnored private(set) var listOpen = false
 
     @ObservationIgnored private lazy var picker: AVRoutePickerView = {
         let v = AVRoutePickerView()
@@ -590,7 +592,10 @@ final class AirPlayButton: NSObject, AVRoutePickerViewDelegate {
 
     private func checkRoute() {
         let on: Bool = AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
-        if on != active { active = on }
+        if on != active {
+            active = on
+            SystemNowPlaying.shared.refresh()
+        }
     }
 
     /// The spot in window coordinates; nil takes the button away.
@@ -608,6 +613,8 @@ final class AirPlayButton: NSObject, AVRoutePickerViewDelegate {
     nonisolated func routePickerViewWillBeginPresentingRoutes(_ v: AVRoutePickerView) {
         MainActor.assumeIsolated {
             log("Список AirPlay открыт: кнопка \(v.convert(v.bounds, to: nil).integral) в окне \(v.window?.bounds.integral ?? .zero)")
+            listOpen = true
+            SystemNowPlaying.shared.refresh()
             opened(true)
         }
     }
@@ -615,6 +622,8 @@ final class AirPlayButton: NSObject, AVRoutePickerViewDelegate {
     nonisolated func routePickerViewDidEndPresentingRoutes(_ v: AVRoutePickerView) {
         MainActor.assumeIsolated {
             log("Список AirPlay закрыт")
+            listOpen = false
+            SystemNowPlaying.shared.refresh()
             opened(false)
         }
     }
