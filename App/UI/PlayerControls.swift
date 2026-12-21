@@ -102,6 +102,8 @@ struct PlayerControls: View {
     @State private var hideTask: Task<Void, Never>?
     /// The speed list is open: the controls wait for it to close.
     @State private var menuOpen = false
+    /// The same for the AirPlay list.
+    @State private var routesOpen = false
     /// The «« 10 с » mark after a double tap: side, seconds so far, when.
     @State private var flash: (forward: Bool, seconds: Int, at: Date)?
     @State private var flashTask: Task<Void, Never>?
@@ -243,7 +245,7 @@ struct PlayerControls: View {
                 HStack(alignment: .top) {
                     Spacer()
                     HStack(spacing: 4) {
-                        RoutePicker()
+                        RoutePicker(open: $routesOpen)
                             .frame(width: 34, height: 34)
                         subtitlesButton
                         speedMenu
@@ -356,7 +358,7 @@ struct PlayerControls: View {
                 SpeedList(model: model) { menuOpen = false }
             }
         }
-        .onChange(of: menuOpen) { _, open in
+        .onChange(of: menuOpen || routesOpen) { _, open in
             if open { hideTask?.cancel(); shown = true } else { hideLater() }
         }
     }
@@ -389,7 +391,7 @@ struct PlayerControls: View {
         guard shown else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen else { return }
+            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
             shown = false
         }
     }
@@ -492,17 +494,39 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
     }
 }
 
-/// The AirPlay button.
+/// The AirPlay button; `open` while its list of devices is on screen.
 struct RoutePicker: UIViewRepresentable {
+    @Binding var open: Bool
+
     func makeUIView(context: Context) -> AVRoutePickerView {
         let v = AVRoutePickerView()
         v.tintColor = .white
         v.activeTintColor = .systemPurple
         v.prioritizesVideoDevices = true
+        v.delegate = context.coordinator
         return v
     }
 
-    func updateUIView(_ v: AVRoutePickerView, context: Context) {}
+    func updateUIView(_ v: AVRoutePickerView, context: Context) {
+        context.coordinator.open = $open
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(open: $open) }
+
+    final class Coordinator: NSObject, AVRoutePickerViewDelegate {
+        var open: Binding<Bool>
+        init(open: Binding<Bool>) { self.open = open }
+
+        func routePickerViewWillBeginPresentingRoutes(_ v: AVRoutePickerView) {
+            log("Список AirPlay открыт")
+            open.wrappedValue = true
+        }
+
+        func routePickerViewDidEndPresentingRoutes(_ v: AVRoutePickerView) {
+            log("Список AirPlay закрыт")
+            open.wrappedValue = false
+        }
+    }
 }
 
 /// The line under the video: what was watched, the parts to skip in colour,
