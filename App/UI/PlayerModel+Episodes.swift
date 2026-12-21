@@ -40,7 +40,14 @@ extension PlayerModel {
         openPaused = false
         held = false
         notice = nil
-        player.replaceCurrentItem(with: nil)
+        if inPictureInPicture {
+            // Picture in picture closes when its video is taken away: the
+            // last frame stays until the next episode takes its place.
+            player.pause()
+            log("Картинка в картинке: серия \(ep.number) откроется в том же окне")
+        } else {
+            player.replaceCurrentItem(with: nil)
+        }
         offlineItem = nil
         if autoplay { StreamCache.activate(nil) }
         let token = UUID()

@@ -757,6 +757,8 @@ final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
     private(set) var isActive = false
     /// Set while the app ends it because the app came back to the screen.
     private var endingOnReturn = false
+    /// For the log: when picture in picture can start and when it can't.
+    private var possible: NSKeyValueObservation?
 
     func register(_ layer: AVPlayerLayer) {
         self.layer = layer
@@ -788,6 +790,10 @@ final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
             c.delegate = self
             // Leaving the app while a video plays opens picture in picture.
             c.canStartPictureInPictureAutomaticallyFromInline = true
+            possible = c.observe(\.isPictureInPicturePossible, options: [.new]) { c, _ in
+                let can = c.isPictureInPicturePossible
+                log("Картинка в картинке: \(can ? "можно" : "нельзя") запустить")
+            }
             controller = c
         }
     }
@@ -809,7 +815,9 @@ final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
     }
 
     func reset() {
+        if controller?.isPictureInPictureActive == true { log("Картинка в картинке: закрываю, плеер открывает другой тайтл или закрывается") }
         controller?.stopPictureInPicture()
+        possible = nil
         controller = nil
         isActive = false
     }
@@ -827,6 +835,14 @@ final class PiPManager: NSObject, AVPictureInPictureControllerDelegate {
                                                 failedToStartPictureInPictureWithError error: Error) {
         MainActor.assumeIsolated { isActive = false }
         log("Картинка в картинке не запустилась: \(error.localizedDescription)")
+    }
+
+    nonisolated func pictureInPictureControllerWillStopPictureInPicture(_ c: AVPictureInPictureController) {
+        MainActor.assumeIsolated {
+            let p = NowPlaying.shared.model?.player
+            let item = p?.currentItem.map { "\($0.status.rawValue)" } ?? "нет"
+            log("Картинка в картинке закрывается: \(endingOnReturn ? "возврат в приложение" : "закрыта в окне или системой"), видео \(item), rate \(p?.rate ?? 0)")
+        }
     }
 
     nonisolated func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
