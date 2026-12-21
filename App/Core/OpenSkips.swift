@@ -77,7 +77,7 @@ actor OpenSkips {
             list.compactMap { s -> SkipSegment? in
                 guard s.kind == .recap else { return s }
                 let next = all.filter { $0.kind != .recap && $0.from > s.from + 5 && $0.from < s.to }.map(\.from).min()
-                let cut = SkipSegment(kind: .recap, from: s.from, to: next ?? s.to, hint: s.hint)
+                let cut = SkipSegment(kind: .recap, from: s.from, to: next ?? s.to, hint: s.hint, source: s.source)
                 return SkipSegment.plausible(cut) ? cut : nil
             }
         }
@@ -125,7 +125,7 @@ actor OpenSkips {
             let html = String(decoding: data, as: UTF8.self)
             // Another dub's or the subtitles' cut may differ from this one.
             let same = target.map { t in (t.teamId != nil && k.teamId == t.teamId) || k.team.lowercased() == t.team.lowercased() } ?? false
-            let segs = Self.parseKodikHTML(html, duration: duration).map { same ? $0 : $0.asHint }
+            let segs = Self.parseKodikHTML(html, duration: duration).map { (same ? $0 : $0.asHint).from("Kodik, \(k.team)") }
             if !segs.isEmpty {
                 kodikCache[key] = segs
                 log("Kodik метки (\(k.team)): \(SkipDetector.describe(segs))")
@@ -219,7 +219,7 @@ actor OpenSkips {
             let adjFrom = max(0, from + offset)
             let adjTo = duration > 0 ? min(duration, to + offset) : (to + offset)
             guard adjTo > adjFrom + 5 else { continue }
-            let seg = SkipSegment(kind: kind, from: adjFrom, to: adjTo, hint: true)
+            let seg = SkipSegment(kind: kind, from: adjFrom, to: adjTo, hint: true, source: "AniSkip")
             let overlaps = out.contains { min($0.to, seg.to) - max($0.from, seg.from) > 5 }
             if !overlaps { out.append(seg) }
         }
@@ -243,12 +243,12 @@ actor OpenSkips {
         if let op = ep.op, op.1 > op.0 + 5 {
             let from = max(0, op.0 + offset)
             let to = duration > 0 ? min(duration, op.1 + offset) : (op.1 + offset)
-            if to > from + 5 { out.append(SkipSegment(kind: .opening, from: from, to: to, hint: true)) }
+            if to > from + 5 { out.append(SkipSegment(kind: .opening, from: from, to: to, hint: true, source: "AniLibria")) }
         }
         if let ed = ep.ed, ed.1 > ed.0 + 5 {
             let from = max(0, ed.0 + offset)
             let to = duration > 0 ? min(duration, ed.1 + offset) : (ed.1 + offset)
-            if to > from + 5 { out.append(SkipSegment(kind: .ending, from: from, to: to, hint: true)) }
+            if to > from + 5 { out.append(SkipSegment(kind: .ending, from: from, to: to, hint: true, source: "AniLibria")) }
         }
         if !out.isEmpty {
             log("AniLibria API: серия \(epNum) → \(SkipDetector.describe(out))")
@@ -339,7 +339,7 @@ actor OpenSkips {
         let adjusted = list.compactMap { s -> SkipSegment? in
             let from = max(0, s.from + offset)
             let to = duration > 0 ? min(duration, s.to + offset) : (s.to + offset)
-            return to > from + 5 ? SkipSegment(kind: s.kind, from: from, to: to, hint: true) : nil
+            return to > from + 5 ? SkipSegment(kind: s.kind, from: from, to: to, hint: true, source: "Anime-Skip") : nil
         }
         if !adjusted.isEmpty {
             log("Anime-Skip: серия \(epNum) → \(SkipDetector.describe(adjusted))")

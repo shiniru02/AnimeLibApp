@@ -22,6 +22,19 @@ struct SkipSegment: Codable, Hashable {
     /// Taken from another release (Kodik of another dub, AniSkip and the
     /// like): it may be cut differently, so it is only offered by a button.
     var hint: Bool? = nil
+    /// Where it came from, for the «Пропуски» card: «сайт», «звук»,
+    /// «AniSkip»… Not part of what the mark is.
+    var source: String? = nil
+
+    static func == (a: SkipSegment, b: SkipSegment) -> Bool {
+        a.kind == b.kind && a.from == b.from && a.to == b.to && a.hint == b.hint
+    }
+
+    func hash(into h: inout Hasher) {
+        h.combine(kind); h.combine(from); h.combine(to); h.combine(hint)
+    }
+
+    func from(_ s: String) -> SkipSegment { var c = self; c.source = s; return c }
 
     var isHint: Bool { hint == true }
 
@@ -29,7 +42,7 @@ struct SkipSegment: Codable, Hashable {
     nonisolated static func plausible(_ s: SkipSegment) -> Bool {
         s.kind != .recap || (s.to - s.from >= 10 && s.to - s.from <= 8 * 60)
     }
-    var asHint: SkipSegment { SkipSegment(kind: kind, from: from, to: to, hint: true) }
+    var asHint: SkipSegment { SkipSegment(kind: kind, from: from, to: to, hint: true, source: source) }
 
     var title: String {
         switch kind {
@@ -189,7 +202,8 @@ actor SkipDetector {
         }
         func mergeIntoFound(_ segs: [SkipSegment]) {
             var merged = found
-            for s in segs {
+            // What has no source was heard in this dub's sound.
+            for s in segs.map({ $0.source == nil ? $0.from("звук") : $0 }) {
                 let overlaps = merged.contains { min($0.to, s.to) - max($0.from, s.from) > 5 }
                 if !overlaps { merged.append(s) }
             }
@@ -1024,7 +1038,7 @@ actor SkipDetector {
                 else if last.kind == .ending || s.kind == .ending { kind = .ending }
                 else { kind = last.kind }
                 out[out.count - 1] = SkipSegment(kind: kind, from: last.from, to: max(last.to, s.to),
-                                                 hint: last.isHint && s.isHint ? true : nil)
+                                                 hint: last.isHint && s.isHint ? true : nil, source: last.source ?? s.source)
             } else {
                 out.append(s)
             }

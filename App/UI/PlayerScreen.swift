@@ -9,6 +9,7 @@ struct PlayerScreen: View {
     @State private var showLogin = false
     @State private var showEpisodes = false
     @State private var showComments = false
+    @State private var showSkips = false
     @State private var related: [RelatedTitle] = []
     @State private var showDubs = false
     @State private var showQualities = false
@@ -22,7 +23,7 @@ struct PlayerScreen: View {
     @State private var railPanel: RailPanel?
     @State private var showSeasons = false
 
-    private enum RailPanel { case comments, seasons }
+    private enum RailPanel { case comments, seasons, skips }
 
     private var auth: Auth { Auth.shared }
     private var nowPlaying: NowPlaying { NowPlaying.shared }
@@ -69,6 +70,10 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showComments) {
             CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title)
         }
+        .sheet(isPresented: $showSkips) {
+            SkipsList(model: model)
+                .presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $showSeasons) {
             SeasonsList(items: related, onOpen: openTitle)
         }
@@ -85,6 +90,11 @@ struct PlayerScreen: View {
                     withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = nil }
                 }
                 .id(model.episode.id)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if railPanel == .skips {
+                SkipsList(model: model) {
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = nil }
+                }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             } else if railPanel == .seasons {
                 SeasonsList(items: related, onOpen: openTitle) {
@@ -333,13 +343,13 @@ struct PlayerScreen: View {
                 .buttonStyle(.plain)
             }
 
-            // Comments and seasons side by side, two halves of one row.
+            // The skips and the seasons side by side, two halves of one row.
             HStack(alignment: .top, spacing: 10) {
-                CommentsPreview(episode: model.episode, compact: !related.isEmpty) {
+                SkipsPreview(model: model) {
                     if wide {
-                        withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .comments }
+                        withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .skips }
                     } else {
-                        showComments = true
+                        showSkips = true
                     }
                 }
                 if !related.isEmpty {
@@ -359,6 +369,15 @@ struct PlayerScreen: View {
             if !wide, model.episodes.count > 1 {
                 EpisodeStrip(model: model) { showEpisodes = true }
                     .padding(.horizontal, -16)
+            }
+
+            // Below everything, as on YouTube: the first comment, the rest on a tap.
+            CommentsPreview(episode: model.episode) {
+                if wide {
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .comments }
+                } else {
+                    showComments = true
+                }
             }
         }
         .padding(16)

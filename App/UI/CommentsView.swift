@@ -97,6 +97,7 @@ struct CommentsPreview: View {
             .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("player.comments")
         .task(id: episode.id) {
             let m = CommentsModel(target: .episode(episode.id))
             model = m

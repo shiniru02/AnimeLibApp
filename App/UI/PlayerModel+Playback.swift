@@ -305,8 +305,9 @@ extension PlayerModel {
             guard let i = sure.firstIndex(where: { ($0.kind == .opening || $0.kind == .intro)
                 && r.from > $0.from + 20 && r.from < $0.to - 5 }) else { continue }
             let o = sure[i]
-            sure[i] = SkipSegment(kind: o.kind, from: o.from, to: r.from)
-            sure.append(SkipSegment(kind: .recap, from: r.from, to: max(o.to, r.to)))
+            sure[i] = SkipSegment(kind: o.kind, from: o.from, to: r.from, source: o.source)
+            sure.append(SkipSegment(kind: .recap, from: r.from, to: max(o.to, r.to),
+                                    source: [o.source ?? "звук", r.source ?? "базы"].joined(separator: " и ")))
         }
         let kept = hints.filter { h in
             !sure.contains { min($0.to, h.to) - max($0.from, h.from) > 2 }
@@ -318,8 +319,8 @@ extension PlayerModel {
 
     private static func siteSkips(_ t: Translation) -> [SkipSegment] {
         var out: [SkipSegment] = []
-        if let op = t.opening, op.to > op.from { out.append(SkipSegment(kind: .opening, from: op.from, to: op.to)) }
-        if let ed = t.ending, ed.to > ed.from { out.append(SkipSegment(kind: .ending, from: ed.from, to: ed.to)) }
+        if let op = t.opening, op.to > op.from { out.append(SkipSegment(kind: .opening, from: op.from, to: op.to, source: "сайт")) }
+        if let ed = t.ending, ed.to > ed.from { out.append(SkipSegment(kind: .ending, from: ed.from, to: ed.to, source: "сайт")) }
         return out
     }
 
@@ -352,7 +353,7 @@ extension PlayerModel {
         var out: [SkipSegment] = []
         for tr in others {
             for s in Self.siteSkips(tr) where !out.contains(where: { $0.atStart == s.atStart }) {
-                out.append(s.asHint)
+                out.append(s.asHint.from("сайт, \(tr.team)"))
             }
             if out.contains(where: { $0.atStart }) && out.contains(where: { !$0.atStart }) { break }
         }

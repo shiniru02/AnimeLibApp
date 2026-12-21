@@ -254,6 +254,23 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the line is there on the open player")
     }
 
+    /// Under the video, beside the seasons: where the skips came from; a tap
+    /// lists them. The comments come last, under the episodes.
+    func testSkipsCardAndCommentsBelow() throws {
+        try openPlayer()
+        let skips = app.buttons["player.skips"]
+        XCTAssertTrue(skips.waitForExistence(timeout: 10), "the «Пропуски» card is under the video")
+        let comments = app.buttons["player.comments"]
+        if !comments.exists { app.swipeUp() }
+        XCTAssertTrue(comments.waitForExistence(timeout: 10), "the comments are there")
+        XCTAssertGreaterThan(comments.frame.minY, skips.frame.maxY, "the comments are below the skips")
+        attachScreenshot("skips-card")
+        if !skips.isHittable { app.swipeDown() }
+        skips.tap()
+        XCTAssertTrue(app.navigationBars["Пропуски"].waitForExistence(timeout: 5), "a tap lists the skips")
+        attachScreenshot("skips-list")
+    }
+
     /// The AirPlay icon is drawn with the other buttons, so it shrinks with
     /// the video into the small window; the system button that opens the
     /// list is never left behind over the moving card, and on the open
