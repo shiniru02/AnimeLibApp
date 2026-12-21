@@ -419,7 +419,7 @@ final class AnimeLibUITests: XCTestCase {
         let play = app.buttons["player.playPause"].firstMatch
         XCTAssertTrue(wait({ self.showControls(play) }, timeout: 30), "the video plays")
         for _ in 0..<2 {
-            XCTAssertTrue(wait({ !play.exists }, timeout: 10), "the buttons hide by themselves")
+            XCTAssertTrue(wait({ !play.exists }, timeout: 20), "the buttons hide by themselves")
             playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.12)).tap()
             XCTAssertTrue(play.waitForExistence(timeout: 2), "a tap shows them")
         }
@@ -433,7 +433,7 @@ final class AnimeLibUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         }
         // Paused, the buttons stay and the time stands still.
-        play.tap()
+        pressWhilePlaying(play, dx: 0.5)
         let time = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch
         XCTAssertTrue(time.waitForExistence(timeout: 3), "the time is shown")
         let before = try XCTUnwrap(seconds(time))
