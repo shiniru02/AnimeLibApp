@@ -55,7 +55,7 @@ struct LibraryView: View {
         }
         .task(id: auth.userId) { await loadFolders() }
         .sheet(isPresented: $editing, onDismiss: { Task { await loadFolders() } }) {
-            ListsEditor()
+            ListsEditor().solidSheet()
         }
     }
 

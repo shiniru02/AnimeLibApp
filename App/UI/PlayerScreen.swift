@@ -67,17 +67,19 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showLogin, onDismiss: {
             if auth.isLoggedIn { Task { await model.load(model.episode, resume: true) } }
         }) {
-            LoginView()
+            LoginView().solidSheet()
         }
         .sheet(isPresented: $showEpisodes) {
-            EpisodePickerSheet(model: model)
+            EpisodePickerSheet(model: model).solidSheet()
         }
         .sheet(isPresented: $showSkips) {
             SkipsList(model: model)
-                .presentationDetents([.medium, .large])
+                // As tall as the list needs, no taller.
+                .presentationDetents([.medium])
+                .solidSheet()
         }
         .sheet(isPresented: $showSeasons) {
-            SeasonsList(items: related, onOpen: openTitle)
+            SeasonsList(items: related, onOpen: openTitle).solidSheet()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.screen")

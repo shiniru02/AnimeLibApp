@@ -157,3 +157,11 @@ extension View {
     /// See ``TabBarRoom``.
     func tabBarRoom() -> some View { modifier(TabBarRoom()) }
 }
+
+extension View {
+    /// Every sheet from the bottom is opaque at any height (the system makes
+    /// a low one glass): one look for all of them.
+    func solidSheet() -> some View {
+        presentationBackground(Color(uiColor: .systemBackground))
+    }
+}

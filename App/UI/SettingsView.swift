@@ -273,7 +273,7 @@ struct AnimeLibAccountView: View {
                 Text("Со входом открывается плеер AnimeLib.")
             }
         }
-        .sheet(isPresented: $showLogin) { LoginView() }
+        .sheet(isPresented: $showLogin) { LoginView().solidSheet() }
         .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
             Button("Выйти", role: .destructive) { auth.logout() }
         }

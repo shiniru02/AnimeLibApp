@@ -97,7 +97,7 @@ struct AnimeDetailView: View {
             }
         }
         .sheet(isPresented: $showKikuLink) {
-            KikuLinkSheet(anime: shown)
+            KikuLinkSheet(anime: shown).solidSheet()
         }
         .task {
             if details == nil { await load() }
@@ -105,7 +105,7 @@ struct AnimeDetailView: View {
         // For the «Перенести в «Просмотрено»» button.
         .task { if ListFolders.cached.isEmpty, Auth.shared.isLoggedIn { _ = await ListFolders.load() } }
         .sheet(isPresented: $showSeasons) {
-            SeasonsList(items: related, onOpen: { TabRouter.shared.open($0) })
+            SeasonsList(items: related, onOpen: { TabRouter.shared.open($0) }).solidSheet()
         }
         .onAppear { if !episodes.isEmpty { prepareNext() } }
         .onDisappear {

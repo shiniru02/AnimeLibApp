@@ -215,7 +215,7 @@ struct LoginPrompt: View {
             Button("Войти") { showLogin = true }
                 .buttonStyle(.borderedProminent)
         }
-        .sheet(isPresented: $showLogin) { LoginView() }
+        .sheet(isPresented: $showLogin) { LoginView().solidSheet() }
     }
 }
 
