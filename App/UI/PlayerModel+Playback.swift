@@ -407,14 +407,7 @@ extension PlayerModel {
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
                 self.applySkips(known + apiMarks, problem: why, site: site, token: token, translation: t)
             } else {
-                var waited = 0
-                while token == self.loadToken, !(self.autoplay && !self.waitingFirstFrame && self.isPlaying && !self.isWaiting) {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                    waited += 1
-                    if waited > 3600 { return }
-                }
-                try? await Task.sleep(nanoseconds: 2_500_000_000)
-                guard token == self.loadToken, self.current?.id == t.id else { return }
+                // At once: a known opening needs only the first 1.5 min of sound.
                 let found = await SkipDetector.shared.segments(
                     slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
                 ) { partial in

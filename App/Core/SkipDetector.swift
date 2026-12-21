@@ -63,7 +63,10 @@ actor SkipDetector {
     nonisolated static let headLateEnd: Double = 560
     nonisolated static let tailLength: Double = 210
 
-    enum Part: String { case head, headLate, tail }
+    /// The first 90 s: enough to hear where a known opening starts.
+    nonisolated static let quickLength: Double = 90
+
+    enum Part: String { case head, headLate, tail, quick }
 
     // MARK: State
 
@@ -187,7 +190,26 @@ actor SkipDetector {
             }
             found = Self.merge(merged)
         }
+        // 0. A known opening of this title (any dub), by the first 1.5 min only.
+        var quickHit = false
+        let melodies = loadMelodies(slug)
+        if !melodies.isEmpty {
+            let read = await features(episode: episode, translation: t, part: .quick)
+            traffic += read.traffic
+            if let q = read.features {
+                if q.fileLength > 0 { fileDuration = q.fileLength }
+                if let hit = Self.matchMelody(melodies, in: q) {
+                    quickHit = true
+                    log("Пропуски: знакомый опенинг \(Self.describe([hit])) за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+                    mergeIntoFound([hit])
+                    onPartial?(found)
+                } else {
+                    log("Пропуски: знакомых опенингов (\(melodies.count)) в первых 1,5 мин нет")
+                }
+            }
+        }
         for part in [Part.head, .headLate, .tail] {
+            if quickHit && part != .tail { continue }
             if part == .headLate {
                 // Skip late window if head already found a full opening (or AniSkip gave one).
                 if hasFullOpening(found) { continue }
@@ -203,6 +225,7 @@ actor SkipDetector {
             case .head: "начало"
             case .headLate: "начало (4:20–9:20)"
             case .tail: "конец"
+            case .quick: "первые 1,5 мин"
             }
             let patterns = loadPatterns(titleKey, part)
             let read = await features(episode: episode, translation: t, part: part)
@@ -262,6 +285,11 @@ actor SkipDetector {
             } else {
                 if part == .head { info.headEmpty = 0 } else if part == .tail { info.tailEmpty = 0 }
                 savePatterns(titleKey, part, segs, from: target)
+                if part != .tail, let op = segs.first(where: { $0.kind == .opening && $0.to - $0.from >= 55 }) {
+                    // The recap the bases mark is not part of the tune.
+                    let recap = await fetchOpen(introEnd: nil).first { $0.kind == .recap && $0.from > op.from + 40 && $0.from < op.to }
+                    learnMelody(slug, SkipSegment(kind: .opening, from: op.from, to: recap?.from ?? op.to), from: target)
+                }
                 mergeIntoFound(segs)
                 if part == .tail, !segs.contains(where: { $0.kind == .ending }) {
                     let introEnd = found.first(where: { $0.kind == .intro })?.to
@@ -272,6 +300,11 @@ actor SkipDetector {
                     onPartial?(found.sorted { $0.from < $1.from })
                 }
             }
+        }
+        // A recap the bases mark splits what all episodes share at the start.
+        if found.contains(where: { $0.atStart && !$0.isHint }) {
+            let recaps = await fetchOpen(introEnd: nil).filter { $0.kind == .recap }
+            if !recaps.isEmpty { found = PlayerModel.combine(found + recaps) }
         }
         meta[titleKey] = info
         Self.saveJSON(meta, "skipmeta.json")
@@ -349,9 +382,14 @@ actor SkipDetector {
         case .head: "начало"
         case .headLate: "начало (4:20–9:20)"
         case .tail: "конец"
+        case .quick: "первые 1,5 мин"
         }
         let cacheName = "\(episode.id)-\(Self.teamKey(t))-\(part.rawValue).bin"
         if let f = Features.load(Self.cacheFolder.appendingPathComponent(cacheName)) { return Read(features: f) }
+        if part == .quick, let head = Features.load(Self.cacheFolder.appendingPathComponent(
+            "\(episode.id)-\(Self.teamKey(t))-\(Part.head.rawValue).bin")) {
+            return Read(features: head.rows(0, Int(Self.quickLength / Self.frameStep)))
+        }
 
         let local: URL? = await MainActor.run {
             guard let d = DownloadManager.shared.local(episode.id),
@@ -443,6 +481,9 @@ actor SkipDetector {
         case .head:
             start = 0
             length = min(headLength, d * 0.4)
+        case .quick:
+            start = 0
+            length = min(quickLength, d * 0.4)
         case .headLate:
             guard d >= 900 else { return nil }
             start = headLateStart
@@ -1042,6 +1083,65 @@ actor SkipDetector {
             kinds[String(i)] = s.kind.rawValue
         }
         Self.saveJSON(kinds, "patterns-\(titleKey.replacingOccurrences(of: "/", with: "_"))-\(part.rawValue).json")
+    }
+
+    // MARK: Openings of a title
+
+    /// Every opening heard in this title, whatever the dub: a long series
+    /// changes it every year or so.
+    private func loadMelodies(_ slug: String) -> [Pattern] {
+        let ids: [Int] = Self.loadJSON(Self.melodyList(slug)) ?? []
+        return ids.compactMap { i in Features.load(melodyURL(slug, i)).map { Pattern(kind: .opening, features: $0) } }
+    }
+
+    private func learnMelody(_ slug: String, _ s: SkipSegment, from target: Features) {
+        let step = Self.frameStep
+        let a = Int(((s.from - target.start) / step).rounded(.down))
+        let b = Int(((s.to - target.start) / step).rounded(.up))
+        let tune = target.rows(a, b)
+        guard tune.count >= Int(55 / step) else { return }
+        var known = loadMelodies(slug)
+        // Already known: the same tune starts this episode.
+        if let hit = Self.matchMelody(known, in: target.rows(0, Int(Self.quickLength / step) + a)),
+           abs(hit.from - s.from) < 3 { return }
+        var ids: [Int] = Self.loadJSON(Self.melodyList(slug)) ?? []
+        let id = (ids.max() ?? -1) + 1
+        tune.save(melodyURL(slug, id))
+        ids.append(id)
+        // The newest dozen.
+        while ids.count > 12 {
+            try? FileManager.default.removeItem(at: melodyURL(slug, ids.removeFirst()))
+            known.removeFirst()
+        }
+        Self.saveJSON(ids, Self.melodyList(slug))
+        log("Пропуски: запомнил опенинг тайтла (\(Timecode.display(s.to - s.from))), всего \(ids.count)")
+    }
+
+    private static func melodyList(_ slug: String) -> String {
+        "melodies-\(slug.replacingOccurrences(of: "/", with: "_")).json"
+    }
+
+    private func melodyURL(_ slug: String, _ i: Int) -> URL {
+        Self.patternFolder.appendingPathComponent("melody-\(slug.replacingOccurrences(of: "/", with: "_"))-\(i).bin")
+    }
+
+    /// Where a known opening starts in the first minutes: the shared part
+    /// gives the start, the tune's own length the end.
+    nonisolated static func matchMelody(_ melodies: [Pattern], in target: Features) -> SkipSegment? {
+        var best: (seg: SkipSegment, rows: Int)?
+        for m in melodies {
+            let sim = similarity(target, m.features)
+            let found = longRuns(sim, na: target.count, nb: m.features.count, minRows: Int(15 / frameStep))
+            guard let run = found.max(by: { $0.length < $1.length }) else { continue }
+            let start = target.time(run.aFrom) - Double(run.bFrom) * frameStep - frameStep
+            guard start > -3 else { continue }
+            let length = Double(m.features.count) * frameStep
+            var end = max(0, start) + length
+            if target.fileLength > 0 { end = min(end, target.fileLength) }
+            let seg = SkipSegment(kind: .opening, from: max(0, start), to: end)
+            if best == nil || run.length > best!.rows { best = (seg, run.length) }
+        }
+        return best?.seg
     }
 
     // MARK: Files
