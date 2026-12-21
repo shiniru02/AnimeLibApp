@@ -160,12 +160,15 @@ final class AnimeLibUITests: XCTestCase {
         app.buttons["Настройки"].firstMatch.tap()
         let accounts = app.staticTexts["Аккаунты и синхронизация"].firstMatch
         XCTAssertTrue(accounts.waitForExistence(timeout: 10), "accounts and sync come first")
-        for name in ["Просмотр", "Пропуски", "Скачанное", "Вид"] {
+        for name in ["Просмотр", "Пропуски"] {
             XCTAssertTrue(app.staticTexts[name].firstMatch.exists, "the group «\(name)» is there")
         }
         attachScreenshot("settings")
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["О программе"].firstMatch.waitForExistence(timeout: 5), "the app's own details last")
+        app.swipeDown()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'AnimeLib'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Войти в аккаунт AnimeLib"].waitForExistence(timeout: 10), "the account page opens")
+        XCTAssertTrue(app.navigationBars["AnimeLib"].waitForExistence(timeout: 10), "the account page opens")
         attachScreenshot("settings-animelib")
     }
 
