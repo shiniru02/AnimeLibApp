@@ -9,7 +9,7 @@ enum SkipInfo {
         let failed: Bool = if case .failed = m.skipStatus { true } else { false }
         if m.skips.isEmpty { return failed ? "Поиск не удался" : "Не найдены" }
         if m.skipStatus == .site { return "С сайта" }
-        return failed ? "Готово, звук не прочитался" : "Готово"
+        return failed ? "Найдены, звук не прочитался" : "Найдены"
     }
 
     /// The reason the search found nothing or failed, if there is one.
@@ -86,6 +86,11 @@ struct SkipsPreview: View {
 /// by itself or offered by a button.
 struct SkipsList: View {
     let model: PlayerModel
+
+    /// The sheet's height: the bar, the state, a row per mark and the note.
+    static func height(marks: Int) -> CGFloat {
+        CGFloat(190 + (marks > 0 ? 70 + 66 * marks : 0))
+    }
     @Environment(\.dismiss) private var dismiss
     /// Set when it is shown in the iPad's column instead of a sheet.
     var onClose: (() -> Void)?

@@ -76,7 +76,7 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showSkips) {
             SkipsList(model: model)
                 // As tall as the list needs, no taller.
-                .presentationDetents([.medium])
+                .presentationDetents([.height(SkipsList.height(marks: model.skips.count))])
                 .solidSheet()
         }
         .sheet(isPresented: $showSeasons) {
