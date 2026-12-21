@@ -105,6 +105,7 @@ struct RootView: View {
                 Task { await ProgressSync.shared.pull(returning: true) }
                 BackupManager.shared.autoBackupIfDue()
                 DownloadManager.shared.removeWatched()
+                DownloadManager.shared.findMissingSkips()
                 PiPManager.shared.endOnReturn()
                 NowPlaying.shared.model?.returnedToApp()
                 SiteSync.shared.flushQueue()

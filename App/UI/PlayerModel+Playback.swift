@@ -255,7 +255,8 @@ extension PlayerModel {
             }
             // What the sound found for this dub, often while the previous episode ran.
             let heard = await SkipDetector.shared.cached(episode: episode.id, translation: t) ?? []
-            marks = combine(marks + heard + (found ?? [])).filter { $0.atStart && byItself($0) }
+            let saved = await MainActor.run { DownloadManager.shared.skips(episode.id, t) } ?? []
+            marks = combine(marks + heard + saved + (found ?? [])).filter { $0.atStart && byItself($0) }
         }
         var spot = 0.0
         var used: [SkipSegment] = []
@@ -382,6 +383,13 @@ extension PlayerModel {
                 anime: titleAnime, episode: ep, target: t, kodikCandidates: kodiks, duration: self.duration
             )
             guard token == self.loadToken, self.current?.id == t.id else { return }
+            // Offline: what was found when the episode was saved.
+            if apiMarks.isEmpty, let saved = DownloadManager.shared.skips(ep.id, t), !saved.isEmpty {
+                log("Метки скачанной серии: \(SkipDetector.describe(saved))")
+                self.applySkips(saved, problem: nil, site: site, token: token, translation: t)
+                if !Prefs.detectSkips { return }
+                apiMarks = saved
+            }
 
             // Fill any still-missing parts from other translations' site timecodes (subs first).
             for s in otherMarks {

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Observation
 import UIKit
@@ -25,6 +26,8 @@ struct DownloadItem: Codable, Identifiable, Hashable {
     var urls: [URL]
     var urlIndex = 0
     let added: Date
+    /// Skip marks found once it was saved, for watching offline.
+    var skips: [SkipSegment]?
 
     var fraction: Double { total > 0 ? min(Double(received) / Double(total), 1) : 0 }
     var isActive: Bool { state == .waiting || state == .downloading }
@@ -721,6 +724,47 @@ final class DownloadManager {
         save()
         log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))\(secs)")
         pump()
+        findSkips(id)
+    }
+
+    /// The skip marks of a saved episode in this dub, for watching offline.
+    func skips(_ episodeId: Int, _ t: Translation) -> [SkipSegment]? {
+        guard let i = items[episodeId], i.state == .done,
+              i.translation.teamId == t.teamId, i.translation.typeId == t.typeId else { return nil }
+        return i.skips
+    }
+
+    /// Saved episodes whose marks weren't looked for yet (saved before 2.54.4,
+    /// or the app was closed meanwhile).
+    func findMissingSkips() {
+        for (id, i) in items where i.state == .done && i.skips == nil && !lookingForSkips.contains(id) { findSkips(id) }
+    }
+
+    @ObservationIgnored private var lookingForSkips: Set<Int> = []
+
+    /// Marks for a saved episode: the bases now, while there is internet,
+    /// and the sound from the file itself when «Искать опенинги по звуку» is on.
+    private func findSkips(_ id: Int) {
+        guard let i = items[id], i.translation.isNative, let file = fileURL(i) else { return }
+        lookingForSkips.insert(id)
+        let episodes = titles[i.anime.slug]?.episodes ?? []
+        Task {
+            defer { lookingForSkips.remove(id) }
+            let duration = (try? await AVURLAsset(url: file).load(.duration).seconds) ?? 0
+            let kodiks = (try? await API.shared.episode(id))?.translations.filter(\.isKodik) ?? []
+            var marks = await OpenSkips.shared.segments(anime: i.anime, episode: i.episode, target: i.translation,
+                                                        kodikCandidates: kodiks, duration: duration)
+            if Prefs.detectSkips, episodes.count > 1,
+               let heard = await SkipDetector.shared.segments(slug: i.anime.slug, anime: i.anime, episodes: episodes,
+                                                              episode: i.episode, translation: i.translation, durationHint: duration) {
+                marks = PlayerModel.combine(marks + heard)
+            }
+            guard var x = items[id], x.state == .done else { return }
+            x.skips = marks
+            items[id] = x
+            save()
+            log("Скачанная серия \(i.episode.number): метки для просмотра без сети — \(marks.isEmpty ? "нет" : SkipDetector.describe(marks))")
+        }
     }
 
     /// The system brought the rest of the file.
