@@ -43,9 +43,12 @@ struct EpisodePickerSheet: View {
         let p = store.progress[ep.id]
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(ep.title)
-                    .font(.body.weight(ep == model.episode ? .semibold : .regular))
-                    .foregroundStyle(ep == model.episode ? Color.accentColor : .primary)
+                HStack(spacing: 6) {
+                    Text(ep.title)
+                        .font(.body.weight(ep == model.episode ? .semibold : .regular))
+                        .foregroundStyle(ep == model.episode ? Color.accentColor : .primary)
+                    if Fillers.shared.isFiller(ep, slug: model.anime.slug) { FillerBadge() }
+                }
                 if let name = ep.shownName(in: model.anime.slug), !name.isEmpty {
                     Text(name)
                         .font(.footnote)

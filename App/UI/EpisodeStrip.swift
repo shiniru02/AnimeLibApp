@@ -102,9 +102,12 @@ struct EpisodeStrip: View {
         let watched = sync.isWatched(ep, line: watchLine)
         return VStack(alignment: .leading, spacing: 6) {
             thumb(ep, isCurrent: isCurrent, watched: watched, width: 252)
-            Text(ep.title)
-                .font(.cardTitle)
-                .lineLimit(1)
+            HStack(spacing: 6) {
+                Text(ep.title)
+                    .font(.cardTitle)
+                    .lineLimit(1)
+                if Fillers.shared.isFiller(ep, slug: model.anime.slug) { FillerBadge() }
+            }
             Text(status(ep, isCurrent: isCurrent, watched: watched))
                 .font(.meta)
                 .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
@@ -121,9 +124,12 @@ struct EpisodeStrip: View {
         return HStack(alignment: .top, spacing: 12) {
             thumb(ep, isCurrent: isCurrent, watched: watched, width: 168)
             VStack(alignment: .leading, spacing: 4) {
-                Text(ep.title)
-                    .font(.cardTitle)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(ep.title)
+                        .font(.cardTitle)
+                        .lineLimit(1)
+                    if Fillers.shared.isFiller(ep, slug: model.anime.slug) { FillerBadge() }
+                }
                 // There is room here for the name as well as the state.
                 let name = ep.shownName(in: model.anime.slug) ?? ""
                 let state = status(ep, isCurrent: isCurrent, watched: watched)

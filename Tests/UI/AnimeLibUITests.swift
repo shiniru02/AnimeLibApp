@@ -271,6 +271,23 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("skips-list")
     }
 
+    /// A filler episode is marked on the title's page and in the player's
+    /// row; the others carry nothing. (The test title's 2nd one is filler.)
+    func testFillerIsMarked() throws {
+        try openTitle()
+        let mark = app.staticTexts.matching(identifier: "episode.filler")
+        XCTAssertTrue(mark.firstMatch.waitForExistence(timeout: 10), "the filler is marked on the title's page")
+        XCTAssertEqual(mark.count, 1, "only the filler one")
+        attachScreenshot("filler-title")
+        let row = app.buttons.matching(identifier: "episode.row").firstMatch
+        XCTAssertTrue(waitHittable(row), "the first episode can be pressed")
+        row.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player screen is shown")
+        XCTAssertTrue(wait({ mark.allElementsBoundByIndex.contains { $0.isHittable } }, timeout: 10),
+                      "marked in the player's row too")
+        attachScreenshot("filler-player")
+    }
+
     /// With the buttons hidden, the line under the video goes along with the
     /// turn into full screen and back, as it does with the buttons shown.
     func testLineFollowsFullScreenWithButtonsHidden() throws {

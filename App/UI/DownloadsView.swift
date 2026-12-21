@@ -55,6 +55,8 @@ struct DownloadsView: View {
                             } header: {
                                 header(g)
                             }
+                            // Saved for offline; looked up again once a week.
+                            .task(id: g.id) { await Fillers.shared.load(g.anime) }
                         }
                         Section {
                         } footer: {
@@ -123,9 +125,12 @@ struct DownloadsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                 // The number, the episode's name, then the voice, quality and size.
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.episode.title)
-                        .font(.cardTitle)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(item.episode.title)
+                            .font(.cardTitle)
+                            .lineLimit(1)
+                        if Fillers.shared.isFiller(item.episode, slug: item.anime.slug) { FillerBadge() }
+                    }
                     if let name = item.episode.shownName(in: item.anime.slug) {
                         Text(name)
                             .font(.meta)

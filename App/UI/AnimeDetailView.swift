@@ -103,6 +103,7 @@ struct AnimeDetailView: View {
             if details == nil { await load() }
         }
         // For the «Перенести в «Просмотрено»» button.
+        .task { await Fillers.shared.load(anime) }
         .task { if ListFolders.cached.isEmpty, Auth.shared.isLoggedIn { _ = await ListFolders.load() } }
         .sheet(isPresented: $showSeasons) {
             SeasonsList(items: related, onOpen: { TabRouter.shared.open($0) }).solidSheet()
@@ -1045,9 +1046,12 @@ struct EpisodeRow: View {
                 }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(episode.title)
-                    .font(.cardTitle)
-                    .foregroundStyle(watched ? .secondary : .primary)
+                HStack(spacing: 6) {
+                    Text(episode.title)
+                        .font(.cardTitle)
+                        .foregroundStyle(watched ? .secondary : .primary)
+                    if Fillers.shared.isFiller(episode, slug: animeSlug) { FillerBadge() }
+                }
                 let sub = [season.map { "Сезон \($0)" }, episode.shownName(in: animeSlug)].compactMap { $0 }.joined(separator: " · ")
                 if !sub.isEmpty {
                     Text(sub)

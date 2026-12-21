@@ -62,6 +62,7 @@ struct PlayerScreen: View {
         .persistentSystemOverlays(landscape ? .hidden : .automatic)
         .task { await model.start() }
         .task { await loadRelated() }
+        .task { await Fillers.shared.load(model.anime) }
         .onAppear { nowPlaying.screenUp = true; model.screenAppeared() }
         .onDisappear { nowPlaying.screenUp = false }
         .sheet(isPresented: $showLogin, onDismiss: {
