@@ -127,7 +127,9 @@ struct PlayerControls: View {
                     .onTapGesture(count: 2, coordinateSpace: .local) { p in
                         doubleTap(forward: p.x > g.size.width / 2)
                     }
-                    .onTapGesture { toggle() }
+                    // At the touch, without waiting to see if a second tap
+                    // comes: a double tap turns them twice, so they stay as they were.
+                    .simultaneousGesture(TapGesture().onEnded { toggle() })
                     .gesture(HoldToSeek { phase, x in fineSeek(phase, x: x, width: g.size.width) })
             }
 

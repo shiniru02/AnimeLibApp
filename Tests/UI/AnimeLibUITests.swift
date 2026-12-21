@@ -411,6 +411,35 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertGreaterThan(wide.width, wide.height + 8, "«1,5×» has room at its sides")
     }
 
+    /// A tap on the video shows the buttons, and a double tap still goes
+    /// 10 s ahead and leaves them hidden. (How fast they show is measured in
+    /// the app: the test's own waits are longer than the tap delay.)
+    func testTapShowsButtonsDoubleTapSeeks() throws {
+        try openPlayer()
+        let play = app.buttons["player.playPause"].firstMatch
+        XCTAssertTrue(wait({ self.showControls(play) }, timeout: 30), "the video plays")
+        for _ in 0..<2 {
+            XCTAssertTrue(wait({ !play.exists }, timeout: 10), "the buttons hide by themselves")
+            playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.12)).tap()
+            XCTAssertTrue(play.waitForExistence(timeout: 2), "a tap shows them")
+        }
+        attachScreenshot("buttons-on-tap")
+        // Paused, the buttons stay and the time stands still.
+        play.tap()
+        let time = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch
+        XCTAssertTrue(time.waitForExistence(timeout: 3), "the time is shown")
+        let before = try XCTUnwrap(seconds(time))
+        playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).doubleTap()
+        XCTAssertTrue(wait({ (self.seconds(time) ?? 0) >= before + 9 }, timeout: 3), "the double tap went 10 s ahead")
+        XCTAssertTrue(play.exists, "and left the buttons as they were")
+    }
+
+    /// The player's time label as seconds: «1:05 / 24:00» is 65.
+    private func seconds(_ label: XCUIElement) -> Int? {
+        guard label.exists, let now = label.label.components(separatedBy: " / ").first else { return nil }
+        return now.split(separator: ":").reduce(0) { $0 * 60 + (Int($1) ?? 0) }
+    }
+
     /// Full screen and back by the button; an iPad held sideways too.
     func testFullScreenButton() throws {
         try openPlayer()
