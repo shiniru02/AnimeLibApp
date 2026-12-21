@@ -723,7 +723,9 @@ final class AnimeLibUITests: XCTestCase {
         // The simulator's own Drive folder stays out: marks written there by
         // an earlier run would delete the saved episodes before the test.
         let sync = arguments.contains("-syncEnabled") ? [] : ["-syncEnabled", "<false/>"]
-        app.launchArguments = ["-UITestFixtures", "-deleteWatchedDownloads", "YES", "-autoNext", "YES"] + sync + arguments
+        // Half an hour in the app, a few seconds here.
+        let delay = arguments.contains("-UITestDeleteDelay") ? [] : ["-UITestDeleteDelay", "3"]
+        app.launchArguments = ["-UITestFixtures", "-deleteWatchedDownloads", "YES", "-autoNext", "YES"] + sync + delay + arguments
         app.launch()
         let tab = app.buttons["tab.downloads"]
         XCTAssertTrue(waitHittable(tab, timeout: 20), "the tab can be pressed")
@@ -750,6 +752,28 @@ final class AnimeLibUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.maxX - 22, dy: window.minY + 22)).tap()
         XCTAssertTrue(second.waitForNonExistence(timeout: 10), "gone with the player closed")
         attachScreenshot("closed")
+    }
+
+    /// Watched, the file waits its time; the mark taken off before that,
+    /// it stays.
+    func testWatchedDownloadWaitsAndStaysWhenUnmarked() throws {
+        openDownloads(["-UITestSaved", "YES", "-UITestDeleteDelay", "25"])
+        let first = app.buttons[saved[0]]
+        XCTAssertTrue(waitHittable(first), "the saved episode is there")
+        first.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player screen is shown")
+        let unmark = app.buttons["Просмотрено, снять отметку"]
+        XCTAssertTrue(unmark.waitForExistence(timeout: 30), "it counts as watched")
+        unmark.tap()
+        XCTAssertTrue(app.buttons["Отметить просмотренной"].waitForExistence(timeout: 5), "the mark is off")
+        shrink()
+        let window = app.descendants(matching: .any)["player.mini"]
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "the small window is there")
+        let f = window.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.maxX - 22, dy: f.minY + 22)).tap()
+        Thread.sleep(forTimeInterval: 30)
+        XCTAssertTrue(first.exists, "unmarked in time, the file stays")
+        attachScreenshot("kept")
     }
 
     /// The app is closed for good in the ending: the file goes at the next start.

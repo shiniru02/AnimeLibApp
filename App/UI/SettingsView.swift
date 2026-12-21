@@ -75,7 +75,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Скачанное")
                 } footer: {
-                    Text("Открытая серия удалится, когда вы её закроете.")
+                    Text("Через 30 минут после просмотра.")
                 }
 
                 Section {

@@ -68,6 +68,18 @@ final class DownloadManager {
     /// Kodik episodes a new address is being asked for, and when each was
     /// last given one: a file refused right after that has failed.
     @ObservationIgnored private var renewing: Set<Int> = []
+    /// When each download became watched: its file goes half an hour later
+    /// (kept across launches; unmarked in time, it stays).
+    @ObservationIgnored private var watchedAt: [Int: Date] = {
+        let raw = UserDefaults.standard.dictionary(forKey: "downloadWatchedAt") as? [String: Double] ?? [:]
+        return Dictionary(uniqueKeysWithValues: raw.compactMap { k, v in Int(k).map { ($0, Date(timeIntervalSince1970: v)) } })
+    }()
+    @ObservationIgnored private var deleteTimer: Task<Void, Never>?
+    /// Half an hour; UI tests set seconds with «-UITestDeleteDelay».
+    nonisolated static var deleteDelay: TimeInterval {
+        let test = UserDefaults.standard.double(forKey: "UITestDeleteDelay")
+        return test > 0 ? test : 30 * 60
+    }
     @ObservationIgnored private var renewedAt: [Int: Date] = [:]
     /// Given by iOS when it woke the app for finished downloads; called once
     /// everything is saved, so iOS can put the app back to sleep.
@@ -267,19 +279,59 @@ final class DownloadManager {
         pump()
     }
 
-    /// «Удалять просмотренные»: a watched episode's file goes; while it
-    /// plays, only once the player moves on (see removeWatched).
+    /// «Удалять просмотренные»: a watched episode's file goes half an hour
+    /// after it became watched, and not while it plays.
     func watched(_ id: Int) {
-        guard Prefs.deleteWatchedDownloads, let i = items[id], i.state == .done,
-              NowPlaying.shared.model?.episode.id != id else { return }
-        log("Серия \(i.episode.number) «\(i.anime.title)» просмотрена — удаляю скачанный файл")
-        delete(id)
+        guard Prefs.deleteWatchedDownloads, let i = items[id], i.state == .done else { return }
+        if watchedAt[id] == nil {
+            watchedAt[id] = Date()
+            saveWatchedAt()
+            log("Серия \(i.episode.number) «\(i.anime.title)» просмотрена — файл удалится через 30 мин")
+        }
+        removeWatched()
     }
 
-    /// Every watched download, when the setting is on.
+    /// Every watched download whose half hour is up, when the setting is on;
+    /// the next one is waited for.
     func removeWatched() {
+        deleteTimer?.cancel()
+        deleteTimer = nil
         guard Prefs.deleteWatchedDownloads else { return }
-        for id in Array(items.keys) where Store.shared.progress[id]?.watched == true { watched(id) }
+        let now = Date()
+        var next: Date?
+        var changed = false
+        for (id, i) in items where i.state == .done {
+            guard Store.shared.progress[id]?.watched == true else {
+                // The mark was taken off in time: the file stays.
+                if watchedAt.removeValue(forKey: id) != nil { changed = true }
+                continue
+            }
+            let at = watchedAt[id] ?? now
+            if watchedAt[id] == nil { watchedAt[id] = at; changed = true }
+            let due = at.addingTimeInterval(Self.deleteDelay)
+            if due <= now, NowPlaying.shared.model?.episode.id != id {
+                log("Серия \(i.episode.number) «\(i.anime.title)» просмотрена полчаса назад — удаляю скачанный файл")
+                watchedAt[id] = nil
+                changed = true
+                delete(id)
+            } else {
+                next = min(next ?? due, max(due, now.addingTimeInterval(1)))
+            }
+        }
+        for id in watchedAt.keys where items[id] == nil { watchedAt[id] = nil; changed = true }
+        if changed { saveWatchedAt() }
+        if let next {
+            deleteTimer = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(next.timeIntervalSinceNow))
+                guard !Task.isCancelled else { return }
+                self?.removeWatched()
+            }
+        }
+    }
+
+    private func saveWatchedAt() {
+        UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: watchedAt.map { (String($0.key), $0.value.timeIntervalSince1970) }),
+                                  forKey: "downloadWatchedAt")
     }
 
     func deleteAll() {
