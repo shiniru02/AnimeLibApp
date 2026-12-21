@@ -49,6 +49,7 @@ enum Prefs {
         static let autoNext = "autoNext"
         static let pip = "pip"
         static let skipEnding = "skipEnding"
+        static let skipRecap = "skipRecap"
         static let detectSkips = "detectSkips"
         static let detectSkipsCellular = "detectSkipsCellular"
         static let startTab = "startTab"
@@ -101,6 +102,7 @@ enum Prefs {
 
     static var skipOpening: Bool { UserDefaults.standard.object(forKey: Key.skipOpening) as? Bool ?? true }
     static var skipEnding: Bool { UserDefaults.standard.bool(forKey: Key.skipEnding) }
+    static var skipRecap: Bool { UserDefaults.standard.bool(forKey: Key.skipRecap) }
     /// Openings and endings found by sound (optional fallback, off by default in favour of fast API timestamps).
     static var detectSkips: Bool { UserDefaults.standard.bool(forKey: Key.detectSkips) }
     /// The same over mobile data (it reads a few minutes of sound per episode).

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
     @AppStorage(Prefs.Key.skipEnding) private var skipEnding = false
+    @AppStorage(Prefs.Key.skipRecap) private var skipRecap = false
     @AppStorage(Prefs.Key.detectSkips) private var detectSkips = false
     @AppStorage(Prefs.Key.detectSkipsCellular) private var detectSkipsCellular = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
@@ -57,6 +58,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Сразу пропускать опенинг", isOn: $skipOpening)
                     Toggle("Сразу пропускать эндинг", isOn: $skipEnding)
+                    Toggle("Сразу пропускать пересказ", isOn: $skipRecap)
                     Toggle("Искать опенинги по звуку", isOn: $detectSkips)
                     if detectSkips {
                         Toggle("И через мобильный интернет", isOn: $detectSkipsCellular)
@@ -64,7 +66,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Пропуски")
                 } footer: {
-                    Text("По звуку ищутся только те, которых нет в базах.")
+                    Text("Сами пропускаются только метки вашей озвучки. Метки других релизов — кнопкой.")
                 }
 
                 Section {

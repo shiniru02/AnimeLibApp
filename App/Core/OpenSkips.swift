@@ -36,9 +36,12 @@ actor OpenSkips {
         if let hit = episodeCache[cacheKey] { return hit }
 
         // 1. Kodik embed pages (fastest & exact for Russian dubs and fresh ongoings).
+        // Only this dub's own marks end the search: another release's are
+        // hints, the open APIs may know more (a recap).
+        var fromKodik: [SkipSegment] = []
         if !kodikCandidates.isEmpty {
-            let fromKodik = await fetchKodik(episodeId: episode.id, target: target, candidates: kodikCandidates, duration: duration)
-            if !fromKodik.isEmpty {
+            fromKodik = await fetchKodik(episodeId: episode.id, target: target, candidates: kodikCandidates, duration: duration)
+            if fromKodik.contains(where: { !$0.isHint }) {
                 episodeCache[cacheKey] = fromKodik
                 return fromKodik
             }
@@ -57,19 +60,32 @@ actor OpenSkips {
         let fromLibria = await libriaTask
         let fromAnimeSkip = await animeSkipTask
 
-        var combined: [SkipSegment] = fromAniSkip
-        for list in [fromLibria, fromAnimeSkip] {
+        let merged = Self.pick([fromAniSkip, fromKodik, fromLibria, fromAnimeSkip])
+        episodeCache[cacheKey] = merged
+        return merged
+    }
+
+    /// One mark of each kind from lists in order of trust. Where they
+    /// disagree about the opening, the one that ends where a recap begins
+    /// wins: two sources agree on that border.
+    nonisolated static func pick(_ lists: [[SkipSegment]]) -> [SkipSegment] {
+        var combined: [SkipSegment] = []
+        for list in lists {
             for seg in list {
                 let hasKind = combined.contains { $0.kind == seg.kind }
                 let overlaps = combined.contains { min($0.to, seg.to) - max($0.from, seg.from) > 5 }
-                if !hasKind && !overlaps {
-                    combined.append(seg)
-                }
+                if !hasKind && !overlaps { combined.append(seg) }
             }
         }
-        let merged = SkipDetector.merge(combined)
-        episodeCache[cacheKey] = merged
-        return merged
+        if let recap = combined.first(where: { $0.kind == .recap }) {
+            let fits = lists.joined().filter { $0.kind == .opening && abs($0.to - recap.from) <= 10 }
+            if let best = fits.max(by: { $0.to - $0.from < $1.to - $1.from }),
+               !combined.contains(where: { $0 == best }) {
+                combined.removeAll { $0.kind == .opening }
+                combined.append(best)
+            }
+        }
+        return SkipDetector.merge(combined)
     }
 
     // MARK: - 0. Kodik page timestamps
@@ -95,7 +111,9 @@ actor OpenSkips {
             guard let (data, resp) = try? await URLSession.shared.data(for: req),
                   let http = resp as? HTTPURLResponse, http.statusCode == 200 else { continue }
             let html = String(decoding: data, as: UTF8.self)
-            let segs = Self.parseKodikHTML(html, duration: duration)
+            // Another dub's or the subtitles' cut may differ from this one.
+            let same = target.map { t in (t.teamId != nil && k.teamId == t.teamId) || k.team.lowercased() == t.team.lowercased() } ?? false
+            let segs = Self.parseKodikHTML(html, duration: duration).map { same ? $0 : $0.asHint }
             if !segs.isEmpty {
                 kodikCache[key] = segs
                 log("Kodik метки (\(k.team)): \(SkipDetector.describe(segs))")
@@ -182,14 +200,14 @@ actor OpenSkips {
             let kind: SkipSegment.Kind
             switch type {
             case "op", "mixed-op": kind = .opening
-            case "recap": kind = .intro
+            case "recap": kind = .recap
             case "ed": kind = .ending
             default: continue
             }
             let adjFrom = max(0, from + offset)
             let adjTo = duration > 0 ? min(duration, to + offset) : (to + offset)
             guard adjTo > adjFrom + 5 else { continue }
-            let seg = SkipSegment(kind: kind, from: adjFrom, to: adjTo)
+            let seg = SkipSegment(kind: kind, from: adjFrom, to: adjTo, hint: true)
             let overlaps = out.contains { min($0.to, seg.to) - max($0.from, seg.from) > 5 }
             if !overlaps { out.append(seg) }
         }
@@ -213,12 +231,12 @@ actor OpenSkips {
         if let op = ep.op, op.1 > op.0 + 5 {
             let from = max(0, op.0 + offset)
             let to = duration > 0 ? min(duration, op.1 + offset) : (op.1 + offset)
-            if to > from + 5 { out.append(SkipSegment(kind: .opening, from: from, to: to)) }
+            if to > from + 5 { out.append(SkipSegment(kind: .opening, from: from, to: to, hint: true)) }
         }
         if let ed = ep.ed, ed.1 > ed.0 + 5 {
             let from = max(0, ed.0 + offset)
             let to = duration > 0 ? min(duration, ed.1 + offset) : (ed.1 + offset)
-            if to > from + 5 { out.append(SkipSegment(kind: .ending, from: from, to: to)) }
+            if to > from + 5 { out.append(SkipSegment(kind: .ending, from: from, to: to, hint: true)) }
         }
         if !out.isEmpty {
             log("AniLibria API: серия \(epNum) → \(SkipDetector.describe(out))")
@@ -309,7 +327,7 @@ actor OpenSkips {
         let adjusted = list.compactMap { s -> SkipSegment? in
             let from = max(0, s.from + offset)
             let to = duration > 0 ? min(duration, s.to + offset) : (s.to + offset)
-            return to > from + 5 ? SkipSegment(kind: s.kind, from: from, to: to) : nil
+            return to > from + 5 ? SkipSegment(kind: s.kind, from: from, to: to, hint: true) : nil
         }
         if !adjusted.isEmpty {
             log("Anime-Skip: серия \(epNum) → \(SkipDetector.describe(adjusted))")
@@ -360,12 +378,12 @@ actor OpenSkips {
                 } else if lower.contains("credits") || lower.contains("outro") {
                     kind = .ending
                 } else if lower.contains("recap") {
-                    kind = .intro
+                    kind = .recap
                 } else {
                     kind = nil
                 }
                 if let kind {
-                    segs.append(SkipSegment(kind: kind, from: cur.at, to: nextAt))
+                    segs.append(SkipSegment(kind: kind, from: cur.at, to: nextAt, hint: true))
                 }
             }
             if !segs.isEmpty { map[num] = SkipDetector.merge(segs) }

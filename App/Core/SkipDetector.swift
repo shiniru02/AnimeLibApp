@@ -12,21 +12,30 @@ struct SkipSegment: Codable, Hashable {
         case ending
         /// The dub studio's short splash at the very end.
         case outro
+        /// «Previously on»: marked by AniSkip and Anime-Skip only.
+        case recap
     }
 
     let kind: Kind
     let from: Double
     let to: Double
+    /// Taken from another release (Kodik of another dub, AniSkip and the
+    /// like): it may be cut differently, so it is only offered by a button.
+    var hint: Bool? = nil
+
+    var isHint: Bool { hint == true }
+    var asHint: SkipSegment { SkipSegment(kind: kind, from: from, to: to, hint: true) }
 
     var title: String {
         switch kind {
         case .intro, .outro: return "Пропустить заставку"
         case .opening: return "Пропустить опенинг"
         case .ending: return "Пропустить эндинг"
+        case .recap: return "Пропустить пересказ"
         }
     }
 
-    var atStart: Bool { kind == .intro || kind == .opening }
+    var atStart: Bool { kind == .intro || kind == .opening || kind == .recap }
 }
 
 /// Finds openings, endings and the dub studios' splashes by sound: the same
@@ -280,8 +289,9 @@ actor SkipDetector {
             case .opening: name = "опенинг"
             case .ending: name = "эндинг"
             case .outro: name = "заставка в конце"
+            case .recap: name = "пересказ"
             }
-            return "\(name) \(Timecode.display(s.from))–\(Timecode.display(s.to))"
+            return "\(name) \(Timecode.display(s.from))–\(Timecode.display(s.to))\(s.isHint ? " (подсказка)" : "")"
         }.joined(separator: ", ")
     }
 
@@ -961,12 +971,14 @@ actor SkipDetector {
         let sorted = list.sorted { $0.from < $1.from }
         var out: [SkipSegment] = []
         for s in sorted {
-            if let last = out.last, s.from - last.to <= 3 {
+            // A recap stays apart from what is next to it: it has its own switch.
+            if let last = out.last, s.from - last.to <= 3, (last.kind == .recap) == (s.kind == .recap) {
                 let kind: SkipSegment.Kind
                 if last.kind == .opening || s.kind == .opening { kind = .opening }
                 else if last.kind == .ending || s.kind == .ending { kind = .ending }
                 else { kind = last.kind }
-                out[out.count - 1] = SkipSegment(kind: kind, from: last.from, to: max(last.to, s.to))
+                out[out.count - 1] = SkipSegment(kind: kind, from: last.from, to: max(last.to, s.to),
+                                                 hint: last.isHint && s.isHint ? true : nil)
             } else {
                 out.append(s)
             }

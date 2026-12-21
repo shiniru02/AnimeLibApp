@@ -59,6 +59,7 @@ final class BackupManager {
         Prefs.Key.quality,
         Prefs.Key.skipOpening,
         Prefs.Key.skipEnding,
+        Prefs.Key.skipRecap,
         Prefs.Key.detectSkips,
         Prefs.Key.detectSkipsCellular,
         Prefs.Key.autoNext,

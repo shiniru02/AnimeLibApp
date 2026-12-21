@@ -248,12 +248,14 @@ extension PlayerModel {
                            kodiks: [Translation]) async -> (spot: Double, skipped: [SkipSegment])? {
         guard Prefs.skipOpening, t.isNative else { return nil }
         var marks = siteSkips(t).filter(\.atStart)
-        if marks.isEmpty {
+        if !marks.contains(where: { $0.from <= 2 }) {
             // Usually known already (asked while the previous episode ran).
             let found = await withTimeout(0.4) {
                 await OpenSkips.shared.segments(anime: anime, episode: episode, target: t, kodikCandidates: kodiks)
             }
-            marks = (found ?? []).filter(\.atStart)
+            // What the sound found for this dub, often while the previous episode ran.
+            let heard = await SkipDetector.shared.cached(episode: episode.id, translation: t) ?? []
+            marks = combine(marks + heard + (found ?? [])).filter { $0.atStart && byItself($0) }
         }
         var spot = 0.0
         var used: [SkipSegment] = []
@@ -278,8 +280,37 @@ extension PlayerModel {
     }
 
     /// Skipped without asking, by the settings.
-    func skipsByItself(_ s: SkipSegment) -> Bool {
-        s.atStart ? Prefs.skipOpening : Prefs.skipEnding
+    func skipsByItself(_ s: SkipSegment) -> Bool { Self.byItself(s) }
+
+    nonisolated static func byItself(_ s: SkipSegment) -> Bool {
+        // A mark of another release is only offered: it may be cut otherwise.
+        if s.isHint { return false }
+        switch s.kind {
+        case .recap: return Prefs.skipRecap
+        case .intro, .opening: return Prefs.skipOpening
+        case .ending, .outro: return Prefs.skipEnding
+        }
+    }
+
+    /// One list from the marks of every source. What this dub's sound found
+    /// is exact about where the shared part is, a recap marked elsewhere
+    /// tells where in it the opening ends; a hint under an exact mark goes.
+    nonisolated static func combine(_ list: [SkipSegment]) -> [SkipSegment] {
+        var sure = list.filter { !$0.isHint }
+        let hints = list.filter(\.isHint)
+        for r in hints where r.kind == .recap {
+            guard let i = sure.firstIndex(where: { ($0.kind == .opening || $0.kind == .intro)
+                && r.from > $0.from + 20 && r.from < $0.to - 5 }) else { continue }
+            let o = sure[i]
+            sure[i] = SkipSegment(kind: o.kind, from: o.from, to: r.from)
+            sure.append(SkipSegment(kind: .recap, from: r.from, to: max(o.to, r.to)))
+        }
+        let kept = hints.filter { h in
+            !sure.contains { min($0.to, h.to) - max($0.from, h.from) > 2 }
+        }
+        var out: [SkipSegment] = []
+        for h in kept where !out.contains(where: { min($0.to, h.to) - max($0.from, h.from) > 2 }) { out.append(h) }
+        return (sure + out).sorted { $0.from < $1.from }
     }
 
     private static func siteSkips(_ t: Translation) -> [SkipSegment] {
@@ -297,11 +328,14 @@ extension PlayerModel {
             skipStatus = .failed(problem ?? "звук не прочитался")
             return
         }
-        let hasStart = site.contains { $0.atStart }
         let hasEnd = site.contains { !$0.atStart }
-        let extra = found.filter { $0.atStart ? !hasStart : !hasEnd }
+        // At the start, anything that doesn't cover the site's own marks
+        // (an opening before the title card the site marks).
+        let extra = found.filter { s in
+            s.atStart ? !site.contains { $0.atStart && min($0.to, s.to) - max($0.from, s.from) > 5 } : !hasEnd
+        }
         if !extra.isEmpty {
-            skips = (site + extra).sorted { $0.from < $1.from }
+            skips = Self.combine(site + extra)
             if let at = settledAt, Date().timeIntervalSince(at) > 4 { warmSkipTargets() }
         }
         skipStatus = extra.isEmpty && site.isEmpty ? .nothing(problem ?? "общего звука с соседними сериями нет") : .found
@@ -315,7 +349,7 @@ extension PlayerModel {
         var out: [SkipSegment] = []
         for tr in others {
             for s in Self.siteSkips(tr) where !out.contains(where: { $0.atStart == s.atStart }) {
-                out.append(s)
+                out.append(s.asHint)
             }
             if out.contains(where: { $0.atStart }) && out.contains(where: { !$0.atStart }) { break }
         }
@@ -328,6 +362,7 @@ extension PlayerModel {
     func findSkips(_ t: Translation) {
         let site = Self.siteSkips(t)
         skips = site
+        if !site.isEmpty { log("Метки сайта (\(t.team)): \(SkipDetector.describe(site))") }
         let hasStart = site.contains { $0.atStart }
         let hasEnd = site.contains { !$0.atStart }
         guard t.isNative else { skipStatus = .none; return }
@@ -357,8 +392,8 @@ extension PlayerModel {
                 self.applySkips(apiMarks, problem: nil, site: site, token: token, translation: t)
             }
 
-            let curHasStart = self.skips.contains { $0.atStart }
-            let curHasEnd = self.skips.contains { !$0.atStart }
+            let curHasStart = self.skips.contains { $0.atStart && !$0.isHint }
+            let curHasEnd = self.skips.contains { !$0.atStart && !$0.isHint }
             if curHasStart && curHasEnd { return }
 
             guard Prefs.detectSkips else {

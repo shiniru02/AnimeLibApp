@@ -635,6 +635,7 @@ struct PlayerScrubber: View {
         case .intro, .outro: return Color(red: 0.74, green: 0.70, blue: 0.86)
         case .opening: return Color(red: 0.85, green: 0.55, blue: 0.85)
         case .ending: return Color(red: 0.50, green: 0.62, blue: 0.95)
+        case .recap: return Color(red: 0.94, green: 0.62, blue: 0.30)
         }
     }
 
@@ -648,6 +649,7 @@ struct PlayerScrubber: View {
         case .intro, .outro: return "Заставка"
         case .opening: return "Опенинг"
         case .ending: return "Эндинг"
+        case .recap: return "Пересказ"
         }
     }
 
@@ -666,6 +668,8 @@ struct PlayerScrubber: View {
                     ForEach(model.skips, id: \.self) { s in
                         Rectangle()
                             .fill(Self.color(s.kind))
+                            // Pale: a mark of another release, only offered.
+                            .opacity(s.isHint ? 0.45 : 1)
                             .frame(width: max(2, w * CGFloat((s.to - s.from) / length)))
                             .offset(x: w * CGFloat(max(0, s.from) / length))
                     }

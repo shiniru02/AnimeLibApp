@@ -1,0 +1,89 @@
+import XCTest
+@testable import AnimeLib
+
+/// Marks of every source in one list: what is skipped by itself and what
+/// is only offered, on One Piece 772 in the Shachiburi dub.
+final class SkipCombineTests: XCTestCase {
+    private let keys = [Prefs.Key.skipOpening, Prefs.Key.skipEnding, Prefs.Key.skipRecap]
+    private var saved: [String: Any] = [:]
+
+    override func setUp() {
+        for k in keys { saved[k] = UserDefaults.standard.object(forKey: k) }
+    }
+
+    override func tearDown() {
+        for k in keys { UserDefaults.standard.set(saved[k], forKey: k) }
+    }
+
+    private func seg(_ kind: SkipSegment.Kind, _ from: Double, _ to: Double, hint: Bool = false) -> SkipSegment {
+        SkipSegment(kind: kind, from: from, to: to, hint: hint ? true : nil)
+    }
+
+    /// The sound of this dub found 0:00–3:56 shared with 771 and 773;
+    /// AniSkip says the recap starts at 2:47; Kodik's subtitles marked
+    /// only 0:00–1:02. The opening ends where the recap starts.
+    func testSoundSplitByRecap() {
+        let list = PlayerModel.combine([
+            seg(.opening, 0, 236),
+            seg(.opening, 0, 62, hint: true),
+            seg(.recap, 167, 342, hint: true),
+        ])
+        XCTAssertEqual(list, [seg(.opening, 0, 167), seg(.recap, 167, 342)])
+    }
+
+    /// Before the sound is found: only marks of other releases, offered.
+    func testHintsAreOnlyOffered() {
+        UserDefaults.standard.set(true, forKey: Prefs.Key.skipOpening)
+        UserDefaults.standard.set(true, forKey: Prefs.Key.skipRecap)
+        let list = PlayerModel.combine([seg(.opening, 0, 62, hint: true), seg(.recap, 167, 342, hint: true)])
+        XCTAssertEqual(list.count, 2)
+        XCTAssertTrue(list.allSatisfy { !PlayerModel.byItself($0) }, "a hint is never skipped by itself")
+        XCTAssertTrue(PlayerModel.byItself(seg(.opening, 0, 162)), "this dub's own opening is")
+    }
+
+    /// The recap has its own switch.
+    func testRecapSwitch() {
+        UserDefaults.standard.set(true, forKey: Prefs.Key.skipOpening)
+        UserDefaults.standard.set(false, forKey: Prefs.Key.skipRecap)
+        XCTAssertFalse(PlayerModel.byItself(seg(.recap, 167, 342)))
+        UserDefaults.standard.set(true, forKey: Prefs.Key.skipRecap)
+        XCTAssertTrue(PlayerModel.byItself(seg(.recap, 167, 342)))
+    }
+
+    /// The site's title card after the recap and an opening found
+    /// elsewhere at 0:00 don't overlap: both stay.
+    func testMarksThatDontOverlapStay() {
+        let list = PlayerModel.combine([seg(.opening, 329, 343), seg(.opening, 0, 162)])
+        XCTAssertEqual(list, [seg(.opening, 0, 162), seg(.opening, 329, 343)])
+    }
+
+    /// A recap right after the opening is not glued to it.
+    func testRecapIsNotMergedIntoOpening() {
+        XCTAssertEqual(SkipDetector.merge([seg(.opening, 0, 162), seg(.recap, 163, 342)]),
+                       [seg(.opening, 0, 162), seg(.recap, 163, 342)])
+    }
+}
+
+/// Marks of other releases that disagree: AniSkip's recap starts at 2:47,
+/// Kodik's subtitles mark an opening up to 1:02, Anime-Skip one up to
+/// 2:45. The one that ends where the recap starts is taken.
+final class SkipPickTests: XCTestCase {
+    private func hint(_ kind: SkipSegment.Kind, _ from: Double, _ to: Double) -> SkipSegment {
+        SkipSegment(kind: kind, from: from, to: to, hint: true)
+    }
+
+    func testOpeningThatMeetsTheRecapWins() {
+        let list = OpenSkips.pick([
+            [hint(.recap, 167, 342), hint(.ending, 1399, 1435)],
+            [hint(.opening, 0, 62)],
+            [],
+            [hint(.opening, 15, 165), hint(.recap, 165, 330)],
+        ])
+        XCTAssertEqual(list, [hint(.opening, 15, 165), hint(.recap, 167, 342), hint(.ending, 1399, 1435)])
+    }
+
+    func testWithoutRecapTheFirstSourceStays() {
+        let list = OpenSkips.pick([[], [hint(.opening, 0, 62)], [], [hint(.opening, 15, 165)]])
+        XCTAssertEqual(list, [hint(.opening, 0, 62)])
+    }
+}
