@@ -3,9 +3,9 @@ import MediaPlayer
 import UIKit
 
 /// The system's «Сейчас играет» card (Dynamic Island, lock screen, Control
-/// Center, the AirPlay list): filled while the video plays, in the app too.
-/// In picture in picture nothing is published; the buttons of AirPods and
-/// headsets work everywhere.
+/// Center, the AirPlay list): filled while the video plays, in the app and
+/// in picture in picture (the player's own session leaves it to the app);
+/// the buttons of AirPods and headsets work everywhere.
 @MainActor
 final class SystemNowPlaying {
     static let shared = SystemNowPlaying()
@@ -44,13 +44,12 @@ final class SystemNowPlaying {
     /// Called when playback, picture in picture or the app's state changes.
     func refresh() {
         follow(NowPlaying.shared.model?.player)
-        let pip = PiPManager.shared.isActive
         // Kodik's web player answers headset buttons itself.
         listen(NowPlaying.shared.model.map { m in
             guard !m.isPrepared else { return false }
             return m.mode == .native ? m.isPlaying || listening : m.mode == .loading && listening
         } ?? false)
-        guard !pip, let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
+        guard let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
               m.isPlaying || shown else {
             hide()
             return
