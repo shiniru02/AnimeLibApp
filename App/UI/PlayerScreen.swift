@@ -152,6 +152,8 @@ struct PlayerScreen: View {
                         .id(model.episode.id)
                         .background(Color(uiColor: .systemBackground))
                         .transition(.move(edge: .bottom))
+                        // On the way out too it stays over the text under the video.
+                        .zIndex(1)
                     }
                 }
                 .clipped()
