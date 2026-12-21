@@ -223,13 +223,21 @@ struct PlayerScreen: View {
         // A thin line on the video's lower edge, as in YouTube: what was
         // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
-            // Full screen: the line goes away with the buttons. It stays on
-            // the video while it shrinks or opens, fading by the move itself.
-            if isNative, model.length > 0,
-               !landscape || controlsShown || model.isScrubbing {
+            // Full screen: the line goes away with the buttons. It is only
+            // faded, never taken away, so it rides with the video into full
+            // screen and back whether the buttons are shown or not.
+            if isNative, model.length > 0 {
+                let shown = !landscape || controlsShown || model.isScrubbing
                 PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Полоса просмотра")
+                    .accessibilityValue(!shown ? "скрыта" : controlsShown ? "с кнопками" : "видна")
+                    .accessibilityIdentifier("player.line")
                     .padding(.horizontal, landscape ? 44 : 0)
                     .padding(.bottom, landscape ? 26 : 0)
+                    .opacity(shown ? 1 : 0)
+                    .allowsHitTesting(shown)
+                    .animation(.easeInOut(duration: 0.25), value: shown)
                     .modifier(PlayerGeometryReader(part: .line))
                     .transition(.opacity)
             }

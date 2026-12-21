@@ -271,6 +271,32 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("skips-list")
     }
 
+    /// With the buttons hidden, the line under the video goes along with the
+    /// turn into full screen and back, as it does with the buttons shown.
+    func testLineFollowsFullScreenWithButtonsHidden() throws {
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 15), "the line is under the video")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 20), "the buttons hide by themselves")
+        let upright = line.frame
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: upright.midX, dy: upright.minY - 60))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)))
+        // Only faded in full screen: still there, and moved along with the video.
+        XCTAssertTrue(wait({ line.exists && line.frame.width > upright.width + 50 }, timeout: 10),
+                      "the line went into full screen with the video")
+        XCTAssertTrue(line.exists, "the line wasn't taken away")
+        attachScreenshot("line-full")
+        let window = app.windows.firstMatch
+        let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200)))
+        XCTAssertTrue(wait({ line.exists && abs(line.frame.width - upright.width) < 2 }, timeout: 10),
+                      "the line came back with the video")
+        XCTAssertEqual(line.frame.minY, upright.minY, accuracy: 2, "under the video, where it was")
+        XCTAssertNotEqual(line.value as? String, "скрыта", "and it shows again")
+        attachScreenshot("line-back")
+    }
+
     /// Upright, as on YouTube: the comments open in the place under the
     /// video, which stays in sight above them; the cross puts them away.
     func testCommentsOpenUnderTheVideo() throws {
