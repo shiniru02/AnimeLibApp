@@ -11,22 +11,12 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.detectSkips) private var detectSkips = false
     @AppStorage(Prefs.Key.detectSkipsCellular) private var detectSkipsCellular = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
-    @AppStorage(Prefs.Key.markViewed) private var markViewed = true
     @AppStorage(Prefs.Key.pip) private var pip = true
     @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
-    @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
     @AppStorage(Prefs.Key.startTab) private var startTab = AppTab.feed.rawValue
-    @AppStorage(Prefs.Key.kikuScrobble) private var kikuScrobble = true
     @AppStorage(SmartCache.Key.enabled) private var smartPlayback = true
 
     @Namespace private var ns
-    @State private var showLogin = false
-    @State private var confirmLogout = false
-    @State private var confirmKikuLogout = false
-    @State private var showKikuPAT = false
-    @State private var kikuPAT = ""
-    @State private var kikuConnectingPAT = false
-    @State private var kikuError: String?
 
     @State private var width: CGFloat = 0
     private var auth: Auth { Auth.shared }
@@ -36,68 +26,15 @@ struct SettingsView: View {
         NavigationStack(path: TabRouter.shared.path(.settings)) {
             VStack(alignment: .leading, spacing: 0) {
                 Form {
-                Section("Приложение") {
-                    Picker("Вкладка при запуске", selection: $startTab) {
-                        ForEach(AppTab.startChoices, id: \.self) { Text($0.title).tag($0.rawValue) }
+                Section("Аккаунты и синхронизация") {
+                    NavigationLink(value: SettingsRoute.animelib) {
+                        LabeledContent("AnimeLib", value: auth.isLoggedIn ? (auth.username ?? "…") : "Не вошли")
                     }
-                }
-
-                // Both accounts alike: the service as the header, «Аккаунт» and
-                // the name, then the red way out.
-                Section("AnimeLib") {
-                    if auth.isLoggedIn {
-                        LabeledContent("Аккаунт", value: auth.username ?? "…")
-                        Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)
-                        Button("Выйти", role: .destructive) { confirmLogout = true }
-                    } else {
-                        Button("Войти в аккаунт AnimeLib") { showLogin = true }
+                    NavigationLink(value: SettingsRoute.kiku) {
+                        LabeledContent("Kiku", value: kiku.isConnected
+                                       ? (kiku.handle.map { "@\($0)" } ?? kiku.accountLabel) : "Не подключён")
                     }
-                }
-
-                Section {
-                    if kiku.isConnected {
-                        LabeledContent("Аккаунт", value: kiku.handle.map { "@\($0)" } ?? kiku.accountLabel)
-                        Toggle("Отмечать просмотренные серии в Kiku", isOn: $kikuScrobble)
-                        Button("Отключить", role: .destructive) { confirmKikuLogout = true }
-                    } else {
-                        Button {
-                            Task {
-                                do {
-                                    try await kiku.connectWithOAuth()
-                                } catch {
-                                    kikuError = error.localizedDescription
-                                }
-                            }
-                        } label: {
-                            HStack {
-                                Text("Подключить Kiku")
-                                if kiku.isAuthorizing {
-                                    Spacer()
-                                    ProgressView()
-                                }
-                            }
-                        }
-                        .disabled(kiku.isAuthorizing || kikuConnectingPAT)
-
-                        Button("Подключить по личному ключу (PAT)") {
-                            kikuPAT = ""
-                            showKikuPAT = true
-                        }
-                        .disabled(kiku.isAuthorizing || kikuConnectingPAT)
-                    }
-                } header: {
-                    Text("Kiku")
-                } footer: {
-                    Text("Досмотренные серии отмечаются в Kiku сами.")
-                }
-
-                Section {
-                    NavigationLink(value: SettingsRoute.history) {
-                        Label("История просмотра", systemImage: "clock.arrow.circlepath")
-                    }
-                    NavigationLink(value: SettingsRoute.backups) {
-                        Label("Синхронизация", systemImage: "arrow.triangle.2.circlepath")
-                    }
+                    NavigationLink("Синхронизация", value: SettingsRoute.backups)
                 }
 
                 Section {
@@ -105,16 +42,29 @@ struct SettingsView: View {
                         Text("Авто").tag(0)
                         ForEach([2160, 1080, 720, 480, 360], id: \.self) { Text(verbatim: "\($0)p").tag($0) }
                     }
-                    NavigationLink(value: SettingsRoute.smartPlayback) {
-                        LabeledContent("Умное воспроизведение", value: smartPlayback ? "Вкл" : "Выкл")
-                    }
                     Toggle("Следующая серия автоматически", isOn: $autoNext)
                     Toggle("Картинка в картинке", isOn: $pip)
                         .onChange(of: pip) { _, _ in PiPManager.shared.updateSource() }
+                    NavigationLink(value: SettingsRoute.smartPlayback) {
+                        LabeledContent("Умное воспроизведение", value: smartPlayback ? "Вкл" : "Выкл")
+                    }
                 } header: {
-                    Text("Плеер")
+                    Text("Просмотр")
                 } footer: {
                     Text("Качество «Авто» — до 1080p на iPhone.")
+                }
+
+                Section {
+                    Toggle("Сразу пропускать опенинг", isOn: $skipOpening)
+                    Toggle("Сразу пропускать эндинг", isOn: $skipEnding)
+                    Toggle("Искать опенинги по звуку", isOn: $detectSkips)
+                    if detectSkips {
+                        Toggle("И через мобильный интернет", isOn: $detectSkipsCellular)
+                    }
+                } header: {
+                    Text("Пропуски")
+                } footer: {
+                    Text("По звуку ищутся только те, которых нет в базах.")
                 }
 
                 Section {
@@ -129,71 +79,38 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Вкладка при запуске", selection: $startTab) {
+                        ForEach(AppTab.startChoices, id: \.self) { Text($0.title).tag($0.rawValue) }
+                    }
                     Toggle("18+ в Ленте", isOn: $feedAdult)
-                } header: {
-                    Text("Лента")
-                } footer: {
-                    Text("В «Смотрю» видно всегда.")
-                }
-
-                Section {
-                    Picker("Экран прямо", selection: $portraitColumns) {
-                        Text("Авто").tag(0)
-                        ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
+                    NavigationLink(value: SettingsRoute.covers) {
+                        LabeledContent("Обложек в ряд", value: Self.columns(portraitColumns, landscapeColumns))
                     }
-                    Picker("Экран боком", selection: $landscapeColumns) {
-                        Text("Авто").tag(0)
-                        ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
-                    }
-                } header: {
-                    Text("Обложек в ряд")
-                } footer: {
-                    Text("«Авто» — по ширине экрана.")
-                }
-
-                Section {
                     Toggle("Переводить названия серий", isOn: Binding(
                         get: { NameTranslator.shared.enabled || NameTranslator.shared.preparing },
                         set: { NameTranslator.shared.setOn($0) }))
+                } header: {
+                    Text("Вид")
                 } footer: {
                     Text(NameTranslator.shared.preparing
                          ? "Скачиваются языки для перевода…"
-                         : "Переводчиком Apple, языки скачаются на устройство.")
+                         : "18+ в «Смотрю» видно всегда. Названия переводит переводчик Apple.")
                 }
 
-                Section {
-                    Toggle("Сразу пропускать опенинг", isOn: $skipOpening)
-                    Toggle("Сразу пропускать эндинг", isOn: $skipEnding)
-                    Toggle("Искать опенинги по звуку", isOn: $detectSkips)
-                    if detectSkips {
-                        Toggle("И через мобильный интернет", isOn: $detectSkipsCellular)
+                Section("Мои данные") {
+                    NavigationLink(value: SettingsRoute.history) {
+                        Label("История просмотра", systemImage: "clock.arrow.circlepath")
                     }
-                } header: {
-                    Text("Опенинги и эндинги")
-                } footer: {
-                    Text("По звуку ищутся только те, которых нет в базах.")
-                }
-
-                Section {
-                    Picker("Сервер API", selection: $apiHost) {
-                        ForEach(Config.apiHosts, id: \.self) { Text(URL(string: $0)?.host ?? $0).tag($0) }
-                    }
-                    TextField("Адрес сайта", text: $site)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                } header: {
-                    Text("Сеть")
-                } footer: {
-                    Text("Не грузится каталог — смените сервер.")
-                }
-
-                Section("Отладка") {
-                    NavigationLink("Логи", value: SettingsRoute.logs)
                 }
 
                 Section {
                     LabeledContent("Версия", value: version)
+                    NavigationLink(value: SettingsRoute.network) {
+                        LabeledContent("Сервер", value: URL(string: apiHost)?.host ?? apiHost)
+                    }
+                    NavigationLink("Логи", value: SettingsRoute.logs)
+                } header: {
+                    Text("О программе")
                 } footer: {
                     Text("Неофициальный клиент AnimeLib.")
                 }
@@ -222,44 +139,18 @@ struct SettingsView: View {
                 case .versions: VersionsView()
                 case .logs: LogView()
                 case .smartPlayback: SmartPlaybackView().logsScreen("Умное воспроизведение")
+                case .animelib: AnimeLibAccountView()
+                case .kiku: KikuAccountView()
+                case .covers: CoversSettingsView()
+                case .network: NetworkSettingsView()
                 }
-            }
-            .sheet(isPresented: $showLogin) { LoginView() }
-            .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
-                Button("Выйти", role: .destructive) { auth.logout() }
-            }
-            .confirmationDialog("Отключить Kiku?", isPresented: $confirmKikuLogout, titleVisibility: .visible) {
-                Button("Отключить", role: .destructive) {
-                    Task { await kiku.disconnect() }
-                }
-            }
-            .alert("Личный ключ Kiku", isPresented: $showKikuPAT) {
-                TextField("kiku_pat_...", text: $kikuPAT)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Button("Отмена", role: .cancel) { kikuPAT = "" }
-                Button("Подключить") {
-                    let raw = kikuPAT
-                    kikuPAT = ""
-                    kikuConnectingPAT = true
-                    Task {
-                        defer { kikuConnectingPAT = false }
-                        do {
-                            try await kiku.connectWithPAT(raw)
-                        } catch {
-                            kikuError = error.localizedDescription
-                        }
-                    }
-                }
-            } message: {
-                Text("Токен kiku_pat_… — в настройках аккаунта на kiku.moe.")
-            }
-            .alert("Kiku", isPresented: Binding(get: { kikuError != nil }, set: { if !$0 { kikuError = nil } })) {
-                Button("ОК", role: .cancel) { kikuError = nil }
-            } message: {
-                Text(kikuError ?? "")
             }
         }
+    }
+
+    /// «Авто» or the numbers for the screen upright and on its side.
+    static func columns(_ portrait: Int, _ landscape: Int) -> String {
+        portrait == 0 && landscape == 0 ? "Авто" : "\(portrait == 0 ? "авто" : String(portrait)) / \(landscape == 0 ? "авто" : String(landscape))"
     }
 
     private var version: String {
@@ -340,6 +231,177 @@ private struct ReadableWidth: ViewModifier {
             content.contentMargins(.horizontal, (width - 720) / 2, for: .scrollContent)
         } else {
             content
+        }
+    }
+}
+
+
+/// One of the settings' inner pages: the same look as the main one.
+private struct SettingsPage<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Form { content() }
+            .tint(.accentColor)
+            .tabBarRoom()
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarShown()
+            .logsScreen(title)
+    }
+}
+
+/// The AnimeLib account: who is signed in and what goes to the site.
+struct AnimeLibAccountView: View {
+    @AppStorage(Prefs.Key.markViewed) private var markViewed = true
+    @State private var showLogin = false
+    @State private var confirmLogout = false
+    private var auth: Auth { Auth.shared }
+
+    var body: some View {
+        SettingsPage(title: "AnimeLib") {
+            Section {
+                if auth.isLoggedIn {
+                    LabeledContent("Аккаунт", value: auth.username ?? "…")
+                    Toggle("Синхронизировать просмотр с сайтом", isOn: $markViewed)
+                    Button("Выйти", role: .destructive) { confirmLogout = true }
+                } else {
+                    Button("Войти в аккаунт AnimeLib") { showLogin = true }
+                }
+            } footer: {
+                Text("Со входом открывается плеер AnimeLib.")
+            }
+        }
+        .sheet(isPresented: $showLogin) { LoginView() }
+        .confirmationDialog("Выйти из аккаунта?", isPresented: $confirmLogout, titleVisibility: .visible) {
+            Button("Выйти", role: .destructive) { auth.logout() }
+        }
+    }
+}
+
+/// The Kiku account: watched episodes are marked there.
+struct KikuAccountView: View {
+    @AppStorage(Prefs.Key.kikuScrobble) private var kikuScrobble = true
+    @State private var confirmKikuLogout = false
+    @State private var showKikuPAT = false
+    @State private var kikuPAT = ""
+    @State private var kikuConnectingPAT = false
+    @State private var kikuError: String?
+    private var kiku: KikuSync { KikuSync.shared }
+
+    var body: some View {
+        SettingsPage(title: "Kiku") {
+            Section {
+                if kiku.isConnected {
+                    LabeledContent("Аккаунт", value: kiku.handle.map { "@\($0)" } ?? kiku.accountLabel)
+                    Toggle("Отмечать просмотренные серии в Kiku", isOn: $kikuScrobble)
+                    Button("Отключить", role: .destructive) { confirmKikuLogout = true }
+                } else {
+                    Button {
+                        Task {
+                            do {
+                                try await kiku.connectWithOAuth()
+                            } catch {
+                                kikuError = error.localizedDescription
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Подключить Kiku")
+                            if kiku.isAuthorizing {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(kiku.isAuthorizing || kikuConnectingPAT)
+
+                    Button("Подключить по личному ключу (PAT)") {
+                        kikuPAT = ""
+                        showKikuPAT = true
+                    }
+                    .disabled(kiku.isAuthorizing || kikuConnectingPAT)
+                }
+            } footer: {
+                Text("Досмотренные серии отмечаются в Kiku сами.")
+            }
+        }
+        .confirmationDialog("Отключить Kiku?", isPresented: $confirmKikuLogout, titleVisibility: .visible) {
+            Button("Отключить", role: .destructive) {
+                Task { await kiku.disconnect() }
+            }
+        }
+        .alert("Личный ключ Kiku", isPresented: $showKikuPAT) {
+            TextField("kiku_pat_...", text: $kikuPAT)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Отмена", role: .cancel) { kikuPAT = "" }
+            Button("Подключить") {
+                let raw = kikuPAT
+                kikuPAT = ""
+                kikuConnectingPAT = true
+                Task {
+                    defer { kikuConnectingPAT = false }
+                    do {
+                        try await kiku.connectWithPAT(raw)
+                    } catch {
+                        kikuError = error.localizedDescription
+                    }
+                }
+            }
+        } message: {
+            Text("Токен kiku_pat_… — в настройках аккаунта на kiku.moe.")
+        }
+        .alert("Kiku", isPresented: Binding(get: { kikuError != nil }, set: { if !$0 { kikuError = nil } })) {
+            Button("ОК", role: .cancel) { kikuError = nil }
+        } message: {
+            Text(kikuError ?? "")
+        }
+    }
+}
+
+/// How many covers stand in a row.
+struct CoversSettingsView: View {
+    @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
+    @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
+
+    var body: some View {
+        SettingsPage(title: "Обложек в ряд") {
+            Section {
+                Picker("Экран прямо", selection: $portraitColumns) {
+                    Text("Авто").tag(0)
+                    ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
+                }
+                Picker("Экран боком", selection: $landscapeColumns) {
+                    Text("Авто").tag(0)
+                    ForEach(2...10, id: \.self) { Text("\($0)").tag($0) }
+                }
+            } footer: {
+                Text("«Авто» — по ширине экрана.")
+            }
+        }
+    }
+}
+
+/// Where the app asks for the catalogue and the site.
+struct NetworkSettingsView: View {
+    @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
+    @AppStorage(Prefs.Key.site) private var site = Prefs.defaultSite
+
+    var body: some View {
+        SettingsPage(title: "Сервер") {
+            Section {
+                Picker("Сервер API", selection: $apiHost) {
+                    ForEach(Config.apiHosts, id: \.self) { Text(URL(string: $0)?.host ?? $0).tag($0) }
+                }
+                TextField("Адрес сайта", text: $site)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } footer: {
+                Text("Не грузится каталог — смените сервер.")
+            }
         }
     }
 }

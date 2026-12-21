@@ -154,6 +154,21 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("dub")
     }
 
+    /// The settings in their groups: accounts and sync first, the app's
+    /// own details last; each account is a page of its own.
+    func testSettingsGroups() throws {
+        app.buttons["Настройки"].firstMatch.tap()
+        let accounts = app.staticTexts["Аккаунты и синхронизация"].firstMatch
+        XCTAssertTrue(accounts.waitForExistence(timeout: 10), "accounts and sync come first")
+        for name in ["Просмотр", "Пропуски", "Скачанное", "Вид"] {
+            XCTAssertTrue(app.staticTexts[name].firstMatch.exists, "the group «\(name)» is there")
+        }
+        attachScreenshot("settings")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'AnimeLib'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Войти в аккаунт AnimeLib"].waitForExistence(timeout: 10), "the account page opens")
+        attachScreenshot("settings-animelib")
+    }
+
     /// One switch for the sync; the saved versions are a page of their own.
     func testSyncPageHasOneSwitchAndVersions() throws {
         app.buttons["Настройки"].firstMatch.tap()

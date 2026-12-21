@@ -335,5 +335,5 @@ struct TitleOpened: ViewModifier {
 
 /// Pages under Settings, opened by value so the stack can be reset.
 enum SettingsRoute: Hashable {
-    case history, backups, versions, logs, smartPlayback
+    case history, backups, versions, logs, smartPlayback, animelib, kiku, covers, network
 }
