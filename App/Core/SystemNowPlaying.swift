@@ -3,11 +3,9 @@ import MediaPlayer
 import UIKit
 
 /// The system's «Сейчас играет» card (Dynamic Island, lock screen, Control
-/// Center). It shows once the app is no longer in front (the notification
-/// shade pulled, or in the background) and the video keeps playing there
-/// without picture in picture. Inside the app and in
-/// picture in picture nothing is published, so iOS has no card to show;
-/// the buttons of AirPods and headsets work everywhere.
+/// Center, the AirPlay list): filled while the video plays, in the app too.
+/// In picture in picture nothing is published; the buttons of AirPods and
+/// headsets work everywhere.
 @MainActor
 final class SystemNowPlaying {
     static let shared = SystemNowPlaying()
@@ -32,7 +30,7 @@ final class SystemNowPlaying {
             guard !m.isPrepared else { return false }
             return m.mode == .native ? m.isPlaying || listening : m.mode == .loading && listening
         } ?? false)
-        guard inBackground, !pip, let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
+        guard !pip, let m = NowPlaying.shared.model, m.mode == .native, !m.isPrepared,
               m.isPlaying || shown else {
             hide()
             return
@@ -44,7 +42,7 @@ final class SystemNowPlaying {
         if !shown {
             shown = true
             addCommands()
-            log("Карточка «Сейчас играет» включена: приложение в фоне, видео играет")
+            log("Карточка «Сейчас играет» включена: видео играет")
         }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: m.episode.label,
