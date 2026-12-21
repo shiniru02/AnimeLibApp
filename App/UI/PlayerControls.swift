@@ -102,6 +102,8 @@ struct PlayerControls: View {
     @State private var hideTask: Task<Void, Never>?
     /// The speed list is open: the controls wait for it to close.
     @State private var menuOpen = false
+    /// The same for the AirPlay list.
+    @State private var routesOpen = false
     /// The «« 10 с » mark after a double tap: side, seconds so far, when.
     @State private var flash: (forward: Bool, seconds: Int, at: Date)?
     @State private var flashTask: Task<Void, Never>?
@@ -109,6 +111,8 @@ struct PlayerControls: View {
     @State private var fineStart: (time: Double, x: CGFloat)?
 
     private var side: CGFloat { landscape ? 44 : 10 }
+    /// The buttons grow with the screen: a little on a phone, more on an iPad.
+    private var k: CGFloat { UIDevice.current.userInterfaceIdiom == .pad ? 1.25 : 1.1 }
     /// Above the line under the video, which takes its own touches.
     private var bottom: CGFloat { landscape ? 60 : 24 }
 
@@ -243,8 +247,8 @@ struct PlayerControls: View {
                 HStack(alignment: .top) {
                     Spacer()
                     HStack(spacing: 4) {
-                        RoutePicker()
-                            .frame(width: 34, height: 34)
+                        RoutePicker(open: $routesOpen)
+                            .frame(width: 34 * k, height: 34 * k)
                         subtitlesButton
                         speedMenu
                     }
@@ -256,14 +260,14 @@ struct PlayerControls: View {
             .padding(.horizontal, side)
             .padding(.top, landscape ? 16 : 10)
 
-            HStack(spacing: landscape ? 56 : 34) {
-                round("gobackward.10", size: landscape ? 48 : 42) { model.jump(-10); hideLater() }
-                round(model.isPlaying ? "pause.fill" : "play.fill", size: landscape ? 64 : 56, weight: .bold) {
+            HStack(spacing: (landscape ? 56 : 34) * k) {
+                round("gobackward.10", size: (landscape ? 48 : 42) * k) { model.jump(-10); hideLater() }
+                round(model.isPlaying ? "pause.fill" : "play.fill", size: (landscape ? 64 : 56) * k, weight: .bold) {
                     model.togglePlay()
                 }
                 .accessibilityLabel(model.isPlaying ? "Пауза" : "Смотреть")
                 .accessibilityIdentifier("player.playPause")
-                round("goforward.10", size: landscape ? 48 : 42) { model.jump(10); hideLater() }
+                round("goforward.10", size: (landscape ? 48 : 42) * k) { model.jump(10); hideLater() }
             }
         }
     }
@@ -295,8 +299,8 @@ struct PlayerControls: View {
                     hideLater()
                 } label: {
                     Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 34, height: 34)
+                        .font(.system(size: 14 * k, weight: .semibold))
+                        .frame(width: 34 * k, height: 34 * k)
                         .contentShape(Circle())
                 }
                 .glass(Circle())
@@ -312,10 +316,10 @@ struct PlayerControls: View {
             ? "\(Timecode.display(now)) / \(Timecode.display(model.length))"
             : Timecode.display(now)
         return Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.system(size: 12 * k, weight: .semibold))
             .monospacedDigit()
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 10 * k)
+            .padding(.vertical, 6 * k)
             .glass(Capsule())
     }
 
@@ -326,8 +330,8 @@ struct PlayerControls: View {
             hideLater()
         } label: {
             Image(systemName: model.subtitlesOn ? "captions.bubble.fill" : "captions.bubble")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 34, height: 34)
+                .font(.system(size: 15 * k, weight: .semibold))
+                .frame(width: 34 * k, height: 34 * k)
                 .contentShape(Rectangle())
         }
         .disabled(model.cues.isEmpty)
@@ -341,11 +345,13 @@ struct PlayerControls: View {
     private var speedMenu: some View {
         Button { menuOpen = true } label: {
             Text("\(model.speed.formatted())×")
-                .font(.system(size: 14, weight: .bold).monospacedDigit())
+                .font(.system(size: 14 * k, weight: .bold).monospacedDigit())
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
-                .frame(minWidth: 34, minHeight: 34)
+                // «1,25×» keeps the same room at its sides as «1×».
+                .padding(.horizontal, 8 * k)
+                .frame(minWidth: 34 * k, minHeight: 34 * k)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Скорость")
@@ -356,7 +362,7 @@ struct PlayerControls: View {
                 SpeedList(model: model) { menuOpen = false }
             }
         }
-        .onChange(of: menuOpen) { _, open in
+        .onChange(of: menuOpen || routesOpen) { _, open in
             if open { hideTask?.cancel(); shown = true } else { hideLater() }
         }
     }
@@ -389,7 +395,7 @@ struct PlayerControls: View {
         guard shown else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen else { return }
+            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
             shown = false
         }
     }
@@ -492,17 +498,39 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
     }
 }
 
-/// The AirPlay button.
+/// The AirPlay button; `open` while its list of devices is on screen.
 struct RoutePicker: UIViewRepresentable {
+    @Binding var open: Bool
+
     func makeUIView(context: Context) -> AVRoutePickerView {
         let v = AVRoutePickerView()
         v.tintColor = .white
         v.activeTintColor = .systemPurple
         v.prioritizesVideoDevices = true
+        v.delegate = context.coordinator
         return v
     }
 
-    func updateUIView(_ v: AVRoutePickerView, context: Context) {}
+    func updateUIView(_ v: AVRoutePickerView, context: Context) {
+        context.coordinator.open = $open
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(open: $open) }
+
+    final class Coordinator: NSObject, AVRoutePickerViewDelegate {
+        var open: Binding<Bool>
+        init(open: Binding<Bool>) { self.open = open }
+
+        func routePickerViewWillBeginPresentingRoutes(_ v: AVRoutePickerView) {
+            log("Список AirPlay открыт")
+            open.wrappedValue = true
+        }
+
+        func routePickerViewDidEndPresentingRoutes(_ v: AVRoutePickerView) {
+            log("Список AirPlay закрыт")
+            open.wrappedValue = false
+        }
+    }
 }
 
 /// The line under the video: what was watched, the parts to skip in colour,
