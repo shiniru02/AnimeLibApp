@@ -69,6 +69,18 @@ actor OpenSkips {
     /// disagree about the opening, the one that ends where a recap begins
     /// wins: two sources agree on that border.
     nonisolated static func pick(_ lists: [[SkipSegment]]) -> [SkipSegment] {
+        let all = Array(lists.joined())
+        // A recap ends where another source starts the next part; one left
+        // longer than any recap is broken (Anime-Skip runs it to the credits
+        // when nothing is marked between).
+        let lists = lists.map { list in
+            list.compactMap { s -> SkipSegment? in
+                guard s.kind == .recap else { return s }
+                let next = all.filter { $0.kind != .recap && $0.from > s.from + 5 && $0.from < s.to }.map(\.from).min()
+                let cut = SkipSegment(kind: .recap, from: s.from, to: next ?? s.to, hint: s.hint)
+                return SkipSegment.plausible(cut) ? cut : nil
+            }
+        }
         var combined: [SkipSegment] = []
         for list in lists {
             for seg in list {

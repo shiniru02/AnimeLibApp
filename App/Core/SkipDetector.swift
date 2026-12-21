@@ -24,6 +24,11 @@ struct SkipSegment: Codable, Hashable {
     var hint: Bool? = nil
 
     var isHint: Bool { hint == true }
+
+    /// A recap is a few minutes at most; longer, the mark is broken.
+    nonisolated static func plausible(_ s: SkipSegment) -> Bool {
+        s.kind != .recap || (s.to - s.from >= 10 && s.to - s.from <= 8 * 60)
+    }
     var asHint: SkipSegment { SkipSegment(kind: kind, from: from, to: to, hint: true) }
 
     var title: String {

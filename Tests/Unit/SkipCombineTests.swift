@@ -82,6 +82,25 @@ final class SkipPickTests: XCTestCase {
         XCTAssertEqual(list, [hint(.opening, 15, 165), hint(.recap, 167, 342), hint(.ending, 1399, 1435)])
     }
 
+    /// One Piece 780: Anime-Skip ran the recap from 2:45 to the credits at
+    /// 23:20, AniSkip starts the opening at 2:49. No recap over the episode.
+    func testRecapEndsWhereTheNextPartStarts() {
+        let list = OpenSkips.pick([
+            [hint(.opening, 169, 259)],
+            [hint(.ending, 1200, 1260)],
+            [],
+            [hint(.opening, 15, 165), hint(.recap, 165, 1400)],
+        ])
+        XCTAssertFalse(list.contains { $0.kind == .recap && $0.to - $0.from > 8 * 60 }, "no recap over the whole episode")
+        XCTAssertTrue(list.contains(hint(.opening, 169, 259)))
+    }
+
+    /// Alone, a recap longer than any recap is dropped.
+    func testBrokenRecapIsDropped() {
+        XCTAssertEqual(OpenSkips.pick([[hint(.recap, 165, 1400)]]), [])
+        XCTAssertEqual(PlayerModel.combine([hint(.recap, 165, 1400), hint(.opening, 0, 90)]), [hint(.opening, 0, 90)])
+    }
+
     func testWithoutRecapTheFirstSourceStays() {
         let list = OpenSkips.pick([[], [hint(.opening, 0, 62)], [], [hint(.opening, 15, 165)]])
         XCTAssertEqual(list, [hint(.opening, 0, 62)])

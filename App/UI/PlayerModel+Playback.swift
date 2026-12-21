@@ -297,6 +297,8 @@ extension PlayerModel {
     /// is exact about where the shared part is, a recap marked elsewhere
     /// tells where in it the opening ends; a hint under an exact mark goes.
     nonisolated static func combine(_ list: [SkipSegment]) -> [SkipSegment] {
+        // Saved before 2.54.5, a broken recap could cover the whole episode.
+        let list = list.filter(SkipSegment.plausible)
         var sure = list.filter { !$0.isHint }
         let hints = list.filter(\.isHint)
         for r in hints where r.kind == .recap {
