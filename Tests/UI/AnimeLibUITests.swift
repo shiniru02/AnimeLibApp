@@ -412,7 +412,7 @@ final class AnimeLibUITests: XCTestCase {
     }
 
     /// A tap on the video shows the buttons, and a double tap still goes
-    /// 10 s ahead and leaves them hidden. (How fast they show is measured in
+    /// 10 s ahead and shows them, steadily. (How fast they show is measured in
     /// the app: the test's own waits are longer than the tap delay.)
     func testTapShowsButtonsDoubleTapSeeks() throws {
         try openPlayer()
@@ -424,6 +424,14 @@ final class AnimeLibUITests: XCTestCase {
             XCTAssertTrue(play.waitForExistence(timeout: 2), "a tap shows them")
         }
         attachScreenshot("buttons-on-tap")
+        // From hidden, a double tap shows them and they don't blink away.
+        XCTAssertTrue(wait({ !play.exists }, timeout: 10), "hidden before the double tap")
+        playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).doubleTap()
+        XCTAssertTrue(play.waitForExistence(timeout: 2), "a double tap shows them")
+        for _ in 0..<6 {
+            XCTAssertTrue(play.exists, "and keeps them")
+            Thread.sleep(forTimeInterval: 0.25)
+        }
         // Paused, the buttons stay and the time stands still.
         play.tap()
         let time = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch
@@ -431,7 +439,7 @@ final class AnimeLibUITests: XCTestCase {
         let before = try XCTUnwrap(seconds(time))
         playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).doubleTap()
         XCTAssertTrue(wait({ (self.seconds(time) ?? 0) >= before + 9 }, timeout: 3), "the double tap went 10 s ahead")
-        XCTAssertTrue(play.exists, "and left the buttons as they were")
+        XCTAssertTrue(play.exists, "and kept the buttons")
     }
 
     /// The player's time label as seconds: «1:05 / 24:00» is 65.

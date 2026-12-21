@@ -128,7 +128,7 @@ struct PlayerControls: View {
                         doubleTap(forward: p.x > g.size.width / 2)
                     }
                     // At the touch, without waiting to see if a second tap
-                    // comes: a double tap turns them twice, so they stay as they were.
+                    // comes: a double tap then shows them and keeps them.
                     .simultaneousGesture(TapGesture().onEnded { toggle() })
                     .gesture(HoldToSeek { phase, x in fineSeek(phase, x: x, width: g.size.width) })
             }
@@ -181,6 +181,7 @@ struct PlayerControls: View {
         model.jump(forward ? 10 : -10)
         let soFar = (flash?.forward == forward) ? (flash?.seconds ?? 0) : 0
         flash = (forward, soFar + 10, Date())
+        show()
         flashTask?.cancel()
         flashTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 800_000_000)
@@ -404,6 +405,8 @@ struct PlayerControls: View {
     }
 
     private func toggle() {
+        // Taps of a double-tap seek keep the buttons, as after any show.
+        if flash != nil { show(); return }
         if shown { shown = false; hideTask?.cancel() } else { show() }
     }
 
