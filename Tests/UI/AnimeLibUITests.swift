@@ -271,7 +271,10 @@ final class AnimeLibUITests: XCTestCase {
         // The buttons slide in: compared once they have settled. The spot
         // that opens the list may sit a few points off the 44 pt icon.
         let settled = Date().addingTimeInterval(3)
-        while abs(airPlay.frame.midY - speed.frame.midY) > 6, Date() < settled { usleep(100_000) }
+        while speed.exists, abs(airPlay.frame.midY - speed.frame.midY) > 6, Date() < settled { usleep(100_000) }
+        // The buttons hide by themselves after a while.
+        if !speed.exists { video.tap() }
+        XCTAssertTrue(speed.waitForExistence(timeout: 5), "the speed button is on the video")
         XCTAssertEqual(airPlay.frame.midY, speed.frame.midY, accuracy: 6, "AirPlay is in the row of the speed button")
         let lower = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         video.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .fast, thenHoldForDuration: 0)
