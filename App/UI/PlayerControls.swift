@@ -238,6 +238,13 @@ struct PlayerControls: View {
         }
     }
 
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private var routePicker: some View {
+        RoutePicker(open: $routesOpen)
+            .frame(width: 34 * k, height: 34 * k)
+    }
+
     private var skipPart: SkipSegment? {
         guard let part = model.activeSkip, !model.skipsByItself(part) else { return nil }
         return part
@@ -248,14 +255,28 @@ struct PlayerControls: View {
             VStack {
                 HStack(alignment: .top) {
                     Spacer()
-                    HStack(spacing: 4) {
-                        RoutePicker(open: $routesOpen)
-                            .frame(width: 34 * k, height: 34 * k)
-                        subtitlesButton
-                        speedMenu
+                    if isPad {
+                        // On an iPad the AirPlay list opens by the button and
+                        // its effect takes the glass under it: AirPlay has its own.
+                        HStack(spacing: 8) {
+                            routePicker
+                                .glassBehind(Circle())
+                            HStack(spacing: 4) {
+                                subtitlesButton
+                                speedMenu
+                            }
+                            .padding(.horizontal, 4)
+                            .glassBehind(Capsule())
+                        }
+                    } else {
+                        HStack(spacing: 4) {
+                            routePicker
+                            subtitlesButton
+                            speedMenu
+                        }
+                        .padding(.horizontal, 4)
+                        .glassBehind(Capsule())
                     }
-                    .padding(.horizontal, 4)
-                    .glassBehind(Capsule())
                 }
                 Spacer()
             }
