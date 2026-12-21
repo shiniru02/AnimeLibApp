@@ -347,6 +347,8 @@ struct PlayerControls: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
+                // «1,25×» keeps the same room at its sides as «1×».
+                .padding(.horizontal, 8)
                 .frame(minWidth: 34, minHeight: 34)
                 .contentShape(Rectangle())
         }
