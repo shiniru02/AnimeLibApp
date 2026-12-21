@@ -1,4 +1,5 @@
 import AVKit
+import MediaPlayer
 import SwiftUI
 
 /// Turns the screen for the player's full screen button.
@@ -554,26 +555,33 @@ struct RoutePicker: UIViewRepresentable {
         func routePickerViewWillBeginPresentingRoutes(_ v: AVRoutePickerView) {
             log("Список AirPlay открыт")
             open.wrappedValue = true
-            // The list is presented right after this call: then it is tied
-            // to the button itself (on an iPad it opened by the far corner).
-            DispatchQueue.main.async { Self.anchor(to: v) }
+            MainActor.assumeIsolated { Self.describe(v, when: "до показа") }
+            // The list is presented right after this call.
+            DispatchQueue.main.async { Self.describe(v, when: "после показа") }
         }
 
+        /// For the log: where the button is and what iOS put on screen.
         @MainActor
-        private static func anchor(to v: AVRoutePickerView) {
-            var next: UIResponder? = v
-            while let r = next, !(r is UIViewController) { next = r.next }
-            var top = (next as? UIViewController)?.view.window?.rootViewController
-            while let p = top?.presentedViewController { top = p }
-            guard let list = top, let pop = list.popoverPresentationController else {
-                log("Список AirPlay: \(top.map { String(describing: type(of: $0)) } ?? "нет окна"), не поповер")
-                return
+        private static func describe(_ v: AVRoutePickerView, when: String) {
+            let inWindow = v.convert(v.bounds, to: nil).integral
+            let w = v.window.map { "\(type(of: $0)) \($0.bounds.integral)" } ?? "нет окна"
+            log("Список AirPlay \(when): кнопка \(inWindow) в \(w), скрыта \(v.isHidden || v.alpha == 0)")
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for win in scene.windows {
+                    var top = win.rootViewController
+                    var chain: [String] = []
+                    while let p = top?.presentedViewController {
+                        let pop = p.popoverPresentationController
+                        let src = pop?.sourceView.map { "\(type(of: $0)) \(pop?.sourceRect.integral ?? .zero)" } ?? "-"
+                        chain.append("\(type(of: p)) \(p.view.frame.integral) от \(src)")
+                        top = p
+                    }
+                    log("  окно \(type(of: win)) уровень \(Int(win.windowLevel.rawValue)) \(win.frame.integral)\(win.isHidden ? " скрыто" : "")\(chain.isEmpty ? "" : ": " + chain.joined(separator: " → "))")
+                }
             }
-            let was = pop.sourceView.map { "\(type(of: $0)) \(pop.sourceRect.integral)" } ?? "нет"
-            pop.sourceView = v
-            pop.sourceRect = v.bounds
-            pop.containerView?.setNeedsLayout()
-            log("Список AirPlay привязан к кнопке (было: \(was))")
+            let session = AVAudioSession.sharedInstance()
+            let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
+            log("  звук \(session.category.rawValue)/\(session.mode.rawValue), выход \(session.currentRoute.outputs.map(\.portName).joined(separator: ", ")), карточка: \(info?[MPMediaItemPropertyTitle] as? String ?? "пусто"), rate \(info?[MPNowPlayingInfoPropertyPlaybackRate] ?? "-")")
         }
 
         func routePickerViewDidEndPresentingRoutes(_ v: AVRoutePickerView) {
