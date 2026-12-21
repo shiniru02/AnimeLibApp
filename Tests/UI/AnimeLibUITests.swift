@@ -283,7 +283,9 @@ final class AnimeLibUITests: XCTestCase {
         let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: upright.midX, dy: upright.minY - 60))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)))
         // Only faded in full screen: still there, and moved along with the video.
-        XCTAssertTrue(wait({ line.exists && line.frame.width > upright.width + 50 }, timeout: 10),
+        // On a phone it turns sideways and widens; an iPad's stays upright and moves down.
+        XCTAssertTrue(wait({ line.exists && (line.frame.width > upright.width + 50 || line.frame.minY > upright.minY + 50) },
+                           timeout: 10),
                       "the line went into full screen with the video")
         XCTAssertTrue(line.exists, "the line wasn't taken away")
         attachScreenshot("line-full")
