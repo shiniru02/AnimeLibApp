@@ -227,6 +227,10 @@ struct Translation: Identifiable, Hashable, Codable {
     var isKodik: Bool { player.lowercased() == "kodik" && src != nil }
     var isSupported: Bool { isNative || isKodik }
     var isSubs: Bool { typeId == 1 }
+    /// The dub's name, saying when it is subtitles: «Shachiburi», «субтитры AniLibria».
+    var releaseName: String {
+        isSubs && !team.lowercased().contains("субтитр") ? "субтитры \(team)" : team
+    }
 
     var bestQuality: Int { qualities.first?.quality ?? 0 }
 

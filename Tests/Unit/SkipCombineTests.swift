@@ -105,4 +105,19 @@ final class SkipPickTests: XCTestCase {
         let list = OpenSkips.pick([[], [hint(.opening, 0, 62)], [], [hint(.opening, 15, 165)]])
         XCTAssertEqual(list, [hint(.opening, 0, 62)])
     }
+
+    /// One Piece 782: Kodik's ending (20:00–21:00) gives way to the one heard
+    /// in the episode itself; the bases still fill what the sound missed.
+    func testSoundWinsItsPart() {
+        let sound = [SkipSegment(kind: .ending, from: 1300, to: 1390, source: "звук"),
+                     SkipSegment(kind: .intro, from: 0, to: 6, source: "звук")]
+        let bases = [SkipSegment(kind: .ending, from: 1200, to: 1260, source: "Kodik · Shachiburi"),
+                     SkipSegment(kind: .opening, from: 10, to: 100, hint: true, source: "AniSkip"),
+                     SkipSegment(kind: .recap, from: 100, to: 160, hint: true, source: "AniSkip")]
+        let out = PlayerModel.soundFirst(sound, bases)
+        XCTAssertFalse(out.contains { $0.source == "Kodik · Shachiburi" }, "the heard ending wins")
+        XCTAssertTrue(out.contains { $0.kind == .opening }, "the opening the sound missed comes from the bases")
+        XCTAssertTrue(out.contains { $0.kind == .recap }, "and the recap too")
+        XCTAssertEqual(PlayerModel.soundFirst([], bases).count, 3, "nothing heard: the bases stay")
+    }
 }

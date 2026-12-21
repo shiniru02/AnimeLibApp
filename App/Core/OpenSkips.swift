@@ -125,7 +125,7 @@ actor OpenSkips {
             let html = String(decoding: data, as: UTF8.self)
             // Another dub's or the subtitles' cut may differ from this one.
             let same = target.map { t in (t.teamId != nil && k.teamId == t.teamId) || k.team.lowercased() == t.team.lowercased() } ?? false
-            let segs = Self.parseKodikHTML(html, duration: duration).map { (same ? $0 : $0.asHint).from("Kodik, \(k.team)") }
+            let segs = Self.parseKodikHTML(html, duration: duration).map { (same ? $0 : $0.asHint).from("Kodik · \(k.releaseName)") }
             if !segs.isEmpty {
                 kodikCache[key] = segs
                 log("Kodik метки (\(k.team)): \(SkipDetector.describe(segs))")

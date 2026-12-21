@@ -296,6 +296,25 @@ extension PlayerModel {
     /// One list from the marks of every source. What this dub's sound found
     /// is exact about where the shared part is, a recap marked elsewhere
     /// tells where in it the opening ends; a hint under an exact mark goes.
+    /// What the sound found wins its part of the episode: a mark of the
+    /// bases for the same part (the opening, or the ending) is dropped. The
+    /// bases fill only the parts the sound found nothing for, and a recap,
+    /// which the sound can't tell.
+    nonisolated static func soundFirst(_ sound: [SkipSegment], _ bases: [SkipSegment]) -> [SkipSegment] {
+        func part(_ k: SkipSegment.Kind) -> Int {
+            // The dub studio's own splashes are parts of their own.
+            switch k {
+            case .opening: return 0
+            case .ending: return 1
+            case .recap: return 2
+            case .intro: return 3
+            case .outro: return 4
+            }
+        }
+        let heard = Set(sound.map { part($0.kind) }).subtracting([2])
+        return sound + bases.filter { !heard.contains(part($0.kind)) }
+    }
+
     nonisolated static func combine(_ list: [SkipSegment]) -> [SkipSegment] {
         // Saved before 2.54.5, a broken recap could cover the whole episode.
         let list = list.filter(SkipSegment.plausible)
@@ -353,7 +372,7 @@ extension PlayerModel {
         var out: [SkipSegment] = []
         for tr in others {
             for s in Self.siteSkips(tr) where !out.contains(where: { $0.atStart == s.atStart }) {
-                out.append(s.asHint.from("сайт, \(tr.team)"))
+                out.append(s.asHint.from("сайт · \(tr.releaseName)"))
             }
             if out.contains(where: { $0.atStart }) && out.contains(where: { !$0.atStart }) { break }
         }
@@ -399,13 +418,17 @@ extension PlayerModel {
                 let hasKind = apiMarks.contains { $0.atStart == s.atStart }
                 if !hasKind { apiMarks.append(s) }
             }
+            // The sound of this very file goes first: while it is searched,
+            // the bases' marks (Kodik's cut of the same dub too) only offer a button.
+            let listen = Prefs.detectSkips
             if !apiMarks.isEmpty {
-                self.applySkips(apiMarks, problem: nil, site: site, token: token, translation: t)
+                self.applySkips(listen ? apiMarks.map(\.asHint) : apiMarks, problem: nil, site: site, token: token, translation: t)
             }
-
-            let curHasStart = self.skips.contains { $0.atStart && !$0.isHint }
-            let curHasEnd = self.skips.contains { !$0.atStart && !$0.isHint }
-            if curHasStart && curHasEnd { return }
+            if !listen {
+                let curHasStart = self.skips.contains { $0.atStart && !$0.isHint }
+                let curHasEnd = self.skips.contains { !$0.atStart && !$0.isHint }
+                if curHasStart && curHasEnd { return }
+            }
 
             guard Prefs.detectSkips else {
                 if self.skips.isEmpty {
@@ -416,18 +439,18 @@ extension PlayerModel {
 
             if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(known + apiMarks, problem: why, site: site, token: token, translation: t)
+                self.applySkips(Self.soundFirst(known, apiMarks), problem: why, site: site, token: token, translation: t)
             } else {
                 // At once: a known opening needs only the first 1.5 min of sound.
                 let found = await SkipDetector.shared.segments(
                     slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
                 ) { partial in
                     Task { @MainActor in
-                        self.applySkips(partial + apiMarks, problem: nil, site: site, token: token, translation: t)
+                        self.applySkips(Self.soundFirst(partial, apiMarks.map(\.asHint)), problem: nil, site: site, token: token, translation: t)
                     }
                 }
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                let combined = (found ?? []) + apiMarks
+                let combined = Self.soundFirst(found ?? [], apiMarks)
                 self.applySkips(combined.isEmpty ? found : combined, problem: why, site: site, token: token, translation: t)
             }
             guard token == self.loadToken, let nextEp,
