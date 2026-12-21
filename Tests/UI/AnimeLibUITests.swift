@@ -396,15 +396,19 @@ final class AnimeLibUITests: XCTestCase {
         let f = try XCTUnwrap(shot)
         XCTAssertGreaterThan(f.speed.minX, f.subs.maxX - 1, "speed is the rightmost one")
         XCTAssertEqual(f.speed.midY, f.subs.midY, accuracy: 2, "in one row")
+        XCTAssertGreaterThanOrEqual(f.subs.height, pad ? 42 : 37, "bigger on an iPad, a little on a phone")
         XCTAssertEqual(speed.label, "Скорость")
         // The speed list opens from it and shows the speed on the button.
         speed.tap()
         let fast = app.buttons["1,5×"].exists ? app.buttons["1,5×"] : app.buttons["1.5×"]
         XCTAssertTrue(fast.waitForExistence(timeout: 3), "the speed list opened")
+        attachScreenshot("speed-list")
         fast.tap()
         XCTAssertTrue(wait({ self.showControls(speed) && ["1,5×", "1.5×"].contains(self.seen(speed)?.value as? String ?? "") },
                            timeout: 10), "the button shows the new speed")
         attachScreenshot("speed-1.5")
+        let wide = try XCTUnwrap(seen(speed)?.frame)
+        XCTAssertGreaterThan(wide.width, wide.height + 8, "«1,5×» has room at its sides")
     }
 
     /// Full screen and back by the button; an iPad held sideways too.

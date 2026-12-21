@@ -111,6 +111,8 @@ struct PlayerControls: View {
     @State private var fineStart: (time: Double, x: CGFloat)?
 
     private var side: CGFloat { landscape ? 44 : 10 }
+    /// The buttons grow with the screen: a little on a phone, more on an iPad.
+    private var k: CGFloat { UIDevice.current.userInterfaceIdiom == .pad ? 1.25 : 1.1 }
     /// Above the line under the video, which takes its own touches.
     private var bottom: CGFloat { landscape ? 60 : 24 }
 
@@ -246,7 +248,7 @@ struct PlayerControls: View {
                     Spacer()
                     HStack(spacing: 4) {
                         RoutePicker(open: $routesOpen)
-                            .frame(width: 34, height: 34)
+                            .frame(width: 34 * k, height: 34 * k)
                         subtitlesButton
                         speedMenu
                     }
@@ -258,14 +260,14 @@ struct PlayerControls: View {
             .padding(.horizontal, side)
             .padding(.top, landscape ? 16 : 10)
 
-            HStack(spacing: landscape ? 56 : 34) {
-                round("gobackward.10", size: landscape ? 48 : 42) { model.jump(-10); hideLater() }
-                round(model.isPlaying ? "pause.fill" : "play.fill", size: landscape ? 64 : 56, weight: .bold) {
+            HStack(spacing: (landscape ? 56 : 34) * k) {
+                round("gobackward.10", size: (landscape ? 48 : 42) * k) { model.jump(-10); hideLater() }
+                round(model.isPlaying ? "pause.fill" : "play.fill", size: (landscape ? 64 : 56) * k, weight: .bold) {
                     model.togglePlay()
                 }
                 .accessibilityLabel(model.isPlaying ? "Пауза" : "Смотреть")
                 .accessibilityIdentifier("player.playPause")
-                round("goforward.10", size: landscape ? 48 : 42) { model.jump(10); hideLater() }
+                round("goforward.10", size: (landscape ? 48 : 42) * k) { model.jump(10); hideLater() }
             }
         }
     }
@@ -297,8 +299,8 @@ struct PlayerControls: View {
                     hideLater()
                 } label: {
                     Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 34, height: 34)
+                        .font(.system(size: 14 * k, weight: .semibold))
+                        .frame(width: 34 * k, height: 34 * k)
                         .contentShape(Circle())
                 }
                 .glass(Circle())
@@ -314,10 +316,10 @@ struct PlayerControls: View {
             ? "\(Timecode.display(now)) / \(Timecode.display(model.length))"
             : Timecode.display(now)
         return Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.system(size: 12 * k, weight: .semibold))
             .monospacedDigit()
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 10 * k)
+            .padding(.vertical, 6 * k)
             .glass(Capsule())
     }
 
@@ -328,8 +330,8 @@ struct PlayerControls: View {
             hideLater()
         } label: {
             Image(systemName: model.subtitlesOn ? "captions.bubble.fill" : "captions.bubble")
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 34, height: 34)
+                .font(.system(size: 15 * k, weight: .semibold))
+                .frame(width: 34 * k, height: 34 * k)
                 .contentShape(Rectangle())
         }
         .disabled(model.cues.isEmpty)
@@ -343,13 +345,13 @@ struct PlayerControls: View {
     private var speedMenu: some View {
         Button { menuOpen = true } label: {
             Text("\(model.speed.formatted())×")
-                .font(.system(size: 14, weight: .bold).monospacedDigit())
+                .font(.system(size: 14 * k, weight: .bold).monospacedDigit())
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
                 // «1,25×» keeps the same room at its sides as «1×».
-                .padding(.horizontal, 8)
-                .frame(minWidth: 34, minHeight: 34)
+                .padding(.horizontal, 8 * k)
+                .frame(minWidth: 34 * k, minHeight: 34 * k)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Скорость")
