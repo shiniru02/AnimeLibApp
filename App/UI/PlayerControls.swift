@@ -241,21 +241,13 @@ struct PlayerControls: View {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// Only the place: the AirPlay button itself is a UIKit view over the
-    /// whole screen, put right here (inside SwiftUI iOS opened its list by
-    /// the far corner).
+    /// The AirPlay glyph is drawn here, so it moves and fades with the
+    /// player; the system button that opens the list is a see-through UIKit
+    /// view over the whole screen, put on it (inside SwiftUI iOS opened its
+    /// list by the far corner).
     private var routePicker: some View {
-        Color.clear
-            .frame(width: 34 * k, height: 34 * k)
-            .background {
-                GeometryReader { g in
-                    Color.clear
-                        .onAppear { AirPlayButton.shared.place(g.frame(in: .global)) }
-                        .onChange(of: g.frame(in: .global)) { _, f in AirPlayButton.shared.place(f) }
-                }
-            }
+        AirPlaySpot(size: 34 * k, live: shown && !model.isScrubbing)
             .onAppear { AirPlayButton.shared.opened = { routesOpen = $0 } }
-            .onDisappear { AirPlayButton.shared.place(nil) }
     }
 
     private var skipPart: SkipSegment? {
@@ -540,23 +532,66 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
     }
 }
 
-/// The AirPlay button; `open` while its list of devices is on screen.
-/// The AirPlay button as a plain UIKit view on top of the app's root view,
-/// outside SwiftUI, placed where the player draws its spot.
+/// The AirPlay glyph over the video. It is plain SwiftUI, so every frame of
+/// opening, shrinking and fading takes it along with the other buttons.
+private struct AirPlaySpot: View {
+    let size: CGFloat
+    /// The buttons are fully on the open player: the system button lies on it.
+    let live: Bool
+
+    var body: some View {
+        let now = NowPlaying.shared
+        let still: Bool = live && now.expanded && now.progress == 0 && now.dismissal == .none
+        Image(systemName: "airplay.video")
+            .font(.system(size: size * 0.42, weight: .regular))
+            .accessibilityHidden(true)
+            .foregroundStyle(AirPlayButton.shared.active ? Color(uiColor: .systemPurple) : .white)
+            .frame(width: size, height: size)
+            .background {
+                GeometryReader { g in
+                    let f: CGRect? = still ? g.frame(in: .global) : nil
+                    Color.clear
+                        .onAppear { AirPlayButton.shared.place(f) }
+                        .onChange(of: f) { _, f in AirPlayButton.shared.place(f) }
+                }
+            }
+            .onDisappear { AirPlayButton.shared.place(nil) }
+    }
+}
+
+/// The system AirPlay button, see-through: the glyph under it is drawn by
+/// SwiftUI. It lies on the root view only while the player stands open.
 @MainActor
+@Observable
 final class AirPlayButton: NSObject, AVRoutePickerViewDelegate {
     static let shared = AirPlayButton()
     /// The list opened or closed: the player's buttons stay while it is open.
-    var opened: (Bool) -> Void = { _ in }
+    @ObservationIgnored var opened: (Bool) -> Void = { _ in }
+    /// Sound or video goes to another device: the glyph turns violet.
+    private(set) var active = false
 
-    private lazy var picker: AVRoutePickerView = {
+    @ObservationIgnored private lazy var picker: AVRoutePickerView = {
         let v = AVRoutePickerView()
-        v.tintColor = .white
-        v.activeTintColor = .systemPurple
+        v.tintColor = .clear
+        v.activeTintColor = .clear
         v.prioritizesVideoDevices = true
         v.delegate = self
+        v.accessibilityLabel = "AirPlay"
         return v
     }()
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { _ in MainActor.assumeIsolated { AirPlayButton.shared.checkRoute() } }
+        checkRoute()
+    }
+
+    private func checkRoute() {
+        let on: Bool = AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
+        if on != active { active = on }
+    }
 
     /// The spot in window coordinates; nil takes the button away.
     func place(_ frame: CGRect?) {

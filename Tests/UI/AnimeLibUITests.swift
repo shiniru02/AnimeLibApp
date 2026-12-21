@@ -236,6 +236,48 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the line is there on the open player")
     }
 
+    /// The AirPlay icon is drawn with the other buttons, so it shrinks with
+    /// the video into the small window; the system button that opens the
+    /// list is never left behind over the moving card, and on the open
+    /// player it lies on the icon, in the row of the speed button.
+    func testAirPlayMovesWithTheWindow() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestSlowMotion"]
+        app.launch()
+        try openPlayer()
+        let airPlay = app.buttons["AirPlay"]
+        let speed = app.buttons["player.speed"]
+        let video = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+        if !airPlay.waitForExistence(timeout: 2) { video.tap() }
+        XCTAssertTrue(airPlay.waitForExistence(timeout: 10), "the buttons are on the video")
+        XCTAssertEqual(airPlay.frame.midY, speed.frame.midY, accuracy: 2, "AirPlay is in the row of the speed button")
+        let lower = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        video.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .fast, thenHoldForDuration: 0)
+        var moving = 0, leftBehind = 0
+        let end = Date().addingTimeInterval(15)
+        while Date() < end {
+            guard let tree = try? app.snapshot(),
+                  let card = find(tree, id: "player.mini")?.frame else { continue }
+            if card.width < app.frame.width * 0.45 { break }
+            guard card.width < app.frame.width - 4 else { continue }
+            moving += 1
+            if moving == 2 || moving == 6 { attachScreenshot("airplay-down-\(moving)") }
+            if find(tree, label: "AirPlay") != nil { leftBehind += 1 }
+        }
+        XCTAssertGreaterThan(moving, 1, "frames in the middle of the move were read")
+        XCTAssertEqual(leftBehind, 0, "the system button is not over the moving card")
+        let mini = app.descendants(matching: .any)["player.mini"]
+        XCTAssertTrue(wait({ self.isSmall(mini) }, timeout: 15), "the player shrank into the small window")
+        XCTAssertFalse(airPlay.exists, "no AirPlay button over the small window")
+        attachScreenshot("airplay-mini")
+        mini.tap()
+        XCTAssertTrue(wait({ mini.frame.width >= self.app.frame.width - 4 }, timeout: 15), "the player opened again")
+        if !airPlay.waitForExistence(timeout: 2) { video.tap() }
+        XCTAssertTrue(airPlay.waitForExistence(timeout: 10), "the buttons are back on the video")
+        XCTAssertEqual(airPlay.frame.midY, speed.frame.midY, accuracy: 2, "AirPlay is back in its place")
+        attachScreenshot("airplay-open")
+    }
+
     /// Reads the screen until the move ends: in how many frames the line was
     /// on the card's lower edge, in how many it was somewhere else, and
     /// whether it was missing in the middle of the frames it was shown in
