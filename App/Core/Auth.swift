@@ -113,6 +113,7 @@ final class Auth {
             "code": code,
         ], auth: false)
         guard let t = Token(json) else { throw APIError(status: 0, message: "Сервер не вернул токен") }
+        API.shared.forgetEpisodes()
         save(t)
         do {
             let me = try await API.shared.me()
@@ -137,6 +138,7 @@ final class Auth {
     }
 
     func logout() {
+        API.shared.forgetEpisodes()
         token = nil
         userId = nil
         username = nil

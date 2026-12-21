@@ -270,6 +270,10 @@ final class API {
         return r
     }
 
+    /// Signing in or out changes which videos the site gives: answers kept
+    /// from before are dropped.
+    func forgetEpisodes() { episodeCache.clear() }
+
     /// Episode answers for a couple of minutes, so the title page can fetch
     /// the one to continue ahead of the tap, and frames reuse it too.
     private let episodeCache = EpisodeCache()
@@ -401,6 +405,11 @@ private final class EpisodeCache: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard let e = items[id], Date().timeIntervalSince(e.at) < 120 else { return nil }
         return e.value
+    }
+
+    func clear() {
+        lock.lock(); defer { lock.unlock() }
+        items.removeAll()
     }
 
     func set(_ id: Int, _ value: Value) {
