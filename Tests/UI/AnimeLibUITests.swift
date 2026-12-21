@@ -271,6 +271,24 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("skips-list")
     }
 
+    /// Upright, as on YouTube: the comments open in the place under the
+    /// video, which stays in sight above them; the cross puts them away.
+    func testCommentsOpenUnderTheVideo() throws {
+        try openPlayer()
+        let comments = app.buttons["player.comments"]
+        if !comments.exists { app.swipeUp() }
+        XCTAssertTrue(comments.waitForExistence(timeout: 10), "the comments are there")
+        if !comments.isHittable { app.swipeUp() }
+        comments.tap()
+        let bar = app.navigationBars["Комментарии"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "the comments open")
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(bar.frame.minY, window.width * 9 / 16 * 0.9, "they open under the video, not over it")
+        attachScreenshot("comments-under-video")
+        bar.buttons.element(boundBy: bar.buttons.count - 1).tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "the cross puts them away")
+    }
+
     /// The AirPlay icon is drawn with the other buttons, so it shrinks with
     /// the video into the small window; the system button that opens the
     /// list is never left behind over the moving card, and on the open

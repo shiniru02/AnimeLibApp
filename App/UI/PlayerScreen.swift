@@ -47,7 +47,12 @@ struct PlayerScreen: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { width = $0.width; height = $0.height }
         .onChange(of: railWidth, initial: true) { _, w in nowPlaying.railWidth = w }
-        .onChange(of: model.episode.id) { _, _ in if railPanel == .comments { railPanel = nil } }
+        .onChange(of: model.episode.id) { _, _ in
+            if railPanel == .comments { railPanel = nil }
+            showComments = false
+        }
+        // The panel under the video has nowhere to go in full screen or beside the column.
+        .onChange(of: landscape || wide) { _, gone in if gone { showComments = false } }
         .background {
             (landscape ? Color.black : Color(uiColor: .systemBackground))
                 .modifier(PlayerGeometryReader(part: .backdrop))
@@ -66,9 +71,6 @@ struct PlayerScreen: View {
         }
         .sheet(isPresented: $showEpisodes) {
             EpisodePickerSheet(model: model)
-        }
-        .sheet(isPresented: $showComments) {
-            CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title)
         }
         .sheet(isPresented: $showSkips) {
             SkipsList(model: model)
@@ -134,10 +136,23 @@ struct PlayerScreen: View {
                 .modifier(PlayerCardReader(model: model))
                 .zIndex(2)
             if !landscape {
-                ScrollView {
-                    info
+                ZStack {
+                    ScrollView {
+                        info
+                    }
+                    .scrollIndicators(.hidden)
+                    // As on YouTube: the comments take the place under the
+                    // video, which goes on playing above them.
+                    if showComments {
+                        CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title) {
+                            withAnimation(.spring(duration: 0.35, bounce: 0)) { showComments = false }
+                        }
+                        .id(model.episode.id)
+                        .background(Color(uiColor: .systemBackground))
+                        .transition(.move(edge: .bottom))
+                    }
                 }
-                .scrollIndicators(.hidden)
+                .clipped()
                 // Everything under the video fades away on the way down.
                 .modifier(PlayerGeometryReader(part: .info))
             }
@@ -376,7 +391,7 @@ struct PlayerScreen: View {
                 if wide {
                     withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = .comments }
                 } else {
-                    showComments = true
+                    withAnimation(.spring(duration: 0.35, bounce: 0)) { showComments = true }
                 }
             }
         }
