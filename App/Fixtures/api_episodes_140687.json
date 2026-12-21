@@ -156,7 +156,7 @@
     "views": 12,
     "src": "//kodikplayer.com/seria/1638471/236648286429e1289949b5f7f1586e59/720p",
     "video_domain": "main",
-    "timecode": []
+    "timecode": [{"type": "ending", "from": 5, "to": 1400}]
    },
    {
     "id": 627686,

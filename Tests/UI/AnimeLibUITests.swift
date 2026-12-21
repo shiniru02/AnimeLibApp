@@ -465,6 +465,41 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// «Skip» stands right above the full-screen button, as tall as it is:
+    /// upright, sideways on an iPad, and in full screen. (The test episode
+    /// has an ending marked from 0:05.)
+    func testSkipButtonAboveFullScreen() throws {
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let full = app.buttons["player.fullScreen"].firstMatch
+        let skip = app.buttons["player.skip"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 30), "the skip button is shown")
+        func check(_ name: String, full inFull: Bool) {
+            var f: XCUIElementSnapshot?
+            var s: XCUIElementSnapshot?
+            XCTAssertTrue(wait({
+                f = self.seen(full, full: inFull); s = try? skip.snapshot()
+                return f != nil && s != nil
+            }, timeout: 15), "both are on screen (\(name))")
+            guard let a = s?.frame, let b = f?.frame else { return }
+            XCTAssertLessThanOrEqual(a.maxY, b.minY + 1, "skip is above full screen (\(name))")
+            XCTAssertEqual(a.maxX, b.maxX, accuracy: 1.5, "their right edges line up (\(name))")
+            XCTAssertEqual(a.height, b.height, accuracy: 1.5, "as tall as the button (\(name))")
+            Thread.sleep(forTimeInterval: 1) // the picture settles after a turn
+            attachScreenshot("skip-\(name)")
+        }
+        for side in pad ? [UIDeviceOrientation.portrait, .landscapeLeft] : [.portrait] {
+            XCUIDevice.shared.orientation = side
+            Thread.sleep(forTimeInterval: 1.5)
+            check("\(side.rawValue)", full: false)
+            pressWhilePlaying(full, dx: 0.5)
+            XCTAssertTrue(wait({ self.seen(full, full: true)?.label == "Свернуть" }, timeout: 10), "full screen")
+            check("\(side.rawValue)-full", full: true)
+            pressWhilePlaying(full, dx: 0.5, full: true)
+            XCTAssertTrue(wait({ self.seen(full)?.label == "Во весь экран" }, timeout: 10), "back from full screen")
+        }
+    }
+
     /// The controls hide by themselves: a tap beside them brings them back.
     private func showControls(_ button: XCUIElement, full: Bool = false) -> Bool {
         if button.exists { return true }

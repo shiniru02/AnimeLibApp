@@ -297,39 +297,43 @@ struct PlayerControls: View {
     }
 
     private var bottomBar: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .bottom, spacing: 8) {
             if shown {
                 timeLabel
             }
-            if let part = skipPart {
-                Button {
-                    model.skip(part)
-                } label: {
-                    Label(part.title, systemImage: "forward.fill")
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(1)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .contentShape(Capsule())
-                }
-                .glass(Capsule())
-                .transition(.opacity)
-            }
             Spacer(minLength: 0)
-            if shown {
-                Button {
-                    log("Кнопка полного экрана: \(landscape ? "выйти" : "войти")")
-                    ScreenTurn.fullScreen(!landscape)
-                    hideLater()
-                } label: {
-                    Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 14 * k, weight: .semibold))
-                        .frame(width: 34 * k, height: 34 * k)
-                        .contentShape(Circle())
+            // «Skip» stands right above the full-screen button.
+            VStack(alignment: .trailing, spacing: 8) {
+                if let part = skipPart {
+                    Button {
+                        model.skip(part)
+                    } label: {
+                        Label(part.title, systemImage: "forward.fill")
+                            .font(.system(size: 12 * k, weight: .semibold))
+                            .lineLimit(1)
+                            .padding(.horizontal, 12 * k)
+                            .frame(height: 34 * k)
+                            .contentShape(Capsule())
+                    }
+                    .glass(Capsule())
+                    .transition(.opacity)
+                    .accessibilityIdentifier("player.skip")
                 }
-                .glass(Circle())
-                .accessibilityLabel(landscape ? "Свернуть" : "Во весь экран")
-                .accessibilityIdentifier("player.fullScreen")
+                if shown {
+                    Button {
+                        log("Кнопка полного экрана: \(landscape ? "выйти" : "войти")")
+                        ScreenTurn.fullScreen(!landscape)
+                        hideLater()
+                    } label: {
+                        Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 14 * k, weight: .semibold))
+                            .frame(width: 34 * k, height: 34 * k)
+                            .contentShape(Circle())
+                    }
+                    .glass(Circle())
+                    .accessibilityLabel(landscape ? "Свернуть" : "Во весь экран")
+                    .accessibilityIdentifier("player.fullScreen")
+                }
             }
         }
     }
@@ -343,7 +347,7 @@ struct PlayerControls: View {
             .font(.system(size: 12 * k, weight: .semibold))
             .monospacedDigit()
             .padding(.horizontal, 10 * k)
-            .padding(.vertical, 6 * k)
+            .frame(height: 34 * k)
             .glass(Capsule())
     }
 
