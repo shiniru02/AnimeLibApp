@@ -15,6 +15,25 @@ final class SystemNowPlaying {
     private var listening = false
     private var artworkURL: URL?
     private var artwork: MPMediaItemArtwork?
+    /// The player's own «Сейчас играет» session: without it iOS doesn't take
+    /// the app as playing (the AirPlay list said «Нет аудио»).
+    private var session: MPNowPlayingSession?
+    private var infoCenter: MPNowPlayingInfoCenter { session?.nowPlayingInfoCenter ?? .default() }
+    private var commandCenter: MPRemoteCommandCenter { session?.remoteCommandCenter ?? .shared() }
+
+    /// A new player (the next episode opened ahead of time) gets its own
+    /// session; the old one takes its card and buttons with it.
+    private func follow(_ player: AVPlayer?) {
+        guard session?.players.first !== player else { return }
+        if listening { listen(false) }
+        if shown { hide() }
+        session = player.map { p in
+            let s = MPNowPlayingSession(players: [p])
+            s.automaticallyPublishesNowPlayingInfo = false
+            return s
+        }
+        if session != nil { log("«Сейчас играет»: сессия плеера подключена") }
+    }
 
     func setBackground(_ background: Bool) {
         guard background != inBackground else { return }
@@ -24,6 +43,7 @@ final class SystemNowPlaying {
 
     /// Called when playback, picture in picture or the app's state changes.
     func refresh() {
+        follow(NowPlaying.shared.model?.player)
         let pip = PiPManager.shared.isActive
         // Kodik's web player answers headset buttons itself.
         listen(NowPlaying.shared.model.map { m in
@@ -43,6 +63,9 @@ final class SystemNowPlaying {
             shown = true
             addCommands()
             log("Карточка «Сейчас играет» включена: видео играет")
+        }
+        session?.becomeActiveIfPossible { active in
+            if !active { log("«Сейчас играет»: iOS не сделала сессию активной") }
         }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: m.episode.label,
@@ -68,7 +91,7 @@ final class SystemNowPlaying {
             }
             if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        infoCenter.nowPlayingInfo = info
     }
 
     private static func artwork(_ img: UIImage) -> MPMediaItemArtwork {
@@ -78,8 +101,8 @@ final class SystemNowPlaying {
     private func hide() {
         guard shown else { return }
         shown = false
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        let c = MPRemoteCommandCenter.shared()
+        infoCenter.nowPlayingInfo = nil
+        let c = commandCenter
         turnOff([c.skipForwardCommand, c.skipBackwardCommand, c.changePlaybackPositionCommand])
         log("Карточка «Сейчас играет» убрана")
     }
@@ -96,7 +119,7 @@ final class SystemNowPlaying {
     private func listen(_ on: Bool) {
         guard on != listening else { return }
         listening = on
-        let c = MPRemoteCommandCenter.shared()
+        let c = commandCenter
         let commands: [MPRemoteCommand] = [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand]
         guard on else { return turnOff(commands) }
         for cmd in commands { cmd.isEnabled = true }
@@ -108,7 +131,7 @@ final class SystemNowPlaying {
 
     /// The card's own buttons.
     private func addCommands() {
-        let c = MPRemoteCommandCenter.shared()
+        let c = commandCenter
         c.skipForwardCommand.preferredIntervals = [10]
         c.skipBackwardCommand.preferredIntervals = [10]
         for cmd in [c.skipForwardCommand, c.skipBackwardCommand, c.changePlaybackPositionCommand] as [MPRemoteCommand] {
