@@ -554,6 +554,26 @@ struct RoutePicker: UIViewRepresentable {
         func routePickerViewWillBeginPresentingRoutes(_ v: AVRoutePickerView) {
             log("Список AirPlay открыт")
             open.wrappedValue = true
+            // The list is presented right after this call: then it is tied
+            // to the button itself (on an iPad it opened by the far corner).
+            DispatchQueue.main.async { Self.anchor(to: v) }
+        }
+
+        @MainActor
+        private static func anchor(to v: AVRoutePickerView) {
+            var next: UIResponder? = v
+            while let r = next, !(r is UIViewController) { next = r.next }
+            var top = (next as? UIViewController)?.view.window?.rootViewController
+            while let p = top?.presentedViewController { top = p }
+            guard let list = top, let pop = list.popoverPresentationController else {
+                log("Список AirPlay: \(top.map { String(describing: type(of: $0)) } ?? "нет окна"), не поповер")
+                return
+            }
+            let was = pop.sourceView.map { "\(type(of: $0)) \(pop.sourceRect.integral)" } ?? "нет"
+            pop.sourceView = v
+            pop.sourceRect = v.bounds
+            pop.containerView?.setNeedsLayout()
+            log("Список AirPlay привязан к кнопке (было: \(was))")
         }
 
         func routePickerViewDidEndPresentingRoutes(_ v: AVRoutePickerView) {
