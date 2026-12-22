@@ -236,6 +236,16 @@ final class WatchedMarkTests: XCTestCase {
         XCTAssertEqual(OpenSkips.orderKodik(all, for: all[1]).first?.id, 2)
     }
 
+    func testSkipsTakeOnlyOwnDubFromKodik() throws {
+        func dub(_ id: Int, _ type: Int) throws -> Translation {
+            try XCTUnwrap(Translation(JSON.parse(Data(
+                #"{"id":\#(id),"player":"Kodik","src":"//k/\#(id)","views":1,"team":{"id":\#(id),"name":"\#(id)"},"translation_type":{"id":\#(type)}}"#.utf8))))
+        }
+        let all = [try dub(1, 1), try dub(2, 2), try dub(3, 2)]
+        XCTAssertEqual(OpenSkips.ownKodik(all, for: all[1]).map(\.id), [2])
+        XCTAssertTrue(OpenSkips.ownKodik(all, for: nil).isEmpty)
+    }
+
     func testKodikEndingCountsAsWatched() async {
         let m = player(1, at: 1, ending: 1286)
         await play(m, at: 1200)

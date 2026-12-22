@@ -36,11 +36,12 @@ actor OpenSkips {
         if let hit = episodeCache[cacheKey] { return hit }
 
         // 1. Kodik embed pages (fastest & exact for Russian dubs and fresh ongoings).
-        // Only this dub's own marks end the search: another release's are
-        // hints, the open APIs may know more (a recap).
+        // Only this dub's own marks: another release is cut differently
+        // (One Piece 782 got the subtitles' ending a minute off).
         var fromKodik: [SkipSegment] = []
         if !kodikCandidates.isEmpty {
-            fromKodik = await fetchKodik(episodeId: episode.id, target: target, candidates: kodikCandidates, duration: duration)
+            fromKodik = await fetchKodik(episodeId: episode.id, target: target,
+                                         candidates: Self.ownKodik(kodikCandidates, for: target), duration: duration, own: true)
             if fromKodik.contains(where: { !$0.isHint }) {
                 episodeCache[cacheKey] = fromKodik
                 return fromKodik
@@ -109,8 +110,8 @@ actor OpenSkips {
             .first { $0.kind == .ending }?.from
     }
 
-    private func fetchKodik(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double) async -> [SkipSegment] {
-        let key = "\(episodeId)-\(target?.teamId ?? 0)"
+    private func fetchKodik(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double, own: Bool = false) async -> [SkipSegment] {
+        let key = "\(episodeId)-\(target?.teamId ?? 0)\(own ? "-own" : "")"
         if let hit = kodikCache[key] { return hit }
 
         let ordered = Self.orderKodik(candidates, for: target)
@@ -124,7 +125,7 @@ actor OpenSkips {
                   let http = resp as? HTTPURLResponse, http.statusCode == 200 else { continue }
             let html = String(decoding: data, as: UTF8.self)
             // Another dub's or the subtitles' cut may differ from this one.
-            let same = target.map { t in (t.teamId != nil && k.teamId == t.teamId) || k.team.lowercased() == t.team.lowercased() } ?? false
+            let same = target.map { Self.sameDub(k, $0) } ?? false
             let segs = Self.parseKodikHTML(html, duration: duration).map { (same ? $0 : $0.asHint).from("Kodik · \(k.releaseName)") }
             if !segs.isEmpty {
                 kodikCache[key] = segs
@@ -133,6 +134,16 @@ actor OpenSkips {
             }
         }
         return []
+    }
+
+    static func sameDub(_ k: Translation, _ t: Translation) -> Bool {
+        (t.teamId != nil && k.teamId == t.teamId) || k.team.lowercased() == t.team.lowercased()
+    }
+
+    /// The Kodik players whose skip marks count: this dub's only.
+    static func ownKodik(_ list: [Translation], for target: Translation?) -> [Translation] {
+        guard let target else { return [] }
+        return orderKodik(list, for: target).filter { sameDub($0, target) }
     }
 
     static func orderKodik(_ list: [Translation], for target: Translation?) -> [Translation] {
