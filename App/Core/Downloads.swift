@@ -753,13 +753,16 @@ final class DownloadManager {
             let duration = (try? await AVURLAsset(url: file).load(.duration).seconds) ?? 0
             let kodiks = (try? await API.shared.episode(id))?.translations.filter(\.isKodik) ?? []
             // Only this dub's marks; what the bases lack, from its own sound.
-            var marks = PlayerModel.ownMarks(await OpenSkips.shared.segments(
-                anime: i.anime, episode: i.episode, target: i.translation, kodikCandidates: kodiks, duration: duration))
+            let bases = await OpenSkips.shared.segments(
+                anime: i.anime, episode: i.episode, target: i.translation, kodikCandidates: kodiks, duration: duration)
+            var marks = PlayerModel.ownMarks(bases)
             let whole = marks.contains(where: \.atStart) && marks.contains(where: { !$0.atStart })
             if !whole, Prefs.detectSkips, episodes.count > 1,
                let heard = await SkipDetector.shared.segments(slug: i.anime.slug, anime: i.anime, episodes: episodes,
                                                               episode: i.episode, translation: i.translation, durationHint: duration) {
-                marks = PlayerModel.combine(PlayerModel.ownFirst(marks, heard))
+                let ours = PlayerModel.ownFirst(marks, heard)
+                // Another release's marks, only where ours say it is cut the same.
+                marks = PlayerModel.combine(PlayerModel.withChecked(ours, PlayerModel.verified(bases, by: ours, length: duration)))
             }
             guard var x = items[id], x.state == .done else { return }
             x.skips = marks

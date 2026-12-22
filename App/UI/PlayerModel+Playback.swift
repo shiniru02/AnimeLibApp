@@ -387,9 +387,10 @@ extension PlayerModel {
         let nextEp = next
         let kodiks = kodikTranslations
         Task(priority: .userInitiated) { @MainActor in
-            var own = Self.ownMarks(await OpenSkips.shared.segments(
+            let bases = await OpenSkips.shared.segments(
                 anime: titleAnime, episode: ep, target: t, kodikCandidates: kodiks, duration: self.duration
-            ))
+            )
+            var own = Self.ownMarks(bases)
             guard token == self.loadToken, self.current?.id == t.id else { return }
             #if DEBUG
             // Checks the sound search where every base has marks.
@@ -411,9 +412,16 @@ extension PlayerModel {
                 if self.skips.isEmpty { self.skipStatus = .nothing("для этой озвучки меток в базах нет") }
                 return
             }
+            // Another release's marks, only where this dub's own say it is cut the same.
+            let length = self.duration
+            func checked(_ ours: [SkipSegment]) -> [SkipSegment] {
+                let found = Self.verified(bases, by: site + ours, length: length)
+                if !found.isEmpty { log("Метки другого релиза, сверенные по звуку: \(SkipDetector.describe(found))") }
+                return Self.withChecked(ours, found)
+            }
             if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(Self.ownFirst(own, known), problem: why, site: site, token: token, translation: t)
+                self.applySkips(checked(Self.ownFirst(own, known)), problem: why, site: site, token: token, translation: t)
             } else {
                 // At once: a known opening needs only the first 1.5 min of sound.
                 let found = await SkipDetector.shared.segments(
@@ -424,7 +432,7 @@ extension PlayerModel {
                     }
                 }
                 let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(found.map { Self.ownFirst(own, $0) }, problem: why, site: site, token: token, translation: t)
+                self.applySkips(found.map { checked(Self.ownFirst(own, $0)) }, problem: why, site: site, token: token, translation: t)
             }
             guard token == self.loadToken, let nextEp,
                   let r = try? await SitePriority.background({ try await API.shared.episode(nextEp.id) }),
@@ -444,6 +452,64 @@ extension PlayerModel {
     /// sound fills the parts they don't have.
     nonisolated static func ownFirst(_ own: [SkipSegment], _ sound: [SkipSegment]) -> [SkipSegment] {
         soundFirst(own, ownMarks(sound))
+    }
+
+    /// Another release's marks (AniSkip, Anime-Skip and the like), checked
+    /// by this dub's own marks: a base whose opening ends, ending begins, or
+    /// recap begins within 6 s of where this file's opening or ending does is
+    /// cut like it, and all its marks are taken, moved as much. A base that matches nothing is
+    /// left out.
+    nonisolated static func verified(_ bases: [SkipSegment], by ours: [SkipSegment], length: Double) -> [SkipSegment] {
+        let heard = ownMarks(ours)
+        let others = bases.filter(\.isHint)
+        var out: [SkipSegment] = []
+        for source in Set(others.map { $0.source ?? "" }).sorted() {
+            let marks = others.filter { ($0.source ?? "") == source }
+            var shifts: [Double] = []
+            for m in marks {
+                if m.kind == .opening, let o = heard.first(where: { $0.kind == .opening && abs($0.to - m.to) <= 6 }) {
+                    shifts.append(o.to - m.to)
+                }
+                if m.kind == .ending, let e = heard.first(where: { $0.kind == .ending && abs($0.from - m.from) <= 6 }) {
+                    shifts.append(e.from - m.from)
+                }
+                // A recap begins right where the opening heard ends (One Piece).
+                if m.kind == .recap, let o = heard.first(where: { $0.kind == .opening && abs($0.to - m.from) <= 6 }) {
+                    shifts.append(o.to - m.from)
+                }
+            }
+            guard !shifts.isEmpty else { continue }
+            let shift = shifts.reduce(0, +) / Double(shifts.count)
+            for m in marks {
+                let from = max(0, m.from + shift)
+                let to = length > 0 ? min(length, m.to + shift) : m.to + shift
+                guard to - from >= 5 else { continue }
+                // Checked by this file's sound: this dub's own now.
+                out.append(SkipSegment(kind: m.kind, from: from, to: to,
+                                       source: source.isEmpty ? "звук" : "звук · \(source)"))
+            }
+        }
+        return out
+    }
+
+    /// This dub's own marks first; a checked base adds what they lack: a
+    /// recap (the opening heard up to where the recap begins), or a part
+    /// where nothing was found (the song before the preview).
+    nonisolated static func withChecked(_ ours: [SkipSegment], _ checked: [SkipSegment]) -> [SkipSegment] {
+        var out = ours
+        for c in checked {
+            if c.kind == .recap {
+                guard !out.contains(where: { $0.kind == .recap }) else { continue }
+                if let i = out.firstIndex(where: { $0.kind == .opening && c.from > $0.from + 20 && c.from < $0.to - 5 }) {
+                    let o = out[i]
+                    out[i] = SkipSegment(kind: o.kind, from: o.from, to: c.from, hint: o.hint, source: o.source)
+                }
+                out.append(c)
+            } else if !out.contains(where: { min($0.to, c.to) - max($0.from, c.from) > 5 }) {
+                out.append(c)
+            }
+        }
+        return out.sorted { $0.from < $1.from }
     }
 
     func tick(_ t: Double) {
