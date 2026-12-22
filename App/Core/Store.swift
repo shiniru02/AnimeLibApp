@@ -127,7 +127,7 @@ final class Store {
         guard let s = defaults.string(forKey: "UITestStar") else { return }
         let parts = s.split(separator: ":").map(String.init)
         guard parts.count > 1, let id = Int(parts[1]) else { return }
-        favorites[parts[0]] = id
+        favorites = [parts[0]: id]  // only this star, whatever was kept
         if parts.count > 2 { teamNames[id] = parts[2] }
     }
 
