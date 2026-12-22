@@ -310,8 +310,16 @@ final class AnimeLibUITests: XCTestCase {
                       "the reports are in Settings")
         XCTAssertTrue(row.label.contains("1"), "one report: \(row.label)")
         row.tap()
-        XCTAssertTrue(app.buttons["Поделиться файлом"].waitForExistence(timeout: 5), "they can be shared")
+        let share = app.buttons["Поделиться файлом"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "they can be shared")
         attachScreenshot("skips-reports")
+        // The share sheet comes up whole, by the row (on iPad it was an empty
+        // strip at the top of the screen).
+        share.tap()
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "the share sheet opens")
+        XCTAssertGreaterThan(sheet.frame.height, 150, "with its actions: \(sheet.frame)")
+        attachScreenshot("skips-reports-share")
     }
 
     /// A filler episode is marked on the title's page and in the player's

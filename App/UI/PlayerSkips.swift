@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// What the «Пропуски» card and its list say about the marks of an episode.
 @MainActor
@@ -203,11 +204,7 @@ struct SkipReportsView: View {
                     Text("Пока нет")
                         .foregroundStyle(.secondary)
                 } else {
-                    if let file = reports.exportFile() {
-                        ShareLink(item: file) {
-                            Label("Поделиться файлом", systemImage: "square.and.arrow.up")
-                        }
-                    }
+                    ShareFileButton(title: "Поделиться файлом") { reports.exportFile() }
                     Button("Очистить", role: .destructive) { asking = true }
                 }
             } footer: {
@@ -232,5 +229,37 @@ struct SkipReportsView: View {
             Button("Очистить", role: .destructive) { reports.clear() }
         }
         .logsScreen("Неверные пропуски")
+    }
+}
+
+/// A row that shares a file. On iPad a ShareLink in a list row opened its
+/// popover at the top of the screen, squeezed to an empty strip: this one
+/// opens it from the row itself.
+struct ShareFileButton: View {
+    let title: String
+    let file: () -> URL?
+    @State private var frame: CGRect = .zero
+
+    var body: some View {
+        Button {
+            guard let url = file() else { return }
+            share(url)
+        } label: {
+            Label(title, systemImage: "square.and.arrow.up")
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+    }
+
+    private func share(_ url: URL) {
+        guard let window = PlayerWindow.keyWindow(), var top = window.rootViewController else { return }
+        while let p = top.presentedViewController { top = p }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = window
+            pop.sourceRect = frame
+            pop.permittedArrowDirections = [.up, .down]
+        }
+        top.present(sheet, animated: true)
+        log("Делюсь файлом \(url.lastPathComponent)")
     }
 }
