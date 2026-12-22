@@ -31,6 +31,20 @@ enum SkipInfo {
 
     static func source(_ s: SkipSegment) -> String { s.source ?? (s.isHint ? "базы" : "звук") }
 
+    /// Whose dub the mark came from, and its source without the dub's name:
+    /// («Ваша озвучка», «Kodik»), («Другая озвучка: AniDub», «сайт»).
+    static func origin(_ s: SkipSegment, dub: Translation?) -> (whose: String, from: String) {
+        let src = source(s)
+        let first = src.components(separatedBy: " и ").first ?? src
+        if first.hasPrefix("звук") || first == "сайт" { return ("Ваша озвучка", src) }
+        for base in ["Kodik", "сайт"] where first.hasPrefix(base + " · ") {
+            let team = String(first.dropFirst(base.count + 3))
+            let own = dub.map { team == $0.releaseName || team == $0.team } ?? false
+            return (own ? "Ваша озвучка" : "Другая озвучка: \(team)", base + src.dropFirst(first.count))
+        }
+        return ("Без привязки к озвучке", src)
+    }
+
     static func line(_ s: SkipSegment) -> String {
         "\(name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to)) · \(source(s))"
     }
@@ -118,7 +132,8 @@ struct SkipsList: View {
                                         .frame(width: 8, height: 8)
                                     Text("\(SkipInfo.name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to))")
                                 }
-                                Text("\(SkipInfo.source(s)) · \(model.skipsByItself(s) ? "пропускается сам" : "кнопкой")")
+                                let o = SkipInfo.origin(s, dub: model.current)
+                                Text("\(o.whose) · \(o.from) · \(model.skipsByItself(s) ? "пропускается сам" : "кнопкой")")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }

@@ -120,4 +120,20 @@ final class SkipPickTests: XCTestCase {
         XCTAssertTrue(out.contains { $0.kind == .recap }, "and the recap too")
         XCTAssertEqual(PlayerModel.soundFirst([], bases).count, 3, "nothing heard: the bases stay")
     }
+
+    @MainActor
+    func testMarkSaysWhoseDub() throws {
+        let dub = try XCTUnwrap(Translation(JSON.parse(Data(
+            #"{"id":5,"player":"Kodik","src":"//k/5","views":1,"team":{"id":5,"name":"Shachiburi"},"translation_type":{"id":2}}"#.utf8))))
+        func o(_ src: String) -> String {
+            let r = SkipInfo.origin(SkipSegment(kind: .opening, from: 0, to: 90).from(src), dub: dub)
+            return "\(r.whose) | \(r.from)"
+        }
+        XCTAssertEqual(o("звук и Anime-Skip"), "Ваша озвучка | звук и Anime-Skip")
+        XCTAssertEqual(o("Kodik · Shachiburi"), "Ваша озвучка | Kodik")
+        XCTAssertEqual(o("сайт"), "Ваша озвучка | сайт")
+        XCTAssertEqual(o("сайт · AniDub"), "Другая озвучка: AniDub | сайт")
+        XCTAssertEqual(o("Kodik · субтитры Crunchyroll"), "Другая озвучка: субтитры Crunchyroll | Kodik")
+        XCTAssertEqual(o("AniSkip"), "Без привязки к озвучке | AniSkip")
+    }
 }
