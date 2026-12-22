@@ -109,6 +109,10 @@ struct SettingsView: View {
                         LabeledContent("Сервер", value: URL(string: apiHost)?.host ?? apiHost)
                     }
                     NavigationLink("Логи", value: SettingsRoute.logs)
+                    NavigationLink(value: SettingsRoute.skipReports) {
+                        LabeledContent("Неверные пропуски", value: "\(SkipReports.shared.count)")
+                    }
+                    .accessibilityIdentifier("settings.skipReports")
                 } header: {
                     Text("О программе")
                 } footer: {
@@ -143,6 +147,7 @@ struct SettingsView: View {
                 case .kiku: KikuAccountView()
                 case .covers: CoversSettingsView()
                 case .network: NetworkSettingsView()
+                case .skipReports: SkipReportsView()
                 }
             }
         }

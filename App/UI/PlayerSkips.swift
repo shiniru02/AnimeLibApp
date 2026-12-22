@@ -50,6 +50,39 @@ enum SkipInfo {
     }
 }
 
+/// «Неправильно» beside a mark: it goes to the reports in Settings, once.
+private struct WrongMarkButton: View {
+    let model: PlayerModel
+    let mark: SkipSegment
+
+    private var dub: String { model.current?.team ?? "" }
+    private var key: String {
+        SkipReports.key(slug: model.anime.slug, episodeId: model.episode.id, dub: dub, mark: mark)
+    }
+
+    var body: some View {
+        let done = SkipReports.shared.contains(key)
+        Button(done ? "Отмечено" : "Неправильно") { report() }
+            .font(.footnote.weight(.medium))
+            .buttonStyle(.borderless)
+            .disabled(done)
+            .accessibilityIdentifier("skips.wrong")
+    }
+
+    private func report() {
+        let o = SkipInfo.origin(mark, dub: model.current)
+        let info = Bundle.main.infoDictionary
+        SkipReports.shared.add(.init(
+            key: key, date: Date(),
+            build: "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))",
+            title: model.anime.title, slug: model.anime.slug,
+            episode: model.episode.number, episodeId: model.episode.id, dub: dub,
+            kind: SkipInfo.name(mark.kind), source: SkipInfo.source(mark), whose: o.whose,
+            from: mark.from, to: mark.to, watchingAt: model.currentTime,
+            log: SkipReports.skipLines(Log.shared.lines)))
+    }
+}
+
 /// Half a row under the video, beside the seasons: whether the marks are
 /// still being looked for and where the ones found came from.
 struct SkipsPreview: View {
@@ -133,9 +166,13 @@ struct SkipsList: View {
                                     Text("\(SkipInfo.name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to))")
                                 }
                                 let o = SkipInfo.origin(s, dub: model.current)
-                                Text("\(o.whose) · \(o.from) · \(model.skipsByItself(s) ? "пропускается сам" : "кнопкой")")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("\(o.whose) · \(o.from) · \(model.skipsByItself(s) ? "пропускается сам" : "кнопкой")")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                    Spacer(minLength: 8)
+                                    WrongMarkButton(model: model, mark: s)
+                                }
                             }
                         }
                     } footer: {
@@ -151,5 +188,49 @@ struct SkipsList: View {
                 }
             }
         }
+    }
+}
+
+/// Settings → «Неверные пропуски»: the marks pressed as wrong, to share as a file.
+struct SkipReportsView: View {
+    @State private var asking = false
+    private var reports: SkipReports { .shared }
+
+    var body: some View {
+        List {
+            Section {
+                if reports.count == 0 {
+                    Text("Пока нет")
+                        .foregroundStyle(.secondary)
+                } else {
+                    if let file = reports.exportFile() {
+                        ShareLink(item: file) {
+                            Label("Поделиться файлом", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    Button("Очистить", role: .destructive) { asking = true }
+                }
+            } footer: {
+                Text("Метки, отмеченные в плеере кнопкой «Неправильно».")
+            }
+            if reports.count > 0 {
+                Section("\(reports.count)") {
+                    ForEach(Array(reports.reports.reversed().enumerated()), id: \.offset) { _, r in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Серия \(r.episode) · \(r.title)")
+                                .lineLimit(1)
+                            Text("\(r.kind) \(Timecode.display(r.from))–\(Timecode.display(r.to)) · \(r.source) · \(r.dub)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Неверные пропуски")
+        .confirmationDialog("Удалить все отметки?", isPresented: $asking, titleVisibility: .visible) {
+            Button("Очистить", role: .destructive) { reports.clear() }
+        }
+        .logsScreen("Неверные пропуски")
     }
 }

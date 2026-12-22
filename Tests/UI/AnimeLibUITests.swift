@@ -271,6 +271,34 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("skips-list")
     }
 
+    /// «Неправильно» beside a mark is written down once and counted in Settings.
+    func testWrongMarkIsReported() throws {
+        try openPlayer()
+        let skips = app.buttons["player.skips"]
+        XCTAssertTrue(skips.waitForExistence(timeout: 10), "the «Пропуски» card is under the video")
+        let wrong = app.buttons.matching(identifier: "skips.wrong").firstMatch
+        XCTAssertTrue(wait({
+            if !self.app.navigationBars["Пропуски"].exists { if skips.isHittable { skips.tap() } }
+            else if !wrong.exists { self.app.navigationBars["Пропуски"].buttons["Готово"].tap() }
+            return wrong.exists
+        }, timeout: 40), "a mark has the button")
+        attachScreenshot("skips-wrong")
+        wrong.tap()
+        XCTAssertTrue(wait({ wrong.label == "Отмечено" }, timeout: 5), "pressed once, it says so")
+        attachScreenshot("skips-wrong-done")
+        // Kept after a restart, counted in Settings.
+        app.terminate()
+        app.launch()
+        app.buttons["Настройки"].firstMatch.tap()
+        let row = app.buttons["settings.skipReports"].firstMatch
+        XCTAssertTrue(wait({ if !row.isHittable { self.app.swipeUp() }; return row.isHittable }, timeout: 15),
+                      "the reports are in Settings")
+        XCTAssertTrue(row.label.contains("1"), "one report: \(row.label)")
+        row.tap()
+        XCTAssertTrue(app.buttons["Поделиться файлом"].waitForExistence(timeout: 5), "they can be shared")
+        attachScreenshot("skips-reports")
+    }
+
     /// A filler episode is marked on the title's page and in the player's
     /// row; the others carry nothing. (The test title's 2nd one is filler.)
     func testFillerIsMarked() throws {
