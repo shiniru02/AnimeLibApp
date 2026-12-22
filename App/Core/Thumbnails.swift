@@ -61,7 +61,11 @@ actor EpisodeThumbnails {
     private let slots = 3
     private var paused = false
     private var pauseWaiters: [CheckedContinuation<Void, Never>] = []
-    private var prefetching: [Int: Task<UIImage?, Never>] = [:]
+    /// Frames made ahead of the rows, one at a time in list order: two
+    /// slots stay free for the rows on screen.
+    private var ahead: [Int] = []
+    private var aheadRunner: Task<Void, Never>?
+    private var aheadNow: (id: Int, task: Task<UIImage?, Never>)?
 
     func setPaused(_ value: Bool) {
         paused = value
@@ -108,8 +112,10 @@ actor EpisodeThumbnails {
     func image(for id: Int) async -> UIImage? {
         if let img = cached(id) { return img }
         if noVideo.contains(id) { return nil }
-        // Already on its way from the title page's head start.
-        if let early = prefetching[id] { return await early.value }
+        // Being made ahead right now; otherwise it is made at once, not after
+        // the ones ahead of it in the list.
+        if let now = aheadNow, now.id == id { return await now.task.value }
+        ahead.removeAll { $0 == id }
         return await load(id)
     }
 
@@ -182,17 +188,27 @@ actor EpisodeThumbnails {
     /// Starts the frames of the first episodes as soon as a title page has
     /// its list, before the rows ask: by the time they show, most are ready.
     /// Rows on screen still go first (the newest request is served first).
+    /// They used to start all together; the newest request is served
+    /// first, so the rows on screen came last, minutes later.
     func prefetch(_ ids: [Int]) {
-        for id in ids where cached(id) == nil && prefetching[id] == nil && !noVideo.contains(id) {
-            prefetching[id] = Task(priority: .utility) {
-                let img = await self.load(id)
-                self.donePrefetch(id)
-                return img
-            }
+        ahead = ids.filter { id in
+            cached(id) == nil && !noVideo.contains(id)
+                && !FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(id).jpg").path)
         }
+        guard aheadRunner == nil, !ahead.isEmpty else { return }
+        aheadRunner = Task(priority: .utility) { await self.runAhead() }
     }
 
-    private func donePrefetch(_ id: Int) { prefetching[id] = nil }
+    private func runAhead() async {
+        while !ahead.isEmpty, !Task.isCancelled {
+            let id = ahead.removeFirst()
+            let task = Task(priority: .utility) { await self.load(id) }
+            aheadNow = (id, task)
+            _ = await task.value
+            aheadNow = nil
+        }
+        aheadRunner = nil
+    }
 
     /// Keeps the frames under `limit`, dropping the longest unseen first.
     func trim() {
