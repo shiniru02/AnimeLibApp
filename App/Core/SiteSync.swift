@@ -216,6 +216,11 @@ final class SiteSync {
         log("Сайт: «\(anime.title)» перенесён в список \(status)")
     }
 
+    #if DEBUG
+    /// Tests: the site's spot as if it had just been read.
+    func takeBookmarkForTests(_ slug: String, _ b: SiteBookmark?) { bookmarks[slug] = b }
+    #endif
+
     func refreshIfStale(_ slug: String) async {
         if let at = fetchedAt[slug], Date().timeIntervalSince(at) < 60 { return }
         await refresh(slug)
@@ -298,7 +303,18 @@ final class SiteSync {
         if let d = Store.shared.progress[episodeId]?.duration, d > 0 { return d }
         if let d = lengths[episodeId] { return d }
         let cached = UserDefaults.standard.dictionary(forKey: "episodeDurations") as? [String: Double]
-        return cached?[String(episodeId)]
+        return cached?[String(episodeId)] ?? estimated[episodeId]
+    }
+
+    /// Lengths of episodes the site's spot is on, taken from the episodes
+    /// next to them when their own is not known (its frame not made yet):
+    /// an episode watched to the end on the site then counts as watched.
+    @ObservationIgnored private var estimated: [Int: Double] = [:]
+
+    /// The usual length of the episodes around this one, as far as known.
+    nonisolated static func typicalLength(around i: Int, of lengths: [Double?]) -> Double? {
+        let near = lengths.indices.filter { $0 != i && abs($0 - i) <= 6 }.compactMap { lengths[$0] }.filter { $0 > 0 }.sorted()
+        return near.isEmpty ? nil : near[near.count / 2]
     }
 
     /// A spot at the end of the episode: only the ending or the last
@@ -330,8 +346,17 @@ final class SiteSync {
     /// list: looking it up for every episode made long series (1000+
     /// episodes) freeze the title page.
     func watchedLine(slug: String, episodes: [Episode]) -> Int? {
-        guard let b = bookmarks[slug] else { return nil }
-        return episodes.first(where: { $0.id == b.episodeId })?.itemNumber
+        guard let b = bookmarks[slug], let i = episodes.firstIndex(where: { $0.id == b.episodeId }) else { return nil }
+        let id = episodes[i].id
+        if b.position > 0, knownLength(id) == nil {
+            let near = episodes[max(0, i - 6)...min(episodes.count - 1, i + 6)]
+            let lo = near.startIndex
+            if let d = Self.typicalLength(around: i - lo, of: near.map { knownLength($0.id) }) {
+                estimated[id] = d
+                log("Сайт: длина серии id \(id) неизвестна, беру по соседним — \(Timecode.display(d))")
+            }
+        }
+        return episodes[i].itemNumber
     }
 
     func isWatched(_ ep: Episode, line: Int?) -> Bool {

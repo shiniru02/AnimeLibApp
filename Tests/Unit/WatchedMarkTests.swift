@@ -57,6 +57,34 @@ final class WatchedMarkTests: XCTestCase {
 
     /// The ending still plays after the mark was taken off: the next second
     /// used to mark the episode again and move the site on.
+    /// Watched on the site: everything before its spot, and the episode it
+    /// stands on when only its ending was left, even with that episode's own
+    /// length unknown (its frame not made): the episodes next to it tell.
+    func testSiteSpotMarksEvenWithNoLength() {
+        let d = UserDefaults.standard, key = "episodeDurations"
+        let kept = d.dictionary(forKey: key)
+        defer { d.set(kept, forKey: key); site.takeBookmarkForTests(anime.slug, nil) }
+        var all = kept as? [String: Double] ?? [:]
+        for i in [0, 1, 2, 4] { all[String(episodes[i].id)] = 1430 }
+        d.set(all, forKey: key)
+        XCTAssertNil(site.knownLength(episodes[3].id))
+
+        site.takeBookmarkForTests(anime.slug, SiteBookmark(episodeId: episodes[3].id, position: 1362, status: 21, updated: Date()))
+        XCTAssertTrue(isWatched(2), "before the spot")
+        XCTAssertTrue(isWatched(3), "the spot is in its last minute")
+        XCTAssertFalse(isWatched(4))
+
+        // Standing at its start: not watched yet, the ones before are.
+        site.takeBookmarkForTests(anime.slug, SiteBookmark(episodeId: episodes[4].id, position: 0, status: 21, updated: Date()))
+        XCTAssertTrue(isWatched(3))
+        XCTAssertFalse(isWatched(4))
+    }
+
+    func testTypicalLengthOfNeighbours() {
+        XCTAssertEqual(SiteSync.typicalLength(around: 2, of: [1400, 1430, nil, 1440, nil]), 1430)
+        XCTAssertNil(SiteSync.typicalLength(around: 0, of: [nil, nil]))
+    }
+
     func testUnmarkInTheEndingStays() async {
         let m = player(1, at: 600)
         await play(m, at: 1400)
