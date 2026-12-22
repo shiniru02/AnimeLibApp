@@ -447,7 +447,8 @@ final class AnimeLibUITests: XCTestCase {
         func line(_ p: (Int, Int, Int)) -> Bool {
             colours.contains { abs($0.0 - p.0) < 30 && abs($0.1 - p.1) < 30 && abs($0.2 - p.2) < 30 }
         }
-        func black(_ p: (Int, Int, Int)) -> Bool { p.0 + p.1 + p.2 < 45 }
+        // The black beside the video is drawn pure black; a dark scene isn't.
+        func black(_ p: (Int, Int, Int)) -> Bool { p.0 + p.1 + p.2 < 5 }
         let r = max(8, w / 45)
         var all = 0, hanging = 0
         for y in stride(from: 0, to: h, by: 2) {
