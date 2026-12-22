@@ -977,7 +977,38 @@ actor SkipDetector {
         }
         var out = agreeAll(long, strongThreshold: part != .tail ? 55 : 55)
         if let splash = agree(short) { out.append(splash) }
+        if part == .tail, let preview = previewSting(target, refs) {
+            notes.append("заставка перед анонсом у \(Timecode.display(preview.from))")
+            out.append(preview)
+        }
         return merge(out)
+    }
+
+    /// A short sting some tens of seconds before the end, the same in the
+    /// neighbours and as far from their ends (One Piece's logo before the
+    /// next episode's preview). The preview itself is new every time, so
+    /// from the sting to the end is the ending. Two neighbours that hear
+    /// it, or one that hears it almost exactly.
+    nonisolated static func previewSting(_ target: Features, _ refs: [Features]) -> SkipSegment? {
+        let step = frameStep
+        var heard: [(from: Double, score: Float, ref: Int)] = []
+        for (i, ref) in refs.enumerated() {
+            for r in runs(target, ref, minRows: Int(2.5 / step), threshold: 0.7) {
+                let toEnd = target.fileLength - target.time(r.aFrom)
+                let refToEnd = ref.fileLength - ref.time(r.bFrom)
+                if toEnd >= 15 && toEnd <= 100 && abs(toEnd - refToEnd) <= 6 {
+                    heard.append((target.time(r.aFrom), r.score, i))
+                }
+            }
+        }
+        var starts = heard.filter { $0.score >= 0.9 }.map(\.from)
+        for (i, a) in heard.enumerated() {
+            for b in heard[(i + 1)...] where a.ref != b.ref && abs(a.from - b.from) <= 3 {
+                starts.append(min(a.from, b.from))
+            }
+        }
+        guard let from = starts.min() else { return nil }
+        return SkipSegment(kind: .ending, from: from, to: target.fileLength)
     }
 
     /// Requires >= 2 neighbours to agree when we checked >= 2 neighbours and the match
@@ -1091,6 +1122,8 @@ actor SkipDetector {
             let step = Self.frameStep
             let a = Int(((s.from - target.start) / step).rounded(.down)) - 1
             let b = Int(((s.to - target.start) / step).rounded(.up))
+            // The preview after the sting is new every time: nothing to remember.
+            if s.kind == .ending, s.to >= target.fileLength - 0.5, s.to - s.from < 55 { continue }
             let piece = target.rows(a, b)
             guard piece.count >= Int(2.5 / step) else { continue }
             piece.save(patternURL(titleKey, part, i))
