@@ -15,6 +15,11 @@ struct PlayerScreen: View {
     @State private var showQualities = false
     @State private var showDownload = false
     @State private var controlsShown = false
+    /// The line stands over the buttons in full screen. It goes up only
+    /// while it shows, and fades out where it stands; hidden, it keeps to
+    /// the video's edge, so the turn into full screen doesn't slide it
+    /// across the picture.
+    @State private var lineRaised = false
     @Environment(\.verticalSizeClass) private var vSize
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var width: CGFloat = 0
@@ -221,6 +226,15 @@ struct PlayerScreen: View {
                     .animation(.easeInOut(duration: 0.2), value: controlsShown)
             }
         }
+        // UI tests measure the line against the video's own frame.
+        .overlay {
+            if API.fixtures {
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityIdentifier("player.video")
+                    .allowsHitTesting(false)
+            }
+        }
         // A thin line on the video's lower edge, as in YouTube: what was
         // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
@@ -234,11 +248,21 @@ struct PlayerScreen: View {
                     .accessibilityLabel("Полоса просмотра")
                     .accessibilityValue(!shown ? "скрыта" : controlsShown ? "с кнопками" : "видна")
                     .accessibilityIdentifier("player.line")
-                    .padding(.horizontal, landscape ? 44 : 0)
-                    .padding(.bottom, landscape ? 26 : 0)
+                    .padding(.horizontal, lineRaised ? 44 : 0)
+                    .padding(.bottom, lineRaised ? 26 : 0)
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(shown)
                     .animation(.easeInOut(duration: 0.25), value: shown)
+                    .onAppear { lineRaised = landscape && shown }
+                    // Up at once, unseen yet, then it fades in there.
+                    .onChange(of: shown) { _, now in
+                        guard now else { return }
+                        var t = Transaction()
+                        t.disablesAnimations = true
+                        withTransaction(t) { lineRaised = landscape }
+                    }
+                    // Turned with the video: up only with the buttons on it.
+                    .onChange(of: landscape) { _, now in lineRaised = now && shown }
                     .modifier(PlayerGeometryReader(part: .line))
                     .transition(.opacity)
             }

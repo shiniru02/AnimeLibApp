@@ -356,8 +356,17 @@ final class AnimeLibUITests: XCTestCase {
                            timeout: 10),
                       "the line went into full screen with the video")
         XCTAssertTrue(line.exists, "the line wasn't taken away")
-        attachScreenshot("line-full")
+        // Hidden, it stays on the video's edge as it rode in, the whole width:
+        // moved in to where it stands with the buttons, it slid across the
+        // picture during the turn (2.56.3).
+        XCTAssertTrue(wait({ (line.value as? String) == "скрыта" }, timeout: 5), "faded in full screen")
+        let video = app.otherElements["player.video"].firstMatch
+        XCTAssertTrue(video.exists, "the video's frame is known")
+        XCTAssertEqual(line.frame.width, video.frame.width, accuracy: 2,
+                       "the hidden line keeps to the video's edge: \(line.frame) on \(video.frame)")
+        XCTAssertEqual(line.frame.maxY, video.frame.maxY, accuracy: 2, "on its lower edge")
         let window = app.windows.firstMatch
+        attachScreenshot("line-full")
         let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200)))
         XCTAssertTrue(wait({ line.exists && abs(line.frame.width - upright.width) < 2 }, timeout: 10),
