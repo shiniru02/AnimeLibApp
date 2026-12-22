@@ -70,10 +70,11 @@ final class Store {
     private(set) var history: [HistoryEntry] = []
     private(set) var progress: [Int: EpisodeProgress] = [:]
     private(set) var teams: [String: TeamChoice] = [:]
-    /// Dubs the user picked, most recent first; the first one is the favourite.
+    /// Dubs the user picked, most recent first; only for the order of the list.
     private(set) var favoriteTeams: [Int] = []
-    /// The dub starred in the dub list; nil: the last picked counts.
-    private(set) var favoriteTeam: Int?
+    /// The dub starred in each title's dub list, by slug. A title without a
+    /// star has no favourite dub: nothing else stands in for it.
+    private(set) var favorites: [String: Int] = [:]
     /// Dub names by team id, as the episodes gave them.
     private(set) var teamNames: [Int: String] = [:]
 
@@ -100,20 +101,19 @@ final class Store {
         teams = load("teams") ?? [:]
         favoriteTeams = load("favoriteTeams") ?? []
         teamNames = load("teamNames") ?? [:]
-        favoriteTeam = load("favoriteTeam")
-        if favoriteTeam == nil, defaults.object(forKey: "favoriteTeam") == nil,
-           let kept = Keychain.value(for: "favoriteDub"),
-           let fav = try? JSONDecoder().decode(KeptDub.self, from: kept) {
-            // Reinstalled: the settings went, the keychain kept the star.
-            favoriteTeam = fav.id
-            save(fav.id, "favoriteTeam")
-            if let name = fav.name, teamNames[fav.id] == nil {
-                teamNames[fav.id] = name
-                save(teamNames, "teamNames")
-            }
-            log("Любимая озвучка восстановлена после переустановки: \(fav.name ?? String(fav.id))")
-        } else if favoriteTeam != nil {
-            keepFavorite()  // starred before the keychain copy existed
+        favorites = load("favoriteDubs") ?? [:]
+        if favorites.isEmpty, defaults.object(forKey: "favoriteDubs") == nil,
+           let kept = Keychain.value(for: "favoriteDubs"),
+           let stars = try? JSONDecoder().decode([String: KeptDub].self, from: kept), !stars.isEmpty {
+            // Reinstalled: the settings went, the keychain kept the stars.
+            takeStars(stars)
+            log("Любимые озвучки восстановлены после переустановки: \(stars.count)")
+        }
+        // The one star for every title (before 2.56) is not spread over them.
+        if defaults.object(forKey: "favoriteTeam") != nil || Keychain.value(for: "favoriteDub") != nil {
+            defaults.removeObject(forKey: "favoriteTeam")
+            Keychain.setValue(nil, for: "favoriteDub")
+            log("Общая любимая озвучка убрана: теперь звёздочка своя у каждого тайтла")
         }
         #if DEBUG
         takeTestStar()
@@ -121,13 +121,14 @@ final class Store {
     }
 
     #if DEBUG
-    /// UI tests: the star and the titles' spots for this launch only, as
-    /// «-UITestStar 32416:AniDUB».
+    /// UI tests: a title's star for this launch only, as
+    /// «-UITestStar 23695--tokyo-revengers-zoku-hen-anime:32416:AniDUB».
     func takeTestStar() {
         guard let s = defaults.string(forKey: "UITestStar") else { return }
         let parts = s.split(separator: ":").map(String.init)
-        favoriteTeam = parts.first.flatMap { Int($0) }
-        if let favoriteTeam, parts.count > 1 { teamNames[favoriteTeam] = parts[1] }
+        guard parts.count > 1, let id = Int(parts[1]) else { return }
+        favorites[parts[0]] = id
+        if parts.count > 2 { teamNames[id] = parts[2] }
     }
 
     func forget(_ slug: String, _ all: [Episode]) {
@@ -143,30 +144,44 @@ final class Store {
     }
     #endif
 
-    /// The star from a backup.
-    func restoreFavorite(_ id: Int, name: String?) {
-        favoriteTeam = id
-        save(id, "favoriteTeam")
-        if let name, !name.isEmpty { teamNames[id] = name; save(teamNames, "teamNames") }
-        keepFavorite()
+    struct KeptDub: Codable, Equatable { var id: Int; var name: String? }
+
+    /// The titles' stars with the dubs' names, for a backup.
+    var starredDubs: [String: KeptDub] { favorites.mapValues { KeptDub(id: $0, name: teamNames[$0]) } }
+
+    /// The stars from a backup: they stand as they were then.
+    func restoreFavorites(_ stars: [String: KeptDub]) {
+        favorites = [:]
+        takeStars(stars)
         SyncItems.shared.changed(.dubs)
     }
 
-    private struct KeptDub: Codable { var id: Int; var name: String? }
-
-    /// The star, also in the keychain, so a reinstall keeps it.
-    private func keepFavorite() {
-        let data = favoriteTeam.flatMap { try? JSONEncoder().encode(KeptDub(id: $0, name: teamNames[$0])) }
-        Keychain.setValue(data, for: "favoriteDub")
+    private func takeStars(_ stars: [String: KeptDub]) {
+        for (slug, d) in stars {
+            favorites[slug] = d.id
+            if let n = d.name, !n.isEmpty { teamNames[d.id] = n }
+        }
+        save(teamNames, "teamNames")
+        keepFavorites()
     }
 
-    /// The star in the dub list: on for this dub, or off again.
-    func toggleFavorite(_ t: Translation) {
+    /// The stars, also in the keychain, so a reinstall keeps them.
+    private func keepFavorites() {
+        save(favorites, "favoriteDubs")
+        Keychain.setValue(favorites.isEmpty ? nil : try? JSONEncoder().encode(starredDubs), for: "favoriteDubs")
+    }
+
+    /// The favourite dub of this title: the one starred in its dub list.
+    func favorite(for slug: String) -> Int? { favorites[slug] }
+
+    /// The star in a title's dub list: on for this dub, or off again. Only
+    /// this title is changed.
+    func toggleFavorite(_ t: Translation, slug: String) {
         guard let id = t.teamId else { return }
-        favoriteTeam = favoriteTeam == id ? nil : id
+        favorites[slug] = favorites[slug] == id ? nil : id
         if !t.team.isEmpty { teamNames[id] = t.team; save(teamNames, "teamNames") }
-        if let favoriteTeam { save(favoriteTeam, "favoriteTeam") } else { defaults.removeObject(forKey: "favoriteTeam") }
-        keepFavorite()
+        keepFavorites()
+        log("Любимая озвучка «\(slug)»: \(favorites[slug] == nil ? "нет" : t.team)")
         SyncItems.shared.changed(.dubs)
     }
 
@@ -175,7 +190,7 @@ final class Store {
     /// The star, the dubs picked lately and the one picked for each title.
     func dubItems() -> [String: String] {
         var out: [String: String] = [:]
-        if let id = favoriteTeam { out["star"] = SyncItems.json(KeptDub(id: id, name: teamNames[id])) }
+        for (slug, id) in favorites { out["star:" + slug] = SyncItems.json(KeptDub(id: id, name: teamNames[id])) }
         if !favoriteTeams.isEmpty { out["recent"] = SyncItems.json(favoriteTeams.map { KeptDub(id: $0, name: teamNames[$0]) }) }
         for (slug, t) in teams { out["team:" + slug] = SyncItems.json(t) }
         return out
@@ -185,11 +200,12 @@ final class Store {
     func takeDubs(_ items: [String: String?]) {
         func name(_ d: KeptDub) { if let n = d.name, !n.isEmpty { teamNames[d.id] = n } }
         for (key, v) in items {
-            if key == "star" {
+            if key.hasPrefix("star:") {
+                // A title's star; the one star for every title (before 2.56) is left out.
                 let star: KeptDub? = SyncItems.value(v)
-                favoriteTeam = star?.id
-                if let star { name(star); save(star.id, "favoriteTeam") } else { defaults.removeObject(forKey: "favoriteTeam") }
-                keepFavorite()
+                favorites[String(key.dropFirst(5))] = star?.id
+                if let star { name(star) }
+                keepFavorites()
             } else if key == "recent" {
                 let list: [KeptDub] = SyncItems.value(v) ?? []
                 list.forEach(name)
@@ -513,13 +529,13 @@ enum RestoreStamp {
 /// Picks the translation to start with: the one used last time for this title,
 /// else the preferred type (voice-over/subtitles), AnimeLib player before Kodik, then by views.
 enum TranslationPicker {
-    /// AnimeLib player first, then the dubs picked before (favourite on top),
-    /// then the preferred kind (dub or subs), then the most watched.
+    /// AnimeLib player first, then the dubs picked before (this title's star
+    /// on top), then the preferred kind (dub or subs), then the most watched.
     @MainActor
-    static func sorted(_ list: [Translation]) -> [Translation] {
+    static func sorted(_ list: [Translation], slug: String) -> [Translation] {
         let preferred = Prefs.translationType
         var favorites = Store.shared.favoriteTeams
-        if let f = Store.shared.favoriteTeam { favorites.removeAll { $0 == f }; favorites.insert(f, at: 0) }
+        if let f = Store.shared.favorite(for: slug) { favorites.removeAll { $0 == f }; favorites.insert(f, at: 0) }
         func rank(_ t: Translation) -> Int {
             guard let id = t.teamId, let i = favorites.firstIndex(of: id) else { return 99 }
             return i
@@ -532,13 +548,13 @@ enum TranslationPicker {
     }
 
     @MainActor
-    static func isFavorite(_ t: Translation) -> Bool {
-        t.teamId != nil && t.teamId == Prefs.favoriteDub
+    static func isFavorite(_ t: Translation, slug: String) -> Bool {
+        t.teamId != nil && t.teamId == Store.shared.favorite(for: slug)
     }
 
     @MainActor
     static func choose(_ list: [Translation], slug: String) -> Translation? {
-        let candidates = sorted(list)
+        let candidates = sorted(list, slug: slug)
         if let saved = Store.shared.teams[slug] {
             let sameTeam = candidates.filter { $0.teamId == saved.teamId && $0.teamId != nil }
             if let t = sameTeam.first(where: { $0.typeId == saved.typeId && $0.player == saved.player })

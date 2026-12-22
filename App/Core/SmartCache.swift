@@ -336,7 +336,7 @@ final class SmartCache {
         // Saved to «Скачанное» already, or on its way there.
         if let d = DownloadManager.shared.item(ep.id), d.state != .failed { return true }
         guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else { return false }
-        let list = TranslationPicker.sorted(r.translations)
+        let list = TranslationPicker.sorted(r.translations, slug: job.anime.slug)
         guard let t = TranslationPicker.choose(list, slug: job.anime.slug), t.isNative,
               let q = t.pick(Prefs.streamQuality) else {
             log("Умное воспроизведение: серия \(ep.number) — нет видео AnimeLib, пропускаю")

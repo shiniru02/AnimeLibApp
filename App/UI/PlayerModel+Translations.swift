@@ -9,7 +9,7 @@ extension PlayerModel {
     func select(_ t: Translation) async {
         guard t != current else { return }
         Store.shared.setTeam(t, for: anime.slug)
-        translations = TranslationPicker.sorted(translations)
+        translations = TranslationPicker.sorted(translations, slug: anime.slug)
         let position = currentTime
         await play(t, at: position > 5 ? position : nil)
     }

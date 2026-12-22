@@ -153,7 +153,7 @@ final class SyncItems {
     private static func knows(_ key: String) -> Bool {
         if key.hasPrefix("pref:") { return BackupManager.prefKeys.contains(String(key.dropFirst(5))) }
         if Kind.settings.prefixes.contains(where: key.hasPrefix) { return true }
-        return key == "star" || key == "recent" || (Kind.skips.prefixes + ["team:"]).contains(where: key.hasPrefix)
+        return key == "recent" || (Kind.skips.prefixes + ["team:", "star:"]).contains(where: key.hasPrefix)
     }
 
     /// In the ledger once the settings added in 2.51 were looked at. Other

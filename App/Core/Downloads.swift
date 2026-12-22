@@ -221,7 +221,7 @@ final class DownloadManager {
     /// The dub for one of several episodes: the one picked, AnimeLib's
     /// player before Kodik, else the one this title is watched in.
     static func dub(_ list: [Translation], teamId: Int?, slug: String) -> Translation? {
-        let sorted = TranslationPicker.sorted(list)
+        let sorted = TranslationPicker.sorted(list, slug: slug)
         return teamId.flatMap { id in sorted.first { $0.teamId == id } } ?? TranslationPicker.choose(sorted, slug: slug)
     }
 

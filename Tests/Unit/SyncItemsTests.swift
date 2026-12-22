@@ -43,7 +43,7 @@ final class SyncItemsTests: XCTestCase {
 
     func testEveryKindGoesOver() {
         let a = Device(), b = Device()
-        let all = ["pref:quality": "1080", "pref:autoNext": "false", "star": #"{"id":7}"#, "recent": #"[{"id":7}]"#,
+        let all = ["pref:quality": "1080", "pref:autoNext": "false", "star:naruto": #"{"id":7}"#, "recent": #"[{"id":7}]"#,
                    "team:naruto": #"{"player":"Kodik","teamId":7}"#, "skip:1-7-2": "[]", "mal:naruto": "20", "end:1-7": "1286"]
         for (k, v) in all { a.set(k, v, at: now) }
         XCTAssertEqual(b.take(a), all.keys.sorted())
@@ -81,16 +81,16 @@ final class SyncItemsTests: XCTestCase {
 
     func testStarTakenOffIsTakenOffEverywhere() {
         let a = Device(), b = Device()
-        a.set("star", #"{"id":7}"#, at: now)
+        a.set("star:naruto", #"{"id":7}"#, at: now)
         b.take(a)
-        a.set("star", nil, at: now + 5)
-        XCTAssertEqual(b.take(a), ["star"])
-        XCTAssertNil(b.kept["star"])
+        a.set("star:naruto", nil, at: now + 5)
+        XCTAssertEqual(b.take(a), ["star:naruto"])
+        XCTAssertNil(b.kept["star:naruto"])
         // The older star of a third device does not bring it back.
         let c = Device()
-        c.set("star", #"{"id":9}"#, at: now + 1)
+        c.set("star:naruto", #"{"id":9}"#, at: now + 1)
         b.take(c)
-        XCTAssertNil(b.kept["star"])
+        XCTAssertNil(b.kept["star:naruto"])
     }
 
     func testFoundSkipsAreOnlyAdded() {
@@ -118,7 +118,7 @@ final class SyncItemsTests: XCTestCase {
 
     /// A new phone has nothing: it takes all and wipes nothing.
     func testEmptyDeviceWipesNothing() {
-        let full = Device(["pref:quality": "1080", "star": "7", "skip:1": "[]"], usedAt: now), new = Device()
+        let full = Device(["pref:quality": "1080", "star:naruto": "7", "skip:1": "[]"], usedAt: now), new = Device()
         XCTAssertTrue(full.take(new).isEmpty)
         new.take(full)
         XCTAssertEqual(new.kept, full.kept)
@@ -166,21 +166,20 @@ final class SyncItemsTests: XCTestCase {
     func testAppTakesSettingsAndDubs() throws {
         let d = UserDefaults.standard, store = Store.shared
         let pip = d.object(forKey: Prefs.Key.pip), quality = d.object(forKey: Prefs.Key.quality)
-        let star = store.favoriteTeam, starName = star.flatMap { store.teamNames[$0] }
-        let slug = "test-dub-\(UUID().uuidString)"
+        let slug = "test-dub-\(UUID().uuidString)", other = "test-dub-\(UUID().uuidString)"
         defer {
             d.set(pip, forKey: Prefs.Key.pip); d.set(quality, forKey: Prefs.Key.quality)
-            let back = star.map { #"{"id":\#($0),"name":\#(SyncItems.json(starName ?? "") ?? "\"\"")}"# }
-            store.takeDubs(["star": back, "team:" + slug: nil])
+            store.takeDubs(["star:" + slug: nil, "team:" + slug: nil])
         }
         let later = soon()
         let came = ["pref:pip": SyncItem(v: "false", at: later), "pref:quality": SyncItem(v: "480", at: later),
-                    "star": SyncItem(v: #"{"id":990077,"name":"Test Dub"}"#, at: later),
+                    "star:" + slug: SyncItem(v: #"{"id":990077,"name":"Test Dub"}"#, at: later),
                     "team:" + slug: SyncItem(v: #"{"player":"Kodik","teamId":990077,"typeId":2}"#, at: later)]
         SyncItems.shared.take([came])
         XCTAssertFalse(Prefs.pip)
         XCTAssertEqual(Prefs.quality, 480)
-        XCTAssertEqual(store.favoriteTeam, 990077)
+        XCTAssertEqual(store.favorite(for: slug), 990077)
+        XCTAssertNil(store.favorite(for: other), "the star is this title's only")
         XCTAssertEqual(store.teamNames[990077], "Test Dub")
         XCTAssertEqual(store.teams[slug]?.teamId, 990077)
         for (k, v) in came { XCTAssertEqual(SyncItems.shared.ledger[k], v, k) }

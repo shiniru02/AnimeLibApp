@@ -72,7 +72,7 @@ extension PlayerModel {
             }
             guard token == loadToken else { return }
             animeId = r.animeId ?? (anime.id > 0 ? anime.id : nil)
-            translations = TranslationPicker.sorted(r.translations)
+            translations = TranslationPicker.sorted(r.translations, slug: anime.slug)
             let names = Set(r.translations.map(\.player)).sorted().joined(separator: ", ")
             log("Серия \(ep.number): вариантов \(r.translations.count) (\(names)), AnimeLib \(nativeTranslations.count), Kodik \(kodikTranslations.count)")
             guard let t = TranslationPicker.choose(translations, slug: anime.slug) else {
@@ -132,7 +132,7 @@ extension PlayerModel {
         guard let r = try? await API.shared.episode(ep.id), token == loadToken else { return }
         var list = r.translations
         if !list.contains(where: { $0.id == local.translation.id }) { list.append(local.translation) }
-        translations = TranslationPicker.sorted(list)
+        translations = TranslationPicker.sorted(list, slug: anime.slug)
         if let same = translations.first(where: { $0.id == current?.id }) { current = same }
         if animeId == nil { animeId = r.animeId }
     }

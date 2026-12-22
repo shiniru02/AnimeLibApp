@@ -700,7 +700,7 @@ struct AnimeDetailView: View {
             found += info.translations.filter(\.isSupported)
             if found.count >= 2 { break }
         }
-        found = TranslationPicker.sorted(found)
+        found = TranslationPicker.sorted(found, slug: anime.slug)
         var seen = Set<String>()
         var list: [DubChoice] = []
         for t in found {
@@ -711,8 +711,8 @@ struct AnimeDetailView: View {
         guard !list.isEmpty else { return }
         sel.dubs = list
         loadedDubsFor = anime.slug
-        // The favourite dub (★ in the player), else the one last chosen here.
-        let favorite = Prefs.favoriteDub.flatMap { id in list.first { $0.teamId == id } }
+        // This title's favourite dub (★ in the player), else the one last chosen here.
+        let favorite = Prefs.favoriteDub(for: anime.slug).flatMap { id in list.first { $0.teamId == id } }
         if sel.dub == nil || !list.contains(sel.dub!) {
             if let favorite {
                 sel.dub = favorite
@@ -1065,7 +1065,7 @@ struct EpisodeRow: View {
                         .foregroundStyle(watched ? Color.secondary : Color.accentColor)
                         .lineLimit(1)
                 }
-                if let team = Store.shared.favoriteTeam {
+                if let team = Store.shared.favorite(for: animeSlug) {
                     StarredDubLine(episode: episode.id, team: team, loads: loads)
                 }
             }

@@ -512,12 +512,13 @@ struct FeedView: View {
                   let i = episodes.firstIndex(where: { $0.id == resume.episode.id }) else { continue }
             let line = SiteSync.shared.watchedLine(slug: u.anime.slug, episodes: episodes)
             var unwatched = Array(episodes[i...].filter { !SiteSync.shared.isWatched($0, line: line) })
-            if let team = Prefs.favoriteDub {
+            let favorite = Prefs.favoriteDub(for: u.anime.slug)
+            if let team = favorite {
                 unwatched = await Self.inFavoriteDub(unwatched, team: team, title: u.anime.title)
             }
             // Counted in the favourite dub: it may be behind the others.
             if let last = unwatched.last, UpcomingRule.caughtUp(at: 0, of: unwatched.count) {
-                let caption = Prefs.favoriteDub.map { "\(last.number) эп. · \(Store.shared.teamNames[$0] ?? "любимая озвучка")" }
+                let caption = favorite.map { "\(last.number) эп. · \(Store.shared.teamNames[$0] ?? "любимая озвучка")" }
                 found.append(FreshForMe(anime: u.anime, unwatched: unwatched.count, update: u, caption: caption))
             }
         }

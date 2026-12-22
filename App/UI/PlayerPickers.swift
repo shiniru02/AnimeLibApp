@@ -67,8 +67,8 @@ struct DubList: View {
                     // The favourite dub: first everywhere, and the one
                     // «Смотрю» in the feed waits for.
                     if t.teamId != nil {
-                        let on = TranslationPicker.isFavorite(t)
-                        Button { Store.shared.toggleFavorite(t) } label: {
+                        let on = TranslationPicker.isFavorite(t, slug: model.anime.slug)
+                        Button { Store.shared.toggleFavorite(t, slug: model.anime.slug) } label: {
                             Image(systemName: on ? "star.fill" : "star")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(on ? Color.yellow : Color.secondary.opacity(0.6))

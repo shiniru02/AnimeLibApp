@@ -67,9 +67,9 @@ enum Prefs {
 
     static var feedAdult: Bool { UserDefaults.standard.object(forKey: Key.feedAdult) as? Bool ?? true }
 
-    /// The favourite dub: the one with the star in the dub list, the last picked.
+    /// A title's favourite dub: the one starred in its dub list; none without a star.
     @MainActor
-    static var favoriteDub: Int? { Store.shared.favoriteTeam ?? Store.shared.favoriteTeams.first }
+    static func favoriteDub(for slug: String) -> Int? { Store.shared.favorite(for: slug) }
 
     static let defaultSite = "https://animelib.org"
 

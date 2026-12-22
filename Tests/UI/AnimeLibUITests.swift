@@ -122,7 +122,7 @@ final class AnimeLibUITests: XCTestCase {
     func testNewOnlyForTitlesCaughtUp() throws {
         for (behind, text) in [("0", "НОВАЯ"), ("5", "серия 7 из 12")] {
             app.terminate()
-            app.launchArguments = ["-UITestFixtures", "-UITestWatching", "768", "-UITestBehind", behind, "-UITestStar", "33065:OnWave"]
+            app.launchArguments = ["-UITestFixtures", "-UITestWatching", "768", "-UITestBehind", behind, "-UITestStar", "23695--tokyo-revengers-zoku-hen-anime:33065:OnWave"]
             app.launch()
             XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed shows titles")
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
@@ -138,7 +138,7 @@ final class AnimeLibUITests: XCTestCase {
     /// Each episode's row says whether it is out in the starred dub.
     func testStarredDubOnRows() throws {
         app.terminate()
-        app.launchArguments = ["-UITestFixtures", "-UITestStar", "32416:AniDUB"]
+        app.launchArguments = ["-UITestFixtures", "-UITestStar", "23695--tokyo-revengers-zoku-hen-anime:32416:AniDUB"]
         app.launch()
         try openTitle(named: "Токийские мстители")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Порядок серий'")).firstMatch.tap()
@@ -152,6 +152,21 @@ final class AnimeLibUITests: XCTestCase {
         // The site doesn't answer about the 10th: nothing is claimed.
         XCTAssertFalse(row(10, "AniDUB").exists)
         attachScreenshot("dub")
+    }
+
+    /// The star is that title's own: a title without one marks nothing.
+    func testStarIsTitlesOwn() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestStar", "23695--tokyo-revengers-zoku-hen-anime:32416:AniDUB"]
+        app.launch()
+        try openTitle(named: "Чёрный клевер 2")
+        let marked = app.buttons.matching(NSPredicate(format: "identifier == 'episode.row' AND label CONTAINS 'в озвучке'"))
+        XCTAssertFalse(marked.firstMatch.waitForExistence(timeout: 5), "no star here: no favourite dub")
+        attachScreenshot("no-star")
+        backButton.tap()
+        try openTitle(named: "Токийские мстители")
+        XCTAssertTrue(marked.firstMatch.waitForExistence(timeout: 10), "its own star marks the rows")
+        attachScreenshot("own-star")
     }
 
     /// The settings in their groups: accounts and sync first, the app's

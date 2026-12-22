@@ -106,7 +106,7 @@ final class VideoWarmup {
             defer { warming.remove(episode.id) }
             let started = Date()
             guard let r = try? await SitePriority.background({ try await API.shared.episode(episode.id) }) else { return }
-            let list = TranslationPicker.sorted(r.translations)
+            let list = TranslationPicker.sorted(r.translations, slug: slug)
             guard let t = TranslationPicker.choose(list, slug: slug), t.isNative,
                   let q = t.pick(Prefs.streamQuality) else { return }
             // Already on the phone: it opens at once without this.

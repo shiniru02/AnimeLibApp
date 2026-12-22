@@ -16,9 +16,11 @@ final class BackupManager {
         var progress: [Int: EpisodeProgress]
         var teams: [String: TeamChoice]
         var favoriteTeams: [Int]
-        /// The starred dub and its name (2.33+).
+        /// The one starred dub for every title (2.33–2.55): not taken back.
         var favoriteTeam: Int?
         var favoriteTeamName: String?
+        /// Each title's starred dub, by slug (2.56+).
+        var favoriteDubs: [String: Store.KeptDub]?
         var prefs: [String: AnyCodable]?
         var token: Token?
         var userId: Int?
@@ -188,8 +190,9 @@ final class BackupManager {
             progress: store.progress,
             teams: store.teams,
             favoriteTeams: store.favoriteTeams,
-            favoriteTeam: store.favoriteTeam,
-            favoriteTeamName: store.favoriteTeam.flatMap { store.teamNames[$0] },
+            favoriteTeam: nil,
+            favoriteTeamName: nil,
+            favoriteDubs: store.starredDubs,
             prefs: prefs,
             token: includeAuth ? Auth.shared.token : nil,
             userId: includeAuth ? Auth.shared.userId : nil,
@@ -317,7 +320,7 @@ final class BackupManager {
             log("Копия перед восстановлением не сделана: \(error.localizedDescription)")
         }
         Store.shared.restore(history: p.history, progress: p.progress, teams: p.teams, favoriteTeams: p.favoriteTeams)
-        if let fav = p.favoriteTeam { Store.shared.restoreFavorite(fav, name: p.favoriteTeamName) }
+        if let stars = p.favoriteDubs { Store.shared.restoreFavorites(stars) }
         if let prefs = p.prefs {
             for (k, v) in prefs { SyncItems.setPref(k, v.raw) }
             // What was never touched then is as at first again. Older copies
