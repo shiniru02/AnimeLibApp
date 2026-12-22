@@ -257,7 +257,7 @@ struct ContinueWatchingRow: View {
         if Store.shared.progress[e.episodeId]?.watched == true { return true }
         // Finished on another device: the site has it at its end.
         if let b = SiteSync.shared.bookmarks[e.slug], b.episodeId == e.episodeId,
-           SiteSync.shared.isPlayedOut(e.episodeId, at: b.position) { return true }
+           SiteSync.shared.isDone(b) { return true }
         if let p = Store.shared.progress[e.episodeId] { return p.finished }
         return WatchRule.isFinished(position: e.position, duration: e.duration)
     }

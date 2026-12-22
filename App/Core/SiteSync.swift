@@ -12,6 +12,26 @@ struct SiteBookmark: Hashable {
     /// The dub it was watched in: the ending starts at its own time in each.
     var team: Int? = nil
     var kodik: Bool? = nil
+    /// On the episode at 0:00. The eye on the site's episode list leaves it
+    /// so (the site's player writes the time as it plays), but so did the
+    /// app, putting the site on the next episode after one was watched.
+    var atStart = false
+}
+
+extension SiteBookmark {
+    /// nil: not in any list.
+    init?(_ d: JSON) {
+        guard d.isObject else { return nil }
+        let position = Timecode.seconds(d["progress"].string)
+        let player = d["meta"]["player"].string
+        self.init(episodeId: d["item_id"].int,
+                  position: position,
+                  status: d["status"].int,
+                  updated: d["updated_at"].string.flatMap(SiteSync.parseDate),
+                  team: d["meta"]["team"].int,
+                  kodik: player.map { $0 == "Kodik" },
+                  atStart: d["item_id"].int != nil && position <= 0)
+    }
 }
 
 /// "12:40" and "1:02:03" both ways, as the site writes them.
@@ -41,15 +61,7 @@ extension API {
     /// GET /anime/{slug}/bookmark. nil when the title isn't in any list.
     func siteBookmark(_ slug: String) async throws -> SiteBookmark? {
         do {
-            let d = try await call("/anime/\(slug)/bookmark").data
-            guard d.isObject else { return nil }
-            let updated = d["updated_at"].string.flatMap(SiteSync.parseDate)
-            return SiteBookmark(episodeId: d["item_id"].int,
-                                position: Timecode.seconds(d["progress"].string),
-                                status: d["status"].int,
-                                updated: updated,
-                                team: d["meta"]["team"].int,
-                                kodik: d["meta"]["player"].string.map { $0 == "Kodik" })
+            return SiteBookmark(try await call("/anime/\(slug)/bookmark").data)
         } catch let e as APIError where e.status == 404 {
             return nil
         }
@@ -238,7 +250,8 @@ final class SiteSync {
             if let b, let id = b.episodeId, b.position > 0 { learn(id, at: b.position, team: b.team, kodik: b.kodik) }
             if let e = Store.shared.lastEntry(slug) { learnEnding(slug: slug, episodeId: e.episodeId) }
             if let b {
-                log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))")
+                log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))"
+                    + (isDone(b) && b.atStart ? " — отмечена просмотренной на сайте" : ""))
             }
             return b
         } catch {
@@ -281,7 +294,7 @@ final class SiteSync {
             if !localIsNewer || fromLocal == nil {
                 // The site keeps the last episode at its very end when there
                 // is no next one yet: that one is watched, not to resume.
-                if let id = b.episodeId, isPlayedOut(id, at: b.position) {
+                if isDone(b) {
                     return (episode: Self.following(i, in: episodes), position: 0, fromSite: true)
                 }
                 return (episode: episodes[i], position: b.position, fromSite: true)
@@ -330,6 +343,28 @@ final class SiteSync {
         return WatchRule.isFinished(position: position, duration: d, endingStart: knownEnding(episodeId))
     }
 
+    /// The episode the site's spot is on is watched: marked so on the site,
+    /// or left with only its ending to go.
+    func isDone(_ b: SiteBookmark) -> Bool {
+        guard let id = b.episodeId, Store.shared.progress[id]?.unmarked != true else { return false }
+        return (b.atStart && !movedOnByApp(b)) || isPlayedOut(id, at: b.position)
+    }
+
+    /// The app never leaves the site at 0:00, which is the site's own mark:
+    /// a spot at the start of an episode is written as 0:01.
+    static let leastSpot: Double = 1
+
+    /// Before 2.56.2 the spot at 0:00 could be the app's own: it put the site on the next episode
+    /// when it marked one watched (here or on another device) about then.
+    private func movedOnByApp(_ b: SiteBookmark) -> Bool {
+        guard let at = b.updated?.timeIntervalSince1970 else { return false }
+        return Self.markedAbout(at, in: Store.shared.progress, except: b.episodeId)
+    }
+
+    nonisolated static func markedAbout(_ at: Double, in progress: [Int: EpisodeProgress], except id: Int?) -> Bool {
+        progress.contains { key, p in key != id && p.watched && p.markedAt.map { abs($0 - at) < 180 } ?? false }
+    }
+
     /// Watched by the app's own record, or because the site has moved past it.
     func isWatched(_ ep: Episode, slug: String, episodes: [Episode]) -> Bool {
         isWatched(ep, line: watchedLine(slug: slug, episodes: episodes))
@@ -363,7 +398,7 @@ final class SiteSync {
         if Store.shared.progress[ep.id]?.watched == true { return true }
         if Store.shared.progress[ep.id]?.unmarked == true { return false }
         if line == ep.itemNumber, let b = bookmarks.values.first(where: { $0.episodeId == ep.id }),
-           isPlayedOut(ep.id, at: b.position) { return true }
+           isDone(b) { return true }
         if let line { return ep.itemNumber < line }
         return false
     }
@@ -379,7 +414,7 @@ final class SiteSync {
         }
         guard enabled else { return }
         let target = finished ? (next ?? episode) : episode
-        let seconds = finished ? (next == nil ? position : 0) : position
+        let seconds = max(finished ? (next == nil ? position : 0) : position, Self.leastSpot)
         guard finished || position >= 5 else { return }
 
         let slug = anime.slug
@@ -452,7 +487,7 @@ final class SiteSync {
         }
         let target: Episode = watched ? (next ?? episode) : episode
         let endSpot: Double = max(duration, position)
-        let seconds: Double = watched ? (next == nil ? endSpot : 0) : position
+        let seconds: Double = max(watched ? (next == nil ? endSpot : 0) : position, Self.leastSpot)
         let slug = anime.slug
         lastPush[slug] = (target.id, seconds, Date())
         let status = bookmarks[slug]?.status ?? Self.watchingFolder

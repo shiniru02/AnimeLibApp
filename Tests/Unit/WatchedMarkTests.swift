@@ -80,6 +80,37 @@ final class WatchedMarkTests: XCTestCase {
         XCTAssertFalse(isWatched(4))
     }
 
+    /// The eye on the site's list leaves the spot on that episode at 0:00
+    /// (the time and the player of before stay): it is watched. The app used
+    /// to leave the next episode at 0:00 after marking one: that one is not.
+    func testEpisodeMarkedOnTheSiteIsWatched() throws {
+        func bookmark(_ id: Int, _ progress: String, at: Date = Date()) throws -> SiteBookmark {
+            let iso = ISO8601DateFormatter().string(from: at)
+            let json = #"{"item_id":\#(id),"status":21,"progress":"\#(progress)","updated_at":"\#(iso)","meta":{"item_number":1,"team":7,"player":"Animelib"}}"#
+            return try XCTUnwrap(SiteBookmark(JSON.parse(Data(json.utf8))))
+        }
+        defer { site.takeBookmarkForTests(anime.slug, nil) }
+        site.takeBookmarkForTests(anime.slug, try bookmark(episodes[0].id, "00:00", at: Date().addingTimeInterval(-3600)))
+        XCTAssertTrue(isWatched(0), "marked on the site")
+        XCTAssertFalse(isWatched(1))
+        XCTAssertEqual(site.resumePoint(slug: anime.slug, episodes: episodes)?.episode.id, episodes[1].id, "goes on with the next")
+
+        // A little way in: being watched, not done.
+        site.takeBookmarkForTests(anime.slug, try bookmark(episodes[0].id, "05:28"))
+        XCTAssertFalse(isWatched(0))
+
+        // Marked here, and the site put on the next episode at 0:00 then.
+        store.record(anime: anime, episode: episodes[1], position: 0, duration: length, seen: true)
+        site.takeBookmarkForTests(anime.slug, try bookmark(episodes[2].id, "00:00"))
+        XCTAssertTrue(isWatched(1))
+        XCTAssertFalse(isWatched(2), "the app's own move on, not a mark")
+
+        // Taken off here: the site's 0:00 doesn't put it back.
+        store.record(anime: anime, episode: episodes[3], position: 0, duration: length, seen: false)
+        site.takeBookmarkForTests(anime.slug, try bookmark(episodes[3].id, "00:00", at: Date().addingTimeInterval(-3600)))
+        XCTAssertFalse(isWatched(3))
+    }
+
     func testTypicalLengthOfNeighbours() {
         XCTAssertEqual(SiteSync.typicalLength(around: 2, of: [1400, 1430, nil, 1440, nil]), 1430)
         XCTAssertNil(SiteSync.typicalLength(around: 0, of: [nil, nil]))
@@ -92,7 +123,7 @@ final class WatchedMarkTests: XCTestCase {
         m.toggleWatched()
         await site.sent(anime.slug)
         XCTAssertEqual(sent.last?.episode, episodes[1].id)
-        XCTAssertEqual(sent.last?.seconds, 0)
+        XCTAssertEqual(sent.last?.seconds, SiteSync.leastSpot, "not 0:00, the site's mark")
         let n = sent.count
         await play(m, at: 1405)
         m.record(force: true)
@@ -132,7 +163,7 @@ final class WatchedMarkTests: XCTestCase {
         m.toggleWatched()
         await site.sent(anime.slug)
         XCTAssertEqual(sent.last?.episode, episodes[2].id)
-        XCTAssertEqual(sent.last?.seconds, 0)
+        XCTAssertEqual(sent.last?.seconds, SiteSync.leastSpot, "not 0:00, the site's mark")
         XCTAssertFalse(isWatched(2))
     }
 
