@@ -68,7 +68,16 @@ struct PlayerScreen: View {
         .task { await model.start() }
         .task { await loadRelated() }
         .task { await Fillers.shared.load(model.anime) }
-        .onAppear { nowPlaying.screenUp = true; model.screenAppeared() }
+        .onAppear {
+            nowPlaying.screenUp = true
+            model.screenAppeared()
+            #if DEBUG
+            // UI tests only: the turn into full screen slowed, so its middle can be looked at.
+            if ProcessInfo.processInfo.arguments.contains("-UITestSlowTurn") {
+                PlayerWindow.keyWindow()?.layer.speed = 0.1
+            }
+            #endif
+        }
         .onDisappear { nowPlaying.screenUp = false }
         .sheet(isPresented: $showLogin, onDismiss: {
             if auth.isLoggedIn { Task { await model.load(model.episode, resume: true) } }

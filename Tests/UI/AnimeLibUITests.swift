@@ -376,6 +376,99 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("line-back")
     }
 
+    /// With the buttons shown, the whole line turns with the video into full
+    /// screen and back: no part of it is left hanging in the black beside
+    /// the video (2.56.4: the coloured part slid away from the grey one).
+    /// The turn is slowed and looked at picture by picture.
+    func testLineTurnsWithTheVideo() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestSlowTurn"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let button = app.buttons["player.fullScreen"].firstMatch
+        for (label, full) in [("Во весь экран", false), ("Свернуть", true)] {
+            XCTAssertTrue(wait({ self.seen(button, full: full)?.label == label }, timeout: 30), "the button offers «\(label)»")
+            // A press waits until the app is still again: the pictures are
+            // taken alongside it, from before the press until after the turn.
+            let shots = Shots()
+            let taking = DispatchQueue(label: "shots")
+            taking.async {
+                while !shots.done { shots.add(XCUIScreen.main.screenshot().image) }
+            }
+            pressWhilePlaying(button, dx: 0.5, full: full)
+            Thread.sleep(forTimeInterval: 2)
+            shots.done = true
+            taking.sync {}
+            var worst = (share: 0.0, count: 0), worstImage: UIImage?
+            let pictures = shots.images
+            for image in pictures {
+                let f = hangingLine(image)
+                if f.count >= 60, f.share > worst.share { worst = f; worstImage = image }
+            }
+            let worstShot = worstImage
+            if let worstShot {
+                let a = XCTAttachment(image: worstShot)
+                a.name = "line-turn-\(label)"
+                a.lifetime = .keepAlways
+                add(a)
+            }
+            XCTAssertLessThan(worst.share, 0.5,
+                              "«\(label)»: \(worst.count) points of the line hang in the black beside the video (\(pictures.count) pictures)")
+        }
+    }
+
+    /// Pictures of the screen taken on another thread.
+    private final class Shots: @unchecked Sendable {
+        private let lock = NSLock()
+        private var list: [UIImage] = []
+        var done = false
+        func add(_ i: UIImage) { lock.lock(); list.append(i); lock.unlock() }
+        var images: [UIImage] { lock.lock(); defer { lock.unlock() }; return list }
+    }
+
+    /// Points of the line's colours with nothing but black around them, and
+    /// their share of all the line's points in the picture.
+    private func hangingLine(_ image: UIImage) -> (share: Double, count: Int) {
+        guard let cg = image.cgImage else { return (0, 0) }
+        let w = cg.width, h = cg.height
+        var data = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return (0, 0) }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        func px(_ x: Int, _ y: Int) -> (Int, Int, Int)? {
+            guard x >= 0, y >= 0, x < w, y < h else { return nil }
+            let i = (y * w + x) * 4
+            return (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+        }
+        // Watched (violet) and the parts to skip (PlayerScrubber.color).
+        let colours = [(153, 110, 234), (128, 158, 242), (217, 140, 217), (240, 158, 77), (189, 179, 219)]
+        func line(_ p: (Int, Int, Int)) -> Bool {
+            colours.contains { abs($0.0 - p.0) < 30 && abs($0.1 - p.1) < 30 && abs($0.2 - p.2) < 30 }
+        }
+        func black(_ p: (Int, Int, Int)) -> Bool { p.0 + p.1 + p.2 < 45 }
+        let r = max(8, w / 45)
+        var all = 0, hanging = 0
+        for y in stride(from: 0, to: h, by: 2) {
+            for x in stride(from: 0, to: w, by: 2) {
+                guard let p = px(x, y), line(p) else { continue }
+                all += 1
+                var dark = 0, seen = 0
+                for k in 0..<16 {
+                    let a = Double(k) * .pi / 8
+                    for rr in [r, 2 * r] {
+                        guard let q = px(x + Int(cos(a) * Double(rr)), y + Int(sin(a) * Double(rr))) else { continue }
+                        seen += 1
+                        if black(q) || line(q) { dark += 1 }
+                    }
+                }
+                if seen >= 16, dark * 10 >= seen * 9 { hanging += 1 }
+            }
+        }
+        return (all > 0 ? Double(hanging) / Double(all) : 0, hanging)
+    }
+
     /// Upright, as on YouTube: the comments open in the place under the
     /// video, which stays in sight above them; the cross puts them away.
     func testCommentsOpenUnderTheVideo() throws {
