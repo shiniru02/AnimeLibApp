@@ -729,7 +729,7 @@ final class DownloadManager {
 
     /// The skip marks of a saved episode in this dub, for watching offline.
     func skips(_ episodeId: Int, _ t: Translation) -> [SkipSegment]? {
-        guard let i = items[episodeId], i.state == .done,
+        guard let i = items[episodeId], i.state == .done, i.translation.isKodik == t.isKodik,
               i.translation.teamId == t.teamId, i.translation.typeId == t.typeId else { return nil }
         return i.skips
     }
@@ -745,19 +745,21 @@ final class DownloadManager {
     /// Marks for a saved episode: the bases now, while there is internet,
     /// and the sound from the file itself when «Искать опенинги по звуку» is on.
     private func findSkips(_ id: Int) {
-        guard let i = items[id], i.translation.isNative, let file = fileURL(i) else { return }
+        guard let i = items[id], i.translation.isSupported, let file = fileURL(i) else { return }
         lookingForSkips.insert(id)
         let episodes = titles[i.anime.slug]?.episodes ?? []
         Task {
             defer { lookingForSkips.remove(id) }
             let duration = (try? await AVURLAsset(url: file).load(.duration).seconds) ?? 0
             let kodiks = (try? await API.shared.episode(id))?.translations.filter(\.isKodik) ?? []
-            var marks = await OpenSkips.shared.segments(anime: i.anime, episode: i.episode, target: i.translation,
-                                                        kodikCandidates: kodiks, duration: duration)
-            if Prefs.detectSkips, episodes.count > 1,
+            // Only this dub's marks; what the bases lack, from its own sound.
+            var marks = PlayerModel.ownMarks(await OpenSkips.shared.segments(
+                anime: i.anime, episode: i.episode, target: i.translation, kodikCandidates: kodiks, duration: duration))
+            let whole = marks.contains(where: \.atStart) && marks.contains(where: { !$0.atStart })
+            if !whole, Prefs.detectSkips, episodes.count > 1,
                let heard = await SkipDetector.shared.segments(slug: i.anime.slug, anime: i.anime, episodes: episodes,
                                                               episode: i.episode, translation: i.translation, durationHint: duration) {
-                marks = PlayerModel.combine(marks + heard)
+                marks = PlayerModel.combine(PlayerModel.ownFirst(marks, heard))
             }
             guard var x = items[id], x.state == .done else { return }
             x.skips = marks

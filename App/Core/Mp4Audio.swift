@@ -278,7 +278,10 @@ enum Mp4Audio {
     // MARK: Sound of a time range
 
     /// Fetches the audio samples between two moments into a sparse copy.
-    static func piece(_ index: Index, from t0: Double, to t1: Double, headers: [String: String]) async throws -> Piece {
+    /// `limit`: at most this many requests. Kodik answers each slowly, so
+    /// there a few big ones are quicker than many small ones.
+    static func piece(_ index: Index, from t0: Double, to t1: Double, headers: [String: String],
+                      limit: Int = 260) async throws -> Piece {
         let a = Int64(max(0, t0 - 2) * index.timescale)
         let b = Int64((t1 + 2) * index.timescale)
         // The audio samples only: between them lie the video's, which are
@@ -299,9 +302,8 @@ enum Mp4Audio {
         }
         guard !exact.isEmpty else { throw Failure("в этом месте файла нет звука") }
         // Too many small requests take long: the closest ones are joined
-        // until at most 260 remain.
+        // until at most `limit` remain.
         var ranges = exact
-        let limit = 260
         if exact.count > limit {
             var gaps: [Int64] = []
             for i in 1..<exact.count { gaps.append(max(0, exact[i].0 - exact[i - 1].1)) }

@@ -135,5 +135,6 @@ final class SkipPickTests: XCTestCase {
         XCTAssertEqual(o("сайт · AniDub"), "Другая озвучка: AniDub | сайт")
         XCTAssertEqual(o("Kodik · субтитры Crunchyroll"), "Другая озвучка: субтитры Crunchyroll | Kodik")
         XCTAssertEqual(o("AniSkip"), "Без привязки к озвучке | AniSkip")
+        XCTAssertEqual(o("AniLibria"), "Ваша озвучка | AniLibria")
     }
 }

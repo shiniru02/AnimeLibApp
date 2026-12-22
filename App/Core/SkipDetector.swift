@@ -123,7 +123,18 @@ actor SkipDetector {
     private func setExpensive(_ v: Bool) { expensive = v }
 
     nonisolated static func teamKey(_ t: Translation) -> String {
-        "\(t.teamId ?? 0)-\(t.typeId ?? 0)"
+        // Kodik's file of a dub is cut apart from AnimeLib's: its own key.
+        t.isKodik ? "k\(t.teamId.map(String.init) ?? t.team)-\(t.typeId ?? 0)" : "\(t.teamId ?? 0)-\(t.typeId ?? 0)"
+    }
+
+    /// The same dub in the same player in another episode's list.
+    nonisolated static func same(as t: Translation, in list: [Translation]) -> Translation? {
+        if t.isKodik {
+            return list.first { $0.isKodik && OpenSkips.sameDub($0, t) && $0.typeId == t.typeId }
+                ?? list.first { $0.isKodik && OpenSkips.sameDub($0, t) }
+        }
+        return list.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
+            ?? list.first(where: { $0.isNative && $0.teamId == t.teamId && t.teamId != nil })
     }
 
     /// Found on another device.
@@ -134,7 +145,19 @@ actor SkipDetector {
 
     /// Already found, without any work.
     func cached(episode: Int, translation t: Translation) -> [SkipSegment]? {
-        results["\(episode)-\(Self.teamKey(t))"]
+        own("\(episode)-\(Self.teamKey(t))")
+    }
+
+    /// What was found for this dub. Before 2.56.3 another release's marks
+    /// (AniSkip and the like) could stand in for the sound: such a result
+    /// is searched again.
+    private func own(_ key: String) -> [SkipSegment]? {
+        guard let list = results[key] else { return nil }
+        guard !list.contains(where: \.isHint) else {
+            results[key] = nil
+            return nil
+        }
+        return list
     }
 
     /// Finds the parts to skip for one episode in one dub. Nil when it
@@ -142,17 +165,13 @@ actor SkipDetector {
     func segments(slug: String, anime: Anime? = nil, episodes: [Episode], episode: Episode, translation t: Translation,
                   durationHint: Double = 0, onPartial: (@Sendable ([SkipSegment]) -> Void)? = nil) async -> [SkipSegment]? {
         let key = "\(episode.id)-\(Self.teamKey(t))"
-        if let done = results[key] { return done }
-        guard t.isNative else { return nil }
+        if let done = own(key) { return done }
+        guard t.isSupported else { return nil }
+        // One episode: nothing to compare its sound with. The bases' marks
+        // are another release's, never taken for this dub's.
         if episodes.count <= 1 {
-            guard let anime else { return nil }
-            let open = await OpenSkips.shared.segments(anime: anime, episode: episode, duration: durationHint, introEnd: nil)
-            if !open.isEmpty {
-                results[key] = open
-                Self.saveJSON(results, "skips.json")
-                await SyncItems.shared.changed(.skips)
-            }
-            return open
+            problems[key] = "одна серия — сравнить не с чем"
+            return []
         }
         if let task = running[key] { return await task.value?.segments }
         let task = Task<Outcome?, Never> {
@@ -188,14 +207,6 @@ actor SkipDetector {
         var complete = true
         var traffic: Int64 = 0
         var fileDuration = durationHint
-        var openSegments: [SkipSegment]?
-        func fetchOpen(introEnd: Double?) async -> [SkipSegment] {
-            if let cached = openSegments { return cached }
-            guard let anime else { return [] }
-            let list = await OpenSkips.shared.segments(anime: anime, episode: episode, duration: fileDuration, introEnd: introEnd)
-            openSegments = list
-            return list
-        }
         log("Пропуски: ищу в серии \(episode.number) (\(t.team))")
         func hasFullOpening(_ list: [SkipSegment]) -> Bool {
             list.contains { $0.kind == .opening && ($0.to - $0.from) >= 55 }
@@ -230,14 +241,9 @@ actor SkipDetector {
         for part in [Part.head, .headLate, .tail] {
             if quickHit && part != .tail { continue }
             if part == .headLate {
-                // Skip late window if head already found a full opening (or AniSkip gave one).
-                if hasFullOpening(found) { continue }
-                let introEnd = found.first(where: { $0.kind == .intro })?.to
-                let open = await fetchOpen(introEnd: introEnd).filter { $0.atStart }
-                if !open.isEmpty {
-                    mergeIntoFound(open)
-                    onPartial?(found.sorted { $0.from < $1.from })
-                }
+                // The late window only when the start had no whole opening.
+                // The bases' marks are another release's: they never stand
+                // in for this dub's sound.
                 if hasFullOpening(found) || fileDuration < 900 { continue }
             }
             let name: String = switch part {
@@ -281,11 +287,6 @@ actor SkipDetector {
                 let why = near.failed ? "соседние серии не прочитались" : "у соседних серий нет этой озвучки"
                 log("Пропуски: \(name): \(why)")
                 if problems[key] == nil { problems[key] = why }
-                if part == .tail {
-                    let introEnd = found.first(where: { $0.kind == .intro })?.to
-                    let open = await fetchOpen(introEnd: introEnd).filter { $0.kind == .ending }
-                    if !open.isEmpty { mergeIntoFound(open) }
-                }
                 continue
             }
             var notes: [String] = []
@@ -296,34 +297,17 @@ actor SkipDetector {
             if segs.isEmpty {
                 if part == .head { info.headEmpty += 1 } else if part == .tail { info.tailEmpty += 1 }
                 log("Пропуски: \(name): общего звука с соседними сериями нет")
-                if part == .tail {
-                    let introEnd = found.first(where: { $0.kind == .intro })?.to
-                    let open = await fetchOpen(introEnd: introEnd).filter { $0.kind == .ending }
-                    if !open.isEmpty { mergeIntoFound(open) }
-                }
             } else {
                 if part == .head { info.headEmpty = 0 } else if part == .tail { info.tailEmpty = 0 }
                 savePatterns(titleKey, part, segs, from: target)
                 if part != .tail, let op = segs.first(where: { $0.kind == .opening && $0.to - $0.from >= 55 }) {
-                    // The recap the bases mark is not part of the tune.
-                    let recap = await fetchOpen(introEnd: nil).first { $0.kind == .recap && $0.from > op.from + 40 && $0.from < op.to }
-                    learnMelody(slug, SkipSegment(kind: .opening, from: op.from, to: recap?.from ?? op.to), from: target)
+                    learnMelody(slug, op, from: target)
                 }
                 mergeIntoFound(segs)
-                if part == .tail, !segs.contains(where: { $0.kind == .ending }) {
-                    let introEnd = found.first(where: { $0.kind == .intro })?.to
-                    let open = await fetchOpen(introEnd: introEnd).filter { $0.kind == .ending }
-                    if !open.isEmpty { mergeIntoFound(open) }
-                }
                 if part != .tail, !found.isEmpty {
                     onPartial?(found.sorted { $0.from < $1.from })
                 }
             }
-        }
-        // A recap the bases mark splits what all episodes share at the start.
-        if found.contains(where: { $0.atStart && !$0.isHint }) {
-            let recaps = await fetchOpen(introEnd: nil).filter { $0.kind == .recap }
-            if !recaps.isEmpty { found = PlayerModel.combine(found + recaps) }
         }
         meta[titleKey] = info
         Self.saveJSON(meta, "skipmeta.json")
@@ -366,9 +350,7 @@ actor SkipDetector {
                 failed = true
                 continue
             }
-            guard let same = r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && $0.typeId == t.typeId })
-                    ?? r.translations.first(where: { $0.isNative && $0.teamId == t.teamId && t.teamId != nil })
-            else { continue }
+            guard let same = Self.same(as: t, in: r.translations) else { continue }
             candidates.append((ep, same))
         }
         var refs: [Reference] = []
@@ -412,6 +394,7 @@ actor SkipDetector {
 
         let local: URL? = await MainActor.run {
             guard let d = DownloadManager.shared.local(episode.id),
+                  d.translation.isKodik == t.isKodik,
                   d.translation.teamId == t.teamId, d.translation.typeId == t.typeId else { return nil }
             return DownloadManager.shared.fileURL(d)
         }
@@ -426,8 +409,18 @@ actor SkipDetector {
                 if expensive && !Prefs.detectSkipsCellular {
                     return Read(problem: "мобильный интернет: поиск по нему выключен в настройках")
                 }
-                guard let q = t.qualities.last else { return Read(problem: "у серии нет видео") }
-                let urls = await API.shared.videoURLs(t, q)
+                let quality: Int
+                let urls: [URL]
+                if t.isKodik {
+                    // Kodik's stream is one whole mp4 behind: its sound is read the same way.
+                    guard let k = await DownloadManager.source(t, quality: 360) else { return Read(problem: "Kodik не дал видео") }
+                    quality = k.quality
+                    urls = k.urls
+                } else {
+                    guard let q = t.qualities.last else { return Read(problem: "у серии нет видео") }
+                    quality = q.quality
+                    urls = await API.shared.videoURLs(t, q)
+                }
                 guard !urls.isEmpty else { return Read(problem: "нет адреса видео") }
                 let preferred = await VideoWarmup.shared.preferred(urls)
                 let ordered = preferred.map { p in [p] + urls.filter { $0 != p } } ?? urls
@@ -454,7 +447,9 @@ actor SkipDetector {
                             lastProblem = "серия слишком короткая"
                             break
                         }
-                        let piece = try await Mp4Audio.piece(index, from: r.start.seconds, to: r.end.seconds, headers: headers)
+                        // Kodik: 260 small requests took 45 s for 1.5 min of sound.
+                        let piece = try await Mp4Audio.piece(index, from: r.start.seconds, to: r.end.seconds, headers: headers,
+                                                             limit: t.isKodik ? 16 : 260)
                         defer { try? FileManager.default.removeItem(at: piece.file) }
                         traffic += piece.fetched
                         usedRanges = piece.ranges
@@ -476,7 +471,7 @@ actor SkipDetector {
                 }
                 f = built
                 let mb = String(format: "%.1f", Double(traffic) / 1_048_576)
-                log("Пропуски: серия \(episode.number), \(name): звук с \(chosenURL.host ?? "сервера") (\(q.quality)p), \(mb) МБ, \(usedRanges) частей, \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+                log("Пропуски: серия \(episode.number), \(name): звук с \(chosenURL.host ?? "сервера") (\(quality)p), \(mb) МБ, \(usedRanges) частей, \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             }
             guard f.count > 40 else { return Read(problem: "звука слишком мало", traffic: traffic) }
             f.save(Self.cacheFolder.appendingPathComponent(cacheName))

@@ -61,6 +61,13 @@ actor OpenSkips {
         let fromLibria = await libriaTask
         let fromAnimeSkip = await animeSkipTask
 
+        // AniLibria's marks are its own release's: for its dub they are exact.
+        if let target, Self.isLibria(target), !fromLibria.isEmpty {
+            let own = fromLibria.map { SkipSegment(kind: $0.kind, from: $0.from, to: $0.to, source: $0.source) }
+            episodeCache[cacheKey] = own
+            return own
+        }
+
         let merged = Self.pick([fromAniSkip, fromKodik, fromLibria, fromAnimeSkip])
         episodeCache[cacheKey] = merged
         return merged
@@ -134,6 +141,11 @@ actor OpenSkips {
             }
         }
         return []
+    }
+
+    static func isLibria(_ t: Translation) -> Bool {
+        let team = t.team.lowercased()
+        return team.contains("anilibria") || team.contains("aniliberty")
     }
 
     static func sameDub(_ k: Translation, _ t: Translation) -> Bool {

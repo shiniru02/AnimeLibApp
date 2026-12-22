@@ -43,6 +43,8 @@ enum SkipInfo {
             let own = dub.map { team == $0.releaseName || team == $0.team } ?? false
             return (own ? "Ваша озвучка" : "Другая озвучка: \(team)", base + src.dropFirst(first.count))
         }
+        // AniLibria's marks are taken for its own release only.
+        if first == "AniLibria" { return ("Ваша озвучка", src) }
         return ("Без привязки к озвучке", src)
     }
 
@@ -177,7 +179,7 @@ struct SkipsList: View {
                             }
                         }
                     } footer: {
-                        Text("Сами пропускаются метки вашей озвучки, остальные — кнопкой.")
+                        Text("Только метки озвучки, которая играет.")
                     }
                 }
             }
