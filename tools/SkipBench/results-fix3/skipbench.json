@@ -1,0 +1,1610 @@
+[
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0.9137499999999363,
+        "kind" : "opening",
+        "to" : 100.91374999999994
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 100
+      }
+    ],
+    "duration" : 1415.91375,
+    "id" : 135074,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1291.4133333333334,
+        "kind" : "ending",
+        "to" : 1384.4133333333334
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0021909475326538086,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.18296706676483154,
+    "m3MB" : 0,
+    "m3Time" : 2.158927083015442,
+    "number" : "1150",
+    "previewAfterEnding" : {
+      "from" : 1384.4133333333334,
+      "kind" : "preview",
+      "to" : 1415.91375
+    },
+    "refinedEd" : {
+      "from" : 1291.4133333333334,
+      "kind" : "ending",
+      "to" : 1389.16375
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 101.25
+    },
+    "saEd" : {
+      "from" : 1261.66375,
+      "kind" : "ending",
+      "to" : 1389.16375
+    },
+    "saOp" : {
+      "from" : 0.25,
+      "kind" : "opening",
+      "to" : 101.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1291.16375,
+        "kind" : "ending",
+        "to" : 1384.41375
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0.9812500000000455,
+        "kind" : "opening",
+        "to" : 100.98125000000005
+      },
+      {
+        "from" : 1292.14625,
+        "kind" : "ending",
+        "to" : 1382.90325
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 100
+      },
+      {
+        "from" : 1291.165,
+        "kind" : "ending",
+        "to" : 1381.922
+      }
+    ],
+    "duration" : 1415.98125,
+    "id" : 135416,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1287.73,
+        "kind" : "ending",
+        "to" : 1386.48
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002073049545288086,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.17309701442718506,
+    "m3MB" : 0,
+    "m3Time" : 2.0992859601974487,
+    "number" : "1151",
+    "previewAfterEnding" : {
+      "from" : 1386.48,
+      "kind" : "preview",
+      "to" : 1415.98125
+    },
+    "refinedEd" : {
+      "from" : 1287.73,
+      "kind" : "ending",
+      "to" : 1387.23125
+    },
+    "refinedOp" : {
+      "from" : 5.25,
+      "kind" : "opening",
+      "to" : 99.75
+    },
+    "saEd" : {
+      "from" : 1267.73125,
+      "kind" : "ending",
+      "to" : 1387.23125
+    },
+    "saOp" : {
+      "from" : 0.25,
+      "kind" : "opening",
+      "to" : 109.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1286.85625,
+        "kind" : "ending",
+        "to" : 1384.48125
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0.9172499999999673,
+        "kind" : "opening",
+        "to" : 100.91724999999997
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 100
+      }
+    ],
+    "duration" : 1415.91725,
+    "id" : 135571,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1287.9166666666667,
+        "kind" : "ending",
+        "to" : 1384.6666666666667
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0020949840545654297,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.1738719940185547,
+    "m3MB" : 0,
+    "m3Time" : 2.09830105304718,
+    "number" : "1152",
+    "previewAfterEnding" : {
+      "from" : 1384.6666666666667,
+      "kind" : "preview",
+      "to" : 1415.91725
+    },
+    "refinedEd" : {
+      "from" : 1289.16725,
+      "kind" : "ending",
+      "to" : 1387.16725
+    },
+    "refinedOp" : {
+      "from" : 6.75,
+      "kind" : "opening",
+      "to" : 99.75
+    },
+    "saEd" : {
+      "from" : 1289.16725,
+      "kind" : "ending",
+      "to" : 1387.16725
+    },
+    "saOp" : {
+      "from" : 0.25,
+      "kind" : "opening",
+      "to" : 99.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1288.91725,
+        "kind" : "ending",
+        "to" : 1384.54225
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 100
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 100
+      }
+    ],
+    "duration" : 1411.07525,
+    "id" : 135770,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1287.825,
+        "kind" : "ending",
+        "to" : 1385.325
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002084970474243164,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.1641780138015747,
+    "m3MB" : 0,
+    "m3Time" : 2.105350971221924,
+    "number" : "1153",
+    "previewAfterEnding" : {
+      "from" : 1385.325,
+      "kind" : "preview",
+      "to" : 1411.07525
+    },
+    "recap" : {
+      "from" : 141,
+      "kind" : "recap",
+      "to" : 158.25
+    },
+    "refinedEd" : {
+      "from" : 1289.32525,
+      "kind" : "ending",
+      "to" : 1387.82525
+    },
+    "refinedOp" : {
+      "from" : 6.75,
+      "kind" : "opening",
+      "to" : 100.25
+    },
+    "saEd" : {
+      "from" : 1289.32525,
+      "kind" : "ending",
+      "to" : 1387.82525
+    },
+    "saOp" : {
+      "from" : 0.25,
+      "kind" : "opening",
+      "to" : 100.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1289.07525,
+        "kind" : "ending",
+        "to" : 1384.45025
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0.8752500000000509,
+        "kind" : "opening",
+        "to" : 100.87525000000005
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 100
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 135889,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1289.125,
+        "kind" : "ending",
+        "to" : 1385.625
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0020220279693603516,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16773700714111328,
+    "m3MB" : 0,
+    "m3Time" : 2.0981730222702026,
+    "number" : "1154",
+    "previewAfterEnding" : {
+      "from" : 1385.625,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "refinedEd" : {
+      "from" : 1289.125,
+      "kind" : "ending",
+      "to" : 1385.62525
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 100.25
+    },
+    "saEd" : {
+      "from" : 1262.12525,
+      "kind" : "ending",
+      "to" : 1392.12525
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1291.12525,
+        "kind" : "ending",
+        "to" : 1384.62525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 11.83787499999994,
+        "kind" : "opening",
+        "to" : 100.83787499999994
+      },
+      {
+        "from" : 1272.837875,
+        "kind" : "ending",
+        "to" : 1362.837875
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 11,
+        "kind" : "opening",
+        "to" : 100
+      },
+      {
+        "from" : 1272,
+        "kind" : "ending",
+        "to" : 1362
+      }
+    ],
+    "duration" : 1385.837875,
+    "id" : 136099,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1273.0866666666666,
+        "kind" : "ending",
+        "to" : 1361.5866666666666
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.00200498104095459,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.18361997604370117,
+    "m3MB" : 0,
+    "m3Time" : 2.1011821031570435,
+    "number" : "1155",
+    "previewAfterEnding" : {
+      "from" : 1361.5866666666666,
+      "kind" : "preview",
+      "to" : 1385.837875
+    },
+    "refinedEd" : {
+      "from" : 1273.0866666666666,
+      "kind" : "ending",
+      "to" : 1360.587875
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 99.75
+    },
+    "saEd" : {
+      "from" : 1202.087875,
+      "kind" : "ending",
+      "to" : 1360.587875
+    },
+    "saOp" : {
+      "from" : 0.25,
+      "kind" : "opening",
+      "to" : 99.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 99.75
+      },
+      {
+        "from" : 1272.837875,
+        "kind" : "ending",
+        "to" : 1361.587875
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+
+    ],
+    "aniskipRaw" : [
+
+    ],
+    "duration" : 1415.59725,
+    "id" : 138423,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "intro",
+        "to" : 9.75
+      },
+      {
+        "from" : 1247.3466666666666,
+        "kind" : "ending",
+        "to" : 1333.3466666666666
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.06146502494812012,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.21437597274780273,
+    "m3MB" : 0,
+    "m3Time" : 2.1053619384765625,
+    "number" : "1156",
+    "refinedEd" : {
+      "from" : 1249.84725,
+      "kind" : "ending",
+      "to" : 1333.84725
+    },
+    "saEd" : {
+      "from" : 1249.84725,
+      "kind" : "ending",
+      "to" : 1333.84725
+    },
+    "truth" : [
+
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+
+    ],
+    "aniskipRaw" : [
+
+    ],
+    "duration" : 1415.853875,
+    "id" : 138611,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.1033333333332,
+        "kind" : "ending",
+        "to" : 1386.3533333333332
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.029356002807617188,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.19061100482940674,
+    "m3MB" : 0,
+    "m3Time" : 2.0970829725265503,
+    "number" : "1157",
+    "previewAfterEnding" : {
+      "from" : 1386.3533333333332,
+      "kind" : "preview",
+      "to" : 1415.853875
+    },
+    "recap" : {
+      "from" : 107.25,
+      "kind" : "recap",
+      "to" : 142.75
+    },
+    "refinedEd" : {
+      "from" : 1284.103875,
+      "kind" : "ending",
+      "to" : 1385.603875
+    },
+    "refinedOp" : {
+      "from" : 6.75,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1290.853875,
+        "kind" : "ending",
+        "to" : 1385.603875
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+
+    ],
+    "aniskipRaw" : [
+
+    ],
+    "duration" : 1415.853875,
+    "id" : 138742,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.1033333333332,
+        "kind" : "ending",
+        "to" : 1386.3533333333332
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0024650096893310547,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.1709740161895752,
+    "m3MB" : 0,
+    "m3Time" : 2.0934441089630127,
+    "number" : "1158",
+    "previewAfterEnding" : {
+      "from" : 1386.3533333333332,
+      "kind" : "preview",
+      "to" : 1415.853875
+    },
+    "refinedEd" : {
+      "from" : 1291.1033333333332,
+      "kind" : "ending",
+      "to" : 1386.603875
+    },
+    "refinedOp" : {
+      "from" : 6.75,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 109.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1288.853875,
+        "kind" : "ending",
+        "to" : 1385.603875
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+
+    ],
+    "aniskipRaw" : [
+
+    ],
+    "duration" : 1415.8325,
+    "id" : 139036,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.0816666666667,
+        "kind" : "ending",
+        "to" : 1385.8316666666667
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002438068389892578,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16482603549957275,
+    "m3MB" : 0,
+    "m3Time" : 2.1080790758132935,
+    "number" : "1159",
+    "previewAfterEnding" : {
+      "from" : 1385.8316666666667,
+      "kind" : "preview",
+      "to" : 1415.8325
+    },
+    "refinedEd" : {
+      "from" : 1291.0816666666667,
+      "kind" : "ending",
+      "to" : 1386.0825
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saEd" : {
+      "from" : 1279.5825,
+      "kind" : "ending",
+      "to" : 1386.0825
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1288.4575,
+        "kind" : "ending",
+        "to" : 1382.7075
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 12.97525000000005,
+        "kind" : "opening",
+        "to" : 99.27525000000006
+      },
+      {
+        "from" : 1290.87525,
+        "kind" : "ending",
+        "to" : 1382.97525
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 12.1,
+        "kind" : "opening",
+        "to" : 98.4
+      },
+      {
+        "from" : 1290,
+        "kind" : "ending",
+        "to" : 1382.1
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 139247,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1382.625
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002462029457092285,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16564202308654785,
+    "m3MB" : 0,
+    "m3Time" : 2.102571964263916,
+    "number" : "1160",
+    "previewAfterEnding" : {
+      "from" : 1382.625,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "refinedEd" : {
+      "from" : 1288.62525,
+      "kind" : "ending",
+      "to" : 1386.62525
+    },
+    "refinedOp" : {
+      "from" : 6.75,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1287.75025,
+        "kind" : "ending",
+        "to" : 1382.12525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 14.57525000000005,
+        "kind" : "opening",
+        "to" : 100.67525000000005
+      },
+      {
+        "from" : 1292.17525,
+        "kind" : "ending",
+        "to" : 1380.37525
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 13.7,
+        "kind" : "opening",
+        "to" : 99.8
+      },
+      {
+        "from" : 1291.3,
+        "kind" : "ending",
+        "to" : 1379.5
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 139418,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1383.125
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0024650096893310547,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16685700416564941,
+    "m3MB" : 0,
+    "m3Time" : 2.094749927520752,
+    "number" : "1161",
+    "previewAfterEnding" : {
+      "from" : 1383.125,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "refinedEd" : {
+      "from" : 1289.62525,
+      "kind" : "ending",
+      "to" : 1386.12525
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saEd" : {
+      "from" : 1289.62525,
+      "kind" : "ending",
+      "to" : 1386.12525
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 101.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1287.37525,
+        "kind" : "ending",
+        "to" : 1384.37525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0.592602,
+        "kind" : "opening",
+        "to" : 101.54585
+      },
+      {
+        "from" : 1288.5314,
+        "kind" : "ending",
+        "to" : 1376.0984
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0.592602,
+        "kind" : "opening",
+        "to" : 101.54585
+      },
+      {
+        "from" : 1288.5314,
+        "kind" : "ending",
+        "to" : 1376.0984
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 139566,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1386.125
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0025420188903808594,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16621696949005127,
+    "m3MB" : 0,
+    "m3Time" : 2.0948230028152466,
+    "number" : "1162",
+    "previewAfterEnding" : {
+      "from" : 1386.125,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "recap" : {
+      "from" : 115.5,
+      "kind" : "recap",
+      "to" : 137.25
+    },
+    "refinedEd" : {
+      "from" : 1289.12525,
+      "kind" : "ending",
+      "to" : 1386.12525
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saEd" : {
+      "from" : 1289.12525,
+      "kind" : "ending",
+      "to" : 1386.12525
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 167.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1286.37525,
+        "kind" : "ending",
+        "to" : 1384.37525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 4.176,
+        "kind" : "opening",
+        "to" : 97.455
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 4.176,
+        "kind" : "opening",
+        "to" : 97.455
+      }
+    ],
+    "duration" : 1415.79025,
+    "id" : 139779,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.029047012329101562,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.1722259521484375,
+    "m3MB" : 0,
+    "m3Time" : 2.097913980484009,
+    "number" : "1163",
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saEd" : {
+      "from" : 1223.04025,
+      "kind" : "ending",
+      "to" : 1395.04025
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 105.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+
+    ],
+    "aniskipRaw" : [
+
+    ],
+    "duration" : 1415.87525,
+    "id" : 139926,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1383.125
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002436041831970215,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.165863037109375,
+    "m3MB" : 0,
+    "m3Time" : 2.0951019525527954,
+    "number" : "1164",
+    "previewAfterEnding" : {
+      "from" : 1383.125,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "refinedEd" : {
+      "from" : 1289.12525,
+      "kind" : "ending",
+      "to" : 1385.62525
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.75
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 133.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1286.87525,
+        "kind" : "ending",
+        "to" : 1384.37525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 98.55236
+      },
+      {
+        "from" : 1291.666,
+        "kind" : "ending",
+        "to" : 1380.2582
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 98.55236
+      },
+      {
+        "from" : 1291.666,
+        "kind" : "ending",
+        "to" : 1380.2582
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 140076,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1382.875
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0024518966674804688,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16179096698760986,
+    "m3MB" : 0,
+    "m3Time" : 2.1037620306015015,
+    "number" : "1165",
+    "previewAfterEnding" : {
+      "from" : 1382.875,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "refinedEd" : {
+      "from" : 1291.125,
+      "kind" : "ending",
+      "to" : 1382.875
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 119.75
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1287.37525,
+        "kind" : "ending",
+        "to" : 1384.37525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 98.30018
+      },
+      {
+        "from" : 1290.8613,
+        "kind" : "ending",
+        "to" : 1378.6912
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 98.30018
+      },
+      {
+        "from" : 1290.8613,
+        "kind" : "ending",
+        "to" : 1378.6912
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 140298,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1383.125
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002454042434692383,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.17319810390472412,
+    "m3MB" : 0,
+    "m3Time" : 2.0902459621429443,
+    "number" : "1166",
+    "previewAfterEnding" : {
+      "from" : 1383.125,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "recap" : {
+      "from" : 105.5,
+      "kind" : "recap",
+      "to" : 122.75
+    },
+    "refinedEd" : {
+      "from" : 1291.125,
+      "kind" : "ending",
+      "to" : 1386.12525
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.75,
+      "kind" : "opening",
+      "to" : 104.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1288.87525,
+        "kind" : "ending",
+        "to" : 1384.37525
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 9.6,
+        "kind" : "opening",
+        "to" : 98.473
+      },
+      {
+        "from" : 1292.014,
+        "kind" : "ending",
+        "to" : 1380.783
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 9.6,
+        "kind" : "opening",
+        "to" : 98.473
+      },
+      {
+        "from" : 1292.014,
+        "kind" : "ending",
+        "to" : 1380.783
+      }
+    ],
+    "duration" : 1415.87525,
+    "id" : 140464,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.125,
+        "kind" : "ending",
+        "to" : 1382.625
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0024330615997314453,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16224193572998047,
+    "m3MB" : 0,
+    "m3Time" : 2.0948359966278076,
+    "number" : "1167",
+    "previewAfterEnding" : {
+      "from" : 1382.625,
+      "kind" : "preview",
+      "to" : 1415.87525
+    },
+    "recap" : {
+      "from" : 102,
+      "kind" : "recap",
+      "to" : 119.75
+    },
+    "refinedEd" : {
+      "from" : 1291.125,
+      "kind" : "ending",
+      "to" : 1386.62525
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1288.12525,
+        "kind" : "ending",
+        "to" : 1384.50025
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+      {
+        "from" : 10.614,
+        "kind" : "opening",
+        "to" : 100.201
+      },
+      {
+        "from" : 1290.55,
+        "kind" : "ending",
+        "to" : 1380.259
+      }
+    ],
+    "aniskipRaw" : [
+      {
+        "from" : 10.614,
+        "kind" : "opening",
+        "to" : 100.201
+      },
+      {
+        "from" : 1290.55,
+        "kind" : "ending",
+        "to" : 1380.259
+      }
+    ],
+    "duration" : 1385.837875,
+    "id" : 140587,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.0866666666666,
+        "kind" : "ending",
+        "to" : 1379.8366666666666
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.002492070198059082,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.1699129343032837,
+    "m3MB" : 0,
+    "m3Time" : 2.099810004234314,
+    "number" : "1168",
+    "refinedEd" : {
+      "from" : 1291.0866666666666,
+      "kind" : "ending",
+      "to" : 1380.587875
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1289.337875,
+        "kind" : "ending",
+        "to" : 1379.837875
+      }
+    ]
+  },
+  {
+    "animeskip" : [
+
+    ],
+    "aniskip" : [
+
+    ],
+    "aniskipRaw" : [
+
+    ],
+    "duration" : 1415.8325,
+    "id" : 141083,
+    "kodik" : [
+
+    ],
+    "m1" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1291.0816666666667,
+        "kind" : "ending",
+        "to" : 1386.3316666666667
+      }
+    ],
+    "m1MB" : 0,
+    "m1Note" : "",
+    "m1Time" : 0.0024160146713256836,
+    "m2MB" : 0,
+    "m2Note" : "",
+    "m2Time" : 0.16544699668884277,
+    "m3MB" : 0,
+    "m3Time" : 2.0953439474105835,
+    "number" : "1169",
+    "previewAfterEnding" : {
+      "from" : 1386.3316666666667,
+      "kind" : "preview",
+      "to" : 1415.8325
+    },
+    "refinedEd" : {
+      "from" : 1291.0816666666667,
+      "kind" : "ending",
+      "to" : 1390.0825
+    },
+    "refinedOp" : {
+      "from" : 7.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "saOp" : {
+      "from" : 14.25,
+      "kind" : "opening",
+      "to" : 98.25
+    },
+    "truth" : [
+      {
+        "from" : 0,
+        "kind" : "opening",
+        "to" : 97.75
+      },
+      {
+        "from" : 1290.8325,
+        "kind" : "ending",
+        "to" : 1384.3325
+      }
+    ]
+  }
+]
