@@ -901,6 +901,19 @@ actor SkipDetector {
         return kept
     }
 
+    nonisolated static func trimEdges(_ sim: [Float], nb: Int, _ r: Run, strict: Float = 0.7) -> Run {
+        let k = r.bFrom - r.aFrom
+        func sec(_ i: Int) -> Float {
+            var s: Float = 0, n: Float = 0
+            for j in i..<(i + 4) where j + k >= 0 && j + k < nb && j * nb + j + k < sim.count { s += sim[j * nb + j + k]; n += 1 }
+            return n > 0 ? s / n : 0
+        }
+        var a = r.aFrom, b = r.aTo
+        while a < b - 8, sec(a) < strict { a += 1 }
+        while b > a + 8, sec(b - 3) < strict { b -= 1 }
+        return Run(aFrom: a, aTo: b, bFrom: a + k, bTo: b + k, score: r.score)
+    }
+
     /// For the log when nothing long was found: the closest 20 s.
     nonisolated static func bestWindow(_ sim: [Float], na: Int, nb: Int, rows: Int) -> (score: Float, row: Int)? {
         guard na >= rows, nb >= rows, sim.count == na * nb else { return nil }
@@ -937,7 +950,7 @@ actor SkipDetector {
             // Long: >= 55 s needs score >= 0.50; shorter (20–55 s) requires score >= 0.65
             // and is ignored in the late 4:20–9:20 window so shared BGM isn't mistaken for an OP.
             let maxLen = min(300.0, max(180.0, target.fileLength * 0.35))
-            let longOnes = longRuns(sim, na: target.count, nb: ref.count, minRows: Int(20 / step))
+            let longOnes = longRuns(sim, na: target.count, nb: ref.count, minRows: Int(20 / step)).map { trimEdges(sim, nb: ref.count, $0) }
                 .filter { r in
                     let dur = Double(r.length) * step
                     guard dur <= maxLen else { return false }
