@@ -362,6 +362,10 @@ extension AVPlayer {
     static func playsOn() -> AVPlayer {
         let p = AVPlayer()
         p.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
+        #if DEBUG
+        // UI tests: silent from the first frame, not muted later.
+        if ProcessInfo.processInfo.arguments.contains("-UITestFixtures") { p.isMuted = true }
+        #endif
         return p
     }
 }
