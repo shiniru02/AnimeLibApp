@@ -254,6 +254,27 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("cache-play")
     }
 
+    /// Watched from the cache and on to the next episode: the one before
+    /// leaves the cache at once (2.57.7; it stayed till a day later).
+    func testEpisodeBeforeLeavesTheCacheWhenTheNextStarts() throws {
+        openDownloads(["-UITestCache", "YES"])
+        let first = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        attachScreenshot("cache-before")
+        first.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player opens")
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Серия 2'")).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 15), "the next episode in the strip")
+        Thread.sleep(forTimeInterval: 6)
+        second.tap()
+        // The cache moves on a few seconds after the episode starts.
+        Thread.sleep(forTimeInterval: 10)
+        shrink()
+        app.buttons["tab.downloads"].tap()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 15), "episode 1 left the cache")
+        attachScreenshot("cache-after")
+    }
+
     /// The cache is not in Settings.
     func testCacheIsNotInSettings() throws {
         app.terminate()

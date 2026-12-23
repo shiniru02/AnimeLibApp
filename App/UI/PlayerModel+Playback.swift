@@ -554,6 +554,7 @@ extension PlayerModel {
            !markedViewed.contains(episode.id) {
             markedViewed.insert(episode.id)
             if manualWatched == false { manualWatched = nil }
+            if autoplay { SmartCache.shared.watched(anime: anime, episodes: episodes, episode: episode) }
             if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
                 log("Отмечаю серию \(episode.number) просмотренной на сайте: \(Timecode.display(t)) из \(Timecode.display(d))")
                 SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)

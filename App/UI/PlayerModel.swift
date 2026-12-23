@@ -394,7 +394,10 @@ final class PlayerModel {
     var isScreenClosed: Bool { screenClosed }
 
     func stop() {
-        if autoplay { StreamCache.activate(nil) }
+        if autoplay {
+            StreamCache.activate(nil)
+            SmartCache.shared.playerClosed()
+        }
         resetSeekState()
         Task { await EpisodeThumbnails.shared.setPaused(false) }
         record(force: true)

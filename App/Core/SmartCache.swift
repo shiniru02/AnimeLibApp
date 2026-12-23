@@ -8,8 +8,10 @@ import UIKit
 /// never freeze on a slow server.
 ///
 /// The files live in a cache of their own (not «Скачанное»), up to a size
-/// set in Settings; the oldest go first. An episode watched from the cache
-/// is removed a day later, one never opened after a week.
+/// set in Settings; the oldest go first. A watched episode leaves the cache
+/// once it is off the screen (and the ones before it go too); its watched
+/// mark moves the window on to the episodes after the next one. One never
+/// opened goes after a week.
 @MainActor
 @Observable
 final class SmartCache {
@@ -31,6 +33,8 @@ final class SmartCache {
         let added: Date
         var lastUsed: Date
         var playedAt: Date?
+        /// Seen to its watched mark: goes once it is off the screen.
+        var watchedAt: Date?
     }
 
     enum Key {
@@ -60,6 +64,9 @@ final class SmartCache {
     @ObservationIgnored private var expensive = false
     @ObservationIgnored private var constrained = false
     @ObservationIgnored private var monitor: NWPathMonitor?
+    /// The episode on screen is seen to its watched mark: the rest of its
+    /// file is not waited for.
+    @ObservationIgnored private var currentWatched = false
 
     struct Job: Equatable {
         let anime: Anime
@@ -198,18 +205,24 @@ final class SmartCache {
 
     /// An episode started: the next ones of the same title are lined up
     /// (and only them: what was queued for another title is dropped).
-    func plan(anime: Anime, episodes: [Episode], current: Episode) {
+    /// `playing`: the episode on screen when the window is moved on from
+    /// its watched mark (`current` is then the one after it).
+    func plan(anime: Anime, episodes: [Episode], current: Episode, playing: Int? = nil) {
         guard Self.enabled, let i = episodes.firstIndex(of: current) else { return }
-        // Not finished in time: the player streams it now, the part goes.
-        if let e = entries[current.id], !e.complete {
-            if active?.id == current.id { fetcher?.cancel() }
-            remove(current.id)
+        if playing == nil {
+            currentWatched = false
+            // Not finished in time: the player streams it now, the part goes.
+            if let e = entries[current.id], !e.complete {
+                if active?.id == current.id { fetcher?.cancel() }
+                remove(current.id)
+            }
         }
         let next = episodes.dropFirst(i + 1).prefix(Self.ahead)
         let jobs = next.map { Job(anime: anime, episode: $0) }
             .filter { DownloadManager.shared.local($0.episode.id) == nil }
         // Kept: the files of the episodes just lined up and the current one.
-        keep = Set(next.map(\.id) + [current.id])
+        keep = Set(next.map(\.id) + [current.id] + (playing.map { [$0] } ?? []))
+        dropWatched(slug: anime.slug, before: i, of: episodes, except: keep)
         // Unfinished files no longer lined up are of no use: they go now.
         for e in entries.values where !e.complete && !keep.contains(e.id) {
             if active?.id == e.id { fetcher?.cancel() }
@@ -221,6 +234,40 @@ final class SmartCache {
         }
         guard !jobs.isEmpty else { return }
         startWorker()
+    }
+
+    /// The episode on screen reached its watched mark: it goes once it is
+    /// off the screen, and the window moves on past the next episode.
+    func watched(anime: Anime, episodes: [Episode], episode: Episode) {
+        if var e = entries[episode.id], e.watchedAt == nil {
+            e.watchedAt = Date()
+            entries[episode.id] = e
+            save()
+        }
+        currentWatched = true
+        guard Self.enabled, let i = episodes.firstIndex(of: episode), i + 1 < episodes.count else { return }
+        log("Умное воспроизведение: серия \(episode.number) просмотрена, качаю наперёд дальше")
+        plan(anime: anime, episodes: episodes, current: episodes[i + 1], playing: episode.id)
+    }
+
+    /// The player closed: what was watched in it goes now.
+    func playerClosed() {
+        currentWatched = false
+        for e in entries.values where e.watchedAt != nil && e.id != active?.id {
+            log("Умное воспроизведение: удалил просмотренную серию \(e.episodeNumber) «\(e.animeTitle)»")
+            remove(e.id)
+        }
+    }
+
+    /// Episodes of the title before `index` (watched or passed over) and any
+    /// watched one leave the cache; `except` stays.
+    private func dropWatched(slug: String, before index: Int, of episodes: [Episode], except: Set<Int>) {
+        let earlier = Set(episodes.prefix(index).map(\.id))
+        for e in entries.values where !except.contains(e.id) && e.id != active?.id
+            && ((e.slug == slug && earlier.contains(e.id)) || e.watchedAt != nil) {
+            log("Умное воспроизведение: удалил просмотренную серию \(e.episodeNumber) «\(e.animeTitle)»")
+            remove(e.id)
+        }
     }
 
     /// Settings changed or the user stopped it: nothing more is fetched.
@@ -305,7 +352,7 @@ final class SmartCache {
         if constrained { return "включён режим экономии трафика" }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return "включён режим энергосбережения" }
         if freeSpace() < 2_000_000_000 { return "на телефоне мало места" }
-        if StreamCache.filling { return "сначала докачиваю текущую серию" }
+        if StreamCache.filling && !currentWatched { return "сначала докачиваю текущую серию" }
         return nil
     }
 
@@ -457,14 +504,15 @@ final class SmartCache {
         }
     }
 
-    /// At launch: watched a day ago, never opened for a week, or unfinished
-    /// for a week — removed; files not in the index too.
+    /// At launch: watched (to its mark, or opened a day ago), never opened
+    /// for a week, or unfinished for a week — removed; files not in the
+    /// index too.
     private func cleanUp() {
         let now = Date()
         for e in entries.values {
             let watchedLongAgo = e.playedAt.map { now.timeIntervalSince($0) > 86_400 } ?? false
             let stale = now.timeIntervalSince(e.lastUsed) > 7 * 86_400
-            if watchedLongAgo || stale { remove(e.id) }
+            if e.watchedAt != nil || watchedLongAgo || stale { remove(e.id) }
         }
         let known = Set(entries.values.map(\.file))
         let dir = Self.folder()
