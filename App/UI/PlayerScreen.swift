@@ -243,6 +243,15 @@ struct PlayerScreen: View {
                     .allowsHitTesting(false)
             }
         }
+        #if DEBUG
+        // UI tests only: a plain plate stands for the picture, so the line
+        // is seen against the video's own edge.
+        .overlay {
+            if ProcessInfo.processInfo.arguments.contains("-UITestPlainVideo") {
+                Color(white: 0.75).allowsHitTesting(false)
+            }
+        }
+        #endif
         // A thin line on the video's lower edge, as in YouTube: what was
         // watched, the parts to skip in colour, and seeking.
         .overlay(alignment: .bottom) {
@@ -257,9 +266,11 @@ struct PlayerScreen: View {
                     .accessibilityLabel("Полоса просмотра")
                     .accessibilityValue(!shown ? "скрыта" : controlsShown ? "с кнопками" : "видна")
                     .accessibilityIdentifier("player.line")
-                    .opacity(shown ? 1 : 0)
+                    // The fade alone: a turn without the buttons changes
+                    // `shown` too, and the line's length then got its own
+                    // curve and left the video's edge (2.57.1).
+                    .animation(.easeInOut(duration: 0.25)) { $0.opacity(shown ? 1 : 0) }
                     .allowsHitTesting(shown)
-                    .animation(.easeInOut(duration: 0.25), value: shown)
                     // Below the fade: it moves up or down at once, never
                     // sliding while it fades. Turned with the buttons on, it
                     // stands over them at once, as in 2.55; turned without

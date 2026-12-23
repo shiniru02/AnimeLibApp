@@ -439,13 +439,22 @@ final class AnimeLibUITests: XCTestCase {
     /// How long the line is, in pixels, whatever its slant: the longest
     /// unbroken straight run of thin points of its colours (not a picture,
     /// a button or the page under the video).
-    private func lineLength(_ image: UIImage) -> Int {
-        guard let cg = image.cgImage else { return 0 }
+    private func lineLength(_ image: UIImage) -> Int { findLine(image)?.length ?? 0 }
+
+    private struct FoundLine {
+        let length: Int, ux: Double, uy: Double, points: [(Double, Double)]
+        let data: [UInt8], width: Int, height: Int
+    }
+
+    /// `tinted`: any bluish point, as the line is while it fades over the
+    /// plain plate of -UITestPlainVideo, not only its own colours.
+    private func findLine(_ image: UIImage, tinted: Bool = false) -> FoundLine? {
+        guard let cg = image.cgImage else { return nil }
         let w = cg.width, h = cg.height
         var data = [UInt8](repeating: 0, count: w * h * 4)
         guard let ctx = CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
         // Watched (violet) and the parts to skip (PlayerScrubber.color).
         let colours = [(153, 110, 234), (128, 158, 242), (217, 140, 217), (240, 158, 77), (189, 179, 219)]
@@ -453,6 +462,7 @@ final class AnimeLibUITests: XCTestCase {
             guard x >= 0, y >= 0, x < w, y < h else { return false }
             let i = (y * w + x) * 4
             let p = (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+            if tinted { return p.2 > 60 && p.2 - p.1 > 20 }
             return colours.contains { abs($0.0 - p.0) < 30 && abs($0.1 - p.1) < 30 && abs($0.2 - p.2) < 30 }
         }
         let r = max(6, w / 80)
@@ -467,26 +477,106 @@ final class AnimeLibUITests: XCTestCase {
                 if near <= 4 { points.append((Double(x), Double(y))) }
             }
         }
-        guard points.count >= 20 else { return 0 }
+        guard points.count >= 20 else { return nil }
         // The straight line through most of them, by trying pairs.
         var rng = SystemRandomNumberGenerator()
         var best = 0.0
+        var bestLine = (0.0, 0.0, [(Double, Double)]())
         for _ in 0..<300 {
             let a = points[Int.random(in: 0..<points.count, using: &rng)]
             let b = points[Int.random(in: 0..<points.count, using: &rng)]
             let dx = b.0 - a.0, dy = b.1 - a.1, n = (dx * dx + dy * dy).squareRoot()
             guard n >= 50 else { continue }
             let ux = dx / n, uy = dy / n
-            let along = points.filter { abs(($0.0 - a.0) * uy - ($0.1 - a.1) * ux) < 5 }
-                .map { ($0.0 - a.0) * ux + ($0.1 - a.1) * uy }.sorted()
+            let near = points.filter { abs(($0.0 - a.0) * uy - ($0.1 - a.1) * ux) < 5 }
+            let along = near.map { ($0.0 - a.0) * ux + ($0.1 - a.1) * uy }.sorted()
             var start = along[0]
             for k in 1..<along.count {
                 // The knob breaks it: a gap that short still counts.
                 if along[k] - along[k - 1] > Double(max(w, h)) * 0.05 { start = along[k] }
-                best = max(best, along[k] - start)
+                if along[k] - start > best { best = along[k] - start; bestLine = (ux, uy, near) }
             }
         }
-        return Int(best)
+        return FoundLine(length: Int(best), ux: bestLine.0, uy: bestLine.1, points: bestLine.2,
+                         data: data, width: w, height: h)
+    }
+
+    /// With the buttons hidden, the line keeps to the video's lower edge the
+    /// whole turn, into full screen and back, and moves with it: it doesn't
+    /// jump ahead of the video across the picture (2.57.1). The turn is
+    /// looked at picture by picture, at its own speed: slowed, the line's
+    /// own curve was slowed too and the fault didn't show.
+    func testLineTurnsWithTheVideoButtonsHidden() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestPlainVideo"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        let upright = line.frame
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: upright.midX, dy: upright.minY - 60))
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let turns: [(String, () -> Void)] = [
+            ("into full screen", { from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))) }),
+            ("back", { top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200))) })
+        ]
+        // The turn itself is short and only a few pictures fall in it:
+        // three times each way.
+        for (name, turn) in turns + turns + turns {
+            let pictures = shootTurn(turn)
+            XCTAssertGreaterThan(pictures.count, 5, "pictures of the turn")
+            let off = pictures.indices.filter { lineOffTheVideo(pictures[$0]) }
+            if let i = off.first {
+                let a = XCTAttachment(image: pictures[i])
+                a.name = "line-off-the-video-\(name)"
+                a.lifetime = .keepAlways
+                add(a)
+            }
+            XCTAssertEqual(off.count, 0,
+                           "\(name): the line leaves the video's edge in \(off.count) of \(pictures.count) pictures")
+        }
+    }
+
+    /// Pictures from before the action until after the turn it starts.
+    private func shootTurn(_ action: () -> Void) -> [UIImage] {
+        let shots = Shots()
+        let taking = DispatchQueue(label: "shots")
+        taking.async {
+            while !shots.done { shots.add(XCUIScreen.main.screenshot().image) }
+        }
+        action()
+        Thread.sleep(forTimeInterval: 1.5)
+        shots.done = true
+        taking.sync {}
+        // The fade settles before the next turn.
+        Thread.sleep(forTimeInterval: 5)
+        return shots.images
+    }
+
+    /// Whether the line is off the video's edge: along most of it there is
+    /// picture on both sides (across the video) or on neither (hanging
+    /// apart from it). At the edge, one side is picture, the other isn't.
+    private func lineOffTheVideo(_ image: UIImage) -> Bool {
+        // Only a whole, solid line: a few points of the picture's own
+        // colours in a row are not it.
+        guard let found = findLine(image, tinted: true), found.length > 300,
+              Double(found.points.count) >= Double(found.length) * 0.6 else { return false }
+        let (data, w, h) = (found.data, found.width, found.height)
+        func picture(_ x: Double, _ y: Double) -> Bool {
+            let xi = Int(x), yi = Int(y)
+            guard xi >= 0, yi >= 0, xi < w, yi < h else { return false }
+            let i = (yi * w + xi) * 4
+            return Int(data[i]) + Int(data[i + 1]) + Int(data[i + 2]) > 90
+        }
+        // Looked at well away from the line: as a turn ends, the video
+        // may still settle a little after the line is in place.
+        let d = Double(w / 10)
+        let atEdge = found.points.filter { p in
+            picture(p.0 - found.uy * d, p.1 + found.ux * d) != picture(p.0 + found.uy * d, p.1 - found.ux * d)
+        }
+        return Double(atEdge.count) < Double(found.points.count) * 0.4
     }
 
     /// Upright, as on YouTube: the comments open in the place under the
