@@ -376,16 +376,18 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("line-back")
     }
 
-    /// With the buttons shown, the whole line turns with the video into full
-    /// screen and back: no part of it is left hanging in the black beside
-    /// the video (2.56.4: the coloured part slid away from the grey one).
-    /// The turn is slowed and looked at picture by picture.
+    /// With the buttons shown, the line takes its new length at once and
+    /// keeps it the whole turn, into full screen and back, as in 2.55: it
+    /// doesn't creep along with the video's edge (2.57). The turn is slowed
+    /// and looked at picture by picture.
     func testLineTurnsWithTheVideo() throws {
         app.terminate()
         app.launchArguments += ["-UITestSlowTurn"]
         app.launch()
         try openPlayer()
         defer { XCUIDevice.shared.orientation = .portrait }
+        let play = app.buttons["player.playPause"].firstMatch
+        XCTAssertTrue(wait({ self.seen(play)?.label == "Пауза" }, timeout: 40), "the video plays")
         let button = app.buttons["player.fullScreen"].firstMatch
         for (label, full) in [("Во весь экран", false), ("Свернуть", true)] {
             XCTAssertTrue(wait({ self.seen(button, full: full)?.label == label }, timeout: 30), "the button offers «\(label)»")
@@ -400,21 +402,28 @@ final class AnimeLibUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 2)
             shots.done = true
             taking.sync {}
-            var worst = (share: 0.0, count: 0), worstImage: UIImage?
             let pictures = shots.images
-            for image in pictures {
-                let f = hangingLine(image)
-                if f.count >= 60, f.share > worst.share { worst = f; worstImage = image }
+            let lengths = pictures.map(lineLength)
+            XCTAssertGreaterThan(pictures.count, 10, "pictures of the turn")
+            // Upright, the line is as wide as the screen; in full screen it
+            // is longer. In between, it may only pass, never stay.
+            let upright = Double(pictures[0].cgImage.map { min($0.width, $0.height) } ?? 0) * 0.98
+            let longest = Double(lengths.max() ?? 0)
+            guard longest > upright * 1.3 else {
+                // An iPad doesn't turn: the line keeps its length.
+                XCTAssertTrue(pad, "«\(label)»: the line is seen at its full-screen length (\(lengths))")
+                continue
             }
-            let worstShot = worstImage
-            if let worstShot {
-                let a = XCTAttachment(image: worstShot)
-                a.name = "line-turn-\(label)"
+            let low = upright + 0.2 * (longest - upright), high = upright + 0.8 * (longest - upright)
+            let creeping = lengths.indices.filter { Double(lengths[$0]) > low && Double(lengths[$0]) < high }
+            if let i = creeping.first {
+                let a = XCTAttachment(image: pictures[i])
+                a.name = "line-creeps-\(label)"
                 a.lifetime = .keepAlways
                 add(a)
             }
-            XCTAssertLessThan(worst.share, 0.5,
-                              "«\(label)»: \(worst.count) points of the line hang in the black beside the video (\(pictures.count) pictures)")
+            XCTAssertLessThan(creeping.count, 3,
+                              "«\(label)»: the line creeps along with the video in \(creeping.count) of \(pictures.count) pictures (\(Int(upright)) → \(Int(longest)): \(lengths))")
         }
     }
 
@@ -427,47 +436,57 @@ final class AnimeLibUITests: XCTestCase {
         var images: [UIImage] { lock.lock(); defer { lock.unlock() }; return list }
     }
 
-    /// Points of the line's colours with nothing but black around them, and
-    /// their share of all the line's points in the picture.
-    private func hangingLine(_ image: UIImage) -> (share: Double, count: Int) {
-        guard let cg = image.cgImage else { return (0, 0) }
+    /// How long the line is, in pixels, whatever its slant: the longest
+    /// unbroken straight run of thin points of its colours (not a picture,
+    /// a button or the page under the video).
+    private func lineLength(_ image: UIImage) -> Int {
+        guard let cg = image.cgImage else { return 0 }
         let w = cg.width, h = cg.height
         var data = [UInt8](repeating: 0, count: w * h * 4)
         guard let ctx = CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return (0, 0) }
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
-        func px(_ x: Int, _ y: Int) -> (Int, Int, Int)? {
-            guard x >= 0, y >= 0, x < w, y < h else { return nil }
-            let i = (y * w + x) * 4
-            return (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
-        }
         // Watched (violet) and the parts to skip (PlayerScrubber.color).
         let colours = [(153, 110, 234), (128, 158, 242), (217, 140, 217), (240, 158, 77), (189, 179, 219)]
-        func line(_ p: (Int, Int, Int)) -> Bool {
-            colours.contains { abs($0.0 - p.0) < 30 && abs($0.1 - p.1) < 30 && abs($0.2 - p.2) < 30 }
+        func line(_ x: Int, _ y: Int) -> Bool {
+            guard x >= 0, y >= 0, x < w, y < h else { return false }
+            let i = (y * w + x) * 4
+            let p = (Int(data[i]), Int(data[i + 1]), Int(data[i + 2]))
+            return colours.contains { abs($0.0 - p.0) < 30 && abs($0.1 - p.1) < 30 && abs($0.2 - p.2) < 30 }
         }
-        // The black beside the video is drawn pure black; a dark scene isn't.
-        func black(_ p: (Int, Int, Int)) -> Bool { p.0 + p.1 + p.2 < 5 }
-        let r = max(8, w / 45)
-        var all = 0, hanging = 0
-        for y in stride(from: 0, to: h, by: 2) {
-            for x in stride(from: 0, to: w, by: 2) {
-                guard let p = px(x, y), line(p) else { continue }
-                all += 1
-                var dark = 0, seen = 0
+        let r = max(6, w / 80)
+        var points: [(Double, Double)] = []
+        for y in stride(from: 0, to: h, by: 3) {
+            for x in stride(from: 0, to: w, by: 3) where line(x, y) {
+                var near = 0
                 for k in 0..<16 {
                     let a = Double(k) * .pi / 8
-                    for rr in [r, 2 * r] {
-                        guard let q = px(x + Int(cos(a) * Double(rr)), y + Int(sin(a) * Double(rr))) else { continue }
-                        seen += 1
-                        if black(q) || line(q) { dark += 1 }
-                    }
+                    if line(x + Int(cos(a) * Double(r)), y + Int(sin(a) * Double(r))) { near += 1 }
                 }
-                if seen >= 16, dark * 10 >= seen * 9 { hanging += 1 }
+                if near <= 4 { points.append((Double(x), Double(y))) }
             }
         }
-        return (all > 0 ? Double(hanging) / Double(all) : 0, hanging)
+        guard points.count >= 20 else { return 0 }
+        // The straight line through most of them, by trying pairs.
+        var rng = SystemRandomNumberGenerator()
+        var best = 0.0
+        for _ in 0..<300 {
+            let a = points[Int.random(in: 0..<points.count, using: &rng)]
+            let b = points[Int.random(in: 0..<points.count, using: &rng)]
+            let dx = b.0 - a.0, dy = b.1 - a.1, n = (dx * dx + dy * dy).squareRoot()
+            guard n >= 50 else { continue }
+            let ux = dx / n, uy = dy / n
+            let along = points.filter { abs(($0.0 - a.0) * uy - ($0.1 - a.1) * ux) < 5 }
+                .map { ($0.0 - a.0) * ux + ($0.1 - a.1) * uy }.sorted()
+            var start = along[0]
+            for k in 1..<along.count {
+                // The knob breaks it: a gap that short still counts.
+                if along[k] - along[k - 1] > Double(max(w, h)) * 0.05 { start = along[k] }
+                best = max(best, along[k] - start)
+            }
+        }
+        return Int(best)
     }
 
     /// Upright, as on YouTube: the comments open in the place under the

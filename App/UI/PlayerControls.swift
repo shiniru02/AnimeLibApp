@@ -668,22 +668,19 @@ struct PlayerScrubber: View {
             let length = max(model.length, 1)
             let now = model.scrubbing ?? model.position
             let lineHeight: CGFloat = thick ? 7 : (landscape ? 4 : 3)
-            let skips = model.skips
             ZStack(alignment: .bottomLeading) {
-                // One drawing, not a piece per part: drawn to its own size,
-                // it moves and turns with the video as one, never leaving
-                // the coloured parts behind (2.56.4).
-                Canvas { ctx, size in
-                    let full = size.width
-                    ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(0.28)))
-                    let watched = full * CGFloat(min(1, max(0, now / length)))
-                    ctx.fill(Path(CGRect(x: 0, y: 0, width: watched, height: size.height)), with: .color(.accentColor))
-                    for s in skips {
-                        let x = full * CGFloat(max(0, s.from) / length)
-                        let width = max(2, full * CGFloat((s.to - s.from) / length))
-                        // Pale: a mark of another release, only offered.
-                        ctx.fill(Path(CGRect(x: x, y: 0, width: width, height: size.height)),
-                                 with: .color(Self.color(s.kind).opacity(s.isHint ? 0.45 : 1)))
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Color.white.opacity(0.28))
+                    Rectangle()
+                        .fill(Color.accentColor)
+                        .frame(width: w * CGFloat(min(1, max(0, now / length))))
+                    ForEach(model.skips, id: \.self) { s in
+                        Rectangle()
+                            .fill(Self.color(s.kind))
+                            // Pale: a mark of another release, only offered.
+                            .opacity(s.isHint ? 0.45 : 1)
+                            .frame(width: max(2, w * CGFloat((s.to - s.from) / length)))
+                            .offset(x: w * CGFloat(max(0, s.from) / length))
                     }
                 }
                 .frame(height: lineHeight)

@@ -15,10 +15,9 @@ struct PlayerScreen: View {
     @State private var showQualities = false
     @State private var showDownload = false
     @State private var controlsShown = false
-    /// The line stands over the buttons in full screen. It goes up only
-    /// while it shows, and fades out where it stands; hidden, it keeps to
-    /// the video's edge, so the turn into full screen doesn't slide it
-    /// across the picture.
+    /// In full screen the line stays over the buttons while it fades out
+    /// after them. Turned into full screen without the buttons, it keeps to
+    /// the video's edge, so it doesn't slide across the picture.
     @State private var lineRaised = false
     @Environment(\.verticalSizeClass) private var vSize
     @Environment(\.horizontalSizeClass) private var hSize
@@ -252,26 +251,24 @@ struct PlayerScreen: View {
             // screen and back whether the buttons are shown or not.
             if isNative, model.length > 0 {
                 let shown = !landscape || controlsShown || model.isScrubbing
+                let raised = landscape && (controlsShown || model.isScrubbing || lineRaised)
                 PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Полоса просмотра")
                     .accessibilityValue(!shown ? "скрыта" : controlsShown ? "с кнопками" : "видна")
                     .accessibilityIdentifier("player.line")
-                    .padding(.horizontal, lineRaised ? 44 : 0)
-                    .padding(.bottom, lineRaised ? 26 : 0)
                     .opacity(shown ? 1 : 0)
                     .allowsHitTesting(shown)
                     .animation(.easeInOut(duration: 0.25), value: shown)
-                    .onAppear { lineRaised = landscape && shown }
-                    // Up at once, unseen yet, then it fades in there.
-                    .onChange(of: shown) { _, now in
-                        guard now else { return }
-                        var t = Transaction()
-                        t.disablesAnimations = true
-                        withTransaction(t) { lineRaised = landscape }
-                    }
-                    // Turned with the video: up only with the buttons on it.
-                    .onChange(of: landscape) { _, now in lineRaised = now && shown }
+                    // Below the fade: it moves up or down at once, never
+                    // sliding while it fades. Turned with the buttons on, it
+                    // stands over them at once, as in 2.55; turned without
+                    // them, it keeps to the video's edge and fades there.
+                    .padding(.horizontal, raised ? 44 : 0)
+                    .padding(.bottom, raised ? 26 : 0)
+                    .onAppear { lineRaised = landscape && controlsShown }
+                    .onChange(of: controlsShown) { _, now in if now { lineRaised = landscape } }
+                    .onChange(of: landscape) { _, now in lineRaised = now && controlsShown }
                     .modifier(PlayerGeometryReader(part: .line))
                     .transition(.opacity)
             }
