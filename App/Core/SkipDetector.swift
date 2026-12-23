@@ -79,7 +79,7 @@ actor SkipDetector {
     nonisolated static let headLength: Double = 300
     nonisolated static let headLateStart: Double = 260
     nonisolated static let headLateEnd: Double = 560
-    nonisolated static let tailLength: Double = 210
+    nonisolated static let tailLength: Double = 270
 
     /// The first 90 s: enough to hear where a known opening starts.
     nonisolated static let quickLength: Double = 90
