@@ -81,7 +81,27 @@ final class SmartCache {
         m.start(queue: DispatchQueue(label: "smart-cache-net"))
         monitor = m
         cleanUp()
+        #if DEBUG
+        seedForTests()
+        #endif
     }
+
+    #if DEBUG
+    /// UI tests, «-UITestCache YES»: «Чёрный клевер 2» has episode 1 in the
+    /// cache and episode 2 coming at 42 %. Kept in memory only.
+    private func seedForTests() {
+        guard UserDefaults.standard.bool(forKey: "UITestCache") else { return }
+        func entry(_ id: Int, _ n: String, received: Int64, complete: Bool) -> Entry {
+            Entry(id: id, translationId: 1, quality: 1080, slug: "26289--black-clover-2nd-season-anime",
+                  animeTitle: "Чёрный клевер 2", episodeNumber: n, team: "AniLibria", file: "test-\(id).mp4",
+                  size: 812_000_000, received: received, complete: complete,
+                  added: Date(timeIntervalSinceNow: Double(id - 9_000_002)), lastUsed: Date())
+        }
+        entries = [9_000_001: entry(9_000_001, "1", received: 812_000_000, complete: true),
+                   9_000_002: entry(9_000_002, "2", received: 341_000_000, complete: false)]
+        active = (9_000_002, 0.42)
+    }
+    #endif
 
     // MARK: Questions
 

@@ -78,6 +78,16 @@ struct SettingsView: View {
                     Text("Через 30 минут после просмотра.")
                 }
 
+                // What «Умное воспроизведение» holds now; the episode coming
+                // in has its bar right under it.
+                if !SmartCache.shared.entries.isEmpty {
+                    Section("В кэше") {
+                        ForEach(SmartCache.shared.sortedEntries) { e in
+                            CacheEntryRow(entry: e, fraction: SmartCache.shared.active.flatMap { $0.id == e.id ? $0.fraction : nil })
+                        }
+                    }
+                }
+
                 Section {
                     Picker("Вкладка при запуске", selection: $startTab) {
                         ForEach(AppTab.startChoices, id: \.self) { Text($0.title).tag($0.rawValue) }

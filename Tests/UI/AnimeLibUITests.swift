@@ -187,6 +187,68 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("settings-animelib")
     }
 
+    /// Under «Скачанное»: what is in the cache, and the bar right under the
+    /// episode coming in (2.57.4).
+    func testSettingsShowCacheWithItsBar() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestCache", "YES"]
+        app.launch()
+        app.buttons["Настройки"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Аккаунты и синхронизация"].firstMatch.waitForExistence(timeout: 10))
+        let header = app.staticTexts["В кэше"].firstMatch
+        for _ in 0..<6 where !header.isHittable { app.swipeUp() }
+        XCTAssertTrue(header.exists, "the cache group is there")
+        let done = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
+        let coming = app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "the finished episode with its size")
+        XCTAssertTrue(coming.exists, "the episode coming in, with its share")
+        XCTAssertTrue(app.staticTexts["Чёрный клевер 2"].firstMatch.exists, "under its title")
+        let bars = app.progressIndicators.matching(identifier: "cache.progress")
+        XCTAssertEqual(bars.count, 1, "one bar: a finished episode has none")
+        let bar = bars.firstMatch
+        XCTAssertGreaterThan(bar.frame.minY, coming.frame.maxY - 1, "right under its episode")
+        XCTAssertLessThan(bar.frame.minY - coming.frame.maxY, 20, "close to it")
+        XCTAssertGreaterThan(bar.frame.width, coming.frame.width * 0.8, "across the row")
+        let below = app.staticTexts["О программе"].firstMatch
+        if below.exists { XCTAssertGreaterThan(below.frame.minY, bar.frame.maxY) }
+        showInTheMiddle(header)
+        attachScreenshot("settings-cache")
+        // On its side: the iPad here. (A phone on its side takes no list
+        // scrolling from the test runner; it was checked by hand.)
+        guard app.windows.firstMatch.frame.width > 700 else { return }
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        XCTAssertTrue(wait({ window.frame.width > window.frame.height }), "the screen turned")
+        for _ in 0..<8 where !header.exists { app.swipeDown() }
+        for _ in 0..<10 where !(coming.exists && bar.exists) { app.swipeUp() }
+        XCTAssertTrue(coming.exists && bar.exists, "and on its side too")
+        showInTheMiddle(header)
+        XCTAssertGreaterThan(bar.frame.minY, coming.frame.maxY - 1, "still under its episode")
+        attachScreenshot("settings-cache-landscape")
+    }
+
+    /// Scrolls a little at a time until the element is in the upper middle.
+    private func showInTheMiddle(_ e: XCUIElement) {
+        let h = app.windows.firstMatch.frame.height
+        for _ in 0..<12 where e.frame.minY > h * 0.45 || e.frame.minY < h * 0.15 {
+            let up = e.frame.minY > h * 0.45
+            let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.7 : 0.4))
+            from.press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(
+                withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.45 : 0.65)))
+        }
+    }
+
+    /// Without anything cached the group is not there.
+    func testSettingsWithoutCacheHaveNoCacheGroup() throws {
+        app.buttons["Настройки"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Аккаунты и синхронизация"].firstMatch.waitForExistence(timeout: 10))
+        let about = app.staticTexts["О программе"].firstMatch
+        for _ in 0..<6 where !about.exists { app.swipeUp() }
+        XCTAssertTrue(about.exists)
+        XCTAssertFalse(app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].exists)
+    }
+
     /// One switch for the sync; the saved versions are a page of their own.
     func testSyncPageHasOneSwitchAndVersions() throws {
         app.buttons["Настройки"].firstMatch.tap()

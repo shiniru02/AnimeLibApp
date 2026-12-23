@@ -63,13 +63,7 @@ struct SmartPlaybackView: View {
                 if !cache.entries.isEmpty {
                     Section("В кэше") {
                         ForEach(cache.sortedEntries) { e in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(e.animeTitle).font(.cardTitle).lineLimit(1)
-                                Text(detail(e)).font(.meta).foregroundStyle(.secondary)
-                            }
-                            .swipeActions {
-                                Button("Удалить", role: .destructive) { cache.remove(e.id) }
-                            }
+                            CacheEntryRow(entry: e, fraction: nil)
                         }
                     }
                 }
@@ -104,10 +98,39 @@ struct SmartPlaybackView: View {
         Button("Очистить кэш", role: .destructive) { confirmClear = true }
             .disabled(cache.entries.isEmpty && frames.count == 0)
     }
+}
 
-    private func detail(_ e: SmartCache.Entry) -> String {
+/// One episode in the cache: the title, episode, dub, quality, size, and
+/// the download bar under the one coming now. Swipe to remove it.
+struct CacheEntryRow: View {
+    let entry: SmartCache.Entry
+    /// How much of it is here, while it downloads; nil keeps the bar away.
+    let fraction: Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(entry.animeTitle).font(.cardTitle).lineLimit(1)
+            Text(detail).font(.meta).foregroundStyle(.secondary)
+            if let fraction {
+                ProgressView(value: fraction)
+                    .tint(.accentColor)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("cache.progress")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("cache.\(entry.id)")
+        .swipeActions {
+            Button("Удалить", role: .destructive) { SmartCache.shared.remove(entry.id) }
+        }
+    }
+
+    private var detail: String {
+        let e = entry
         var parts = ["Серия \(e.episodeNumber)", e.team, "\(e.quality)p"]
-        if e.complete {
+        if let fraction {
+            parts.append("качается \(Int(fraction * 100))%")
+        } else if e.complete {
             parts.append(ByteText.string(e.size))
             if e.playedAt != nil { parts.append("открывали") }
         } else if e.size > 0 {
