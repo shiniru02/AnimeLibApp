@@ -103,8 +103,9 @@ enum Prefs {
     static var skipOpening: Bool { UserDefaults.standard.object(forKey: Key.skipOpening) as? Bool ?? true }
     static var skipEnding: Bool { UserDefaults.standard.bool(forKey: Key.skipEnding) }
     static var skipRecap: Bool { UserDefaults.standard.bool(forKey: Key.skipRecap) }
-    /// Openings and endings found by sound (optional fallback, off by default in favour of fast API timestamps).
-    static var detectSkips: Bool { UserDefaults.standard.bool(forKey: Key.detectSkips) }
+    /// What the bases don't have is found by sound: on unless turned off
+    /// (2.57.2). Only a switch moved by hand is kept, so an old "off" is one.
+    static var detectSkips: Bool { UserDefaults.standard.object(forKey: Key.detectSkips) as? Bool ?? true }
     /// The same over mobile data (it reads a few minutes of sound per episode).
     static var detectSkipsCellular: Bool { UserDefaults.standard.bool(forKey: Key.detectSkipsCellular) }
     static var markViewed: Bool { UserDefaults.standard.object(forKey: Key.markViewed) as? Bool ?? true }

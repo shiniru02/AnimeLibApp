@@ -9,7 +9,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
     @AppStorage(Prefs.Key.skipEnding) private var skipEnding = false
     @AppStorage(Prefs.Key.skipRecap) private var skipRecap = false
-    @AppStorage(Prefs.Key.detectSkips) private var detectSkips = false
+    @AppStorage(Prefs.Key.detectSkips) private var detectSkips = true
     @AppStorage(Prefs.Key.detectSkipsCellular) private var detectSkipsCellular = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
     @AppStorage(Prefs.Key.pip) private var pip = true
