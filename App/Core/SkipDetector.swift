@@ -268,7 +268,7 @@ actor SkipDetector {
             let main: SkipSegment.Kind = part == .tail ? .ending : .opening
             if !patterns.isEmpty {
                 let hits = Self.matchPatterns(patterns, in: target)
-                let mainFound = hits.contains { $0.kind == main } || !patterns.contains { $0.kind == main }
+                let mainFound = hits.contains { $0.kind == main }
                 if !hits.isEmpty && mainFound {
                     log("Пропуски: \(name) узнал по прошлым сериям: \(Self.describe(hits))")
                     mergeIntoFound(hits)
