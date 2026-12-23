@@ -30,9 +30,11 @@ struct DownloadsView: View {
 
     var body: some View {
         let hasItems = !dm.items.isEmpty
+        let cache = SmartCache.shared
+        let hasList = hasItems || !cache.entries.isEmpty
         NavigationStack(path: TabRouter.shared.path(.downloads)) {
             VStack(alignment: .leading, spacing: 0) {
-                if !hasItems {
+                if !hasList {
                     ContentUnavailableView {
                         Label("Пока ничего не скачано", systemImage: "arrow.down.circle")
                     } description: {
@@ -58,9 +60,22 @@ struct DownloadsView: View {
                             // Saved for offline; looked up again once a week.
                             .task(id: g.id) { await Fillers.shared.load(g.anime) }
                         }
-                        Section {
-                        } footer: {
-                            Text("Занято на телефоне: \(DownloadPopover.size(dm.bytesOnDisk))")
+                        // What «Умное воспроизведение» holds: a tap plays it,
+                        // the one coming in has its bar right under it. Not
+                        // downloads: no island, no notices.
+                        if !cache.entries.isEmpty {
+                            Section("В кэше") {
+                                ForEach(cache.sortedEntries) { e in
+                                    CacheEntryRow(entry: e, fraction: cache.active.flatMap { $0.id == e.id ? $0.fraction : nil },
+                                                  play: { playCached(e) })
+                                }
+                            }
+                        }
+                        if hasItems {
+                            Section {
+                            } footer: {
+                                Text("Занято на телефоне: \(DownloadPopover.size(dm.bytesOnDisk))")
+                            }
                         }
                     }
                     .listStyle(.insetGrouped)
@@ -71,9 +86,9 @@ struct DownloadsView: View {
                     }
                 }
             }
-            .background(hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
+            .background(hasList ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
             .animeDestinations(ns)
-            .tabTitle("Скачанное", color: hasItems ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
+            .tabTitle("Скачанное", color: hasList ? Color(uiColor: .systemGroupedBackground) : Color(uiColor: .systemBackground))
             .toolbar {
                 if hasItems {
                     PlainBarItem(.topBarTrailing) {
@@ -97,6 +112,17 @@ struct DownloadsView: View {
                     }
             }
             .logsScreen("Скачанное")
+        }
+    }
+
+    /// Plays an episode from the cache, as the history's cards do: the
+    /// player takes the cached file itself. Not a download.
+    private func playCached(_ e: SmartCache.Entry) {
+        Task {
+            guard let episodes = try? await API.shared.episodes(e.slug),
+                  let start = episodes.first(where: { $0.id == e.id }) else { return }
+            NowPlaying.shared.open(anime: Anime(slug: e.slug, title: e.animeTitle, cover: nil),
+                                   episodes: episodes, start: start)
         }
     }
 

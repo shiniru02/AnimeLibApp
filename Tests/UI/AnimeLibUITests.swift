@@ -187,17 +187,17 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("settings-animelib")
     }
 
-    /// Under «Скачанное»: what is in the cache, and the bar right under the
-    /// episode coming in (2.57.4).
-    func testSettingsShowCacheWithItsBar() throws {
-        app.terminate()
-        app.launchArguments = ["-UITestFixtures", "-UITestCache", "YES"]
-        app.launch()
-        app.buttons["Настройки"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Аккаунты и синхронизация"].firstMatch.waitForExistence(timeout: 10))
+    /// In the «Скачанное» tab, under the downloads: what is in the cache,
+    /// and the bar right under the episode coming in (2.57.6).
+    func testDownloadsShowCacheWithItsBar() throws {
+        openDownloads(["-UITestSaved", "YES", "-UITestCache", "YES"])
+        XCTAssertTrue(waitHittable(app.buttons[saved[0]]), "the downloads are there")
         let header = app.staticTexts["В кэше"].firstMatch
         for _ in 0..<6 where !header.isHittable { app.swipeUp() }
         XCTAssertTrue(header.exists, "the cache group is there")
+        if app.buttons[saved[1]].exists {
+            XCTAssertGreaterThan(header.frame.minY, app.buttons[saved[1]].frame.maxY, "under the downloads")
+        }
         let done = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
         let coming = app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5), "the finished episode with its size")
@@ -209,10 +209,8 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertGreaterThan(bar.frame.minY, coming.frame.maxY - 1, "right under its episode")
         XCTAssertLessThan(bar.frame.minY - coming.frame.maxY, 20, "close to it")
         XCTAssertGreaterThan(bar.frame.width, coming.frame.width * 0.8, "across the row")
-        let below = app.staticTexts["О программе"].firstMatch
-        if below.exists { XCTAssertGreaterThan(below.frame.minY, bar.frame.maxY) }
         showInTheMiddle(header)
-        attachScreenshot("settings-cache")
+        attachScreenshot("downloads-cache")
         // On its side: the iPad here. (A phone on its side takes no list
         // scrolling from the test runner; it was checked by hand.)
         guard app.windows.firstMatch.frame.width > 700 else { return }
@@ -225,7 +223,7 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(coming.exists && bar.exists, "and on its side too")
         showInTheMiddle(header)
         XCTAssertGreaterThan(bar.frame.minY, coming.frame.maxY - 1, "still under its episode")
-        attachScreenshot("settings-cache-landscape")
+        attachScreenshot("downloads-cache-landscape")
     }
 
     /// Scrolls a little at a time until the element is in the upper middle.
@@ -239,18 +237,16 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
-    /// A cached episode plays from Settings with a tap; it does not become
-    /// a download (2.57.5).
-    func testCachedEpisodePlaysFromSettings() throws {
-        app.terminate()
-        app.launchArguments = ["-UITestFixtures", "-UITestCache", "YES"]
-        app.launch()
-        app.buttons["Настройки"].firstMatch.tap()
+    /// A cached episode plays from «Скачанное» with a tap; it does not
+    /// become a download. With nothing downloaded the cache is still shown.
+    func testCachedEpisodePlaysFromDownloads() throws {
+        openDownloads(["-UITestCache", "YES"])
         let header = app.staticTexts["В кэше"].firstMatch
-        for _ in 0..<6 where !header.isHittable { app.swipeUp() }
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "the cache, with nothing downloaded")
+        XCTAssertFalse(app.staticTexts["Пока ничего не скачано"].exists)
         let done = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5))
-        showInTheMiddle(header)
+        attachScreenshot("downloads-cache-only")
         done.tap()
         XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player opens")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Чёрный клевер'")).firstMatch
@@ -258,13 +254,17 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("cache-play")
     }
 
-    /// Without anything cached the group is not there.
-    func testSettingsWithoutCacheHaveNoCacheGroup() throws {
+    /// The cache is not in Settings.
+    func testCacheIsNotInSettings() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestCache", "YES"]
+        app.launch()
         app.buttons["Настройки"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Аккаунты и синхронизация"].firstMatch.waitForExistence(timeout: 10))
         let about = app.staticTexts["О программе"].firstMatch
         for _ in 0..<6 where !about.exists { app.swipeUp() }
         XCTAssertTrue(about.exists)
+        XCTAssertFalse(app.staticTexts["В кэше"].exists)
         XCTAssertFalse(app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].exists)
     }
 
