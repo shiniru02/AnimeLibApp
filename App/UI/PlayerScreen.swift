@@ -269,7 +269,7 @@ struct PlayerScreen: View {
                     // The fade alone: a turn without the buttons changes
                     // `shown` too, and the line's length then got its own
                     // curve and left the video's edge (2.57.1).
-                    .animation(.easeInOut(duration: 0.25)) { $0.opacity(shown ? 1 : 0) }
+                    .animation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { $0.opacity(shown ? 1 : 0) }
                     .allowsHitTesting(shown)
                     // Below the fade: it moves up or down at once, never
                     // sliding while it fades. Turned with the buttons on, it

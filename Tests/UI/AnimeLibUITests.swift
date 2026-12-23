@@ -535,9 +535,21 @@ final class AnimeLibUITests: XCTestCase {
         let data: [UInt8], width: Int, height: Int
     }
 
+    /// A second whole line apart from the first: while the buttons fade the
+    /// line was drawn twice, and one of the two jumped off the video (2.57.4).
+    private func twoLines(_ image: UIImage) -> Bool {
+        guard let first = findLine(image, tinted: true), first.length > 300,
+              let second = findLine(image, tinted: true, awayFrom: first) else { return false }
+        // As long as the line itself: a card's violet frame on the page
+        // under an iPad's video is far shorter.
+        return Double(second.length) > Double(first.length) * 0.6
+            && Double(second.points.count) >= Double(second.length) * 0.6
+    }
+
     /// `tinted`: any bluish point, as the line is while it fades over the
     /// plain plate of -UITestPlainVideo, not only its own colours.
-    private func findLine(_ image: UIImage, tinted: Bool = false) -> FoundLine? {
+    /// `awayFrom`: only points well off that line.
+    private func findLine(_ image: UIImage, tinted: Bool = false, awayFrom other: FoundLine? = nil) -> FoundLine? {
         guard let cg = image.cgImage else { return nil }
         let w = cg.width, h = cg.height
         var data = [UInt8](repeating: 0, count: w * h * 4)
@@ -565,6 +577,9 @@ final class AnimeLibUITests: XCTestCase {
                 }
                 if near <= 4 { points.append((Double(x), Double(y))) }
             }
+        }
+        if let o = other, let p0 = o.points.first {
+            points = points.filter { abs(($0.0 - p0.0) * o.uy - ($0.1 - p0.1) * o.ux) > 24 }
         }
         guard points.count >= 20 else { return nil }
         // The straight line through most of them, by trying pairs.
@@ -628,6 +643,58 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// Into full screen and back while the buttons are still coming or
+    /// going: the line keeps to the video's edge, it doesn't jump (2.57.5).
+    /// The buttons' fade is stretched to 2 s, so the turn falls in it.
+    func testLineFollowsTheVideoWhileTheButtonsFade() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestPlainVideo", "-UITestSlowFade"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        Thread.sleep(forTimeInterval: 2.5)
+        let upright = line.frame
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: upright.midX, dy: upright.minY - 60))
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let into = { from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))) }
+        let back = { top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200))) }
+        // A tap on the video, away from the buttons, shows or hides them.
+        func tapVideo() {
+            let f = video.frame
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+        }
+        // Each time from the buttons hidden: one tap and they start coming;
+        // or they come, and a second tap sends them going. The swipe follows.
+        func check(_ name: String, going: Bool, _ turn: @escaping () -> Void) {
+            let pictures = shootTurn({
+                tapVideo()
+                if going { Thread.sleep(forTimeInterval: 2.2); tapVideo() }
+                turn()
+            })
+            XCTAssertGreaterThan(pictures.count, 5, "pictures of the turn")
+            let off = pictures.indices.filter { lineOffTheVideo(pictures[$0], plate: true) || twoLines(pictures[$0]) }
+            if let i = off.first {
+                let a = XCTAttachment(image: pictures[i])
+                a.name = "line-jumps-\(name)"
+                a.lifetime = .keepAlways
+                add(a)
+            }
+            XCTAssertEqual(off.count, 0,
+                           "\(name): the line leaves the video's edge in \(off.count) of \(pictures.count) pictures")
+        }
+        for _ in 0..<2 {
+            check("into full screen as the buttons come", going: false, into)
+            check("back as the buttons come", going: false, back)
+            check("into full screen as the buttons go", going: true, into)
+            check("back as the buttons go", going: true, back)
+        }
+    }
+
     /// Pictures from before the action until after the turn it starts.
     private func shootTurn(_ action: () -> Void) -> [UIImage] {
         let shots = Shots()
@@ -647,7 +714,9 @@ final class AnimeLibUITests: XCTestCase {
     /// Whether the line is off the video's edge: along most of it there is
     /// picture on both sides (across the video) or on neither (hanging
     /// apart from it). At the edge, one side is picture, the other isn't.
-    private func lineOffTheVideo(_ image: UIImage) -> Bool {
+    /// `plate`: only the plain grey plate of -UITestPlainVideo counts as
+    /// the video (on an iPad the page under it shows bright covers).
+    private func lineOffTheVideo(_ image: UIImage, plate: Bool = false) -> Bool {
         // Only a whole, solid line: a few points of the picture's own
         // colours in a row are not it.
         guard let found = findLine(image, tinted: true), found.length > 300,
@@ -657,6 +726,7 @@ final class AnimeLibUITests: XCTestCase {
             let xi = Int(x), yi = Int(y)
             guard xi >= 0, yi >= 0, xi < w, yi < h else { return false }
             let i = (yi * w + xi) * 4
+            if plate { return (0..<3).allSatisfy { abs(Int(data[i + $0]) - 191) < 22 } }
             return Int(data[i]) + Int(data[i + 1]) + Int(data[i + 2]) > 90
         }
         // Looked at well away from the line: as a turn ends, the video

@@ -91,6 +91,17 @@ struct HoldToSeek: UIGestureRecognizerRepresentable {
     }
 }
 
+enum ControlsFade {
+    /// How long the buttons take to come or go. UI tests stretch it with
+    /// «-UITestSlowFade», to turn the screen while they are half there.
+    static let seconds: Double = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestSlowFade") { return 2 }
+        #endif
+        return 0.2
+    }()
+}
+
 /// The player's own buttons over the video, as in YouTube: they show on a
 /// tap and hide by themselves while the video plays.
 struct PlayerControls: View {
@@ -163,7 +174,7 @@ struct PlayerControls: View {
         }
         .foregroundStyle(.white)
         .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.2), value: shown)
+        .animation(.easeInOut(duration: ControlsFade.seconds), value: shown)
         .animation(.easeInOut(duration: 0.2), value: model.activeSkip)
         .animation(.easeInOut(duration: 0.15), value: model.isScrubbing)
         .onChange(of: model.isPlaying) { _, playing in
@@ -649,6 +660,14 @@ struct PlayerScrubber: View {
     }
 
     private var thick: Bool { model.isScrubbing }
+    /// The knob's fade, and whether the buttons are all the way there. Until
+    /// they are, the line is the one drawing that rides with the video: a
+    /// full screen while they came tore the parts off it (2.57.4).
+    @State private var knob: Double = 0
+    @State private var settled = false
+    /// Counts the fades: only the last one's end settles the line.
+    @State private var fades = 0
+    private var parts: Bool { (controlsShown && settled) || thick }
     /// Where the finger can catch the line: higher than the line itself.
     private let touch: CGFloat = 26
 
@@ -671,7 +690,7 @@ struct PlayerScrubber: View {
             let skips = model.skips
             ZStack(alignment: .bottomLeading) {
                 Group {
-                    if controlsShown || thick {
+                    if parts {
                         // With the buttons: the parts take their new length at
                         // once and turn with the screen, as in 2.55.
                         ZStack(alignment: .leading) {
@@ -688,6 +707,9 @@ struct PlayerScrubber: View {
                                     .offset(x: w * CGFloat(max(0, s.from) / length))
                             }
                         }
+                        // One drawing gives way to the other at once, never
+                        // both at a time (2.57.4).
+                        .transition(.identity)
                     } else {
                         // Without them: one drawing that stretches with the
                         // video's edge, so it rides along with the turn.
@@ -703,20 +725,20 @@ struct PlayerScrubber: View {
                                          with: .color(Self.color(s.kind).opacity(s.isHint ? 0.45 : 1)))
                             }
                         }
+                        .transition(.identity)
                     }
                 }
                 .frame(height: lineHeight)
                 .clipShape(RoundedRectangle(cornerRadius: landscape ? 2 : 0))
 
-                if controlsShown || thick {
-                    Circle()
-                        .fill(Color.accentColor)
-                        .frame(width: thick ? 16 : 12, height: thick ? 16 : 12)
-                        .shadow(color: .black.opacity(0.4), radius: 2)
-                        .offset(x: w * CGFloat(min(1, max(0, now / length))) - (thick ? 8 : 6),
-                                y: (thick ? 8 : 6) - lineHeight / 2)
-                        .transition(.opacity)
-                }
+                // The knob alone fades with the buttons.
+                Circle()
+                    .fill(Color.accentColor)
+                    .frame(width: thick ? 16 : 12, height: thick ? 16 : 12)
+                    .shadow(color: .black.opacity(0.4), radius: 2)
+                    .offset(x: w * CGFloat(min(1, max(0, now / length))) - (thick ? 8 : 6),
+                            y: (thick ? 8 : 6) - lineHeight / 2)
+                    .opacity(thick ? 1 : knob)
 
                 if let t = model.scrubbing {
                     HStack(spacing: 6) {
@@ -754,9 +776,22 @@ struct PlayerScrubber: View {
                     }
             )
             .animation(.easeOut(duration: 0.15), value: thick)
-            .animation(.easeOut(duration: 0.2), value: controlsShown)
         }
         .frame(height: 26)
+        .onAppear {
+            knob = controlsShown ? 1 : 0
+            settled = controlsShown
+        }
+        .onChange(of: controlsShown) { _, on in
+            settled = false
+            fades += 1
+            let fade = fades
+            withAnimation(.easeOut(duration: ControlsFade.seconds)) {
+                knob = on ? 1 : 0
+            } completion: {
+                if fade == fades { settled = on }
+            }
+        }
         .accessibilityElement()
         .accessibilityLabel("Перемотка")
         .accessibilityValue(Timecode.display(model.position))
