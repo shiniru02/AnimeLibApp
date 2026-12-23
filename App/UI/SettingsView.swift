@@ -83,7 +83,8 @@ struct SettingsView: View {
                 if !SmartCache.shared.entries.isEmpty {
                     Section("В кэше") {
                         ForEach(SmartCache.shared.sortedEntries) { e in
-                            CacheEntryRow(entry: e, fraction: SmartCache.shared.active.flatMap { $0.id == e.id ? $0.fraction : nil })
+                            CacheEntryRow(entry: e, fraction: SmartCache.shared.active.flatMap { $0.id == e.id ? $0.fraction : nil },
+                                          play: { playCached(e) })
                         }
                     }
                 }
@@ -166,6 +167,17 @@ struct SettingsView: View {
     /// «Авто» or the numbers for the screen upright and on its side.
     static func columns(_ portrait: Int, _ landscape: Int) -> String {
         portrait == 0 && landscape == 0 ? "Авто" : "\(portrait == 0 ? "авто" : String(portrait)) / \(landscape == 0 ? "авто" : String(landscape))"
+    }
+
+    /// Plays an episode from the cache, as the history's cards do: the
+    /// player takes the cached file itself. Not a download.
+    private func playCached(_ e: SmartCache.Entry) {
+        Task {
+            guard let episodes = try? await API.shared.episodes(e.slug),
+                  let start = episodes.first(where: { $0.id == e.id }) else { return }
+            NowPlaying.shared.open(anime: Anime(slug: e.slug, title: e.animeTitle, cover: nil),
+                                   episodes: episodes, start: start)
+        }
     }
 
     private var version: String {

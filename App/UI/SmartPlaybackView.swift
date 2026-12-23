@@ -106,8 +106,20 @@ struct CacheEntryRow: View {
     let entry: SmartCache.Entry
     /// How much of it is here, while it downloads; nil keeps the bar away.
     let fraction: Double?
+    /// A tap plays it (in Settings); nil leaves the row a plain line.
+    var play: (() -> Void)? = nil
 
     var body: some View {
+        if let play {
+            Button(action: play) { content }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.animeTitle).font(.cardTitle).lineLimit(1)
             Text(detail).font(.meta).foregroundStyle(.secondary)
@@ -118,6 +130,7 @@ struct CacheEntryRow: View {
                     .accessibilityIdentifier("cache.progress")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cache.\(entry.id)")
         .swipeActions {

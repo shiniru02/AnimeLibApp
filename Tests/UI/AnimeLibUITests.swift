@@ -239,6 +239,25 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// A cached episode plays from Settings with a tap; it does not become
+    /// a download (2.57.5).
+    func testCachedEpisodePlaysFromSettings() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestCache", "YES"]
+        app.launch()
+        app.buttons["Настройки"].firstMatch.tap()
+        let header = app.staticTexts["В кэше"].firstMatch
+        for _ in 0..<6 where !header.isHittable { app.swipeUp() }
+        let done = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        showInTheMiddle(header)
+        done.tap()
+        XCTAssertTrue(playerScreen.waitForExistence(timeout: 10), "the player opens")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Чёрный клевер'")).firstMatch
+            .waitForExistence(timeout: 10), "with that title")
+        attachScreenshot("cache-play")
+    }
+
     /// Without anything cached the group is not there.
     func testSettingsWithoutCacheHaveNoCacheGroup() throws {
         app.buttons["Настройки"].firstMatch.tap()
