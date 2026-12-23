@@ -190,7 +190,10 @@ final class SyncItemsTests: XCTestCase {
     func testAppTakesFoundSkips() async throws {
         let id = 990_000_000 + Int.random(in: 0..<900_000)
         let later = soon()
-        SyncItems.shared.take([["skip:\(id)-5-2": SyncItem(v: #"[{"from":10,"kind":"opening","to":100}]"#, at: later),
+        let old = id + 1
+        SyncItems.shared.take([["skip:a\(SkipDetector.algorithm):\(id)-5-2": SyncItem(v: #"[{"from":10,"kind":"opening","to":100}]"#, at: later),
+                                // Found by an older search on a device not yet updated.
+                                "skip:\(old)-5-2": SyncItem(v: #"[{"from":20,"kind":"opening","to":110}]"#, at: later),
                                 "end:\(id)-5": SyncItem(v: "1286", at: later)]])
         XCTAssertEqual(SiteSync.shared.endings["\(id)-5"], 1286)
         let t = try XCTUnwrap(Translation(JSON.parse(Data(#"{"id":1,"player":"Animelib","team":{"id":5,"name":"T"},"translation_type":{"id":2}}"#.utf8))))
@@ -200,6 +203,8 @@ final class SyncItemsTests: XCTestCase {
             await Task.yield()
         }
         XCTAssertEqual(found, [SkipSegment(kind: .opening, from: 10, to: 100)])
+        let stale = await SkipDetector.shared.cached(episode: old, translation: t)
+        XCTAssertNil(stale, "an older search's result is searched again here")
     }
 
     /// Everything in the settings but the covers per row goes over.

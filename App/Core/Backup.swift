@@ -332,7 +332,8 @@ final class BackupManager {
         }
         if let skips = p.skips, !skips.isEmpty {
             var merged: [String: [SkipSegment]] = SkipDetector.loadJSON("skips.json") ?? [:]
-            for (k, v) in skips { merged[k] = v }
+            // Only what this version of the search found.
+            for (k, v) in skips where SkipDetector.isCurrent(k) { merged[k] = v }
             SkipDetector.saveJSON(merged, "skips.json")
         }
         if let malIds = p.malIds, !malIds.isEmpty {

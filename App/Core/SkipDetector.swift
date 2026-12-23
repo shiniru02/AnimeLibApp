@@ -109,10 +109,28 @@ actor SkipDetector {
         var tailEmpty = 0
     }
 
+    /// The search's own version: raise it with every change to how the sound
+    /// is searched. What an older one found, learned or read is then looked
+    /// for again: results, remembered pieces and tunes, the sound read.
+    /// The bases' marks (site, Kodik) and downloads keep theirs.
+    nonisolated static let algorithm = 2
+
+    /// A result's key: the version of the search that found it goes with it,
+    /// here and to the user's other devices.
+    nonisolated static func resultKey(_ episode: Int, _ t: Translation) -> String {
+        "a\(algorithm):\(episode)-\(teamKey(t))"
+    }
+
+    /// Found by this version of the search.
+    nonisolated static func isCurrent(_ key: String) -> Bool { key.hasPrefix("a\(algorithm):") }
+
     private init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: support.appendingPathComponent("Skips", isDirectory: true))
-        results = Self.loadJSON("skips.json") ?? [:]
+        Self.forgetOlderSearch()
+        let saved: [String: [SkipSegment]] = Self.loadJSON("skips.json") ?? [:]
+        results = saved.filter { Self.isCurrent($0.key) }
+        if results.count != saved.count { Self.saveJSON(results, "skips.json") }
         meta = Self.loadJSON("skipmeta.json") ?? [:]
         network.pathUpdateHandler = { path in
             Task { await SkipDetector.shared.setExpensive(path.isExpensive) }
@@ -137,15 +155,15 @@ actor SkipDetector {
             ?? list.first(where: { $0.isNative && $0.teamId == t.teamId && t.teamId != nil })
     }
 
-    /// Found on another device.
+    /// Found on another device, by the same version of the search.
     func take(_ found: [String: [SkipSegment]]) {
-        results.merge(found) { $1 }
+        results.merge(found.filter { Self.isCurrent($0.key) }) { $1 }
         Self.saveJSON(results, "skips.json")
     }
 
     /// Already found, without any work.
     func cached(episode: Int, translation t: Translation) -> [SkipSegment]? {
-        own("\(episode)-\(Self.teamKey(t))")
+        own(Self.resultKey(episode, t))
     }
 
     /// What was found for this dub. Before 2.56.3 another release's marks
@@ -164,7 +182,7 @@ actor SkipDetector {
     /// couldn't be checked now (no network, mobile data turned off, an error).
     func segments(slug: String, anime: Anime? = nil, episodes: [Episode], episode: Episode, translation t: Translation,
                   durationHint: Double = 0, onPartial: (@Sendable ([SkipSegment]) -> Void)? = nil) async -> [SkipSegment]? {
-        let key = "\(episode.id)-\(Self.teamKey(t))"
+        let key = Self.resultKey(episode.id, t)
         if let done = own(key) { return done }
         guard t.isSupported else { return nil }
         // One episode: nothing to compare its sound with. The bases' marks
@@ -193,13 +211,13 @@ actor SkipDetector {
 
     /// Why the last search for this episode and dub found nothing, for the player.
     func problem(episode: Int, translation t: Translation) -> String? {
-        problems["\(episode)-\(Self.teamKey(t))"]
+        problems[Self.resultKey(episode, t)]
     }
 
     private func detect(slug: String, anime: Anime?, episodes: [Episode], episode: Episode, translation t: Translation,
                         durationHint: Double, onPartial: (@Sendable ([SkipSegment]) -> Void)? = nil) async -> Outcome? {
         let started = Date()
-        let key = "\(episode.id)-\(Self.teamKey(t))"
+        let key = Self.resultKey(episode.id, t)
         problems[key] = nil
         let titleKey = "\(slug)-\(Self.teamKey(t))"
         var info = meta[titleKey] ?? TitleMeta()
@@ -1237,6 +1255,26 @@ actor SkipDetector {
             try? dir.setResourceValues(values)
         }
         return dir
+    }
+
+    /// After the search changed: what an older one found, learned and read
+    /// is dropped, once. The bases' MAL ids stay.
+    nonisolated static func forgetOlderSearch(in folder: URL = patternFolder, cache: URL = cacheFolder) {
+        let stamp = folder.appendingPathComponent("algorithm.json")
+        let was = (try? Data(contentsOf: stamp)).flatMap { try? JSONDecoder().decode(Int.self, from: $0) }
+        guard was != algorithm else { return }
+        let fm = FileManager.default
+        let keep: Set<String> = ["skips.json", "malids.json"]
+        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where !keep.contains(name) {
+            try? fm.removeItem(at: folder.appendingPathComponent(name))
+        }
+        for name in (try? fm.contentsOfDirectory(atPath: cache.path)) ?? [] {
+            try? fm.removeItem(at: cache.appendingPathComponent(name))
+        }
+        try? JSONEncoder().encode(algorithm).write(to: stamp, options: .atomic)
+        if was != nil || fm.fileExists(atPath: folder.appendingPathComponent("skips.json").path) {
+            log("Пропуски: поиск по звуку обновлён — серии проверятся заново")
+        }
     }
 
     nonisolated static func loadJSON<T: Decodable>(_ name: String) -> T? {
