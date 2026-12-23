@@ -132,14 +132,21 @@ struct SkipsPreview: View {
     }
 }
 
-/// Every mark of the episode: when, from where, and whether it is skipped
-/// by itself or offered by a button.
+/// Every mark of the episode: what and when, and «Неправильно» beside it.
+/// The state is said only while it is looked for or when nothing is found.
 struct SkipsList: View {
     let model: PlayerModel
 
-    /// The sheet's height: the bar, the state, a row per mark and the note.
-    static func height(marks: Int) -> CGFloat {
-        CGFloat(190 + (marks > 0 ? 70 + 66 * marks : 0))
+    /// Whether the state line is there: searching, nothing, or a failure.
+    static func showsStatus(_ m: PlayerModel) -> Bool {
+        if m.skips.isEmpty || m.skipStatus == .searching || m.mode != .native { return true }
+        if case .failed = m.skipStatus { return true }
+        return false
+    }
+
+    /// The sheet's height: the bar, the state if it is there, a row per mark.
+    static func height(_ m: PlayerModel) -> CGFloat {
+        CGFloat(70 + (showsStatus(m) ? 110 : 0) + (m.skips.isEmpty ? 0 : 50 + 52 * m.skips.count))
     }
     @Environment(\.dismiss) private var dismiss
     /// Set when it is shown in the iPad's column instead of a sheet.
@@ -148,38 +155,30 @@ struct SkipsList: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    HStack {
-                        Text(SkipInfo.status(model))
-                        if model.skipStatus == .searching {
-                            Spacer()
-                            ProgressView()
+                if Self.showsStatus(model) {
+                    Section {
+                        HStack {
+                            Text(SkipInfo.status(model))
+                            if model.skipStatus == .searching {
+                                Spacer()
+                                ProgressView()
+                            }
                         }
+                    } footer: {
+                        if let r = SkipInfo.reason(model) { Text(r) }
                     }
-                } footer: {
-                    if let r = SkipInfo.reason(model) { Text(r) }
                 }
                 if !model.skips.isEmpty {
                     Section {
                         ForEach(Array(model.skips.sorted { $0.from < $1.from }.enumerated()), id: \.offset) { _, s in
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack {
-                                    Circle().fill(PlayerScrubber.color(s.kind)).opacity(s.isHint ? 0.45 : 1)
-                                        .frame(width: 8, height: 8)
-                                    Text("\(SkipInfo.name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to))")
-                                }
-                                let o = SkipInfo.origin(s, dub: model.current)
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text("\(o.whose) · \(o.from) · \(model.skipsByItself(s) ? "пропускается сам" : "кнопкой")")
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                    Spacer(minLength: 8)
-                                    WrongMarkButton(model: model, mark: s)
-                                }
+                            HStack {
+                                Circle().fill(PlayerScrubber.color(s.kind)).opacity(s.isHint ? 0.45 : 1)
+                                    .frame(width: 8, height: 8)
+                                Text("\(SkipInfo.name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to))")
+                                Spacer(minLength: 8)
+                                WrongMarkButton(model: model, mark: s)
                             }
                         }
-                    } footer: {
-                        Text("Только метки озвучки, которая играет.")
                     }
                 }
             }

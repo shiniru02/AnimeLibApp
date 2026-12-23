@@ -364,6 +364,14 @@ final class AnimeLibUITests: XCTestCase {
         if !skips.isHittable { app.swipeDown() }
         skips.tap()
         XCTAssertTrue(app.navigationBars["Пропуски"].waitForExistence(timeout: 5), "a tap lists the skips")
+        // A row is the part and its time: nothing written under it (2.57.5).
+        let wrong = app.buttons.matching(identifier: "skips.wrong").firstMatch
+        if wrong.waitForExistence(timeout: 30) {
+            for gone in ["озвучка", "кнопкой", "пропускается сам", "Только метки"] {
+                XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", gone)).firstMatch.exists,
+                               "no «\(gone)» in the list")
+            }
+        }
         attachScreenshot("skips-list")
     }
 
