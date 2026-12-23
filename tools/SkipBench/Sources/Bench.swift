@@ -10,6 +10,11 @@ struct Opts {
     var fullLimit = 400
     var out = "results"
     var probe: String?
+    var dump = false
+    var cachePCM = false
+    var study = false
+    var replay = false
+    var pprobe: String?
     init() {
         var a = Array(CommandLine.arguments.dropFirst())
         while !a.isEmpty {
@@ -23,6 +28,11 @@ struct Opts {
             case "--full-limit": fullLimit = Int(a.removeFirst())!
             case "--out": out = a.removeFirst()
             case "--probe": probe = a.removeFirst()
+            case "--dump": dump = true
+            case "--cache-pcm": cachePCM = true
+            case "--study": study = true
+            case "--replay": replay = true
+            case "--pprobe": pprobe = a.removeFirst()
             default: fatalError("unknown \(k)")
             }
         }
@@ -51,9 +61,15 @@ struct Row: Codable {
     var kodik: [Seg] = []
     var aniskip: [Seg] = []
     var animeskip: [Seg] = []
+    /// AniSkip as it is, without the app's shift.
+    var aniskipRaw: [Seg]? = nil
+    /// Strict agreement with four neighbours over the whole sound.
+    var truth: [Seg]? = nil
     // 2. previous / next episode
     var recap: Seg?
     var preview: Seg?
+    /// 2b: what is left after the ending.
+    var previewAfterEnding: Seg? = nil
     var m2Time = 0.0
     var m2MB = 0.0
     var m2Note = ""
@@ -119,6 +135,69 @@ final class Bench {
             return
         }
         let numbers = (o.first - 1...o.first + o.count).map(String.init)
+        if let p = o.pprobe {
+            let parts = p.split(separator: ":").map(String.init)
+            let a = parts[0], b = parts[1]
+            let from = parts.count > 2 ? Double(parts[2])! : 0, to = parts.count > 3 ? Double(parts[3])! : 300
+            guard let ia = all.first(where: { $0.number == a })?.id, let ib = all.first(where: { $0.number == b })?.id,
+                  let sa = PCM.load(work, ia), let sb = PCM.load(work, ib) else { print("нет звука"); return }
+            let fa = PCM.features(sa, from: from, to: to)
+            let fb = PCM.features(sb, from: 0, to: Double(sb.count) / SkipDetector.sampleRate)
+            Probe.timeline(fa, fb, from: from, to: to, label: "\(a) \(Timecode.display(from))–\(Timecode.display(to)) ↔ вся \(b)")
+            return
+        }
+        if o.cachePCM || o.study {
+            var ids: [String: Int] = [:]
+            for n in numbers { ids[n] = all.first { $0.number == n }?.id }
+            if o.cachePCM {
+                for n in numbers {
+                    guard let id = ids[n], PCM.load(work, id) == nil else { continue }
+                    for attempt in 1...4 {
+                        do {
+                            let r = try await API.shared.episode(id)
+                            guard let t = r.translations.first(where: { $0.isKodik && $0.team == o.team && $0.typeId == 2 }) else { break }
+                            let started = Date()
+                            let idx = try await Audio.index(t)
+                            var samples: [Float] = []
+                            var fetched = idx.fetched
+                            var a = 0.0
+                            while a < idx.duration {
+                                let b = min(idx.duration, a + 120)
+                                var clip: Audio.Clip?
+                                for k in 1...6 {
+                                    do { clip = try await Audio.read(idx, from: a, to: b, limit: 60, want16: false); break }
+                                    catch { say("  кусок \(Int(a)) с, попытка \(k): \(error.localizedDescription)"); try? await Task.sleep(nanoseconds: UInt64(k) * 3_000_000_000) }
+                                }
+                                guard let clip else { throw Audio.Failure(errorDescription: "кусок \(Int(a)) с не прочитался") }
+                                let want = Int((b - a) * SkipDetector.sampleRate)
+                                var part = Array(clip.samples8.prefix(want))
+                                if part.count < want { part += [Float](repeating: 0, count: want - part.count) }
+                                samples += part
+                                fetched += clip.fetched
+                                a = b
+                            }
+                            PCM.save(work, id, samples)
+                            say("звук \(n): \(String(format: "%.1f", Double(fetched) / 1_048_576)) МБ, \(Int(Date().timeIntervalSince(started))) с")
+                            break
+                        } catch {
+                            say("звук \(n), попытка \(attempt): \(error.localizedDescription)")
+                            try? await Task.sleep(nanoseconds: 5_000_000_000)
+                        }
+                    }
+                }
+            }
+            if o.study {
+                try await Study(episodes: all, replay: o.replay, cold: o.cold, numbers: numbers, ids: ids, work: work, team: o.team, anime: anime)
+                    .run(out: work.deletingLastPathComponent().appendingPathComponent(o.out))
+            }
+            return
+        }
+        if o.dump {
+            var ids: [String: Int] = [:]
+            for n in numbers { ids[n] = all.first { $0.number == n }?.id }
+            Offline.dump(numbers: numbers, ids: ids, work: work, limit: o.fullLimit)
+            return
+        }
         let targets = Array(numbers.dropFirst().dropLast())
         for n in numbers {
             guard let ep = all.first(where: { $0.number == n }) else { continue }
