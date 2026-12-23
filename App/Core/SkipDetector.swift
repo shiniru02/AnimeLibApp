@@ -290,7 +290,17 @@ actor SkipDetector {
                 continue
             }
             var notes: [String] = []
-            let segs = Self.compare(target, near.refs.map(\.features), part: part, notes: &notes)
+            var segs = Self.compare(target, near.refs.map(\.features), part: part, notes: &notes)
+            if part == .tail, !segs.contains(where: { $0.kind == .ending }) {
+                let heads = await references(episodes: episodes, episode: episode, translation: t, part: .head)
+                traffic += heads.traffic
+                var crossNotes: [String] = []
+                let cross = Self.compare(target, heads.refs.map(\.features), part: .tail, notes: &crossNotes).filter { $0.kind == .ending }
+                if !cross.isEmpty {
+                    log("Пропуски: конец: песня из начала соседних серий \(Self.describe(cross))")
+                    segs = Self.merge(segs + cross)
+                }
+            }
             for (i, note) in notes.enumerated() where i < near.refs.count {
                 log("Пропуски: \(name), с серией \(near.refs[i].number): \(note)")
             }
