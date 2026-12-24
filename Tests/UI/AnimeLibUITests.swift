@@ -275,6 +275,37 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("cache-after")
     }
 
+    /// Without internet a cached episode plays from «Скачанное» (2.57.8).
+    func testOfflineCachePlaysFromDownloads() throws {
+        openDownloads(["-UITestCache", "YES", "-UITestOffline"])
+        let first = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        attachScreenshot("offline-downloads")
+        first.tap()
+        checkPlaysOffline("offline-from-downloads")
+    }
+
+    /// And from «Продолжить просмотр» in the feed.
+    func testOfflineCachePlaysFromFeed() throws {
+        openDownloads(["-UITestCache", "YES", "-UITestOffline"])
+        XCTAssertTrue(app.staticTexts["В кэше"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["tab.feed"].tap()
+        let card = app.buttons.matching(NSPredicate(format: "identifier == 'continue.card' AND label BEGINSWITH 'Чёрный клевер 2'")).firstMatch
+        XCTAssertTrue(waitHittable(card), "the title is there to continue")
+        card.tap()
+        checkPlaysOffline("offline-from-feed")
+    }
+
+    private func checkPlaysOffline(_ name: String) {
+        let opened = playerScreen.waitForExistence(timeout: 10)
+        let button = app.buttons["player.playPause"].firstMatch
+        let plays = opened && wait({ self.seen(button)?.label == "Пауза" }, timeout: 15)
+        attachScreenshot(name)
+        XCTAssertTrue(opened, "the player opens")
+        XCTAssertTrue(plays, "the video plays without internet")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Нет интернета'")).firstMatch.exists)
+    }
+
     /// The cache is not in Settings.
     func testCacheIsNotInSettings() throws {
         app.terminate()

@@ -131,6 +131,13 @@ final class DownloadManager {
                 .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSON.parse($0).data }
         }
         let slug = "26289--black-clover-2nd-season-anime"
+        // Saved by an earlier test: they would play instead of the cache.
+        if API.offline {
+            for id in [143_259, 146_857] where items[id] != nil {
+                removeFiles(id)
+                items[id] = nil
+            }
+        }
         guard UserDefaults.standard.bool(forKey: "UITestSaved"),
               let list = fixture("api_episodes_" + slug), let info = fixture("api_episodes_143259"),
               let t = info["players"].array.compactMap(Translation.init).first,

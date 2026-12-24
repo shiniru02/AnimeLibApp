@@ -521,7 +521,7 @@ final class SiteSync {
     @ObservationIgnored private var monitor: NWPathMonitor?
     @ObservationIgnored private var flushing = false
     /// Whether the phone has internet right now, as iOS sees it.
-    private(set) var online = true
+    private(set) var online = !API.offline
 
     fileprivate func enqueue(_ p: Pending) {
         // Only the latest spot per title matters; every «viewed» is kept.
@@ -541,7 +541,7 @@ final class SiteSync {
         guard monitor == nil else { return }
         let m = NWPathMonitor()
         m.pathUpdateHandler = { path in
-            let up = path.status == .satisfied
+            let up = path.status == .satisfied && !API.offline
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     let s = SiteSync.shared

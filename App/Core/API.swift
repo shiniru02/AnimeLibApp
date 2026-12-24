@@ -96,8 +96,18 @@ final class API {
         #endif
     }
 
+    /// UI tests, «-UITestOffline»: as with no internet at all.
+    static var offline: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-UITestOffline")
+        #else
+        false
+        #endif
+    }
+
     private func send(_ url: URL, method: String, body: Data?, token: String?) async throws -> SiteQueue.Answer {
         #if DEBUG
+        if Self.offline { throw URLError(.notConnectedToInternet) }
         if Self.fixtures {
             let (data, status, _) = Self.fixture(url, method: method)
             return SiteQueue.Answer(data: data, status: status, retryAfter: status == 429 ? 1 : nil)
