@@ -100,6 +100,16 @@ enum ControlsFade {
         #endif
         return 0.2
     }()
+
+    /// The buttons go before the shade over the video and come after it.
+    /// Together with it, their glass, darker than a light picture, showed
+    /// as dark plates halfway.
+    static func buttons(_ on: Bool) -> Animation {
+        on ? .easeInOut(duration: seconds * 0.6).delay(seconds * 0.4) : .easeInOut(duration: seconds * 0.6)
+    }
+    static func shade(_ on: Bool) -> Animation {
+        on ? .easeOut(duration: seconds * 0.5) : .easeIn(duration: seconds * 0.5).delay(seconds * 0.5)
+    }
 }
 
 /// The player's own buttons over the video, as in YouTube: they show on a
@@ -148,17 +158,17 @@ struct PlayerControls: View {
                 seekFlash(f)
             }
 
+            let shade = model.isScrubbing ? 0.24 : shown ? 0.32 : 0
+            Color.black.opacity(shade)
+                .allowsHitTesting(false)
+                .animation(ControlsFade.shade(shade > 0), value: shade)
+
             if shown && !model.isScrubbing {
-                Color.black.opacity(0.32)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
                 buttons
+                    // On their way out they would go under the shade.
+                    .zIndex(1)
                     .transition(.opacity)
-            } else if model.isScrubbing {
-                Color.black.opacity(0.24)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            } else if model.isWaiting {
+            } else if model.isWaiting, !model.isScrubbing {
                 ProgressView()
                     .tint(.white)
                     .controlSize(.large)
@@ -170,11 +180,12 @@ struct PlayerControls: View {
                     .padding(.horizontal, side)
                     .padding(.bottom, bottom)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .zIndex(1)
             }
         }
         .foregroundStyle(.white)
         .buttonStyle(.plain)
-        .animation(.easeInOut(duration: ControlsFade.seconds), value: shown)
+        .animation(ControlsFade.buttons(shown), value: shown)
         .animation(.easeInOut(duration: 0.2), value: model.activeSkip)
         .animation(.easeInOut(duration: 0.15), value: model.isScrubbing)
         .onChange(of: model.isPlaying) { _, playing in

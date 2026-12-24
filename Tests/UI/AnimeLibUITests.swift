@@ -1200,6 +1200,66 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// As the buttons come and go over a light picture, their glass is never
+    /// darker against it than while they stand: the shade over the video
+    /// left together with them, and dark plates showed under them (2.57.10).
+    func testNoDarkPlatesUnderTheButtonsAsTheyFade() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestLightVideo", "-UITestSlowFade"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        let button = app.buttons["player.fullScreen"].firstMatch
+        XCTAssertTrue(app.buttons["player.skip"].firstMatch.waitForExistence(timeout: 40))
+        func tapVideo() {
+            let f = video.frame
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+        }
+        func check(_ name: String, full: Bool) {
+            XCTAssertTrue(button.waitForNonExistence(timeout: 12))
+            Thread.sleep(forTimeInterval: 2.5)
+            let f = video.frame
+            let middle = full ? nil : CGPoint(x: f.midX, y: f.midY)
+            var standing = 0
+            let pictures = shootTurn {
+                tapVideo(); Thread.sleep(forTimeInterval: 2.8)
+                standing = platesDarkness(XCUIScreen.main.screenshot().image, at: middle)
+                tapVideo(); Thread.sleep(forTimeInterval: 1.5)
+            }
+            let dark = pictures.map { platesDarkness($0, at: middle) }
+            XCTAssertGreaterThan(pictures.count, 10, "pictures of the fade")
+            let worst = dark.indices.max { dark[$0] < dark[$1] } ?? 0
+            let shot = XCTAttachment(image: pictures[worst])
+            shot.name = "plates-\(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            XCTAssertLessThanOrEqual(dark[worst], standing + 4, "\(name): darker as they fade: \(dark)")
+        }
+        check("small", full: false)
+        tapVideo(); Thread.sleep(forTimeInterval: 2.3); button.tap(); Thread.sleep(forTimeInterval: 3)
+        check("full", full: true)
+    }
+
+    /// How much darker the pause button's glass is than the picture beside
+    /// it, of 255. The same however the picture is turned.
+    private func platesDarkness(_ image: UIImage, at middle: CGPoint?) -> Int {
+        guard let cg = image.cgImage else { return 0 }
+        let w = cg.width, h = cg.height
+        var data = [UInt8](repeating: 0, count: w * h)
+        CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)?
+            .draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let m = middle.map { CGPoint(x: $0.x * image.scale, y: $0.y * image.scale) } ?? CGPoint(x: w / 2, y: h / 2)
+        func around(_ d: CGFloat) -> [Int] {
+            [(d, 0), (-d, 0), (0, d), (0, -d)].map { dx, dy in
+                Int(data[Int(m.y + dy * image.scale) * w + Int(m.x + dx * image.scale)])
+            }
+        }
+        return around(50).max()! - around(22).min()!
+    }
+
     /// The controls hide by themselves: a tap beside them brings them back.
     private func showControls(_ button: XCUIElement, full: Bool = false) -> Bool {
         if button.exists { return true }

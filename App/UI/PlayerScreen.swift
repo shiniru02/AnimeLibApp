@@ -187,6 +187,10 @@ struct PlayerScreen: View {
             // The video; picture in picture starts from this layer too.
             PlayerLayerView(player: model.player, pip: true)
                 .opacity(isNative ? 1 : 0)
+            #if DEBUG
+            // UI tests only: a light still picture under the buttons.
+            if ProcessInfo.processInfo.arguments.contains("-UITestLightVideo") { Color(white: 0.9) }
+            #endif
             switch model.mode {
             case .loading:
                 ProgressView().tint(.white).controlSize(.large)
