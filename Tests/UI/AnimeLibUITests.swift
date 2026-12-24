@@ -562,8 +562,9 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("line-full")
         let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200)))
-        XCTAssertTrue(wait({ line.exists && abs(line.frame.width - upright.width) < 2 }, timeout: 10),
-                      "the line came back with the video")
+        let back = wait({ line.exists && abs(line.frame.width - upright.width) < 2 }, timeout: 10)
+        if !back { attachScreenshot("line-not-back") }
+        XCTAssertTrue(back, "the line came back with the video: \(line.frame) on \(video.frame), was \(upright)")
         XCTAssertEqual(line.frame.minY, upright.minY, accuracy: 2, "under the video, where it was")
         XCTAssertNotEqual(line.value as? String, "скрыта", "and it shows again")
         attachScreenshot("line-back")
@@ -798,6 +799,110 @@ final class AnimeLibUITests: XCTestCase {
             check("back as the buttons go", going: true, back)
         }
     }
+
+    /// The three seconds of the buttons run out in the middle of a turn
+    /// (slowed here): they stay to its end, so the line under the video
+    /// doesn't change halfway and jump (2.57.13), and go away after it.
+    func testButtonsStayThroughTheTurn() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestPlainVideo", "-UITestSlowTurn"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        // Paused, they stay: gone, the video is on its way.
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        let base = app.coordinate(withNormalizedOffset: .zero)
+        for into in [true, false] {
+            let f = video.frame
+            let from = base.withOffset(CGVector(dx: f.midX, dy: into ? f.maxY - 60 : f.minY + f.height * 0.3))
+            let shots = Shots()
+            let taking = DispatchQueue(label: "shots")
+            base.withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            taking.async {
+                while !shots.done { shots.add(XCUIScreen.main.screenshot().image) }
+            }
+            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: into ? -160 : 200)),
+                       withVelocity: .fast, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 5)
+            shots.done = true
+            taking.sync {}
+            let seen = shots.images.map(plateAndLine)
+            // On the way: the video neither as it was nor as it ends up. An
+            // iPad's only moves down the screen.
+            func same(_ a: PlateAndLine, _ b: PlateAndLine) -> Bool {
+                abs(a.plate - b.plate) < 0.04 * b.plate && abs(a.middle - b.middle) < 12
+            }
+            let turning = seen.indices.filter { !same(seen[$0], seen[0]) && !same(seen[$0], seen[seen.count - 1]) }
+            XCTAssertGreaterThan(turning.count, 5, "pictures of the turn")
+            // With its buttons the line is there in full screen as well.
+            let gone = turning.filter { seen[$0].line < 150 }
+            if let i = gone.first {
+                let a = XCTAttachment(image: shots.images[i])
+                a.name = "line-gone-in-the-turn"
+                a.lifetime = .keepAlways
+                add(a)
+            }
+            XCTAssertEqual(gone.count, 0, "into \(into): the buttons went away during the turn")
+            XCTAssertTrue(wait({ (line.value as? String) == (into ? "скрыта" : "видна") }, timeout: 10), "they go away after it")
+            Thread.sleep(forTimeInterval: 4)
+            // Upright it lies on the video's edge again (in full screen it
+            // stood over the buttons and fades there).
+            if !into {
+                XCTAssertEqual(line.frame.width, video.frame.width, accuracy: 2, "the line has come to rest on the video's edge")
+                XCTAssertEqual(line.frame.maxY, video.frame.maxY, accuracy: 2, "on its lower edge")
+            }
+        }
+    }
+
+    /// Turn after turn without a stop: the buttons still go away afterwards,
+    /// and a tap brings them back.
+    func testButtonsWorkAfterManyTurns() throws {
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        let f = video.frame
+        let base = app.coordinate(withNormalizedOffset: .zero)
+        let spot = base.withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55))
+        let from = base.withOffset(CGVector(dx: f.midX, dy: f.maxY - 60))
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        spot.tap()
+        for _ in 0..<4 {
+            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)), withVelocity: .fast, thenHoldForDuration: 0)
+            top.press(forDuration: 0.02, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200)), withVelocity: .fast, thenHoldForDuration: 0)
+        }
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 10), "the buttons are gone, upright")
+        XCTAssertTrue(wait({ abs(line.frame.width - video.frame.width) < 2 && abs(line.frame.maxY - video.frame.maxY) < 2 }, timeout: 3),
+                      "the line has come to rest on the video's edge: \(line.frame) on \(video.frame)")
+        spot.tap()
+        XCTAssertTrue(wait({ (line.value as? String) == "с кнопками" }, timeout: 3), "a tap shows them")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 8), "and they hide again")
+    }
+
+    /// How much of the screen the plate of -UITestPlainVideo takes, and how
+    /// much the line's blue part, in points looked at.
+    private func plateAndLine(_ image: UIImage) -> PlateAndLine {
+        guard let cg = image.cgImage else { return PlateAndLine() }
+        let w = cg.width / 2, h = cg.height / 2
+        var d = [UInt8](repeating: 0, count: w * h * 4)
+        CGContext(data: &d, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var plate = 0.0, line = 0.0, rows = 0.0
+        for i in stride(from: 0, to: d.count, by: 4) {
+            let r = Int(d[i]), g = Int(d[i + 1]), b = Int(d[i + 2])
+            if abs(r - 191) < 6, abs(g - 191) < 6, abs(b - 191) < 6 { plate += 1; rows += Double(i / 4 / w) }
+            if abs(r - 128) < 14, abs(g - 158) < 14, abs(b - 242) < 14 { line += 1 }
+        }
+        return PlateAndLine(plate: plate, line: line, middle: rows / max(plate, 1))
+    }
+
+    private struct PlateAndLine { var plate = 0.0, line = 0.0, middle = 0.0 }
 
     /// Pictures from before the action until after the turn it starts.
     private func shootTurn(_ action: () -> Void) -> [UIImage] {

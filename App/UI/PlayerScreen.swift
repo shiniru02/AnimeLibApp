@@ -62,6 +62,7 @@ struct PlayerScreen: View {
                 .modifier(PlayerGeometryReader(part: .backdrop))
                 .ignoresSafeArea()
         }
+        .background(TurnWatcher().frame(width: 0, height: 0))
         .statusBarHidden(landscape)
         .persistentSystemOverlays(landscape ? .hidden : .automatic)
         .task { await model.start() }
@@ -272,8 +273,10 @@ struct PlayerScreen: View {
                     .accessibilityIdentifier("player.line")
                     // The fade alone: a turn without the buttons changes
                     // `shown` too, and the line's length then got its own
-                    // curve and left the video's edge (2.57.1).
-                    .animation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { $0.opacity(shown ? 1 : 0) }
+                    // curve and left the video's edge (2.57.1). Never quite
+                    // zero: a line not drawn at all came back where the turn
+                    // ends, ahead of the video.
+                    .animation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { $0.opacity(shown ? 1 : 0.002) }
                     .allowsHitTesting(shown)
                     // Below the fade: it moves up or down at once, never
                     // sliding while it fades. Turned with the buttons on, it

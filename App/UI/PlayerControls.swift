@@ -1,12 +1,61 @@
 import AVKit
+import Combine
 import SwiftUI
 
 /// Turns the screen for the player's full screen button.
 @MainActor
 enum ScreenTurn {
+    /// The screen is turning, or the video growing or shrinking on an iPad.
+    /// The buttons neither come nor go meanwhile: the line under the video
+    /// jumped when they left halfway through (2.57.13).
+    /// Told by a message, not watched by the views: drawn anew as a turn
+    /// ends, the line stopped a few points short of its place.
+    @MainActor private(set) static var turning = false
+    /// The turn is over.
+    static let over = PassthroughSubject<Void, Never>()
+    /// A turn asked for that has not come yet.
+    @MainActor private static var asked: Bool?
+    /// Turns on their way.
+    @MainActor private static var running = 0
+
+    @MainActor private static var sideways: Bool { scene?.effectiveGeometry.interfaceOrientation.isLandscape ?? false }
+
+    @MainActor static func began() {
+        running += 1
+        turning = true
+    }
+
+    @MainActor static func ended() {
+        running -= 1
+        guard running == 0 else { return }
+        // Asked to go back halfway: that turn comes next.
+        if let to = asked, to != sideways { return }
+        asked = nil
+        finish()
+    }
+
+    @MainActor private static func finish() {
+        guard turning else { return }
+        turning = false
+        over.send()
+    }
+
+    /// The turn asked for is not coming.
+    @MainActor static func dropAsked() {
+        asked = nil
+        if running == 0 { finish() }
+    }
+
     /// What the app allows now (read by AppDelegate).
     static var mask: UIInterfaceOrientationMask = .allButUpsideDown
     private static var watching = false
+    /// How long the video takes to fill an iPad's screen; UI tests slow it.
+    private static let growTime: Double = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestSlowTurn") { return 4 }
+        #endif
+        return 0.4
+    }()
 
     private static var scene: UIWindowScene? {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
@@ -19,15 +68,22 @@ enum ScreenTurn {
     static func fullScreen(_ on: Bool) {
         // An iPad is not turned: the video grows to fill the screen as it is.
         if UIDevice.current.userInterfaceIdiom == .pad {
-            withAnimation(.spring(duration: 0.4, bounce: 0)) { NowPlaying.shared.padFullScreen = on }
+            guard NowPlaying.shared.padFullScreen != on else { return }
+            began()
+            withAnimation(.spring(duration: growTime, bounce: 0)) { NowPlaying.shared.padFullScreen = on } completion: { ended() }
             return
         }
         watchDevice()
         mask = on ? .landscape : .portrait
         guard let scene else { return }
+        if sideways != on || running > 0 {
+            asked = on
+            turning = true
+        }
         scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscapeRight : .portrait)) { error in
             log("Поворот экрана не вышел: \(error.localizedDescription)")
+            Task { @MainActor in dropAsked() }
         }
     }
 
@@ -43,6 +99,25 @@ enum ScreenTurn {
                 mask = .allButUpsideDown
                 scene?.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
             }
+        }
+    }
+}
+
+/// Tells when the screen starts and stops turning, whoever turned it.
+struct TurnWatcher: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Watcher { Watcher() }
+    func updateUIViewController(_ vc: Watcher, context: Context) {}
+
+    final class Watcher: UIViewController {
+        override func loadView() {
+            view = UIView()
+            view.isUserInteractionEnabled = false
+        }
+
+        override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+            super.viewWillTransition(to: size, with: coordinator)
+            ScreenTurn.began()
+            coordinator.animate(alongsideTransition: nil) { _ in ScreenTurn.ended() }
         }
     }
 }
@@ -111,6 +186,8 @@ struct PlayerControls: View {
     let collapse: () -> Void
 
     @State private var hideTask: Task<Void, Never>?
+    /// Asked for during a turn of the screen: done once it is over.
+    @State private var wanted: Bool?
     /// The speed list is open: the controls wait for it to close.
     @State private var menuOpen = false
     /// The same for the AirPlay list.
@@ -185,6 +262,12 @@ struct PlayerControls: View {
             if active { hideTask?.cancel() } else { hideLater() }
         }
         .onAppear { if !model.isPlaying { shown = true } }
+        .onReceive(ScreenTurn.over) {
+            guard let on = wanted else { return }
+            wanted = nil
+            shown = on
+            hideLater()
+        }
     }
 
     private func doubleTap(forward: Bool) {
@@ -411,7 +494,7 @@ struct PlayerControls: View {
             }
         }
         .onChange(of: menuOpen || routesOpen) { _, open in
-            if open { hideTask?.cancel(); shown = true } else { hideLater() }
+            if open { hideTask?.cancel(); put(true) } else { hideLater() }
         }
     }
 
@@ -431,11 +514,16 @@ struct PlayerControls: View {
     private func toggle() {
         // Taps of a double-tap seek keep the buttons, as after any show.
         if flash != nil { show(); return }
-        if shown { shown = false; hideTask?.cancel() } else { show() }
+        if wanted ?? shown { put(false); hideTask?.cancel() } else { show() }
+    }
+
+    /// Shows or hides the buttons, after the turn if the screen is turning.
+    private func put(_ on: Bool) {
+        if ScreenTurn.turning { wanted = on } else { shown = on }
     }
 
     private func show() {
-        shown = true
+        put(true)
         hideLater()
     }
 
@@ -446,7 +534,7 @@ struct PlayerControls: View {
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
-            shown = false
+            put(false)
         }
     }
 }
@@ -824,8 +912,13 @@ struct PlayerScrubber: View {
             withAnimation(.easeOut(duration: ControlsFade.seconds)) {
                 knob = on ? 1 : 0
             } completion: {
-                if fade == fades { settled = on }
+                // Not during a turn: the new drawing would stand where the
+                // turn ends while the video is still on its way (2.57.13).
+                if fade == fades, !ScreenTurn.turning { settled = on }
             }
+        }
+        .onReceive(ScreenTurn.over) {
+            if settled != controlsShown { settled = controlsShown }
         }
         .accessibilityElement()
         .accessibilityLabel("Перемотка")
