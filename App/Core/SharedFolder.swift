@@ -64,6 +64,9 @@ enum SharedFolder {
         use(.folder)
     }
 
+    static var hasPicked: Bool { UserDefaults.standard.data(forKey: bookmarkKey) != nil }
+
+    /// Back to the app's own folder.
     static func forget() {
         UserDefaults.standard.removeObject(forKey: bookmarkKey)
         use(.cloud)

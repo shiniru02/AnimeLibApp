@@ -125,6 +125,30 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("update-after")
     }
 
+    /// Copies go to Google Drive or a folder, and a folder is the app's own
+    /// until another is picked; iCloud is not offered.
+    func testPlacesForCopies() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-syncEnabled", "YES"]
+        app.launch()
+        app.buttons["tab.settings"].tap()
+        app.buttons["Синхронизация"].firstMatch.tap()
+        func choice(_ name: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name + ", Копии")).firstMatch
+        }
+        XCTAssertTrue(waitHittable(choice("Google Drive")) && choice("Папка").exists, "two places")
+        XCTAssertLessThan(choice("Google Drive").frame.minY, choice("Папка").frame.minY, "Google Drive comes first")
+        XCTAssertFalse(app.staticTexts["iCloud"].exists || app.buttons["iCloud"].exists)
+        let own = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'На устройстве / AnimeLib'")).firstMatch
+        choice("Папка").tap()
+        XCTAssertTrue(own.waitForExistence(timeout: 5), "the app's own folder at once")
+        XCTAssertTrue(app.buttons["Выбрать другую папку…"].exists)
+        attachScreenshot("places-folder")
+        choice("Google Drive").tap()
+        XCTAssertTrue(waitGone(own), "back to Google Drive")
+        attachScreenshot("places-drive")
+    }
+
     /// A saved version goes to Files, and the app is back on its page.
     func testSavedVersionIsShared() throws {
         app.terminate()

@@ -112,6 +112,9 @@ final class BackupManager {
         }
     }
 
+    /// «Папка» in the settings: the one picked before, or the app's own.
+    func useFolder() { use(SharedFolder.hasPicked ? .folder : .cloud) }
+
     /// A copy was made or deleted: Google Drive gets the same.
     private func sendToDrive() {
         guard SharedFolder.syncs, SharedFolder.isDrive, GoogleAuth.shared.isConnected, let device = ProgressSync.device else { return }

@@ -17,10 +17,13 @@ struct SyncView: View {
                     .accessibilityIdentifier("sync.switch")
                 if syncs {
                     Picker("Где хранить", selection: place) {
-                        Text("Google Drive").tag(SharedFolder.Place.drive)
-                        Text("iCloud").tag(SharedFolder.Place.cloud)
-                        Text("Папка").tag(SharedFolder.Place.folder)
+                        choice("Google Drive", "Копии не потеряются и есть на всех устройствах")
+                            .tag(SharedFolder.Place.drive)
+                        choice("Папка", "Копии лежат в «Файлах»")
+                            .tag(SharedFolder.Place.folder)
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                     if manager.place == .drive { driveRows } else { folderRows }
                 }
             } footer: {
@@ -57,12 +60,21 @@ struct SyncView: View {
         }
     }
 
-    /// «Папка» is chosen once a folder is picked; the rest at once.
+    /// «Папка» is the app's own folder until another is picked. (iCloud was a
+    /// choice of its own, but a copy signed by anyone else has none: the
+    /// copies stayed on the device under its name.)
     private var place: Binding<SharedFolder.Place> {
-        Binding(get: { manager.place }, set: { new in
-            guard new != manager.place else { return }
-            if new == .folder { pickingFolder = true } else { manager.use(new) }
+        Binding(get: { manager.place == .drive ? .drive : .folder }, set: { new in
+            guard new != (manager.place == .drive ? .drive : .folder) else { return }
+            if new == .drive { manager.use(.drive) } else { manager.useFolder() }
         })
+    }
+
+    private func choice(_ title: String, _ about: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(about).font(.meta).foregroundStyle(.secondary)
+        }
     }
 
     private var note: String {
@@ -70,7 +82,7 @@ struct SyncView: View {
         let same = "История, отметки, озвучки и настройки одинаковы на всех устройствах"
         switch manager.place {
         case .cloud:
-            return manager.isShared ? same + "." : "iCloud недоступен, всё остаётся на этом устройстве."
+            return manager.isShared ? same + "." : "Всё остаётся только на этом устройстве."
         case .drive where GoogleClient.id == nil:
             return "Вход через Google недоступен, всё остаётся на этом устройстве."
         case .drive where !GoogleAuth.shared.isConnected:
@@ -83,10 +95,11 @@ struct SyncView: View {
     }
 
     @ViewBuilder private var folderRows: some View {
-        LabeledContent("Папка", value: manager.folderName)
+        LabeledContent("Где", value: manager.folderName)
         if manager.isShared { done(ProgressSync.shared.lastExchange) }
+        Button("Выбрать другую папку…") { pickingFolder = true }
         if manager.place == .folder {
-            Button("Выбрать другую папку…") { pickingFolder = true }
+            Button("Вернуть в папку приложения") { manager.use(.cloud) }
         }
     }
 
