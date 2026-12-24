@@ -71,15 +71,8 @@ struct AppTabBar: View {
         let searching: Bool = SearchState.shared.active
         HStack(spacing: 10) {
             if !searching {
-                HStack(spacing: 0) {
-                    ForEach(Self.tabs) { t in
-                        item(t.tab, title: t.title, icon: t.icon)
-                    }
-                }
-                .padding(.horizontal, 5)
-                .frame(height: Self.height)
-                .glass(Capsule())
-                .transition(.move(edge: .leading).combined(with: .opacity))
+                tabs
+                    .transition(.move(edge: .leading).combined(with: .opacity))
             }
             searchButton(searching)
             if searching {
@@ -104,7 +97,31 @@ struct AppTabBar: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(.spring(duration: 0.42, bounce: 0), value: searching)
         .modifier(TabBarHiding(player: player))
-        .sensoryFeedback(.selection, trigger: selection)
+        // The system's bar has a feel of its own.
+        .sensoryFeedback(trigger: selection) { _, _ in if #available(iOS 26.0, *) { nil } else { .selection } }
+    }
+
+    /// The system's own tab bar on iOS 26: its look, its press and the lens
+    /// that follows the finger from tab to tab.
+    @ViewBuilder
+    private var tabs: some View {
+        if #available(iOS 26.0, *) {
+            SystemTabs(items: Self.tabs.map { ($0.tab, $0.title, $0.icon) }, selection: selection,
+                       badge: DownloadManager.shared.active.count, select: select)
+                // As wide as there is room for, never wider than the screen: a
+                // width kept from full screen pushed the whole app apart.
+                .frame(maxWidth: Self.labels + CGFloat(Self.tabs.count * 2) * Self.roomiest + 10)
+                .frame(height: Self.height)
+        } else {
+            HStack(spacing: 0) {
+                ForEach(Self.tabs) { t in
+                    item(t.tab, title: t.title, icon: t.icon)
+                }
+            }
+            .padding(.horizontal, 5)
+            .frame(height: Self.height)
+            .glass(Capsule())
+        }
     }
 
     /// The round button, or the field it turns into.
@@ -202,6 +219,75 @@ struct AppTabBar: View {
                 .minimumScaleFactor(0.75)
         }
         .foregroundStyle(on ? Color.accentColor : Color.primary)
+    }
+}
+
+/// UITabBar by itself, without a tab controller: it lies over the mini
+/// player like any other view and hides with the player.
+@available(iOS 26.0, *)
+private struct SystemTabs: UIViewRepresentable {
+    let items: [(tab: AppTab, title: String, icon: String)]
+    let selection: AppTab
+    let badge: Int
+    let select: (AppTab) -> Void
+
+    @MainActor
+    final class Coordinator: NSObject, UITabBarDelegate {
+        var tabs: [AppTab] = []
+        var select: (AppTab) -> Void = { _ in }
+
+        func tabBar(_ bar: UITabBar, didSelect item: UITabBarItem) {
+            select(tabs[item.tag])
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> TabBarBox {
+        let box = TabBarBox()
+        box.bar.items = items.enumerated().map { n, i in
+            let item = UITabBarItem(title: i.title, image: UIImage(systemName: i.icon), tag: n)
+            item.accessibilityIdentifier = "tab.\(i.tab.rawValue)"
+            item.badgeColor = UIColor(Color.accentColor)
+            return item
+        }
+        box.bar.tintColor = UIColor(Color.accentColor)
+        box.bar.delegate = context.coordinator
+        return box
+    }
+
+    func updateUIView(_ box: TabBarBox, context: Context) {
+        let c = context.coordinator
+        c.tabs = items.map(\.tab)
+        c.select = select
+        let now = box.bar.items?.first { c.tabs[$0.tag] == selection }
+        if box.bar.selectedItem !== now { box.bar.selectedItem = now }
+        for item in box.bar.items ?? [] {
+            let text = c.tabs[item.tag] == .downloads && badge > 0 ? "\(badge)" : nil
+            if item.badgeValue != text { item.badgeValue = text }
+        }
+    }
+}
+
+/// The system draws its capsule inside the bar's view, with room around it:
+/// the bar is laid out larger, so that the capsule fills this view.
+@available(iOS 26.0, *)
+private final class TabBarBox: UIView {
+    let bar = UITabBar()
+    static let sides: CGFloat = 21
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        // An icon over its label on an iPad too.
+        bar.traitOverrides.horizontalSizeClass = .compact
+        addSubview(bar)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        bar.frame = CGRect(x: -Self.sides, y: 0, width: bounds.width + Self.sides * 2, height: bounds.height + 21)
     }
 }
 

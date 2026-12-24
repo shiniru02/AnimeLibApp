@@ -1065,6 +1065,30 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// The tab bar is the system's: the finger slides from tab to tab, and
+    /// a second tap on the open tab takes it back to its first page.
+    func testTabBarIsTheSystems() throws {
+        try openTitle()
+        app.buttons["tab.feed"].tap()
+        XCTAssertTrue(app.buttons["anime.cell"].firstMatch.waitForExistence(timeout: 10), "back on the first page")
+        attachScreenshot("bar-feed")
+        app.buttons["tab.library"].tap()
+        XCTAssertTrue(wait({ self.app.buttons["tab.library"].isSelected }), "a tap opens the tab")
+        app.buttons["tab.library"].press(forDuration: 0.5, thenDragTo: app.buttons["tab.settings"],
+                                        withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssertTrue(wait({ self.app.buttons["tab.settings"].isSelected }), "the finger slid over to another tab")
+        attachScreenshot("bar-settings")
+        app.buttons["tab.catalog"].tap()
+        XCTAssertTrue(app.buttons["Закрыть поиск"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tab.feed"].waitForNonExistence(timeout: 3), "the field takes the tabs' place")
+        attachScreenshot("bar-search")
+        app.buttons["Закрыть поиск"].tap()
+        XCTAssertTrue(waitHittable(app.buttons["tab.feed"]), "the tabs are back")
+        attachScreenshot("bar-after-search")
+        app.buttons["tab.feed"].tap()
+        XCTAssertTrue(wait({ self.app.buttons["tab.feed"].isSelected }))
+    }
+
     /// The AirPlay icon is drawn with the other buttons, so it shrinks with
     /// the video into the small window; the system button that opens the
     /// list is never left behind over the moving card, and on the open
