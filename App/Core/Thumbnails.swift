@@ -90,6 +90,8 @@ actor EpisodeThumbnails {
             let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
             if FileManager.default.fileExists(atPath: saved.path) {
                 asset = AVURLAsset(url: saved)
+            } else if let cached = await SmartCache.shared.wholeFile(id) {
+                asset = AVURLAsset(url: cached)
             } else {
                 let r = try await SitePriority.background { try await API.shared.episode(id) }
                 guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
@@ -140,6 +142,8 @@ actor EpisodeThumbnails {
             let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
             if FileManager.default.fileExists(atPath: saved.path) {
                 asset = AVURLAsset(url: saved)
+            } else if let cached = await SmartCache.shared.wholeFile(id) {
+                asset = AVURLAsset(url: cached)
             } else {
                 let r = try await SitePriority.background { try await API.shared.episode(id) }
                 guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),

@@ -209,6 +209,9 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertGreaterThan(bar.frame.minY, coming.frame.maxY - 1, "right under its episode")
         XCTAssertLessThan(bar.frame.minY - coming.frame.maxY, 20, "close to it")
         XCTAssertGreaterThan(bar.frame.width, coming.frame.width * 0.8, "across the row")
+        let picture = app.otherElements.matching(identifier: "cache.picture").firstMatch
+        XCTAssertTrue(picture.exists, "with a picture, as the saved ones")
+        XCTAssertLessThan(picture.frame.maxX, done.frame.minX + 1, "before the text")
         showInTheMiddle(header)
         attachScreenshot("downloads-cache")
         // On its side: the iPad here. (A phone on its side takes no list

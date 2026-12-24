@@ -101,12 +101,13 @@ struct SmartPlaybackView: View {
 }
 
 /// One episode in the cache: the title, episode, dub, quality, size, and
-/// the download bar under the one coming now. Swipe to remove it.
+/// the download bar under the one coming now; in «Скачанное» with its
+/// picture, as the saved ones. Swipe to remove it.
 struct CacheEntryRow: View {
     let entry: SmartCache.Entry
     /// How much of it is here, while it downloads; nil keeps the bar away.
     let fraction: Double?
-    /// A tap plays it (in Settings); nil leaves the row a plain line.
+    /// A tap plays it (in «Скачанное»); nil leaves the row a plain line.
     var play: (() -> Void)? = nil
 
     var body: some View {
@@ -120,6 +121,25 @@ struct CacheEntryRow: View {
     }
 
     private var content: some View {
+        HStack(spacing: 12) {
+            if play != nil {
+                EpisodeThumb(episodeId: entry.id, fallback: SmartCache.shared.anime(entry).cover)
+                    .frame(width: 96, height: 54)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                    .accessibilityElement()
+                    .accessibilityIdentifier("cache.picture")
+            }
+            lines
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("cache.\(entry.id)")
+        .swipeActions {
+            Button("Удалить", role: .destructive) { SmartCache.shared.remove(entry.id) }
+        }
+    }
+
+    private var lines: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.animeTitle).font(.cardTitle).lineLimit(1)
             Text(detail).font(.meta).foregroundStyle(.secondary)
@@ -131,11 +151,6 @@ struct CacheEntryRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("cache.\(entry.id)")
-        .swipeActions {
-            Button("Удалить", role: .destructive) { SmartCache.shared.remove(entry.id) }
-        }
     }
 
     private var detail: String {
