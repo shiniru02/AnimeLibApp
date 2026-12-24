@@ -140,6 +140,7 @@ final class SmartCache {
 
     /// Unit tests: a whole file in the cache, in memory only.
     func putForTests(_ e: Entry) { entries[e.id] = e }
+    func dropForTests(_ id: Int) { remove(id) }
     #endif
 
     // MARK: Questions
@@ -304,6 +305,18 @@ final class SmartCache {
     /// set by the player, nil when no episode is on.
     @ObservationIgnored var playerNeed: (@MainActor () -> (ahead: Double, short: Bool))?
 
+    /// The loads that wait for the player.
+    @ObservationIgnored private var gated: [ObjectIdentifier: any PausableFetch] = [:]
+
+    /// An episode is being opened: every load stops now, not at its next
+    /// look at the player, and goes on once the video runs with some ahead.
+    func playerOpens() {
+        let running = gated.values.filter { !$0.isSuspended }
+        guard !running.isEmpty else { return }
+        running.forEach { $0.suspend() }
+        log("Открывается серия: фоновые загрузки на паузе (\(running.count))")
+    }
+
     /// While a file comes, the player goes first: the download pauses when
     /// the player has less than 12 s ahead (or waits) and goes on once it
     /// has 20 s again. Both share one connection to the internet.
@@ -313,7 +326,9 @@ final class SmartCache {
 
     /// The same for an episode of «Скачанное».
     func gate(_ f: any PausableFetch, while running: @escaping @MainActor () -> Bool) {
+        gated[ObjectIdentifier(f)] = f
         Task { @MainActor [weak self] in
+            defer { self?.gated[ObjectIdentifier(f)] = nil }
             var pausedAt: Date?
             while let self, running() {
                 if let need = self.playerNeed?() {

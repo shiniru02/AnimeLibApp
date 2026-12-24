@@ -36,7 +36,8 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     /// An asset that plays `url` through the cache. The same address keeps
     /// its file (a reopened video doesn't start over); at most three are
     /// kept, the oldest dropped.
-    static func asset(_ url: URL, meta: StreamMeta, headers: [String: String]) -> AVURLAsset {
+    /// `others`: there are more servers to try, so a refusal is told at once.
+    static func asset(_ url: URL, meta: StreamMeta, headers: [String: String], others: Bool = false) -> AVURLAsset {
         lock.lock()
         let c: StreamCache
         if let found = registry.first(where: { key($0.remote) == key(url) && !$0.retired }) {
@@ -47,11 +48,28 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
             while registry.count > 3 { registry.removeFirst().retire() }
         }
         lock.unlock()
+        c.queue.async { c.others = others }
         var comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
         comps?.scheme = scheme
         let asset = AVURLAsset(url: comps?.url ?? url)
         asset.resourceLoader.setDelegate(c, queue: c.queue)
         return asset
+    }
+
+    /// The server is alive but has said nothing about the file yet: the
+    /// request is taken as lost and sent anew on a fresh connection.
+    static func askAgain(_ url: URL) {
+        lock.lock()
+        let c = registry.first { key($0.remote) == key(url) && !$0.retired }
+        lock.unlock()
+        guard let c else { return }
+        c.session.flush { [weak c] in
+            c?.queue.async {
+                guard let c, !c.retired, c.total == nil else { return }
+                for j in c.jobs.values { c.cancel(j) }
+                c.pump()
+            }
+        }
     }
 
     static func isStream(_ asset: AVAsset?) -> Bool { (asset as? AVURLAsset)?.url.scheme == scheme }
@@ -101,6 +119,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     private var file: URL
     private var handle: FileHandle?
     private var total: Int64?
+    private var others = false
     /// Byte ranges in the file, sorted and merged.
     private var have: [Range<Int64>] = []
     private var requests: [AVAssetResourceLoadingRequest] = []
@@ -406,7 +425,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         let id = ObjectIdentifier(r)
         let n = (failures[id] ?? 0) + 1
         failures[id] = n
-        if n > 3 {
+        if n > 3 || (others && total == nil) {
             requests.removeAll { $0 === r }
             if !r.isFinished && !r.isCancelled { r.finishLoading(with: error) }
         } else {

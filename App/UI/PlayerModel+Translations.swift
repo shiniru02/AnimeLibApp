@@ -23,6 +23,9 @@ extension PlayerModel {
     func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil,
                       tried: Set<Translation> = []) async {
         current = t
+        race = nil
+        leftSlow = []
+        comesFirst()
         kodikEnding = nil
         if t.isKodik { findKodikEnding(t) }
         skips = []
@@ -125,7 +128,7 @@ extension PlayerModel {
             guard token == loadToken, current == t else { return }
         } else {
             offlineItem = nil
-            candidates = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
+            candidates = await quickest(await API.shared.videoURLs(t, q))
             guard token == loadToken, current == t else { return }
             log("Адрес видео готов через \(VideoWarmup.ms(since: openedAt)) мс")
         }

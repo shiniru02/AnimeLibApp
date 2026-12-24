@@ -104,6 +104,13 @@ final class PlayerModel {
     @ObservationIgnored var stallReopens = 0
     var candidates: [URL] = []
     var candidateIndex = 0
+    /// What the servers of this episode answered as it opened.
+    @ObservationIgnored var race: ServerRace?
+    /// Servers left for being slow in this episode: not gone back to while
+    /// another one still loads, or two slow ones would take turns forever.
+    @ObservationIgnored var leftSlow: Set<URL> = []
+    /// Closed for good: nothing waits for this player any more.
+    @ObservationIgnored var stopped = false
     /// Rounds over all servers again after the network dropped (walking,
     /// a change of cell); reset as each video opens.
     var networkRetries = 0
@@ -328,6 +335,7 @@ final class PlayerModel {
         autoplay = true
         held = false
         isPrepared = false
+        comesFirst()
         activateAudio()
         openedAt = Date()
         trace("готовый плеер: запуск (\(wasReady ? "готов" : "ещё грузится"))")
@@ -394,6 +402,7 @@ final class PlayerModel {
     var isScreenClosed: Bool { screenClosed }
 
     func stop() {
+        stopped = true
         if autoplay {
             StreamCache.activate(nil)
             SmartCache.shared.playerClosed()

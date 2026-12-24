@@ -42,6 +42,7 @@ final class VideoWarmup {
     /// its own, paused: the switch to it then plays what is already here.
     private var prerolled: (url: URL, player: AVPlayer, buffer: BufferWatch, start: Double?, at: Date)?
     private var prerolling: AVPlayer?
+    private var prerollingURL: URL?
     private var order: [String: (urls: [URL], at: Date)] = [:]
     private var warming: Set<Int> = []
     /// The server that answers fastest. It is kept, across launches too,
@@ -83,6 +84,17 @@ final class VideoWarmup {
         return (p.player, p.buffer, p.start)
     }
 
+    /// Which of these addresses was opened ahead: it plays without asking
+    /// the servers. Any other episode still being read ahead is dropped.
+    func ready(_ urls: [URL]) -> URL? {
+        if let p = prerolling, let url = prerollingURL, !urls.contains(url) {
+            p.replaceCurrentItem(with: nil)
+            prerolling = nil
+        }
+        if let p = prerolled, urls.contains(p.url), Date().timeIntervalSince(p.at) < 900 { return p.url }
+        return urls.first { assets[$0].map { Date().timeIntervalSince($0.at) < 120 } ?? false }
+    }
+
     /// Seconds of video loaded from where the item stands.
     static func buffered(_ item: AVPlayerItem) -> Double {
         buffered(item.loadedTimeRanges.map(\.timeRangeValue), from: item.currentTime().seconds)
@@ -112,6 +124,8 @@ final class VideoWarmup {
             // Already on the phone: it opens at once without this.
             if SmartCache.shared.file(episode: episode.id, translation: t.id, quality: q.quality) != nil { return }
             let urls = await fastestFirst(await API.shared.videoURLs(t, q))
+            // Another episode is being opened: it goes first.
+            await SmartCache.shared.playerFirst()
             guard let url = urls.first, assets[url] == nil else { return }
             let asset = Self.makeAsset(url)
             assets[url] = (asset, Date())
@@ -145,6 +159,7 @@ final class VideoWarmup {
         p.isMuted = true
         p.automaticallyWaitsToMinimizeStalling = false
         prerolling = p
+        prerollingURL = url
         p.replaceCurrentItem(with: item)
         for _ in 0..<100 where item.status == .unknown {
             try? await Task.sleep(nanoseconds: 100_000_000)
@@ -183,6 +198,14 @@ final class VideoWarmup {
         guard url.host == bestHost, seconds > 4 else { return }
         log("Лучший сервер \(url.host ?? "?") отдал видео за \(String(format: "%.1f", seconds)) с, проверяю остальные")
         recheck(force: true)
+    }
+
+    /// The server an episode was just played from: the first asked next time
+    /// where there is no time to ask them all (frames, downloads).
+    func noteWinner(_ probe: Probe) {
+        guard let host = probe.url.host, host != bestHost else { return }
+        bestHost = host
+        order.removeAll()
     }
 
     private var lastURLs: [URL] = []
@@ -302,10 +325,16 @@ final class VideoWarmup {
                 head.append(b)
                 if head.count >= 64 { break }
             }
+            guard isVideo(head) else { return nil }
             return Probe(url: url, ms: ms, layout: layout(head))
         } catch {
             return nil
         }
+    }
+
+    /// An mp4 begins with one of these boxes; a server's error page doesn't.
+    nonisolated static func isVideo(_ d: [UInt8]) -> Bool {
+        d.count >= 8 && ["ftyp", "moov", "mdat", "free", "skip", "wide", "styp"].contains(String(bytes: d[4..<8], encoding: .ascii) ?? "")
     }
 
     /// Whether the file's index comes before the video or after it. After
@@ -354,6 +383,64 @@ final class VideoWarmup {
         let kb = data.count / 1024
         await MainActor.run { log("Заранее подгрузил место: \(label), \(kb) КБ за \(ms) мс") }
     }
+}
+
+/// All the servers of an episode asked at once for the file's first bytes.
+/// The first right answer plays; the others' answers are kept, so an error
+/// later moves on to a server known to have the file.
+@MainActor
+final class ServerRace {
+    private(set) var good: [VideoWarmup.Probe] = []
+    private var bad: Set<URL> = []
+    private let urls: [URL]
+    private var tasks: [Task<Void, Never>] = []
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(_ urls: [URL]) {
+        self.urls = urls
+        let headers = VideoWarmup.headers
+        tasks = urls.map { url in
+            Task { [weak self] in
+                let probe = await VideoWarmup.probe(url, headers: headers)
+                self?.answered(url, probe)
+            }
+        }
+    }
+
+    deinit { tasks.forEach { $0.cancel() } }
+
+    private func answered(_ url: URL, _ probe: VideoWarmup.Probe?) {
+        if let probe { good.append(probe) } else { bad.insert(url) }
+        guard !good.isEmpty || bad.count == urls.count else { return }
+        release()
+    }
+
+    /// nil: every server refused or kept silent (for `seconds`, if given).
+    func first(within seconds: Double? = nil) async -> VideoWarmup.Probe? {
+        guard good.isEmpty, bad.count < urls.count else { return good.first }
+        let limit = seconds.map { s in
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000))
+                if !Task.isCancelled { self?.release() }
+            }
+        }
+        await withCheckedContinuation { waiters.append($0) }
+        limit?.cancel()
+        return good.first
+    }
+
+    private func release() {
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+
+    /// The ones that have the file, then those still silent, then the rest.
+    func order(_ list: [URL]) -> [URL] {
+        let has = good.map(\.url).filter(list.contains)
+        return has + list.filter { !has.contains($0) && !bad.contains($0) } + list.filter(bad.contains)
+    }
+
+    func refused(_ url: URL) -> Bool { bad.contains(url) }
 }
 
 extension AVPlayer {

@@ -4,6 +4,50 @@ import Foundation
 
 /// Opening the video: the servers one by one, stalls, a dropped network.
 extension PlayerModel {
+    /// From the press to the first moving picture.
+    var opening: Bool {
+        guard autoplay, !stopped, !cutOff else { return false }
+        return switch mode {
+        case .loading: true
+        case .native: settledAt == nil || (waitingFirstFrame && !held)
+        default: false
+        }
+    }
+
+    /// Everything loaded in the background goes by this player from now on:
+    /// it stops while the episode opens or is short of data.
+    func comesFirst() {
+        guard autoplay else { return }
+        stopped = false
+        SmartCache.shared.playerNeed = { [weak self] in
+            guard let self, !self.stopped else { return (60, false) }
+            if self.opening { return (0, true) }
+            guard self.mode == .native, let item = self.player.currentItem else { return (60, false) }
+            let ahead = VideoWarmup.buffered(item)
+            let left = self.duration > 0 ? self.duration - self.currentTime : 60
+            let waiting = self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+            return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(12, left - 1))
+        }
+        SmartCache.shared.playerOpens()
+    }
+
+    /// The servers in the order to try them: all are asked at once, the
+    /// first with a right answer goes first. One opened ahead doesn't wait.
+    func quickest(_ urls: [URL]) async -> [URL] {
+        guard urls.count > 1 else { return urls }
+        let asked = ServerRace(urls)
+        race = asked
+        if let ready = VideoWarmup.shared.ready(urls) { return [ready] + urls.filter { $0 != ready } }
+        let began = Date()
+        guard let best = await asked.first() else {
+            log("Ни один из серверов (\(urls.count)) не отдал начало файла за \(VideoWarmup.ms(since: began)) мс")
+            return urls
+        }
+        log("Спросил все серверы сразу (\(urls.count)): первым ответил \(best.url.host ?? "?"), \(best.ms) мс\(best.layout)")
+        VideoWarmup.shared.noteWinner(best)
+        return asked.order(urls)
+    }
+
     func startCandidate() {
         guard candidateIndex < candidates.count else {
             // Kodik's link ran out: a new one, unless there is no internet.
@@ -27,6 +71,9 @@ extension PlayerModel {
                         waited += wait
                     } while !SiteSync.shared.online && waited < 20
                     guard let self, token == self.loadToken else { return }
+                    let again = await self.quickest(self.candidates)
+                    guard token == self.loadToken else { return }
+                    self.candidates = again
                     self.candidateIndex = 0
                     self.startCandidate()
                 }
@@ -39,7 +86,7 @@ extension PlayerModel {
                 quality = lower.quality
                 let token = loadToken
                 Task {
-                    let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, lower))
+                    let urls = await self.quickest(await API.shared.videoURLs(t, lower))
                     guard token == self.loadToken, self.current == t else { return }
                     self.candidates = urls
                     self.candidateIndex = 0
@@ -94,7 +141,8 @@ extension PlayerModel {
             } else if url.isFileURL {
                 asset = AVURLAsset(url: url)
             } else if let meta {
-                asset = StreamCache.asset(url, meta: meta, headers: VideoWarmup.headers)
+                asset = StreamCache.asset(url, meta: meta, headers: VideoWarmup.headers,
+                                          others: candidateIndex + 1 < candidates.count || race?.refused(url) == true)
             } else {
                 asset = VideoWarmup.makeAsset(url)
             }
@@ -173,12 +221,16 @@ extension PlayerModel {
             let host = self.candidates[index].host ?? "?"
             let rest = Array(self.candidates[(index + 1)...])
             let token = self.loadToken
-            let answered: [VideoWarmup.Probe]
-            if rest.isEmpty {
-                answered = []
-            } else {
-                let headers = VideoWarmup.headers
-                answered = await withTimeout(2.5) { await VideoWarmup.probeAll(rest, headers: headers) } ?? []
+            // Known from the opening; otherwise all are asked now, this one too.
+            var answered = self.race?.good.filter { rest.contains($0.url) && !self.leftSlow.contains($0.url) } ?? []
+            var alive = false
+            if answered.isEmpty {
+                let slow = self.candidates[index]
+                let again = ServerRace([slow] + rest)
+                _ = await again.first(within: 2.5)
+                answered = again.good.filter { $0.url != slow && !self.leftSlow.contains($0.url) }
+                alive = again.good.contains { $0.url == slow }
+                if token == self.loadToken { self.race = again }
             }
             guard token == self.loadToken, item === self.player.currentItem, item.status == .unknown,
                   self.candidateIndex == index else { return }
@@ -189,10 +241,13 @@ extension PlayerModel {
                 // Only the servers that have the file stay in line, the
                 // fastest first, then the slow one as the last resort.
                 let ok = answered.sorted { $0.ms < $1.ms }.map(\.url)
+                self.leftSlow.insert(self.candidates[index])
                 self.candidates = Array(self.candidates[..<index]) + ok + [self.candidates[index]]
                 self.candidateIndex = index
                 self.startCandidate()
             } else if total < 25 {
+                // It answers a new request while the first one hangs.
+                if alive { StreamCache.askAgain(self.candidates[index]) }
                 if waited == 0 {
                     log("Сервер \(host) долго отдаёт видео, а на других серверах этой серии нет — жду его")
                 }
@@ -269,8 +324,9 @@ extension PlayerModel {
             let rest = candidates.filter { $0 != url }
             let token = loadToken
             Task { @MainActor [weak self] in
-                let headers = VideoWarmup.headers
-                let ok = await withTimeout(3) { await VideoWarmup.probeAll(rest, headers: headers) } ?? []
+                let asked = ServerRace(rest)
+                _ = await asked.first(within: 3)
+                let ok = asked.good
                 guard let self, token == self.loadToken else { return }
                 if let best = ok.min(by: { $0.ms < $1.ms }) {
                     log("Перехожу на сервер \(best.url.host ?? "?") (ответил за \(best.ms) мс)")
@@ -295,15 +351,11 @@ extension PlayerModel {
             guard let self, item === self.player.currentItem else { return }
             item.preferredForwardBufferDuration = 30
             self.player.automaticallyWaitsToMinimizeStalling = true
+            // All that is for later waits until this episode has enough ahead.
+            await SmartCache.shared.playerFirst()
+            guard item === self.player.currentItem else { return }
             self.warmSkipTargets()
             if self.autoplay {
-                SmartCache.shared.playerNeed = { [weak self] in
-                    guard let self, self.mode == .native, let item = self.player.currentItem else { return (60, false) }
-                    let ahead = VideoWarmup.buffered(item)
-                    let left = self.duration > 0 ? self.duration - self.currentTime : 60
-                    let waiting = self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
-                    return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(12, left - 1))
-                }
                 SmartCache.shared.plan(anime: self.anime, animeId: self.animeId, episodes: self.episodes, current: self.episode)
             }
             if self.autoplay, let nextEp = self.next {
@@ -387,7 +439,7 @@ extension PlayerModel {
                 offlineItem = nil
                 let token = loadToken
                 Task {
-                    let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
+                    let urls = await self.quickest(await API.shared.videoURLs(t, q))
                     guard token == self.loadToken, self.current == t else { return }
                     self.candidates = urls
                     self.candidateIndex = 0
@@ -409,6 +461,8 @@ extension PlayerModel {
             }
             if candidateIndex < candidates.count { VideoWarmup.shared.forget(candidates[candidateIndex].host) }
             candidateIndex += 1
+            // Next, a server that has already said it has the file.
+            if let race { candidates = candidates[..<candidateIndex] + race.order(Array(candidates[candidateIndex...])) }
             startCandidate()
         default:
             break

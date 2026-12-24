@@ -323,11 +323,19 @@ final class API {
         return Config.fallbackVideoServers
     }
 
+    #if DEBUG
+    /// Tests: the servers of the files that begin with «/test-».
+    nonisolated(unsafe) static var testServers: [String]?
+    #endif
+
     /// Candidate file addresses for a quality: the translation's own server first.
     func videoURLs(_ t: Translation, _ q: Translation.Quality) async -> [URL] {
         var href = q.href
         if href.hasPrefix("//") { href = "https:" + href }
         if href.hasPrefix("http") { return URL.lib(href).map { [$0] } ?? [] }
+        #if DEBUG
+        if let bases = Self.testServers, href.hasPrefix("/test-") { return bases.compactMap { URL(string: $0 + href) } }
+        #endif
         let preferred = t.videoDomain ?? "main"
         let servers = await videoServers().sorted { ($0.id == preferred ? 0 : 1) < ($1.id == preferred ? 0 : 1) }
         var seen = Set<String>()
