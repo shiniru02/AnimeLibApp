@@ -321,6 +321,14 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Доступны только скачанные'")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["Поиск не удался"].exists, "nothing is looked for without internet")
         XCTAssertFalse(app.staticTexts["Не найдены"].exists, "the marks kept with the file are used")
+        // The comments say it in words, not with the system's error (2.57.10).
+        let comments = app.buttons["player.comments"].firstMatch
+        XCTAssertTrue(comments.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait({ comments.label.contains("Нет интернета") }, timeout: 10), comments.label)
+        comments.tap()
+        XCTAssertTrue(app.buttons["Повторить"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Нет интернета"].firstMatch.exists)
+        attachScreenshot(name + "-comments")
     }
 
     /// The cache is not in Settings.

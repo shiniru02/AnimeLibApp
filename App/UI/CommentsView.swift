@@ -26,8 +26,15 @@ final class CommentsModel {
             hasNext = r.hasNext && !r.items.isEmpty
             log("Комментарии (\(target.postType) \(target.postId)), стр. \(page): \(r.items.count)")
         } catch {
-            self.error = error.localizedDescription
+            self.error = Self.text(error)
             log("Комментарии не загрузились: \(error.localizedDescription)")
+        }
+    }
+
+    static func text(_ error: Error) -> String {
+        switch (error as? URLError)?.code {
+        case .notConnectedToInternet, .dataNotAllowed: return "Нет интернета"
+        default: return error.localizedDescription
         }
     }
 
