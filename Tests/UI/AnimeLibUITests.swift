@@ -924,6 +924,68 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// Full screen left after its buttons have gone: the line comes up on
+    /// the video's edge, not where it had stood over the buttons (2.57.14).
+    func testLineLeavesFullScreenOnTheEdge() throws {
+        try XCTSkipUnless(pad, "looked at upright")
+        app.terminate()
+        app.launchArguments += ["-UITestPlainVideo", "-UITestSlowTurn"]
+        app.launch()
+        try openPlayer()
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        let base = app.coordinate(withNormalizedOffset: .zero)
+        var f = video.frame
+        let up = base.withOffset(CGVector(dx: f.midX, dy: f.maxY - 60))
+        up.press(forDuration: 0.02, thenDragTo: up.withOffset(CGVector(dx: 0, dy: -160)), withVelocity: .fast, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 7)
+        f = video.frame
+        base.withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+        XCTAssertTrue(wait({ (line.value as? String) == "с кнопками" }, timeout: 3), "a tap shows the buttons")
+        XCTAssertTrue(wait({ (line.value as? String) == "скрыта" }, timeout: 10), "they go away again")
+        Thread.sleep(forTimeInterval: 1)
+        let down = base.withOffset(CGVector(dx: f.midX, dy: f.minY + f.height * 0.3))
+        let gaps = shootTurn({
+            down.press(forDuration: 0.02, thenDragTo: down.withOffset(CGVector(dx: 0, dy: 200)), withVelocity: .fast, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 5)
+        }).compactMap { plateEdges($0)?.underLine }
+        XCTAssertGreaterThan(gaps.count, 20, "pictures with the line")
+        XCTAssertLessThan(gaps.max() ?? 0, 8, "the line keeps to the video's edge")
+    }
+
+    /// In points: the top of the plate of -UITestPlainVideo, and how much of
+    /// it is seen under the line, if the line is there.
+    private func plateEdges(_ image: UIImage) -> (top: Double, underLine: Double?)? {
+        let w = Int(app.frame.width), h = Int(app.frame.height)
+        var d = [UInt8](repeating: 0, count: w * h * 4)
+        guard let c = CGContext(data: &d, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        c.interpolationQuality = .none
+        // Drawn by UIKit, a picture taken sideways stands upright.
+        c.translateBy(x: 0, y: CGFloat(h))
+        c.scaleBy(x: 1, y: -1)
+        UIGraphicsPushContext(c)
+        image.draw(in: CGRect(x: 0, y: 0, width: w, height: h))
+        UIGraphicsPopContext()
+        // A column in the video's middle.
+        let x = Int(Double(w) * 0.33)
+        var top: Int?, bottom = 0, line: Int?
+        for y in 0..<h {
+            let i = (y * w + x) * 4
+            let (r, g, b) = (Int(d[i]), Int(d[i + 1]), Int(d[i + 2]))
+            if abs(r - 191) < 6, abs(g - 191) < 6, abs(b - 191) < 6 {
+                if top == nil { top = y }
+                bottom = y
+            }
+            if abs(r - 128) < 20, abs(g - 158) < 20, abs(b - 242) < 20 { line = y }
+        }
+        guard let top, bottom - top > 200 else { return nil }
+        return (Double(top), line.map { Double(max(bottom - $0, 0)) })
+    }
+
     /// How much of the screen the plate of -UITestPlainVideo takes, and how
     /// much the line's blue part, in points looked at.
     private func plateAndLine(_ image: UIImage) -> PlateAndLine {

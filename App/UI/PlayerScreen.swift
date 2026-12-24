@@ -19,6 +19,8 @@ struct PlayerScreen: View {
     /// after them. Turned into full screen without the buttons, it keeps to
     /// the video's edge, so it doesn't slide across the picture.
     @State private var lineRaised = false
+    /// Runs along with the line's fade, only to tell when it has ended.
+    @State private var lineFade: Double = 1
     @Environment(\.verticalSizeClass) private var vSize
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var width: CGFloat = 0
@@ -293,8 +295,17 @@ struct PlayerScreen: View {
                     // them, it keeps to the video's edge and fades there.
                     .padding(.horizontal, raised ? 44 : 0)
                     .padding(.bottom, raised ? 26 : 0)
+                    .background { Color.clear.opacity(lineFade) }
                     .onAppear { lineRaised = landscape && controlsShown }
-                    .onChange(of: controlsShown) { _, now in if now { lineRaised = landscape } }
+                    .onChange(of: controlsShown) { _, now in
+                        if now { lineRaised = landscape; lineFade = 1; return }
+                        // Faded away, it goes back to the video's edge unseen:
+                        // full screen left without the buttons, it came up
+                        // where it had stood over them (2.57.14).
+                        withAnimation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { lineFade = 0 } completion: {
+                            if !controlsShown, landscape { lineRaised = false }
+                        }
+                    }
                     .onChange(of: landscape) { _, now in lineRaised = now && controlsShown }
                     .modifier(PlayerGeometryReader(part: .line))
                     .transition(.opacity)
