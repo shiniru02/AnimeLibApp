@@ -1245,8 +1245,13 @@ final class AnimeLibUITests: XCTestCase {
         // that opens the list may sit a few points off the 44 pt icon.
         let settled = Date().addingTimeInterval(3)
         while speed.exists, abs(airPlay.frame.midY - speed.frame.midY) > 6, Date() < settled { usleep(100_000) }
-        // The buttons hide by themselves after a while.
-        if !speed.exists { video.tap() }
+        // Playing, the buttons hide by themselves between two checks:
+        // paused, they stay.
+        let play = app.buttons["player.playPause"]
+        XCTAssertTrue(wait({
+            if !play.exists { video.tap() } else if play.label == "Пауза" { play.tap() }
+            return play.exists && play.label == "Смотреть"
+        }, timeout: 20), "the video is paused")
         XCTAssertTrue(speed.waitForExistence(timeout: 5), "the speed button is on the video")
         XCTAssertEqual(airPlay.frame.midY, speed.frame.midY, accuracy: 6, "AirPlay is in the row of the speed button")
         let lower = playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
