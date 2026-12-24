@@ -280,6 +280,11 @@ final class API {
         return r
     }
 
+    #if DEBUG
+    /// Tests: the site's answer about an episode.
+    func answerForTests(_ id: Int, _ translations: [Translation]) { episodeCache.set(id, (animeId: nil, translations: translations)) }
+    #endif
+
     /// Signing in or out changes which videos the site gives: answers kept
     /// from before are dropped.
     func forgetEpisodes() { episodeCache.clear() }

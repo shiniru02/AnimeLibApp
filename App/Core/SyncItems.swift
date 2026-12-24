@@ -200,7 +200,7 @@ final class SyncItems {
             for (k, v) in skips { out["skip:" + k] = json(v) }
             let mal: [String: Int] = SkipDetector.loadJSON("malids.json") ?? [:]
             for (k, v) in mal { out["mal:" + k] = json(v) }
-            for (k, v) in SiteSync.shared.endings { out["end:" + k] = json(v) }
+            for (k, v) in SiteSync.shared.endings { out["end:own:" + k] = json(v) }
         }
         return out
     }
@@ -259,8 +259,11 @@ final class SyncItems {
                 skips[String(key.dropFirst(5))] = value(v)
             } else if key.hasPrefix("mal:") {
                 mal[String(key.dropFirst(4))] = value(v)
+            } else if key.hasPrefix("end:own:") {
+                ends[String(key.dropFirst(8))] = value(v)
             } else if key.hasPrefix("end:") {
-                ends[String(key.dropFirst(4))] = value(v)
+                // Before 2.57.10: could be another dub's.
+                continue
             } else if Kind.settings.prefixes.contains(where: key.hasPrefix) {
                 lists[key] = v
             } else {

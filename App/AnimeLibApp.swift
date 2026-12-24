@@ -101,6 +101,7 @@ struct RootView: View {
                 Store.shared.finishSaving()
             }
             if phase == .active {
+                SiteSync.shared.dropForeignEndings()
                 SharedFolder.cloud.recheck()
                 Task { await ProgressSync.shared.pull(returning: true) }
                 BackupManager.shared.autoBackupIfDue()

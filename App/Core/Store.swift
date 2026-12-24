@@ -305,6 +305,20 @@ final class Store {
         persist()
     }
 
+    /// Endings kept by "episode-dub" that can't be trusted any more.
+    func forgetEndings(_ kept: [String: Double]) {
+        var n = 0
+        for (key, from) in kept {
+            guard let id = key.split(separator: "-").first.flatMap({ Int($0) }),
+                  var p = progress[id], p.seen != true, p.endingStart == from else { continue }
+            p.endingStart = nil
+            progress[id] = p
+            n += 1
+        }
+        if n > 0 { persist() }
+        log("Эндинги чужих озвучек забыты: \(n) из \(kept.count)")
+    }
+
     /// Writes to disk; called on pause, episode change and when the player closes.
     /// `now`: done by the user, so the other devices hear of it at once.
     func persist(now: Bool = false) {

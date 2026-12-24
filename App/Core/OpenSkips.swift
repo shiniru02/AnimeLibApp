@@ -110,11 +110,12 @@ actor OpenSkips {
 
     // MARK: - 0. Kodik page timestamps
 
-    /// Where the ending starts by Kodik's marks: of this dub first (dubs are
-    /// cut differently), then of the others.
+    /// Where the ending starts by Kodik's marks of this dub. Another dub's or
+    /// the subtitles' may stand minutes earlier: One Piece 801 left at 19:43
+    /// counted as watched by the subtitles' 20:00, its own ending is at 23:18.
     func kodikEnding(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double) async -> Double? {
         await fetchKodik(episodeId: episodeId, target: target, candidates: candidates, duration: duration)
-            .first { $0.kind == .ending }?.from
+            .first { $0.kind == .ending && !$0.isHint }?.from
     }
 
     private func fetchKodik(episodeId: Int, target: Translation?, candidates: [Translation], duration: Double, own: Bool = false) async -> [SkipSegment] {

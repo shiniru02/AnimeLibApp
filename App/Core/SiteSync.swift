@@ -109,8 +109,10 @@ final class SiteSync {
     /// when the phone has not played them: without them a spot at 23:43 of a
     /// watched episode reads as "stopped at 23:43".
     private var lengths: [Int: Double] = [:]
-    /// By episode and dub.
-    private(set) var endings: [String: Double] = (UserDefaults.standard.dictionary(forKey: "episodeEndings") as? [String: Double]) ?? [:]
+    /// By episode and dub. Those kept under "episodeEndings" before 2.57.10
+    /// could be another dub's: they are left out.
+    private(set) var endings: [String: Double] = (UserDefaults.standard.dictionary(forKey: endingsKey) as? [String: Double]) ?? [:]
+    private static let endingsKey = "episodeOwnEndings"
     @ObservationIgnored private var lookups: [String: Task<Void, Never>] = [:]
     /// Episodes and dubs whose ending nobody has: not asked for again until
     /// the app is started anew.
@@ -148,7 +150,6 @@ final class SiteSync {
             if from == nil {
                 from = await OpenSkips.shared.kodikEnding(episodeId: id, target: dub, candidates: all.filter(\.isKodik), duration: d ?? 0)
             }
-            from = from ?? all.compactMap { $0.ending?.from }.max()
             log("Серия \(id) остановлена на \(Timecode.display(position)): длина \(d.map { Timecode.display($0) } ?? "нет"), эндинг с \(from.map { Timecode.display($0) } ?? "нет") (\(dub?.team ?? "озвучка неизвестна"))")
             guard let from, from > 0 else { noEnding.insert(key); return }
             takeEndings([key: from])
@@ -159,7 +160,16 @@ final class SiteSync {
     /// Found now, or on another device.
     func takeEndings(_ found: [String: Double]) {
         endings.merge(found) { $1 }
-        UserDefaults.standard.set(endings, forKey: "episodeEndings")
+        UserDefaults.standard.set(endings, forKey: Self.endingsKey)
+    }
+
+    /// Once after the update: the endings that could be another dub's go from
+    /// the episodes not watched yet. Marks already set stay.
+    func dropForeignEndings() {
+        let d = UserDefaults.standard, old = "episodeEndings"
+        guard let kept = d.dictionary(forKey: old) as? [String: Double] else { return }
+        Store.shared.forgetEndings(kept)
+        d.removeObject(forKey: old)
     }
 
     /// The same for the app's own spot of a title, whichever device it is from.

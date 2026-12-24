@@ -194,8 +194,11 @@ final class SyncItemsTests: XCTestCase {
         SyncItems.shared.take([["skip:a\(SkipDetector.algorithm):\(id)-5-2": SyncItem(v: #"[{"from":10,"kind":"opening","to":100}]"#, at: later),
                                 // Found by an older search on a device not yet updated.
                                 "skip:\(old)-5-2": SyncItem(v: #"[{"from":20,"kind":"opening","to":110}]"#, at: later),
-                                "end:\(id)-5": SyncItem(v: "1286", at: later)]])
+                                "end:own:\(id)-5": SyncItem(v: "1286", at: later),
+                                // Could be another dub's: from a device not yet updated.
+                                "end:\(old)-5": SyncItem(v: "1200", at: later)]])
         XCTAssertEqual(SiteSync.shared.endings["\(id)-5"], 1286)
+        XCTAssertNil(SiteSync.shared.endings["\(old)-5"])
         let t = try XCTUnwrap(Translation(JSON.parse(Data(#"{"id":1,"player":"Animelib","team":{"id":5,"name":"T"},"translation_type":{"id":2}}"#.utf8))))
         var found: [SkipSegment]?
         for _ in 0..<100 where found == nil {
