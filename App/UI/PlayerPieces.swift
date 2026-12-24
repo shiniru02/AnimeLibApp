@@ -34,15 +34,17 @@ struct PickerChip: View {
 extension View {
     /// Glass laid under the content, not around it: a system button inside
     /// (AirPlay) stays a plain view, so its menu opens from where it is.
-    func glassBehind<S: Shape>(_ shape: S) -> some View {
-        background { Color.clear.glass(shape) }
+    func glassBehind<S: Shape>(_ shape: S, interactive: Bool = true) -> some View {
+        background { Color.clear.glass(shape, interactive: interactive) }
     }
 
-    /// Liquid Glass on iOS 26, a blurred material before that.
+    /// Liquid Glass on iOS 26, a blurred material before that. Interactive
+    /// glass grows and lights up under the finger: over a light video a
+    /// pressed button turned almost white, so the player's glass is calm.
     @ViewBuilder
-    func glass<S: Shape>(_ shape: S) -> some View {
+    func glass<S: Shape>(_ shape: S, interactive: Bool = true) -> some View {
         if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: shape)
+            self.glassEffect(.regular.interactive(interactive), in: shape)
         } else {
             self.background(.ultraThinMaterial, in: shape)
         }

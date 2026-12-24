@@ -277,13 +277,13 @@ struct PlayerControls: View {
                         // its effect takes the glass under it: AirPlay has its own.
                         HStack(spacing: 8) {
                             routePicker
-                                .glassBehind(Circle())
+                                .glassBehind(Circle(), interactive: false)
                             HStack(spacing: 4) {
                                 subtitlesButton
                                 speedMenu
                             }
                             .padding(.horizontal, 4)
-                            .glassBehind(Capsule())
+                            .glassBehind(Capsule(), interactive: false)
                         }
                     } else {
                         HStack(spacing: 4) {
@@ -292,7 +292,7 @@ struct PlayerControls: View {
                             speedMenu
                         }
                         .padding(.horizontal, 4)
-                        .glassBehind(Capsule())
+                        .glassBehind(Capsule(), interactive: false)
                     }
                 }
                 Spacer()
@@ -333,7 +333,7 @@ struct PlayerControls: View {
                         .frame(height: 34 * k)
                         .contentShape(Capsule())
                 }
-                .glass(Capsule())
+                .glass(Capsule(), interactive: false)
                 .transition(.opacity)
                 .accessibilityLabel(part.title)
                 .accessibilityIdentifier("player.skip")
@@ -349,7 +349,7 @@ struct PlayerControls: View {
                         .frame(width: 34 * k, height: 34 * k)
                         .contentShape(Circle())
                 }
-                .glass(Circle())
+                .glass(Circle(), interactive: false)
                 .accessibilityLabel(landscape ? "Свернуть" : "Во весь экран")
                 .accessibilityIdentifier("player.fullScreen")
             }
@@ -367,7 +367,7 @@ struct PlayerControls: View {
             .fixedSize()
             .padding(.horizontal, 10 * k)
             .frame(height: 34 * k)
-            .glass(Capsule())
+            .glass(Capsule(), interactive: false)
             .accessibilityIdentifier("player.time")
     }
 
@@ -425,7 +425,7 @@ struct PlayerControls: View {
                 .frame(width: size, height: size)
                 .contentShape(Circle())
         }
-        .glass(Circle())
+        .glass(Circle(), interactive: false)
     }
 
     private func toggle() {

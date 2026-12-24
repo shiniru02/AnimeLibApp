@@ -1015,6 +1015,56 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// Under the finger a button of the player keeps its glass: it used to
+    /// grow and turn almost white over a light picture.
+    func testPressedButtonKeepsItsGlass() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestLightVideo"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let full = app.buttons["player.fullScreen"].firstMatch
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        XCTAssertTrue(app.buttons["player.skip"].firstMatch.waitForExistence(timeout: 40))
+        for turned in [false, true] {
+            if !turned { XCTAssertTrue(full.waitForNonExistence(timeout: 12)) }
+            let f = video.frame, screen = app.windows.firstMatch.frame.size
+            let base = app.coordinate(withNormalizedOffset: .zero)
+            if !full.exists {
+                base.withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+            }
+            // Paused first: the buttons stay.
+            let play = app.buttons["player.playPause"].firstMatch
+            XCTAssertTrue(play.waitForExistence(timeout: 2))
+            if !turned { play.tap(); Thread.sleep(forTimeInterval: 1) }
+            for (name, r) in [("back", app.buttons["player.back10"].firstMatch.frame), ("play", play.frame)] {
+                let rest = XCUIScreen.main.screenshot().image
+                var pressed: UIImage?
+                let taken = expectation(description: "taken")
+                DispatchQueue.global().asyncAfter(deadline: .now() + 1.2) {
+                    pressed = XCUIScreen.main.screenshot().image
+                    taken.fulfill()
+                }
+                base.withOffset(CGVector(dx: r.midX, dy: r.midY)).press(forDuration: 2)
+                wait(for: [taken], timeout: 10)
+                Thread.sleep(forTimeInterval: 0.8)
+                // The glass between the icon and the edge.
+                let spot = CGRect(x: r.midX - 5, y: r.minY + 4, width: 10, height: r.height * 0.12)
+                XCTAssertLessThan(difference(try XCTUnwrap(pressed), rest, in: spot, screen: screen), 6, "\(name), turned \(turned)")
+                let shot = XCTAttachment(image: try XCTUnwrap(pressed))
+                shot.name = "pressed-\(name)-\(turned ? "full" : "small")"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            if !turned {
+                // The press on it started the video: paused again.
+                play.tap()
+                full.tap()
+                Thread.sleep(forTimeInterval: 3)
+            }
+        }
+    }
+
     /// The AirPlay icon is drawn with the other buttons, so it shrinks with
     /// the video into the small window; the system button that opens the
     /// list is never left behind over the moving card, and on the open
