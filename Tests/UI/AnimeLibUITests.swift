@@ -104,6 +104,65 @@ final class AnimeLibUITests: XCTestCase {
         app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.filter(\.isHittable).count
     }
 
+    /// «Скачать обновление» opens «Поделиться» by itself; saved to Files, the
+    /// app is back on the same page.
+    func testUpdateIsDownloadedAndShared() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestUpdate", "99.0"]
+        app.launch()
+        app.buttons["tab.settings"].tap()
+        let update = app.buttons["settings.update"]
+        // To the end: the row clears the tab bar there.
+        let last = app.buttons["settings.skipReports"]
+        for _ in 0..<8 where !last.isHittable { app.swipeUp() }
+        app.swipeUp()
+        XCTAssertTrue(waitHittable(update), "the update is in «О программе»")
+        XCTAssertEqual(update.label, "Скачать обновление 99.0")
+        attachScreenshot("update-row")
+        update.tap()
+        saveToFiles("update")
+        XCTAssertTrue(waitHittable(update, timeout: 10), "back in the settings")
+        attachScreenshot("update-after")
+    }
+
+    /// A saved version goes to Files, and the app is back on its page.
+    func testSavedVersionIsShared() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures"]
+        app.launch()
+        app.buttons["tab.settings"].tap()
+        app.buttons["Синхронизация"].firstMatch.tap()
+        let versions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Сохранённые версии'")).firstMatch
+        XCTAssertTrue(waitHittable(versions))
+        versions.tap()
+        let now = app.buttons["Сохранить сейчас"]
+        XCTAssertTrue(waitHittable(now))
+        now.tap()
+        let share = app.buttons["Поделиться"].firstMatch
+        XCTAssertTrue(waitHittable(share), "the version is in the list")
+        share.tap()
+        saveToFiles("version")
+        XCTAssertTrue(waitHittable(now, timeout: 10), "back on the page of versions")
+        attachScreenshot("version-after")
+    }
+
+    /// «Поделиться» is open: «Сохранить в Файлах», the first place offered.
+    private func saveToFiles(_ shot: String) {
+        let save = app.descendants(matching: .any).matching(NSPredicate(format: "label LIKE 'Сохранить?в?Файл*' OR label == 'Save to Files'")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "«Поделиться» is open with «Сохранить в Файлах»")
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot("\(shot)-share")
+        save.tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label IN {'Сохранить', 'Save'}")).firstMatch
+        XCTAssertTrue(waitHittable(confirm, timeout: 15), "the place to save in can be chosen")
+        attachScreenshot("\(shot)-save")
+        confirm.tap()
+        // The same file may be there from an earlier run.
+        let replace = app.buttons.matching(NSPredicate(format: "label IN {'Заменить', 'Replace'}")).firstMatch
+        if replace.waitForExistence(timeout: 2) { replace.tap() }
+        XCTAssertTrue(waitGone(confirm, timeout: 10), "the window to save in closed")
+    }
+
     /// The row of the next episode goes once that episode is out.
     func testUpcomingRowOnlyWhileItIsToCome() throws {
         for (next, shown) in [("13:24", true), ("12:-4", false), ("13:-1", false)] {

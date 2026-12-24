@@ -105,6 +105,7 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Версия", value: version)
+                    UpdateButton()
                     NavigationLink(value: SettingsRoute.network) {
                         LabeledContent("Сервер", value: URL(string: apiHost)?.host ?? apiHost)
                     }
@@ -162,6 +163,39 @@ struct SettingsView: View {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         return "\(v) (\(b))"
+    }
+}
+
+/// Downloads the newest version and opens «Поделиться» with its file.
+private struct UpdateButton: View {
+    @State private var frame: CGRect = .zero
+    @State private var problem: String?
+    private var update: AppUpdate { AppUpdate.shared }
+
+    var body: some View {
+        Button {
+            Task {
+                do {
+                    ShareSheet.open(try await update.download(), from: frame)
+                } catch {
+                    log("Обновление не скачалось: \(error.localizedDescription)")
+                    problem = error.localizedDescription
+                }
+            }
+        } label: {
+            Text(update.title)
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .disabled(update.progress != nil)
+        .accessibilityIdentifier("settings.update")
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .onAppear { Task { await update.check() } }
+        .alert("Не скачалось", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("ОК", role: .cancel) { problem = nil }
+        } message: {
+            Text(problem ?? "")
+        }
     }
 }
 
