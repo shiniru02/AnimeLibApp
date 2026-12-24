@@ -32,6 +32,14 @@ enum SkipInfo {
 
     static func source(_ s: SkipSegment) -> String { s.source ?? (s.isHint ? "базы" : "звук") }
 
+    /// The same in a word or two, for the list.
+    static func shortSource(_ s: SkipSegment) -> String {
+        let src = source(s)
+        if src == "звук" { return "по звуку" }
+        if src == "сайт" || src.hasPrefix("сайт · ") { return "сайт" }
+        return src.hasPrefix("Kodik") ? "Kodik" : "база"
+    }
+
     /// Whose dub the mark came from, and its source without the dub's name:
     /// («Ваша озвучка», «Kodik»), («Другая озвучка: AniDub», «сайт»).
     static func origin(_ s: SkipSegment, dub: Translation?) -> (whose: String, from: String) {
@@ -146,7 +154,7 @@ struct SkipsList: View {
 
     /// The sheet's height: the bar, the state if it is there, a row per mark.
     static func height(_ m: PlayerModel) -> CGFloat {
-        CGFloat(70 + (showsStatus(m) ? 110 : 0) + (m.skips.isEmpty ? 0 : 50 + 52 * m.skips.count))
+        CGFloat(70 + (showsStatus(m) ? 110 : 0) + (m.skips.isEmpty ? 0 : 50 + 66 * m.skips.count))
     }
     @Environment(\.dismiss) private var dismiss
     /// Set when it is shown in the iPad's column instead of a sheet.
@@ -174,7 +182,13 @@ struct SkipsList: View {
                             HStack {
                                 Circle().fill(PlayerScrubber.color(s.kind)).opacity(s.isHint ? 0.45 : 1)
                                     .frame(width: 8, height: 8)
-                                Text("\(SkipInfo.name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to))")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(SkipInfo.name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to))")
+                                    Text(SkipInfo.shortSource(s))
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityIdentifier("skips.source")
+                                }
                                 Spacer(minLength: 8)
                                 WrongMarkButton(model: model, mark: s)
                             }

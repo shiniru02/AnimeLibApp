@@ -333,7 +333,26 @@ extension PlayerModel {
         }
         var out: [SkipSegment] = []
         for h in kept where !out.contains(where: { min($0.to, h.to) - max($0.from, h.from) > 2 }) { out.append(h) }
-        return (sure + out).sorted { $0.from < $1.from }
+        return single(sure + out)
+    }
+
+    /// One mark for one part: of two of a kind that lie on each other the
+    /// surer stays. Episodes saved before 2.56.3 kept a base's marks and the
+    /// sound's side by side. Parts of a kind apart from each other (the song
+    /// and the preview's ending in One Piece) are not doubles.
+    nonisolated static func single(_ list: [SkipSegment]) -> [SkipSegment] {
+        func trust(_ s: SkipSegment) -> Int {
+            if s.isHint { return 4 }
+            guard let src = s.source, src != "звук" else { return 3 }
+            if src == "сайт" { return 0 }
+            return src.hasPrefix("звук") ? 2 : 1
+        }
+        var out: [SkipSegment] = []
+        for s in list.sorted(by: { (trust($0), $1.to - $1.from, $0.from) < (trust($1), $0.to - $0.from, $1.from) })
+        where !out.contains(where: { $0.kind == s.kind && min($0.to, s.to) - max($0.from, s.from) > 2 }) {
+            out.append(s)
+        }
+        return out.sorted { $0.from < $1.from }
     }
 
     static func siteSkips(_ t: Translation) -> [SkipSegment] {

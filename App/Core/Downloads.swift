@@ -247,6 +247,7 @@ final class DownloadManager {
         for ep in picks {
             defer {
                 planned.remove(ep.id)
+                for id in waitingForNeighbours { findMissingSkips(id) }
                 LiveDownloads.shared.refresh(force: false)
             }
             if let i = items[ep.id], i.isActive || i.state == .done { continue }
@@ -419,6 +420,7 @@ final class DownloadManager {
         for i in queued where running < Self.atOnce {
             begin(i.id)
         }
+        for id in waitingForNeighbours { findMissingSkips(id) }
         LiveDownloads.shared.refresh(force: true)
     }
 
@@ -736,7 +738,7 @@ final class DownloadManager {
         save()
         log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))\(secs)")
         pump()
-        findSkips(id)
+        findMissingSkips(id)
     }
 
     /// The skip marks of a saved episode in this dub, for watching offline.
@@ -753,8 +755,21 @@ final class DownloadManager {
     }
 
     func findMissingSkips(_ id: Int) {
-        if let i = items[id], i.state == .done, i.skips == nil, !lookingForSkips.contains(id) { findSkips(id) }
+        guard let i = items[id], i.state == .done, !lookingForSkips.contains(id) else { return }
+        // Two marks for one part, kept by a version before 2.56.3: found anew.
+        let doubled = i.skips.map { PlayerModel.single($0).count < $0.count } ?? false
+        guard i.skips == nil || (doubled && SiteSync.shared.online) else { return }
+        let coming = planned.union(items.values.filter(\.isActive).map(\.id))
+        if SkipsAhead.waits(id, in: titles[i.anime.slug]?.episodes ?? [], coming: coming) {
+            waitingForNeighbours.insert(id)
+            return
+        }
+        waitingForNeighbours.remove(id)
+        findSkips(id)
     }
+
+    /// Looked for once the episodes beside them are here too.
+    @ObservationIgnored private var waitingForNeighbours: Set<Int> = []
 
     @ObservationIgnored private var lookingForSkips: Set<Int> = []
 

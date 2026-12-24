@@ -254,7 +254,8 @@ final class SmartCache {
               e.skips == nil || e.skipsBy != SkipDetector.algorithm,
               let t = e.translation, let file = wholeFile(id) else { return }
         let episodes = knownEpisodes(e.slug)
-        guard let episode = episodes.first(where: { $0.id == id }) else { return }
+        guard let episode = episodes.first(where: { $0.id == id }),
+              !SkipsAhead.waits(id, in: episodes, coming: Set(queue.map(\.episode.id)).subtracting([id])) else { return }
         lookingForSkips.insert(id)
         let started = Date()
         Task {
@@ -462,10 +463,12 @@ final class SmartCache {
                 switch result {
                 case .some(true):
                     self.queue.removeAll { $0 == job }
+                    self.findMissingSkips()
                 case .some(false):
                     // Failed for good: on to the next one.
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
                     self.queue.removeAll { $0 == job }
+                    self.findMissingSkips()
                 case .none:
                     // Paused (the player needed the connection, or the
                     // queue changed): the same or the new first job again.
