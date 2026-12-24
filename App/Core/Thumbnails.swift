@@ -51,11 +51,14 @@ actor EpisodeThumbnails {
         files.forEach { try? FileManager.default.removeItem(at: $0) }
         thumbCache.removeAllObjects()
         noVideo.removeAll()
+        failed.removeAll()
         log("Кадры серий удалены: \(files.count)")
     }
     private var savedSinceTrim = 0
     private var durations: [String: Double] = UserDefaults.standard.dictionary(forKey: "episodeDurations") as? [String: Double] ?? [:]
     private var noVideo: Set<Int> = []
+    /// Episodes no server gave a frame of: not asked for again for a while.
+    private var failed: [Int: Date] = [:]
     private var active = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
     private let slots = 3
@@ -133,11 +136,14 @@ actor EpisodeThumbnails {
 
         await acquire()
         defer { release() }
+        // The episode on screen goes first.
+        await SmartCache.shared.playerFirst()
         if Task.isCancelled { return nil }
         if let img = UIImage(contentsOfFile: file.path) { return img }
 
         do {
-            let asset: AVURLAsset
+            var asset: AVURLAsset
+            var known: Double?
             // A downloaded episode gives its frame from the phone, also offline.
             let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
             if FileManager.default.fileExists(atPath: saved.path) {
@@ -145,6 +151,7 @@ actor EpisodeThumbnails {
             } else if let cached = await SmartCache.shared.wholeFile(id) {
                 asset = AVURLAsset(url: cached)
             } else {
+                if let at = failed[id], Date().timeIntervalSince(at) < SiteAnswers.fresh { return nil }
                 let r = try await SitePriority.background { try await API.shared.episode(id) }
                 guard let t = r.translations.filter(\.isNative).min(by: { $0.bestQuality < $1.bestQuality }),
                       let q = t.qualities.last else {
@@ -158,9 +165,21 @@ actor EpisodeThumbnails {
                 let ordered = preferred.map { p in [p] + urls.filter { $0 != p } } ?? urls
                 guard let first = ordered.first else { return nil }
                 let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
-                asset = AVURLAsset(url: first, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+                asset = AVURLAsset(url: first)
+                // A new episode is often on one server only.
+                for (n, url) in ordered.enumerated() {
+                    asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+                    do {
+                        known = try await asset.load(.duration).seconds
+                        break
+                    } catch {
+                        if Task.isCancelled { return nil }
+                        if n == ordered.count - 1 { throw error }
+                    }
+                }
             }
-            let length = try await asset.load(.duration).seconds
+            if known == nil { known = try await asset.load(.duration).seconds }
+            let length = known ?? 0
             if length.isFinite, length > 0 {
                 durations[String(id)] = length
                 UserDefaults.standard.set(durations, forKey: "episodeDurations")
@@ -184,7 +203,10 @@ actor EpisodeThumbnails {
             thumbCache.setObject(img, forKey: id as NSNumber)
             return img
         } catch {
-            if !Task.isCancelled { log("Кадр серии \(id): \(error.localizedDescription)") }
+            if !Task.isCancelled {
+                log("Кадр серии \(id): \(error.localizedDescription)")
+                if await SiteSync.shared.online { failed[id] = Date() }
+            }
             return nil
         }
     }

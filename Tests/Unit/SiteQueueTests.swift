@@ -136,6 +136,29 @@ final class SiteQueueTests: XCTestCase {
         XCTAssertEqual(sent, ["first"])
     }
 
+    /// A row scrolled away and back: its question already sent is not sent
+    /// again and again.
+    func testRowComingBackDoesNotAskAgain() async throws {
+        let site = Site(), q = queue(Clock())
+        for _ in 0..<3 {
+            let row = Task { try await q.run(key: "episode", priority: .background) {
+                let a = await site.answer("episode", gated: true)
+                try Task.checkCancellation()
+                return a
+            } }
+            await until("sent") { await !site.sent.isEmpty }
+            try await Task.sleep(nanoseconds: 20_000_000)
+            row.cancel()
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        async let last = q.run(key: "episode", priority: .background) { await site.answer("episode") }
+        try await Task.sleep(nanoseconds: 20_000_000)
+        await site.release()
+        _ = try await last
+        let sent = await site.sent
+        XCTAssertEqual(sent, ["episode"])
+    }
+
     private actor Count {
         private var n = 0
         func next() -> Int { n += 1; return n }

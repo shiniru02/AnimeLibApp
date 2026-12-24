@@ -118,11 +118,13 @@ actor SiteQueue {
     }
 
     /// A screen went away: its request is dropped once nobody waits for it.
+    /// A background one already sent comes to its end: the answer is kept,
+    /// while a dropped one was sent again each time its row came back.
     private func leave(_ id: Int) {
         guard var call = calls[id] else { return }
         call.callers -= 1
         calls[id] = call
-        guard call.callers <= 0 else { return }
+        guard call.callers <= 0, running[id] != .background else { return }
         call.task.cancel()
         calls[id] = nil
         byKey = byKey.filter { $0.value != id }
