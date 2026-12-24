@@ -27,6 +27,7 @@
   - `StreamCache.swift`, `SmartCache.swift`, `VideoWarmup.swift`: кэш и «Умное воспроизведение».
   - `KodikStream.swift`: Kodik.
   - `OpenSkips.swift`, `SkipDetector.swift`, `Mp4Audio.swift`: пропуск опенингов и эндингов.
+  - `SkipsAhead.swift`: метки серий на телефоне (кэш и скачанные) ищутся заранее, пока играет предыдущая, и хранятся с файлом.
 - **Загрузки:**
   - `Downloads.swift`: сами загрузки.
   - `LiveDownloads.swift`, `Shared/`, `AnimeLibWidgets/`: Live Activity в Dynamic Island.
