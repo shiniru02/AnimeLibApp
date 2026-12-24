@@ -26,6 +26,8 @@ struct PlayerScreen: View {
     /// iPad: comments or the seasons open in the column beside the video, as in YouTube.
     @State private var railPanel: RailPanel?
     @State private var showSeasons = false
+    /// iPad: the height of the strip with the clock, as it is when shown.
+    @State private var clockStrip = PlayerWindow.keyWindow()?.safeAreaInsets.top ?? 0
 
     private enum RailPanel { case comments, seasons, skips }
 
@@ -38,6 +40,7 @@ struct PlayerScreen: View {
         hSize == .regular && !landscape && width >= 900 && width > height ? min(420, (width * 0.34).rounded()) : 0
     }
     private var wide: Bool { railWidth > 0 }
+    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -49,6 +52,12 @@ struct PlayerScreen: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        // The clock comes back at once as full screen is left, and pushed
+        // the video down before it went up (2.57.13): on an iPad the room
+        // for it is the player's own and moves along with the video.
+        .padding(.top, pad && !landscape ? clockStrip : 0)
+        .ignoresSafeArea(.container, edges: pad ? .top : [])
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { if pad, !landscape { clockStrip = $0 } }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { width = $0.width; height = $0.height }
         .onChange(of: railWidth, initial: true) { _, w in nowPlaying.railWidth = w }
         .onChange(of: model.episode.id) { _, _ in

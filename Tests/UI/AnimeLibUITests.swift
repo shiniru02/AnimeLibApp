@@ -885,6 +885,39 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 8), "and they hide again")
     }
 
+    /// An iPad's video goes back up from full screen in one smooth move: it
+    /// first dropped by the height of the clock, then went up (2.57.13).
+    func testLeavingFullScreenDoesNotDropTheVideo() throws {
+        try XCTSkipUnless(pad, "a phone's screen is turned instead")
+        app.terminate()
+        app.launchArguments += ["-UITestPlainVideo", "-UITestSlowTurn"]
+        app.launch()
+        try openPlayer()
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        let base = app.coordinate(withNormalizedOffset: .zero)
+        for into in [true, false] {
+            let f = video.frame
+            let from = base.withOffset(CGVector(dx: f.midX, dy: into ? f.maxY - 60 : f.minY + f.height * 0.3))
+            let shots = Shots()
+            let taking = DispatchQueue(label: "shots")
+            taking.async { while !shots.done { shots.add(XCUIScreen.main.screenshot().image) } }
+            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: into ? -160 : 200)),
+                       withVelocity: .fast, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 6)
+            shots.done = true
+            taking.sync {}
+            let middles = shots.images.map { plateAndLine($0).middle }
+            let start = middles[0], end = middles[middles.count - 1]
+            XCTAssertGreaterThan(abs(end - start), 100, "the video moved")
+            let way = end > start ? 1.0 : -1.0
+            let wrong = zip(middles.dropFirst(), middles).map { ($0 - $1) * way }.min() ?? 0
+            XCTAssertGreaterThan(wrong, -5, "into \(into): the video never goes the other way")
+        }
+    }
+
     /// How much of the screen the plate of -UITestPlainVideo takes, and how
     /// much the line's blue part, in points looked at.
     private func plateAndLine(_ image: UIImage) -> PlateAndLine {
