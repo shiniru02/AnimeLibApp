@@ -179,6 +179,13 @@ final class AnimeLibUITests: XCTestCase {
         save.tap()
         let confirm = app.buttons.matching(NSPredicate(format: "label IN {'Сохранить', 'Save'}")).firstMatch
         XCTAssertTrue(waitHittable(confirm, timeout: 15), "the place to save in can be chosen")
+        // A tap while the window still slides in is lost (iPad).
+        var last = CGRect.null
+        XCTAssertTrue(wait({
+            let now = confirm.frame
+            defer { last = now }
+            return now == last
+        }), "the window stands still")
         attachScreenshot("\(shot)-save")
         confirm.tap()
         // The same file may be there from an earlier run.
