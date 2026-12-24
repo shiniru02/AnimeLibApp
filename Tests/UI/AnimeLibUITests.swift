@@ -384,6 +384,30 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("player")
     }
 
+    /// The episode to go on with has no frame of its own colour around its
+    /// picture on the title page: nobody could tell what it was for.
+    func testNoFrameAroundTheCurrentEpisode() throws {
+        try openTitle()
+        let rows = app.buttons.matching(identifier: "episode.row")
+        XCTAssertTrue(waitHittable(rows.firstMatch, timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot("title-row")
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        let k = CGFloat(image.width) / app.windows.firstMatch.frame.width
+        for n in 0..<3 {
+            // The left edge of the picture, clear of its round corners.
+            let f = rows.element(boundBy: n).frame
+            let edge = CGRect(x: (f.minX + 16.7) * k, y: (f.minY + 34) * k, width: 1, height: 44 * k)
+            let strip = try XCTUnwrap(image.cropping(to: edge.integral))
+            var d = [UInt8](repeating: 0, count: strip.height * 4)
+            CGContext(data: &d, width: 1, height: strip.height, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(strip, in: CGRect(x: 0, y: 0, width: strip.width, height: strip.height))
+            let violet = stride(from: 0, to: d.count, by: 4).filter { Int(d[$0 + 2]) > 200 && Int(d[$0]) > 120 && Int(d[$0 + 1]) < 140 }.count
+            XCTAssertLessThan(violet, strip.height / 2, "row \(n): \(violet) of \(strip.height) are the frame's colour")
+        }
+    }
+
     func testCollapseToMiniAndBack() throws {
         try openPlayer()
         shrink()

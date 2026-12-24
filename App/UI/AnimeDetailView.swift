@@ -578,7 +578,6 @@ struct AnimeDetailView: View {
                            progress: store.progress[ep.id],
                            watched: sync.isWatched(ep, line: line),
                            resumeAt: resume?.episode == ep ? resume?.position : nil,
-                           isLast: resume?.episode == ep,
                            fallback: details?.background ?? shown.cover,
                            animeSlug: anime.slug, loads: loads)
             }
@@ -976,7 +975,6 @@ struct EpisodeRow: View {
     let progress: EpisodeProgress?
     let watched: Bool
     let resumeAt: Double?
-    let isLast: Bool
     let fallback: URL?
     let animeSlug: String
     /// Grows each time the page is loaded.
@@ -1038,12 +1036,6 @@ struct EpisodeRow: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .overlay {
-                    if isLast && !watched {
-                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                            .strokeBorder(Color.accentColor, lineWidth: 2)
-                    }
-                }
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
