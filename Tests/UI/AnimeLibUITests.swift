@@ -602,14 +602,20 @@ final class AnimeLibUITests: XCTestCase {
             // Upright, the line is as wide as the screen; in full screen it
             // is longer. In between, it may only pass, never stay.
             let upright = Double(pictures[0].cgImage.map { min($0.width, $0.height) } ?? 0) * 0.98
-            let longest = Double(lengths.max() ?? 0)
+            // The length seen most often, not the greatest: a streak in the
+            // picture itself can pass for a longer line.
+            let long = Dictionary(grouping: lengths.filter { Double($0) > upright * 1.3 }) { $0 / 30 }
+            let longest = Double(long.values.max { $0.count < $1.count }?.max() ?? 0)
             guard longest > upright * 1.3 else {
                 // An iPad doesn't turn: the line keeps its length.
                 XCTAssertTrue(pad, "«\(label)»: the line is seen at its full-screen length (\(lengths))")
                 continue
             }
             let low = upright + 0.2 * (longest - upright), high = upright + 0.8 * (longest - upright)
-            let creeping = lengths.indices.filter { Double(lengths[$0]) > low && Double(lengths[$0]) < high }
+            // Only the way from one length to the other counts.
+            let whole = lengths.indices.filter { Double(lengths[$0]) > longest * 0.95 }
+            let way = full ? (whole.last ?? 0)..<lengths.count : 0..<(whole.first ?? lengths.count)
+            let creeping = way.filter { Double(lengths[$0]) > low && Double(lengths[$0]) < high }
             if let i = creeping.first {
                 let a = XCTAttachment(image: pictures[i])
                 a.name = "line-creeps-\(label)"
@@ -645,6 +651,24 @@ final class AnimeLibUITests: XCTestCase {
     private func twoLines(_ image: UIImage) -> Bool {
         guard let first = findLine(image, tinted: true), first.length > 300,
               let second = findLine(image, tinted: true, awayFrom: first) else { return false }
+        // The line is some points thick and bright blue: the plate's own
+        // edge is thinner, the covers on the page still coming are darker.
+        func blue(_ x: Double, _ y: Double) -> Bool {
+            let xi = Int(x), yi = Int(y)
+            guard xi >= 0, yi >= 0, xi < second.width, yi < second.height else { return false }
+            let i = (yi * second.width + xi) * 4
+            return second.data[i + 2] > 120 && Int(second.data[i + 2]) - Int(second.data[i + 1]) > 20
+        }
+        let solid = second.points.filter { p in
+            (-4...4).filter { blue(p.0 - second.uy * Double($0), p.1 + second.ux * Double($0)) }.count >= 4
+        }
+        guard Double(solid.count) >= Double(second.points.count) * 0.6 else { return false }
+        // Unbroken: the marks of what was watched under the covers of the
+        // episodes lie on one line too, but with gaps between the cards.
+        let along = second.points.map { $0.0 * second.ux + $0.1 * second.uy }
+        guard let from = along.min(), let to = along.max(), to > from else { return false }
+        let covered = Set(along.map { Int(($0 - from) / 12) }).count
+        guard Double(covered) >= (to - from) / 12 * 0.85 else { return false }
         // As long as the line itself: a card's violet frame on the page
         // under an iPad's video is far shorter.
         return Double(second.length) > Double(first.length) * 0.6
@@ -1334,6 +1358,8 @@ final class AnimeLibUITests: XCTestCase {
     /// list is never left behind over the moving card, and on the open
     /// player it lies on the icon, in the row of the speed button.
     func testAirPlayMovesWithTheWindow() throws {
+        // An iPad left on its side has the episodes beside the video.
+        XCUIDevice.shared.orientation = .portrait
         app.terminate()
         app.launchArguments += ["-UITestSlowMotion"]
         app.launch()
