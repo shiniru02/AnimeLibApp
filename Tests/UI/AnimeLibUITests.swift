@@ -811,6 +811,45 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "the cross puts them away")
     }
 
+    /// The speed list opens from its button and goes back into it, upright
+    /// and on the side; turned while open it stays by the button, and once
+    /// closed the buttons hide as ever.
+    func testSpeedListOpensClosesAndTurns() throws {
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let speed = app.buttons["player.speed"].firstMatch
+        let fast = app.buttons["1,5×"].firstMatch, usual = app.buttons["Обычная"].firstMatch
+        for turn in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = turn
+            Thread.sleep(forTimeInterval: 1.5)
+            let name = turn == .portrait ? "port" : "land"
+            XCTAssertTrue(wait({ self.showControls(speed) }, timeout: 15))
+            speed.tap()
+            XCTAssertTrue(fast.waitForExistence(timeout: 3), "the list opens")
+            Thread.sleep(forTimeInterval: 0.7)
+            attachScreenshot("speed-open-\(name)")
+            fast.tap()
+            XCTAssertTrue(fast.waitForNonExistence(timeout: 3), "a choice closes it")
+            attachScreenshot("speed-closed-\(name)")
+            XCTAssertTrue(wait({ self.showControls(speed) }, timeout: 15))
+            speed.tap()
+            XCTAssertTrue(usual.waitForExistence(timeout: 3), "it opens again")
+            Thread.sleep(forTimeInterval: 0.7)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.12)).tap()
+            XCTAssertTrue(usual.waitForNonExistence(timeout: 3), "a tap beside it closes it")
+        }
+        XCTAssertTrue(wait({ self.showControls(speed) }, timeout: 15))
+        speed.tap()
+        XCTAssertTrue(usual.waitForExistence(timeout: 3))
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(usual.exists, "open, it stays through a turn")
+        attachScreenshot("speed-turned")
+        usual.tap()
+        XCTAssertTrue(usual.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(wait({ !speed.exists }, timeout: 10), "and the buttons hide")
+    }
+
     /// The AirPlay icon is drawn with the other buttons, so it shrinks with
     /// the video into the small window; the system button that opens the
     /// list is never left behind over the moving card, and on the open

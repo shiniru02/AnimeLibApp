@@ -492,6 +492,28 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
     final class Coordinator: NSObject, UIPopoverPresentationControllerDelegate {
         var host: UIViewController?
         var closed: () -> Void = {}
+        /// The drop of glass on the button the list flows out of and back into.
+        private var drop: UIVisualEffectView?
+
+        /// As the AirPlay list opens on iOS 26; before that it fades in.
+        func flow(_ host: UIViewController, from v: UIView) {
+            guard #available(iOS 26.0, *) else { return }
+            drop?.removeFromSuperview()
+            let d = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+            d.cornerConfiguration = .capsule()
+            d.frame = v.bounds
+            v.addSubview(d)
+            v.layoutIfNeeded()
+            drop = d
+            host.preferredTransition = .zoom { [weak d] _ in d }
+        }
+
+        /// The list is back in the button: its drop melts away.
+        func flowedBack() {
+            guard let d = drop else { return }
+            drop = nil
+            UIView.animate(withDuration: 0.2) { d.effect = nil } completion: { _ in d.removeFromSuperview() }
+        }
 
         // A popover on the iPhone too, not a sheet.
         func adaptivePresentationStyle(for controller: UIPresentationController,
@@ -499,6 +521,7 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
 
         func presentationControllerDidDismiss(_ controller: UIPresentationController) {
             host = nil
+            flowedBack()
             closed()
         }
     }
@@ -530,10 +553,11 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
                 pop.sourceRect = CGRect(x: v.bounds.midX, y: v.bounds.maxY + 8 + size.height / 2, width: 0, height: 0)
             }
             c.host = host
+            c.flow(host, from: v)
             owner.present(host, animated: true)
         } else if !isPresented, let host = c.host {
             c.host = nil
-            host.dismiss(animated: true)
+            host.dismiss(animated: true) { c.flowedBack() }
         }
     }
 
