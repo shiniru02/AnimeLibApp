@@ -335,6 +335,15 @@ final class SmartCache {
         }
     }
 
+    /// Reading sound for the skips waits, by the same measure, while the
+    /// player is short of data.
+    func playerFirst() async {
+        guard playerNeed?().short == true else { return }
+        while let need = playerNeed?(), need.short || need.ahead < 20, !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+    }
+
     /// An episode started: the next ones of the same title are lined up
     /// (and only them: what was queued for another title is dropped).
     /// `playing`: the episode on screen when the window is moved on from

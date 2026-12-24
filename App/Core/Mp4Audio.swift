@@ -278,10 +278,12 @@ enum Mp4Audio {
     // MARK: Sound of a time range
 
     /// Fetches the audio samples between two moments into a sparse copy.
-    /// `limit`: at most this many requests. Kodik answers each slowly, so
-    /// there a few big ones are quicker than many small ones.
+    /// `limit`: at most this many requests. The servers answer each slowly:
+    /// 32 big ones bring five minutes twice as fast as 260 small ones, with
+    /// a tenth more to fetch; Kodik's wants even fewer. `turn` is waited for
+    /// before each request.
     static func piece(_ index: Index, from t0: Double, to t1: Double, headers: [String: String],
-                      limit: Int = 260) async throws -> Piece {
+                      limit: Int = 32, turn: @escaping @Sendable () async -> Void = {}) async throws -> Piece {
         let a = Int64(max(0, t0 - 2) * index.timescale)
         let b = Int64((t1 + 2) * index.timescale)
         // The audio samples only: between them lie the video's, which are
@@ -327,7 +329,10 @@ enum Mp4Audio {
             func add() {
                 let r = ranges[next]
                 next += 1
-                group.addTask { (r.0, try await fetch(url, r.0, r.1, headers: headers).bytes) }
+                group.addTask {
+                    await turn()
+                    return (r.0, try await fetch(url, r.0, r.1, headers: headers).bytes)
+                }
             }
             while next < ranges.count && next < 4 { add() }
             while let done = try await group.next() {

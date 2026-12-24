@@ -478,6 +478,8 @@ extension PlayerModel {
     /// opens with them. One on the phone keeps them with its file.
     private func findNextSkips(_ t: Translation, token: UUID) async {
         guard token == loadToken, Prefs.detectSkips, SiteSync.shared.online, let nextEp = next else { return }
+        await SmartCache.shared.playerFirst()
+        guard token == loadToken else { return }
         SmartCache.shared.findMissingSkips()
         if DownloadManager.shared.local(nextEp.id) != nil { return DownloadManager.shared.findMissingSkips(nextEp.id) }
         guard SkipsAhead.saved(nextEp.id, t) == nil,
@@ -488,7 +490,10 @@ extension PlayerModel {
         let bases = await OpenSkips.shared.segments(anime: anime, episode: nextEp, target: same,
                                                     kodikCandidates: r.translations.filter(\.isKodik))
         guard token == loadToken, !SkipsAhead.isWhole(Self.siteSkips(same) + Self.ownMarks(bases)) else { return }
-        _ = await SkipDetector.shared.segments(slug: anime.slug, anime: anime, episodes: episodes, episode: nextEp, translation: same)
+        await SkipsAhead.inTurn {
+            _ = await SkipDetector.shared.segments(slug: self.anime.slug, anime: self.anime, episodes: self.episodes,
+                                                   episode: nextEp, translation: same)
+        }
     }
 
     /// Only this dub's marks: another release's (AniSkip, another dub's

@@ -412,9 +412,26 @@ actor SkipDetector {
     /// episode share it).
     private var indexes: [URL: Mp4Audio.Index] = [:]
 
-    /// Sound features of the first or last minutes of an episode, from the
-    /// cache, the downloaded file or the server (sound only, no video).
+    private var reading: [String: Task<Read, Never>] = [:]
+
+    /// Sound features of the first or last minutes of an episode. Two
+    /// searches that need the same minutes read them once.
     private func features(episode: Episode, translation t: Translation, part: Part) async -> Read {
+        let key = "\(episode.id)-\(Self.teamKey(t))-\(part.rawValue)"
+        if let task = reading[key] {
+            var read = await task.value
+            read.traffic = 0
+            return read
+        }
+        let task = Task { await self.readFeatures(episode: episode, translation: t, part: part) }
+        reading[key] = task
+        let read = await task.value
+        reading[key] = nil
+        return read
+    }
+
+    /// From the cache, the downloaded file or the server (sound only, no video).
+    private func readFeatures(episode: Episode, translation t: Translation, part: Part) async -> Read {
         let name: String = switch part {
         case .head: "начало"
         case .headLate: "начало (4:20–9:20)"
@@ -475,6 +492,7 @@ actor SkipDetector {
                     do {
                         var index = indexes[url]
                         if index == nil {
+                            await SmartCache.shared.playerFirst()
                             let made = try await Mp4Audio.index(url, headers: headers)
                             traffic += made.fetched
                             if indexes.count > 4 { indexes.removeAll() }
@@ -488,7 +506,8 @@ actor SkipDetector {
                         }
                         // Kodik: 260 small requests took 45 s for 1.5 min of sound.
                         let piece = try await Mp4Audio.piece(index, from: r.start.seconds, to: r.end.seconds, headers: headers,
-                                                             limit: t.isKodik ? 16 : 260)
+                                                             limit: t.isKodik ? 16 : 32,
+                                                             turn: { await SmartCache.shared.playerFirst() })
                         defer { try? FileManager.default.removeItem(at: piece.file) }
                         traffic += piece.fetched
                         usedRanges = piece.ranges

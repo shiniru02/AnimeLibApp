@@ -6,7 +6,8 @@ import XCTest
 /// no internet is needed for them or their neighbours.
 @MainActor
 final class SkipsAheadTests: XCTestCase {
-    private let ids = [990_000_001, 990_000_002, 990_000_003]
+    /// New ones each time: what an earlier run found is kept by the app.
+    private let ids = { let n = 980_000_000 + Int.random(in: 0..<999_999) * 3; return [n, n + 1, n + 2] }()
     private let dub = #"{"id":77,"player":"Animelib","team":{"id":990077,"name":"Тест"},"translation_type":{"id":2},"video":{"quality":[{"href":"/x.mp4","quality":720}]}}"#
 
     /// Notes at random: the same seed gives the same tune.
@@ -63,6 +64,30 @@ final class SkipsAheadTests: XCTestCase {
         XCTAssertEqual(op.from, 60, accuracy: 3)
         XCTAssertEqual(op.to, 145, accuracy: 3)
         XCTAssertEqual(ed.from, 645, accuracy: 3)
+    }
+
+    /// Two episodes looked for at once read the neighbour they share once.
+    func testSharedNeighbourIsReadOnce() async throws {
+        let t = try XCTUnwrap(Translation(JSON.parse(Data(dub.utf8))))
+        for (n, id) in ids.enumerated() {
+            let name = "test-\(id).wav"
+            try write(tune(400, seed: UInt64(500 + n)), to: SmartCache.folder().appendingPathComponent(name))
+            for part in ["head", "headLate", "tail", "quick"] {
+                try? FileManager.default.removeItem(at: SkipDetector.cacheFolder.appendingPathComponent(
+                    "\(id)-\(SkipDetector.teamKey(t))-\(part).bin"))
+            }
+            SmartCache.shared.putForTests(.init(
+                id: id, translationId: 77, quality: 720, slug: "test--once", animeTitle: "Тест", episodeNumber: "9\(n + 1)",
+                team: "Тест", file: name, size: 1, received: 1, complete: true, added: Date(), lastUsed: Date(), translation: t))
+        }
+        let episodes = SmartCache.episodes(of: SmartCache.shared.sortedEntries.filter { ids.contains($0.id) })
+        let before = Log.shared.lines.count
+        async let a = SkipDetector.shared.segments(slug: "test--once", episodes: episodes, episode: episodes[0], translation: t)
+        async let b = SkipDetector.shared.segments(slug: "test--once", episodes: episodes, episode: episodes[1], translation: t)
+        _ = await (a, b)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let lines = Log.shared.lines.filter { $0.contains("серия 93, начало: звук") }
+        XCTAssertEqual(lines.count, 1, "of \(Log.shared.lines.count - before): \(lines)")
     }
 
     /// Kept with the file for this dub only, and only by this search.
