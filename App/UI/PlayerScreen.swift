@@ -332,7 +332,9 @@ struct PlayerScreen: View {
         .animation(.easeInOut(duration: 0.25), value: model.notice)
         .aspectRatio(16 / 9, contentMode: .fit)
         .frame(maxWidth: .infinity, maxHeight: landscape ? .infinity : nil)
-        .ignoresSafeArea(edges: landscape ? .all : [])
+        // An iPad's top is the player's own already (see `clockStrip`): let go
+        // of here too, the video dropped as full screen began (2.57.14).
+        .ignoresSafeArea(edges: landscape ? (pad ? [.horizontal, .bottom] : .all) : [])
         .simultaneousGesture((landscape || model.isScrubbing) ? nil : collapseDrag)
         // Full screen: a swipe down leaves it.
         .simultaneousGesture(landscape ? leaveFullScreenDrag : nil)

@@ -924,6 +924,38 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
+    /// An iPad on its side: the video neither drops as full screen begins
+    /// (2.57.14) nor as it is left (2.57.13). Slowed, its top edge moves a
+    /// few points from picture to picture.
+    func testVideoGrowsWithoutAJump() throws {
+        try XCTSkipUnless(pad, "a phone's screen is turned instead")
+        app.terminate()
+        app.launchArguments += ["-UITestPlainVideo", "-UITestSlowTurn"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        Thread.sleep(forTimeInterval: 2)
+        try openPlayer()
+        let line = app.otherElements["player.line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 40), "the line is under the video")
+        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        let base = app.coordinate(withNormalizedOffset: .zero)
+        for into in [true, false] {
+            let f = video.frame
+            let from = base.withOffset(CGVector(dx: f.midX, dy: into ? f.maxY - 60 : f.minY + f.height * 0.3))
+            let tops = shootTurn({
+                from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: into ? -160 : 200)),
+                           withVelocity: .fast, thenHoldForDuration: 0)
+                Thread.sleep(forTimeInterval: 5)
+            }).compactMap { plateEdges($0)?.top }
+            XCTAssertGreaterThan(tops.count, 20, "pictures of the move")
+            XCTAssertGreaterThan(abs(tops[tops.count - 1] - tops[0]), 30, "the video moved")
+            let jump = zip(tops.dropFirst(), tops).map { abs($0 - $1) }.max() ?? 0
+            XCTAssertLessThan(jump, 10, "into \(into): the video moves without a jump")
+        }
+    }
+
     /// Full screen left after its buttons have gone: the line comes up on
     /// the video's edge, not where it had stood over the buttons (2.57.14).
     func testLineLeavesFullScreenOnTheEdge() throws {
