@@ -100,16 +100,6 @@ enum ControlsFade {
         #endif
         return 0.2
     }()
-
-    /// The buttons go before the shade over the video and come after it.
-    /// Together with it, their glass, darker than a light picture, showed
-    /// as dark plates halfway.
-    static func buttons(_ on: Bool) -> Animation {
-        on ? .easeInOut(duration: seconds * 0.6).delay(seconds * 0.4) : .easeInOut(duration: seconds * 0.6)
-    }
-    static func shade(_ on: Bool) -> Animation {
-        on ? .easeOut(duration: seconds * 0.5) : .easeIn(duration: seconds * 0.5).delay(seconds * 0.5)
-    }
 }
 
 /// The player's own buttons over the video, as in YouTube: they show on a
@@ -158,10 +148,10 @@ struct PlayerControls: View {
                 seekFlash(f)
             }
 
-            let shade = model.isScrubbing ? 0.24 : shown ? 0.32 : 0
-            Color.black.opacity(shade)
+            // Only under the finger on the line: the buttons come over the
+            // picture as it is.
+            Color.black.opacity(model.isScrubbing ? 0.24 : 0)
                 .allowsHitTesting(false)
-                .animation(ControlsFade.shade(shade > 0), value: shade)
 
             if shown && !model.isScrubbing {
                 buttons
@@ -185,7 +175,7 @@ struct PlayerControls: View {
         }
         .foregroundStyle(.white)
         .buttonStyle(.plain)
-        .animation(ControlsFade.buttons(shown), value: shown)
+        .animation(.easeInOut(duration: ControlsFade.seconds), value: shown)
         .animation(.easeInOut(duration: 0.2), value: model.activeSkip)
         .animation(.easeInOut(duration: 0.15), value: model.isScrubbing)
         .onChange(of: model.isPlaying) { _, playing in

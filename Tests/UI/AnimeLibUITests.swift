@@ -875,6 +875,122 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ !speed.exists }, timeout: 10), "and the buttons hide")
     }
 
+    /// The speed list goes back into the button and leaves nothing on it: an
+    /// empty circle of glass lay on «1×» for a second (2.57.11). By a choice
+    /// and by a tap beside it, small and full screen.
+    func testSpeedListLeavesNoCircle() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestLightVideo"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let speed = app.buttons["player.speed"].firstMatch, usual = app.buttons["Обычная"].firstMatch
+        let play = app.buttons["player.playPause"].firstMatch
+        XCTAssertTrue(wait({ self.seen(play)?.label == "Пауза" }, timeout: 40), "the video plays")
+        pressWhilePlaying(play, dx: 0.5) // paused, the buttons stay
+        for full in [false, true] {
+            if full { app.buttons["player.fullScreen"].firstMatch.tap(); Thread.sleep(forTimeInterval: 3) }
+            for choice in [true, false] {
+                Thread.sleep(forTimeInterval: 1)
+                let clean = XCUIScreen.main.screenshot().image
+                let f = speed.frame, screen = app.windows.firstMatch.frame.size
+                speed.tap()
+                XCTAssertTrue(usual.waitForExistence(timeout: 3), "the list opens")
+                Thread.sleep(forTimeInterval: 1)
+                let row = usual.frame
+                let shots = TimedShots()
+                let taking = DispatchQueue(label: "shots")
+                taking.async { while !shots.done { shots.add(XCUIScreen.main.screenshot().image) } }
+                if choice { usual.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: full ? 0.5 : 0.12)).tap() }
+                Thread.sleep(forTimeInterval: 1.5)
+                shots.done = true
+                taking.sync {}
+                let all = shots.images
+                // From the moment the list is off its place.
+                let gone = all.firstIndex { difference($0.1, clean, in: row, screen: screen) < 6 }
+                XCTAssertNotNil(gone, "the list closes")
+                guard let gone else { continue }
+                let after = all[gone...].filter { $0.0.timeIntervalSince(all[gone].0) > 0.4 }
+                XCTAssertGreaterThan(after.count, 1, "pictures after it closed")
+                let left = after.map { difference($0.1, clean, in: f, screen: screen) }
+                let name = "\(full ? "full" : "small")-\(choice ? "choice" : "beside")"
+                if let i = left.indices.max(by: { left[$0] < left[$1] }) {
+                    let shot = XCTAttachment(image: after[i].1)
+                    shot.name = "speed-\(name)"
+                    shot.lifetime = .keepAlways
+                    add(shot)
+                }
+                XCTAssertLessThan(left.max() ?? 0, 6, "\(name): something lies on the button: \(left)")
+                // A tap beside the list may also have hidden the buttons.
+                XCTAssertTrue(wait({ self.showControls(speed, full: full) }, timeout: 10))
+            }
+        }
+    }
+
+    private final class TimedShots: @unchecked Sendable {
+        private let lock = NSLock()
+        private var list: [(Date, UIImage)] = []
+        var done = false
+        func add(_ i: UIImage) { lock.lock(); list.append((Date(), i)); lock.unlock() }
+        var images: [(Date, UIImage)] { lock.lock(); defer { lock.unlock() }; return list }
+    }
+
+    /// The greatest difference in brightness, of 255, inside a frame of the
+    /// app's window. The pictures of a phone on its side come upright.
+    private func difference(_ a: UIImage, _ b: UIImage, in f: CGRect, screen: CGSize) -> Int {
+        guard let x = a.cgImage, let y = b.cgImage, x.width == y.width, x.height == y.height else { return 255 }
+        let w = x.width, h = x.height
+        var r = f
+        var k = CGFloat(w) / screen.width
+        if (screen.width > screen.height) != (w > h) {
+            // Turned to the left or right: the same place either way round.
+            r = CGRect(x: screen.height - f.maxY, y: f.minX, width: f.height, height: f.width)
+            k = CGFloat(w) / screen.height
+        }
+        func grey(_ i: CGImage) -> [UInt8] {
+            var d = [UInt8](repeating: 0, count: w * h)
+            CGContext(data: &d, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)?.draw(i, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return d
+        }
+        let p = grey(x), q = grey(y)
+        var worst = 0
+        for yy in stride(from: max(0, Int(r.minY * k)), to: min(h, Int(r.maxY * k)), by: 2) {
+            for xx in stride(from: max(0, Int(r.minX * k)), to: min(w, Int(r.maxX * k)), by: 2) {
+                worst = max(worst, abs(Int(p[yy * w + xx]) - Int(q[yy * w + xx])))
+            }
+        }
+        return worst
+    }
+
+    /// The buttons come over the picture as it is: nothing darkens it.
+    func testButtonsDontDarkenThePicture() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestLightVideo"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let button = app.buttons["player.fullScreen"].firstMatch
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        XCTAssertTrue(app.buttons["player.skip"].firstMatch.waitForExistence(timeout: 40))
+        for full in [false, true] {
+            XCTAssertTrue(button.waitForNonExistence(timeout: 12))
+            Thread.sleep(forTimeInterval: 0.5)
+            let f = video.frame, screen = app.windows.firstMatch.frame.size
+            let without = XCUIScreen.main.screenshot().image
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+            XCTAssertTrue(button.waitForExistence(timeout: 2))
+            Thread.sleep(forTimeInterval: 0.6)
+            // A free spot of the picture, far from every button.
+            let spot = CGRect(x: f.minX + f.width * 0.08, y: f.minY + f.height * 0.5, width: 12, height: 12)
+            XCTAssertLessThan(difference(XCUIScreen.main.screenshot().image, without, in: spot, screen: screen), 4,
+                              full ? "full screen" : "small")
+            attachScreenshot("buttons-\(full ? "full" : "small")")
+            if !full { button.tap(); Thread.sleep(forTimeInterval: 3) }
+        }
+    }
+
     /// The AirPlay icon is drawn with the other buttons, so it shrinks with
     /// the video into the small window; the system button that opens the
     /// list is never left behind over the moving card, and on the open
