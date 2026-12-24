@@ -815,6 +815,9 @@ final class AnimeLibUITests: XCTestCase {
         // Paused, they stay: gone, the video is on its way.
         XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 40), "the buttons hide by themselves")
         let base = app.coordinate(withNormalizedOffset: .zero)
+        // The slowed turn is over some 5.8 s after the swipe on an iPad, 3 s on
+        // a phone; the buttons go three seconds later.
+        let minimum: TimeInterval = pad ? 2 : 0.3
         for into in [true, false] {
             let f = video.frame
             let from = base.withOffset(CGVector(dx: f.midX, dy: into ? f.maxY - 60 : f.minY + f.height * 0.3))
@@ -830,6 +833,9 @@ final class AnimeLibUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 5)
             shots.done = true
             taking.sync {}
+            let still = Date()
+            XCTAssertTrue(wait({ (line.value as? String) != "с кнопками" }, timeout: 15), "they go away after it")
+            XCTAssertGreaterThan(Date().timeIntervalSince(still), minimum, "into \(into): not at once, but three seconds after it")
             let seen = shots.images.map(plateAndLine)
             // On the way: the video neither as it was nor as it ends up. An
             // iPad's only moves down the screen.

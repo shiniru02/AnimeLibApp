@@ -70,7 +70,10 @@ enum ScreenTurn {
         if UIDevice.current.userInterfaceIdiom == .pad {
             guard NowPlaying.shared.padFullScreen != on else { return }
             began()
-            withAnimation(.spring(duration: growTime, bounce: 0)) { NowPlaying.shared.padFullScreen = on } completion: { ended() }
+            // Over when the video stands still, not when it is nearly there.
+            withAnimation(.spring(duration: growTime, bounce: 0), completionCriteria: .removed) {
+                NowPlaying.shared.padFullScreen = on
+            } completion: { ended() }
             return
         }
         watchDevice()
@@ -263,9 +266,10 @@ struct PlayerControls: View {
         }
         .onAppear { if !model.isPlaying { shown = true } }
         .onReceive(ScreenTurn.over) {
-            guard let on = wanted else { return }
+            // A tap made meanwhile counts now; shown, the buttons have their
+            // three seconds from here.
+            if let on = wanted { shown = on }
             wanted = nil
-            shown = on
             hideLater()
         }
     }
@@ -533,7 +537,9 @@ struct PlayerControls: View {
         guard shown else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
+            // Up during a turn, the time starts anew once it is over.
+            guard !Task.isCancelled, !ScreenTurn.turning else { return }
+            guard model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
             put(false)
         }
     }
