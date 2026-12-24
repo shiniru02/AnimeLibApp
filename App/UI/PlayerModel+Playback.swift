@@ -336,7 +336,7 @@ extension PlayerModel {
         return (sure + out).sorted { $0.from < $1.from }
     }
 
-    private static func siteSkips(_ t: Translation) -> [SkipSegment] {
+    static func siteSkips(_ t: Translation) -> [SkipSegment] {
         var out: [SkipSegment] = []
         if let op = t.opening, op.to > op.from { out.append(SkipSegment(kind: .opening, from: op.from, to: op.to, source: "сайт")) }
         if let ed = t.ending, ed.to > ed.from { out.append(SkipSegment(kind: .ending, from: ed.from, to: ed.to, source: "сайт")) }
@@ -377,69 +377,94 @@ extension PlayerModel {
         let hasEnd = site.contains { !$0.atStart }
         // Any dub in either player: AnimeLib's or Kodik's file in the app's player.
         guard t.isSupported else { skipStatus = .none; return }
-        if hasStart && hasEnd { skipStatus = .site; return }
-        skipStatus = .searching
         let token = loadToken
+        if hasStart && hasEnd {
+            skipStatus = .site
+            Task { await self.findNextSkips(t, token: token) }
+            return
+        }
+        // Found ahead and kept with the file: on the line at once.
+        let saved = SkipsAhead.saved(episode.id, t)
+        let ready = saved.map { SkipsAhead.isWhole(site + $0) || !SiteSync.shared.online } ?? false
+        skipStatus = .searching
+        if let saved, ready || !saved.isEmpty {
+            log("Метки, найденные заранее (серия на телефоне): \(saved.isEmpty ? "нет" : SkipDetector.describe(saved))")
+            applySkips(saved, problem: nil, site: site, token: token, translation: t)
+        }
+        Task(priority: .userInitiated) { @MainActor in
+            if !ready { await self.searchSkips(t, site: site, saved: saved ?? [], token: token) }
+            // The next episode's, while this one plays.
+            await self.findNextSkips(t, token: token)
+        }
+    }
+
+    private func searchSkips(_ t: Translation, site: [SkipSegment], saved: [SkipSegment], token: UUID) async {
         let ep = episode
         let titleAnime = anime
         let slug = anime.slug
         let list = episodes
-        let nextEp = next
         let kodiks = kodikTranslations
-        Task(priority: .userInitiated) { @MainActor in
-            let bases = await OpenSkips.shared.segments(
-                anime: titleAnime, episode: ep, target: t, kodikCandidates: kodiks, duration: self.duration
-            )
-            var own = Self.ownMarks(bases)
-            guard token == self.loadToken, self.current?.id == t.id else { return }
-            #if DEBUG
-            // Checks the sound search where every base has marks.
-            if UserDefaults.standard.bool(forKey: "debugNoBases") { own = [] }
-            #endif
-            // Offline: what was found when the episode was saved.
-            if own.isEmpty, let saved = DownloadManager.shared.skips(ep.id, t) {
-                own = Self.ownMarks(saved)
-                if !own.isEmpty { log("Метки скачанной серии: \(SkipDetector.describe(own))") }
-            }
-            if !own.isEmpty {
-                log("Метки этой озвучки из баз: \(SkipDetector.describe(own))")
-                self.applySkips(own, problem: nil, site: site, token: token, translation: t)
-            }
-            let all = site + own
-            if all.contains(where: \.atStart) && all.contains(where: { !$0.atStart }) { return }
-
-            guard Prefs.detectSkips else {
-                if self.skips.isEmpty { self.skipStatus = .nothing("для этой озвучки меток в базах нет") }
-                return
-            }
-            // Another release's marks, only where this dub's own say it is cut the same.
-            let length = self.duration
-            func checked(_ ours: [SkipSegment]) -> [SkipSegment] {
-                let found = Self.verified(bases, by: site + ours, length: length)
-                if !found.isEmpty { log("Метки другого релиза, сверенные по звуку: \(SkipDetector.describe(found))") }
-                return Self.withChecked(ours, found)
-            }
-            if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
-                let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(checked(Self.ownFirst(own, known)), problem: why, site: site, token: token, translation: t)
-            } else {
-                // At once: a known opening needs only the first 1.5 min of sound.
-                let found = await SkipDetector.shared.segments(
-                    slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
-                ) { partial in
-                    Task { @MainActor in
-                        self.applySkips(Self.ownFirst(own, partial), problem: nil, site: site, token: token, translation: t)
-                    }
-                }
-                let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
-                self.applySkips(found.map { checked(Self.ownFirst(own, $0)) }, problem: why, site: site, token: token, translation: t)
-            }
-            guard token == self.loadToken, let nextEp,
-                  let r = try? await SitePriority.background({ try await API.shared.episode(nextEp.id) }),
-                  let same = SkipDetector.same(as: t, in: r.translations)
-            else { return }
-            _ = await SkipDetector.shared.segments(slug: slug, anime: titleAnime, episodes: list, episode: nextEp, translation: same)
+        let bases = !SiteSync.shared.online ? [] : await OpenSkips.shared.segments(
+            anime: titleAnime, episode: ep, target: t, kodikCandidates: kodiks, duration: self.duration
+        )
+        var own = Self.ownMarks(bases)
+        guard token == self.loadToken, self.current?.id == t.id else { return }
+        #if DEBUG
+        // Checks the sound search where every base has marks.
+        if UserDefaults.standard.bool(forKey: "debugNoBases") { own = [] }
+        #endif
+        // What was found ahead stays where the bases have nothing.
+        own = Self.ownFirst(own, saved)
+        if !own.isEmpty {
+            log("Метки этой озвучки из баз: \(SkipDetector.describe(own))")
+            self.applySkips(own, problem: nil, site: site, token: token, translation: t)
         }
+        let all = site + own
+        if all.contains(where: \.atStart) && all.contains(where: { !$0.atStart }) { return }
+
+        guard Prefs.detectSkips else {
+            if self.skips.isEmpty { self.skipStatus = .nothing("для этой озвучки меток в базах нет") }
+            return
+        }
+        // Another release's marks, only where this dub's own say it is cut the same.
+        let length = self.duration
+        func checked(_ ours: [SkipSegment]) -> [SkipSegment] {
+            let found = Self.verified(bases, by: site + ours, length: length)
+            if !found.isEmpty { log("Метки другого релиза, сверенные по звуку: \(SkipDetector.describe(found))") }
+            return Self.withChecked(ours, found)
+        }
+        if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
+            let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
+            self.applySkips(checked(Self.ownFirst(own, known)), problem: why, site: site, token: token, translation: t)
+        } else {
+            // At once: a known opening needs only the first 1.5 min of sound.
+            let found = await SkipDetector.shared.segments(
+                slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
+            ) { partial in
+                Task { @MainActor in
+                    self.applySkips(Self.ownFirst(own, partial), problem: nil, site: site, token: token, translation: t)
+                }
+            }
+            let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
+            self.applySkips(found.map { checked(Self.ownFirst(own, $0)) }, problem: why, site: site, token: token, translation: t)
+        }
+    }
+
+    /// The next episode's marks, found while this one plays, so that it
+    /// opens with them. One on the phone keeps them with its file.
+    private func findNextSkips(_ t: Translation, token: UUID) async {
+        guard token == loadToken, Prefs.detectSkips, SiteSync.shared.online, let nextEp = next else { return }
+        SmartCache.shared.findMissingSkips()
+        if DownloadManager.shared.local(nextEp.id) != nil { return DownloadManager.shared.findMissingSkips(nextEp.id) }
+        guard SkipsAhead.saved(nextEp.id, t) == nil,
+              let r = try? await SitePriority.background({ try await API.shared.episode(nextEp.id) }),
+              let same = SkipDetector.same(as: t, in: r.translations)
+        else { return }
+        // The bases first: the sound is read only for what they lack.
+        let bases = await OpenSkips.shared.segments(anime: anime, episode: nextEp, target: same,
+                                                    kodikCandidates: r.translations.filter(\.isKodik))
+        guard token == loadToken, !SkipsAhead.isWhole(Self.siteSkips(same) + Self.ownMarks(bases)) else { return }
+        _ = await SkipDetector.shared.segments(slug: anime.slug, anime: anime, episodes: episodes, episode: nextEp, translation: same)
     }
 
     /// Only this dub's marks: another release's (AniSkip, another dub's

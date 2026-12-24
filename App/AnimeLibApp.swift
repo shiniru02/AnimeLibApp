@@ -106,6 +106,7 @@ struct RootView: View {
                 BackupManager.shared.autoBackupIfDue()
                 DownloadManager.shared.removeWatched()
                 DownloadManager.shared.findMissingSkips()
+                SmartCache.shared.findMissingSkips()
                 PiPManager.shared.endOnReturn()
                 NowPlaying.shared.model?.returnedToApp()
                 SiteSync.shared.flushQueue()

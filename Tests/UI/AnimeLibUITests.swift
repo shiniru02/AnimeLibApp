@@ -299,6 +299,18 @@ final class AnimeLibUITests: XCTestCase {
         checkPlaysOffline("offline-from-feed")
     }
 
+    /// A saved episode opens from the feed without internet too.
+    func testOfflineDownloadPlaysFromFeed() throws {
+        openDownloads(["-UITestSaved", "YES", "-UITestOffline"])
+        XCTAssertTrue(app.staticTexts["Серия 1"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["tab.feed"].tap()
+        let card = app.buttons.matching(NSPredicate(format: "identifier == 'continue.card' AND label BEGINSWITH 'Чёрный клевер 2'")).firstMatch
+        XCTAssertTrue(waitHittable(card), "the title is there to continue")
+        card.tap()
+        checkPlaysOffline("offline-download-from-feed")
+    }
+
+    /// The player opens and plays, with the marks found ahead.
     private func checkPlaysOffline(_ name: String) {
         let opened = playerScreen.waitForExistence(timeout: 10)
         let button = app.buttons["player.playPause"].firstMatch
@@ -307,6 +319,8 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(opened, "the player opens")
         XCTAssertTrue(plays, "the video plays without internet")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Доступны только скачанные'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["Поиск не удался"].exists, "nothing is looked for without internet")
+        XCTAssertFalse(app.staticTexts["Не найдены"].exists, "the marks kept with the file are used")
     }
 
     /// The cache is not in Settings.

@@ -374,6 +374,14 @@ actor SkipDetector {
         for j in order {
             if candidates.count >= 2 || Task.isCancelled { break }
             let ep = episodes[j]
+            // On the phone in this dub: the site isn't asked.
+            let here = await MainActor.run {
+                [DownloadManager.shared.local(ep.id)?.translation, SmartCache.shared.onPhone(ep.id)?.translation].compactMap { $0 }
+            }
+            if let same = Self.same(as: t, in: here) {
+                candidates.append((ep, same))
+                continue
+            }
             guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
                 failed = true
                 continue
@@ -421,10 +429,13 @@ actor SkipDetector {
         }
 
         let local: URL? = await MainActor.run {
-            guard let d = DownloadManager.shared.local(episode.id),
-                  d.translation.isKodik == t.isKodik,
-                  d.translation.teamId == t.teamId, d.translation.typeId == t.typeId else { return nil }
-            return DownloadManager.shared.fileURL(d)
+            func same(_ d: Translation) -> Bool {
+                d.isKodik == t.isKodik && d.teamId == t.teamId && d.typeId == t.typeId
+            }
+            if let d = DownloadManager.shared.local(episode.id), same(d.translation) { return DownloadManager.shared.fileURL(d) }
+            // Or the cache of «Умное воспроизведение».
+            if let c = SmartCache.shared.onPhone(episode.id), same(c.translation) { return SmartCache.shared.wholeFile(episode.id) }
+            return nil
         }
         let started = Date()
         do {
@@ -432,7 +443,7 @@ actor SkipDetector {
             var traffic: Int64 = 0
             if let local {
                 f = try await Self.readLocal(local, part: part)
-                log("Пропуски: серия \(episode.number), \(name): звук из скачанного файла за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+                log("Пропуски: серия \(episode.number), \(name): звук из файла на телефоне за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             } else {
                 if expensive && !Prefs.detectSkipsCellular {
                     return Read(problem: "мобильный интернет: поиск по нему выключен в настройках")

@@ -38,6 +38,9 @@ final class SmartCache {
         /// The dub as the site gave it, to play without internet (nil: kept
         /// before 2.57.8).
         var translation: Translation?
+        /// The marks found ahead, and the version of the sound search that did.
+        var skips: [SkipSegment]?
+        var skipsBy: Int?
     }
 
     enum Key {
@@ -126,7 +129,17 @@ final class SmartCache {
         let anime = Anime(slug: "26289--black-clover-2nd-season-anime", title: "Чёрный клевер 2", cover: nil)
         Store.shared.forget(anime.slug, episodes)
         Store.shared.record(anime: anime, episode: first, position: 3, duration: 30, force: true)
+        // Its marks were found ahead.
+        if var e = entries[143_259] {
+            e.translation = Self.dub(of: e)
+            e.skips = [SkipSegment(kind: .opening, from: 12, to: 20, source: "звук")]
+            e.skipsBy = SkipDetector.algorithm
+            entries[143_259] = e
+        }
     }
+
+    /// Unit tests: a whole file in the cache, in memory only.
+    func putForTests(_ e: Entry) { entries[e.id] = e }
     #endif
 
     // MARK: Questions
@@ -218,6 +231,43 @@ final class SmartCache {
     func episodeList(_ slug: String) async -> [Episode] {
         if SiteSync.shared.online, let list = try? await API.shared.episodes(slug), !list.isEmpty { return list }
         return knownEpisodes(slug)
+    }
+
+    // MARK: Skips
+
+    /// The marks found ahead for this episode in this dub.
+    func skips(_ episode: Int, _ t: Translation) -> [SkipSegment]? {
+        guard let e = entries[episode], e.translationId == t.id, e.skipsBy == SkipDetector.algorithm else { return nil }
+        return e.skips
+    }
+
+    @ObservationIgnored private var lookingForSkips: Set<Int> = []
+
+    /// Whole files whose marks weren't looked for yet: found in the
+    /// background, while the episode before them plays.
+    func findMissingSkips() {
+        for e in entries.values where e.complete { findSkips(e.id) }
+    }
+
+    private func findSkips(_ id: Int) {
+        guard SiteSync.shared.online, !lookingForSkips.contains(id), let e = entries[id],
+              e.skips == nil || e.skipsBy != SkipDetector.algorithm,
+              let t = e.translation, let file = wholeFile(id) else { return }
+        let episodes = knownEpisodes(e.slug)
+        guard let episode = episodes.first(where: { $0.id == id }) else { return }
+        lookingForSkips.insert(id)
+        let started = Date()
+        Task {
+            defer { lookingForSkips.remove(id) }
+            let (marks, complete) = await SkipsAhead.find(anime: anime(e), episode: episode, translation: t,
+                                                          episodes: episodes, file: file)
+            guard complete || !marks.isEmpty, var x = entries[id], x.translationId == t.id else { return }
+            x.skips = marks
+            x.skipsBy = SkipDetector.algorithm
+            entries[id] = x
+            save()
+            log("Серия \(e.episodeNumber) в кэше: метки готовы заранее за \(Int(Date().timeIntervalSince(started))) с — \(marks.isEmpty ? "нет" : SkipDetector.describe(marks))")
+        }
     }
 
     private func remember(_ anime: Anime, animeId: Int?, episodes: [Episode]) {
@@ -314,6 +364,7 @@ final class SmartCache {
             queue = jobs
             if let a = active, !keep.contains(a.id) { fetcher?.cancel() }
         }
+        findMissingSkips()
         guard !jobs.isEmpty else { return }
         startWorker()
     }
@@ -471,6 +522,7 @@ final class SmartCache {
         keep.insert(m.episodeId)
         save()
         evict(toFit: 0)
+        findSkips(m.episodeId)
     }
 
     private func freeSpace() -> Int64 {
@@ -546,6 +598,7 @@ final class SmartCache {
                 let secs = Date().timeIntervalSince(started)
                 log("Умное воспроизведение: серия \(ep.number) готова — \(ByteText.string(total - startBytes)) за \(Int(secs)) с (\(src.host ?? "?"))")
                 evict(toFit: 0)
+                findSkips(ep.id)
                 return true
             case .tooBig:
                 log("Умное воспроизведение: серия \(ep.number) больше лимита кэша, пропускаю")

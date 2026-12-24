@@ -152,8 +152,13 @@ final class DownloadManager {
             items[e.id] = DownloadItem(id: e.id, anime: anime, animeId: 26289, episode: e, translation: t, quality: 360,
                                        state: .done, received: size, total: size, file: "\(e.id).mp4", urls: [], added: Date())
         }
-        save()
         Store.shared.forget(slug, episodes)
+        // Offline: the first one was begun, and its marks were found when it was saved.
+        if API.offline, let first = episodes.first {
+            items[first.id]?.skips = [SkipSegment(kind: .opening, from: 12, to: 20, source: "звук")]
+            Store.shared.record(anime: anime, episode: first, position: 3, duration: 30, force: true)
+        }
+        save()
     }
     #endif
 
@@ -744,7 +749,11 @@ final class DownloadManager {
     /// Saved episodes whose marks weren't looked for yet (saved before 2.54.4,
     /// or the app was closed meanwhile).
     func findMissingSkips() {
-        for (id, i) in items where i.state == .done && i.skips == nil && !lookingForSkips.contains(id) { findSkips(id) }
+        for id in items.keys { findMissingSkips(id) }
+    }
+
+    func findMissingSkips(_ id: Int) {
+        if let i = items[id], i.state == .done, i.skips == nil, !lookingForSkips.contains(id) { findSkips(id) }
     }
 
     @ObservationIgnored private var lookingForSkips: Set<Int> = []
@@ -757,20 +766,10 @@ final class DownloadManager {
         let episodes = titles[i.anime.slug]?.episodes ?? []
         Task {
             defer { lookingForSkips.remove(id) }
-            let duration = (try? await AVURLAsset(url: file).load(.duration).seconds) ?? 0
-            let kodiks = (try? await API.shared.episode(id))?.translations.filter(\.isKodik) ?? []
-            // Only this dub's marks; what the bases lack, from its own sound.
-            let bases = await OpenSkips.shared.segments(
-                anime: i.anime, episode: i.episode, target: i.translation, kodikCandidates: kodiks, duration: duration)
-            var marks = PlayerModel.ownMarks(bases)
-            let whole = marks.contains(where: \.atStart) && marks.contains(where: { !$0.atStart })
-            if !whole, Prefs.detectSkips, episodes.count > 1,
-               let heard = await SkipDetector.shared.segments(slug: i.anime.slug, anime: i.anime, episodes: episodes,
-                                                              episode: i.episode, translation: i.translation, durationHint: duration) {
-                let ours = PlayerModel.ownFirst(marks, heard)
-                // Another release's marks, only where ours say it is cut the same.
-                marks = PlayerModel.combine(PlayerModel.withChecked(ours, PlayerModel.verified(bases, by: ours, length: duration)))
-            }
+            let (marks, complete) = await SkipsAhead.find(anime: i.anime, episode: i.episode, translation: i.translation,
+                                                          episodes: episodes, file: file)
+            // Nothing yet and something wasn't read: looked for again later.
+            guard complete || !marks.isEmpty else { return }
             guard var x = items[id], x.state == .done else { return }
             x.skips = marks
             items[id] = x
