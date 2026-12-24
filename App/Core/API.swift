@@ -410,11 +410,11 @@ final class API {
     }
 
     func bookmarks(userId: Int, folder: Int, page: Int) async throws -> (items: [Anime], hasNext: Bool) {
-        var q: [(String, String)] = [("user_id", String(userId)), ("page", String(page)),
-                                     ("sort_by", "updated_at"), ("sort_type", "desc")]
-        // Folder 0 is "Все": every list at once, like on the site.
-        if folder != BookmarkFolder.allId { q.append(("status", String(folder))) }
-        let json = try await call("/bookmarks", query: q)
+        // Folder 0 is "Все": every list at once. The site sends the 0 too, and
+        // without it refuses the request (422, seen 2026-12-24).
+        let json = try await call("/bookmarks", query: [("user_id", String(userId)), ("page", String(page)),
+                                                        ("sort_by", "updated_at"), ("sort_type", "desc"),
+                                                        ("status", String(folder))])
         let items = json["data"].array.compactMap { Anime($0["media"]) }
         return (items, json["links"]["next"].string != nil)
     }
