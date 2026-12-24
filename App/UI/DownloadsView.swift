@@ -119,10 +119,9 @@ struct DownloadsView: View {
     /// player takes the cached file itself. Not a download.
     private func playCached(_ e: SmartCache.Entry) {
         Task {
-            guard let episodes = try? await API.shared.episodes(e.slug),
-                  let start = episodes.first(where: { $0.id == e.id }) else { return }
-            NowPlaying.shared.open(anime: Anime(slug: e.slug, title: e.animeTitle, cover: nil),
-                                   episodes: episodes, start: start)
+            let episodes = await SmartCache.shared.episodeList(e.slug)
+            guard let start = episodes.first(where: { $0.id == e.id }) else { return }
+            NowPlaying.shared.open(anime: SmartCache.shared.anime(e), episodes: episodes, start: start)
         }
     }
 

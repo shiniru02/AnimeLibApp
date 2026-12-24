@@ -303,7 +303,7 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot(name)
         XCTAssertTrue(opened, "the player opens")
         XCTAssertTrue(plays, "the video plays without internet")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Нет интернета'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Доступны только скачанные'")).firstMatch.exists)
     }
 
     /// The cache is not in Settings.

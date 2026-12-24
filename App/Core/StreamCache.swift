@@ -11,6 +11,7 @@ struct StreamMeta: Sendable {
     let animeTitle: String
     let episodeNumber: String
     let team: String
+    let translation: Translation
 }
 
 /// The episode on screen goes through here: the player asks this object

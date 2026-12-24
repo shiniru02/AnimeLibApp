@@ -141,7 +141,7 @@ extension PlayerModel {
         guard !url.isFileURL, !forceDirect, !player.isExternalPlaybackActive, offlineItem == nil,
               let t = current, !t.isKodik, let q = quality, SmartCache.shared.streamAllowed else { return nil }
         return StreamMeta(episodeId: episode.id, translationId: t.id, quality: q, slug: anime.slug,
-                          animeTitle: anime.title, episodeNumber: episode.number, team: t.team)
+                          animeTitle: anime.title, episodeNumber: episode.number, team: t.team, translation: t)
     }
 
     /// A lost or slow connection, as opposed to a server refusing the file.
@@ -304,7 +304,7 @@ extension PlayerModel {
                     let waiting = self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
                     return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(12, left - 1))
                 }
-                SmartCache.shared.plan(anime: self.anime, episodes: self.episodes, current: self.episode)
+                SmartCache.shared.plan(anime: self.anime, animeId: self.animeId, episodes: self.episodes, current: self.episode)
             }
             if self.autoplay, let nextEp = self.next {
                 // The next episode's marks first: they say where it starts,

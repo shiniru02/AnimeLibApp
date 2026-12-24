@@ -35,6 +35,9 @@ final class SmartCache {
         var playedAt: Date?
         /// Seen to its watched mark: goes once it is off the screen.
         var watchedAt: Date?
+        /// The dub as the site gave it, to play without internet (nil: kept
+        /// before 2.57.8).
+        var translation: Translation?
     }
 
     enum Key {
@@ -52,6 +55,8 @@ final class SmartCache {
     static var limitBytes: Int64 { max(Int64(limitGB * 1_000_000_000) - Int64(EpisodeThumbnails.limit), 0) }
 
     private(set) var entries: [Int: Entry] = [:]
+    /// The titles' covers and episode lists, to open them without internet.
+    private(set) var titles: [String: DownloadTitle] = [:]
     /// The episode being downloaded now and its share done.
     private(set) var active: (id: Int, fraction: Double)?
     /// Why nothing is downloaded now, for the settings page.
@@ -109,12 +114,13 @@ final class SmartCache {
         active = (146_857, 0.42)
         // Episode 1 has a real file, half a minute long; offline, it is
         // also the one to go on with in «Продолжить просмотр».
-        guard API.offline, let video = Bundle.main.url(forResource: "api_saved", withExtension: "mp4"),
-              let list = Bundle.main.url(forResource: "api_episodes_26289--black-clover-2nd-season-anime", withExtension: "json")
-                .flatMap({ try? Data(contentsOf: $0) }).flatMap({ try? JSON.parse($0).data }) else { return }
+        guard let video = Bundle.main.url(forResource: "api_saved", withExtension: "mp4") else { return }
         let to = Self.folder().appendingPathComponent("test-143259.mp4")
         try? FileManager.default.removeItem(at: to)
         try? FileManager.default.copyItem(at: video, to: to)
+        guard API.offline,
+              let list = Bundle.main.url(forResource: "api_episodes_26289--black-clover-2nd-season-anime", withExtension: "json")
+                .flatMap({ try? Data(contentsOf: $0) }).flatMap({ try? JSON.parse($0).data }) else { return }
         let episodes = list.array.enumerated().compactMap { Episode($0.element, index: $0.offset) }
         guard let first = episodes.first(where: { $0.id == 143_259 }) else { return }
         let anime = Anime(slug: "26289--black-clover-2nd-season-anime", title: "Чёрный клевер 2", cover: nil)
@@ -160,6 +166,68 @@ final class SmartCache {
 
     var sortedEntries: [Entry] {
         entries.values.sorted { ($0.slug, $0.added) < ($1.slug, $1.added) }
+    }
+
+    // MARK: Without internet
+
+    /// The whole episode is here: the dub and quality it plays in.
+    func onPhone(_ id: Int) -> (translation: Translation, quality: Int, animeId: Int?)? {
+        guard let e = entries[id], let t = e.translation ?? Self.dub(of: e),
+              file(episode: id, translation: e.translationId, quality: e.quality) != nil else { return nil }
+        return (t, e.quality, titles[e.slug]?.animeId)
+    }
+
+    /// The same, for the frames.
+    func wholeFile(_ id: Int) -> URL? {
+        entries[id].flatMap { file(episode: id, translation: $0.translationId, quality: $0.quality) }
+    }
+
+    /// A dub kept before 2.57.8, from what the cache knew of it.
+    static func dub(of e: Entry) -> Translation? {
+        let json: [String: Any] = ["id": e.translationId, "player": "Animelib", "team": ["name": e.team],
+                                   "video": ["quality": [["href": "/", "quality": e.quality]]]]
+        return (try? JSONSerialization.data(withJSONObject: json)).flatMap { try? JSON.parse($0) }.flatMap(Translation.init)
+    }
+
+    /// The title with its cover, for the rows and the player.
+    func anime(_ e: Entry) -> Anime {
+        titles[e.slug]?.anime ?? DownloadManager.shared.titles[e.slug]?.anime
+            ?? Store.shared.lastEntry(e.slug)?.anime ?? Anime(slug: e.slug, title: e.animeTitle, cover: nil)
+    }
+
+    /// The title's episodes as they were last known: from the cache or
+    /// «Скачанное», or just the ones that are here.
+    func knownEpisodes(_ slug: String) -> [Episode] {
+        for t in [titles[slug], DownloadManager.shared.titles[slug]] {
+            if let list = t?.episodes, !list.isEmpty { return list }
+        }
+        return Self.episodes(of: entries.values.filter { $0.slug == slug && $0.complete })
+    }
+
+    static func episodes(of entries: [Entry]) -> [Episode] {
+        entries.compactMap { e -> Episode? in
+            let json: [String: Any] = ["id": e.id, "number": e.episodeNumber,
+                                       "item_number": Int(Double(e.episodeNumber) ?? 0)]
+            return (try? JSONSerialization.data(withJSONObject: json)).flatMap { try? JSON.parse($0) }
+                .flatMap { Episode($0, index: 0) }
+        }
+        .sorted { $0.itemNumber < $1.itemNumber }
+    }
+
+    /// The title's episodes from the site; without internet, as last known.
+    func episodeList(_ slug: String) async -> [Episode] {
+        if SiteSync.shared.online, let list = try? await API.shared.episodes(slug), !list.isEmpty { return list }
+        return knownEpisodes(slug)
+    }
+
+    private func remember(_ anime: Anime, animeId: Int?, episodes: [Episode]) {
+        let old = titles[anime.slug]
+        // Opened from the cache itself, the title may come without its cover.
+        let kept = anime.cover == nil ? old?.anime ?? anime : anime
+        let id = animeId ?? old?.animeId
+        guard old?.anime != kept || old?.animeId != id || old?.episodes != episodes else { return }
+        titles[anime.slug] = DownloadTitle(anime: kept, animeId: id, episodes: episodes)
+        saveTitles()
     }
 
     // MARK: Player hooks
@@ -220,8 +288,9 @@ final class SmartCache {
     /// (and only them: what was queued for another title is dropped).
     /// `playing`: the episode on screen when the window is moved on from
     /// its watched mark (`current` is then the one after it).
-    func plan(anime: Anime, episodes: [Episode], current: Episode, playing: Int? = nil) {
+    func plan(anime: Anime, animeId: Int? = nil, episodes: [Episode], current: Episode, playing: Int? = nil) {
         guard Self.enabled, let i = episodes.firstIndex(of: current) else { return }
+        remember(anime, animeId: animeId, episodes: episodes)
         if playing == nil {
             currentWatched = false
             // Not finished in time: the player streams it now, the part goes.
@@ -397,7 +466,8 @@ final class SmartCache {
         entries[m.episodeId] = Entry(
             id: m.episodeId, translationId: m.translationId, quality: m.quality, slug: m.slug,
             animeTitle: m.animeTitle, episodeNumber: m.episodeNumber, team: m.team, file: name,
-            size: size, received: size, complete: true, added: Date(), lastUsed: Date(), playedAt: Date())
+            size: size, received: size, complete: true, added: Date(), lastUsed: Date(), playedAt: Date(),
+            translation: m.translation)
         keep.insert(m.episodeId)
         save()
         evict(toFit: 0)
@@ -436,6 +506,7 @@ final class SmartCache {
         // What is on disk counts, whatever the index says.
         let have = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
         entry.received = have
+        entry.translation = t
         entries[ep.id] = entry
         // In the index at once: an unfinished file survives a restart.
         save()
@@ -527,7 +598,12 @@ final class SmartCache {
             let stale = now.timeIntervalSince(e.lastUsed) > 7 * 86_400
             if e.watchedAt != nil || watchedLongAgo || stale { remove(e.id) }
         }
-        let known = Set(entries.values.map(\.file))
+        let slugs = Set(entries.values.map(\.slug))
+        if titles.keys.contains(where: { !slugs.contains($0) }) {
+            titles = titles.filter { slugs.contains($0.key) }
+            saveTitles()
+        }
+        let known = Set(entries.values.map(\.file) + [Self.titlesFile])
         let dir = Self.folder()
         for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !known.contains(name) {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
@@ -539,7 +615,15 @@ final class SmartCache {
 
     private static let indexKey = "smartPlaybackIndex"
 
+    private static let titlesFile = "titles.json"
+
+    private func saveTitles() {
+        try? JSONEncoder().encode(titles).write(to: Self.folder().appendingPathComponent(Self.titlesFile), options: .atomic)
+    }
+
     private func load() {
+        if let d = try? Data(contentsOf: Self.folder().appendingPathComponent(Self.titlesFile)),
+           let kept = try? JSONDecoder().decode([String: DownloadTitle].self, from: d) { titles = kept }
         guard let d = UserDefaults.standard.data(forKey: Self.indexKey),
               let list = try? JSONDecoder().decode([Entry].self, from: d) else { return }
         entries = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

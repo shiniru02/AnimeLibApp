@@ -318,8 +318,8 @@ struct ContinueWatchingRow: View {
     private func findNext() async {
         for e in entries { SiteSync.shared.learnEnding(slug: e.slug, episodeId: e.episodeId) }
         for e in entries where Self.finished(e) {
-            guard let episodes = try? await SitePriority.background({ try await API.shared.episodes(e.slug) }),
-                  let i = episodes.firstIndex(where: { $0.id == e.episodeId }) else { continue }
+            let episodes = await SitePriority.background { await SmartCache.shared.episodeList(e.slug) }
+            guard let i = episodes.firstIndex(where: { $0.id == e.episodeId }) else { continue }
             // The next one not marked yet: the mark may come from another device.
             let following = episodes[(i + 1)...].first { Store.shared.progress[$0.id]?.watched != true }
             if next[e.episodeId] != .some(following) { withAnimation { next[e.episodeId] = .some(following) } }
@@ -383,7 +383,9 @@ struct ContinueWatchingRow: View {
             defer { opening = nil }
             async let site: Void = SiteSync.shared.refreshIfStale(e.slug)
             async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
-            guard let episodes = try? await API.shared.episodes(e.slug), !episodes.isEmpty else { return }
+            // Without internet: the list kept with what is on the phone.
+            let episodes = await SmartCache.shared.episodeList(e.slug)
+            guard !episodes.isEmpty else { return }
             await site
             await shared
             // A card that turned into the next episode starts that one.

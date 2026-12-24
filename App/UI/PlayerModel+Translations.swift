@@ -121,7 +121,7 @@ extension PlayerModel {
             offlineItem = nil
             SmartCache.shared.markPlayed(episode.id)
             log("Серия \(episode.number) уже на телефоне (умное воспроизведение), играю из кэша")
-            candidates = [cached] + (await API.shared.videoURLs(t, q))
+            candidates = [cached] + (SiteSync.shared.online ? await API.shared.videoURLs(t, q) : [])
             guard token == loadToken, current == t else { return }
         } else {
             offlineItem = nil

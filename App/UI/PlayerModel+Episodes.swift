@@ -55,9 +55,13 @@ extension PlayerModel {
 
         // Downloaded: it plays from the phone, with or without internet.
         if let local = DownloadManager.shared.local(ep.id) {
-            await playDownloaded(local, episode: ep, resume: resume, site: site, token: token)
+            log("Серия \(ep.number) скачана (\(local.translation.team), \(local.quality)p), играю без сети")
+            await playFromPhone(local.translation, quality: nil, animeId: local.animeId,
+                                episode: ep, resume: resume, site: site, token: token)
             return
         }
+        // In the cache, without internet: the dub it was kept in.
+        if !SiteSync.shared.online, await playCached(ep, resume: resume, site: site, token: token) { return }
 
         do {
             trace("серия \(ep.number): запрашиваю варианты")
@@ -85,6 +89,8 @@ extension PlayerModel {
         } catch {
             guard token == loadToken else { return }
             log("Серия \(ep.number) не открылась: \(error.localizedDescription)")
+            // The site can't be reached, but the episode is in the cache.
+            if !Self.isCancelled(error), await playCached(ep, resume: resume, site: nil, token: token) { return }
             // Cut off by iOS or without internet: opened again on return.
             cutOff = Self.isCancelled(error) || Self.isOffline(error)
             if Self.isCancelled(error), Self.isAway { return }
@@ -118,20 +124,29 @@ extension PlayerModel {
                 .internationalRoamingOff, .cannotFindHost, .cannotConnectToHost].contains(e.code)
     }
 
-    /// A downloaded episode: the dub it was saved in plays from the file at
-    /// once; the other dubs join the list when the site answers.
-    private func playDownloaded(_ local: DownloadItem, episode ep: Episode, resume: Bool,
-                                site: Task<Void, Never>?, token: UUID) async {
-        trace("серия \(ep.number): скачана, играю с телефона")
+    /// An episode of «Умное воспроизведение» the site isn't asked about;
+    /// false: it is not here in full.
+    private func playCached(_ ep: Episode, resume: Bool, site: Task<Void, Never>?, token: UUID) async -> Bool {
+        guard let c = SmartCache.shared.onPhone(ep.id) else { return false }
+        log("Серия \(ep.number) в кэше (\(c.translation.team), \(c.quality)p), играю без сети")
+        await playFromPhone(c.translation, quality: c.quality, animeId: c.animeId,
+                            episode: ep, resume: resume, site: site, token: token)
+        return true
+    }
+
+    /// An episode on the phone: the dub it was saved in plays from the file
+    /// at once; the other dubs join the list when the site answers.
+    private func playFromPhone(_ dub: Translation, quality: Int?, animeId known: Int?, episode ep: Episode,
+                               resume: Bool, site: Task<Void, Never>?, token: UUID) async {
+        trace("серия \(ep.number): на телефоне, играю с него")
         if let site { _ = await withTimeout(1, { await site.value }) }
         guard token == loadToken else { return }
-        animeId = local.animeId ?? (anime.id > 0 ? anime.id : nil)
-        translations = [local.translation]
-        log("Серия \(ep.number) скачана (\(local.translation.team), \(local.quality)p), играю без сети")
-        await play(local.translation, at: resumeSpot(ep, resume: resume))
+        animeId = known ?? (anime.id > 0 ? anime.id : nil)
+        translations = [dub]
+        await play(dub, at: resumeSpot(ep, resume: resume), quality: quality)
         guard let r = try? await API.shared.episode(ep.id), token == loadToken else { return }
         var list = r.translations
-        if !list.contains(where: { $0.id == local.translation.id }) { list.append(local.translation) }
+        if !list.contains(where: { $0.id == dub.id }) { list.append(dub) }
         translations = TranslationPicker.sorted(list, slug: anime.slug)
         if let same = translations.first(where: { $0.id == current?.id }) { current = same }
         if animeId == nil { animeId = r.animeId }
