@@ -9,7 +9,7 @@ enum SkipInfo {
         if m.mode != .native { return "В плеере Kodik свои" }
         let failed: Bool = if case .failed = m.skipStatus { true } else { false }
         if m.skips.isEmpty { return failed ? "Поиск не удался" : "Не найдены" }
-        if m.skipStatus == .site { return "С сайта" }
+        if m.skipStatus == .site { return "С AnimeLib" }
         return failed ? "Найдены, звук не прочитался" : "Найдены"
     }
 
@@ -32,12 +32,15 @@ enum SkipInfo {
 
     static func source(_ s: SkipSegment) -> String { s.source ?? (s.isHint ? "базы" : "звук") }
 
-    /// The same in a word or two, for the list.
+    /// The same by name, for the card and its list: AnimeLib, Kodik, the base the mark is
+    /// from, or the app's own search by the sound. A base's mark checked by
+    /// the sound is still that base's.
     static func shortSource(_ s: SkipSegment) -> String {
         let src = source(s)
-        if src == "звук" { return "по звуку" }
-        if src == "сайт" || src.hasPrefix("сайт · ") { return "сайт" }
-        return src.hasPrefix("Kodik") ? "Kodik" : "база"
+        if src == "звук" { return "Алгоритм" }
+        if src == "сайт" || src.hasPrefix("сайт · ") { return "AnimeLib" }
+        if src.hasPrefix("Kodik") { return "Kodik" }
+        return ["Anime-Skip", "AniSkip", "AniLibria"].first { src.contains($0) } ?? "База"
     }
 
     /// Whose dub the mark came from, and its source without the dub's name:
@@ -57,7 +60,7 @@ enum SkipInfo {
     }
 
     static func line(_ s: SkipSegment) -> String {
-        "\(name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to)) · \(source(s))"
+        "\(name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to)) · \(shortSource(s))"
     }
 }
 

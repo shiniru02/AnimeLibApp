@@ -474,7 +474,7 @@ final class AnimeLibUITests: XCTestCase {
             }
             let sources = app.staticTexts.matching(identifier: "skips.source").allElementsBoundByIndex.map(\.label)
             XCTAssertEqual(sources.count, app.buttons.matching(identifier: "skips.wrong").count, "every row has its source")
-            XCTAssertTrue(sources.allSatisfy { ["база", "Kodik", "сайт", "по звуку"].contains($0) }, "\(sources)")
+            XCTAssertTrue(sources.allSatisfy { ["AnimeLib", "Kodik", "AniSkip", "Anime-Skip", "AniLibria", "Алгоритм"].contains($0) }, "\(sources)")
         }
         attachScreenshot("skips-list")
     }

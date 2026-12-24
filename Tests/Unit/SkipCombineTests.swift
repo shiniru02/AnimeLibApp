@@ -121,6 +121,22 @@ final class SkipPickTests: XCTestCase {
         XCTAssertEqual(PlayerModel.soundFirst([], bases).count, 3, "nothing heard: the bases stay")
     }
 
+    /// The list of skips names where each mark is from.
+    @MainActor
+    func testListNamesTheSource() {
+        func n(_ src: String) -> String { SkipInfo.shortSource(SkipSegment(kind: .opening, from: 0, to: 90).from(src)) }
+        XCTAssertEqual(n("сайт"), "AnimeLib")
+        XCTAssertEqual(n("сайт · AniDub"), "AnimeLib")
+        XCTAssertEqual(n("Kodik · Shachiburi"), "Kodik")
+        XCTAssertEqual(n("AniSkip"), "AniSkip")
+        XCTAssertEqual(n("звук · Anime-Skip"), "Anime-Skip")
+        XCTAssertEqual(n("звук и AniSkip"), "AniSkip")
+        XCTAssertEqual(n("AniLibria"), "AniLibria")
+        XCTAssertEqual(n("звук"), "Алгоритм")
+        XCTAssertEqual(SkipInfo.line(SkipSegment(kind: .opening, from: 0, to: 90).from("сайт")).components(separatedBy: " · ").last,
+                       "AnimeLib", "the card under the video says the same")
+    }
+
     @MainActor
     func testMarkSaysWhoseDub() throws {
         let dub = try XCTUnwrap(Translation(JSON.parse(Data(
