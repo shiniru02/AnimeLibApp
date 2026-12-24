@@ -7,6 +7,9 @@ struct AnimeGrid: View {
     let namespace: Namespace.ID
     let load: PageLoader
     var reloadKey: String = ""
+    /// How many titles the list has, if known: a new number brings the titles
+    /// again, in place.
+    var count: Int?
 
     @State private var items: [Anime] = []
     @State private var page = 1
@@ -45,6 +48,7 @@ struct AnimeGrid: View {
             // the list stayed blank.
             await Task { await reload() }.value
         }
+        .onChange(of: count) { _, _ in Task { await renew() } }
         .animation(.default, value: items.count)
     }
 
@@ -104,6 +108,26 @@ struct AnimeGrid: View {
         error = nil
         items = []
         await loadMore()
+    }
+
+    /// The pages shown, read again under the titles on screen: no spinner,
+    /// and the page stays where it was scrolled to.
+    private func renew() async {
+        guard !loading else { return }
+        guard !items.isEmpty else { return await reload() }
+        loading = true
+        defer { loading = false }
+        var fresh: [Anime] = []
+        var more = false
+        for p in 1..<max(page, 2) {
+            guard let r = try? await load(p) else { return }
+            let known = Set(fresh.map(\.slug))
+            fresh += r.items.filter { !known.contains($0.slug) }
+            more = r.hasNext && !r.items.isEmpty
+            if !more { break }
+        }
+        items = fresh
+        hasNext = more
     }
 
     private func loadMore() async {

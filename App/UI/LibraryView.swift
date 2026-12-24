@@ -2,12 +2,16 @@ import SwiftUI
 
 /// The account's lists on AnimeLib ("Смотрю", "В планах", …) with folder chips on top.
 struct LibraryView: View {
+    /// Its tab is the one on screen: the tabs stay alive under each other.
+    let onScreen: Bool
     @Namespace private var ns
     @State private var folders: [BookmarkFolder] = []
     @AppStorage("libraryFolder") private var savedFolder = -1
     @State private var selected: Int?
     @State private var error: String?
     @State private var editing = false
+    /// The last count asked for: an earlier answer coming late is dropped.
+    @State private var asked = 0
 
     private var auth: Auth { Auth.shared }
 
@@ -26,7 +30,7 @@ struct LibraryView: View {
                             folderBar
                             AnimeGrid(namespace: ns, load: { page in
                                 try await API.shared.bookmarks(userId: userId, folder: selected, page: page)
-                            }, reloadKey: "\(userId)-\(selected)")
+                            }, reloadKey: "\(userId)-\(selected)", count: folders.first { $0.id == selected }?.count)
                             .id(selected)
                             .transition(.opacity)
                             .overlay(alignment: .top) {
@@ -54,6 +58,10 @@ struct LibraryView: View {
             .animation(.default, value: selected)
         }
         .task(id: auth.userId) { await loadFolders() }
+        // The counts stayed as they were at sign-in, «0» with titles in the
+        // list: asked again as the tab opens and as a title changes its list.
+        .onChange(of: onScreen) { _, on in if on { Task { await loadFolders() } } }
+        .onChange(of: SiteSync.shared.listChanges) { _, _ in if onScreen { Task { await loadFolders() } } }
         .sheet(isPresented: $editing, onDismiss: { Task { await loadFolders() } }) {
             ListsEditor().solidSheet()
         }
@@ -93,6 +101,8 @@ struct LibraryView: View {
 
     private func loadFolders() async {
         guard auth.isLoggedIn else { return }
+        asked += 1
+        let turn = asked
         await auth.ensureUser()
         guard let userId = auth.userId else {
             error = "Профиль не загрузился. Выйдите и войдите снова."
@@ -100,6 +110,7 @@ struct LibraryView: View {
         }
         do {
             let fetched = try await API.shared.folders(userId: userId).filter { $0.id != BookmarkFolder.allId }
+            guard turn == asked else { return }
             ListFolders.cached = ListFolders.sorted(fetched)
             // «Все» moves and hides like any list.
             let hidden = ListFolders.hidden

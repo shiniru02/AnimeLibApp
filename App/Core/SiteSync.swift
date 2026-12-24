@@ -105,6 +105,15 @@ final class SiteSync {
     static let watchingFolder = 21
 
     private(set) var bookmarks: [String: SiteBookmark] = [:]
+    /// Goes up each time a title has come into a list, moved or left one: the
+    /// library counts again.
+    private(set) var listChanges = 0
+    /// Titles in no list as far as the app knows, on their way into one.
+    @ObservationIgnored private var joining: Set<String> = []
+
+    private func joined(_ slug: String) {
+        if joining.remove(slug) != nil { listChanges += 1 }
+    }
     /// Lengths and ending starts of episodes the site's spot is on, looked up
     /// when the phone has not played them: without them a spot at 23:43 of a
     /// watched episode reads as "stopped at 23:43".
@@ -218,6 +227,7 @@ final class SiteSync {
                                       body: ["media_type": "anime"])
         bookmarks[anime.slug] = nil
         fetchedAt[anime.slug] = nil
+        listChanges += 1
         log("Сайт: «\(anime.title)» убран из списков")
     }
 
@@ -235,6 +245,7 @@ final class SiteSync {
         ])
         bookmarks[slug] = SiteBookmark(episodeId: b?.episodeId, position: b?.position ?? 0, status: status, updated: Date(),
                                        team: b?.team, kodik: b?.kodik)
+        listChanges += 1
         log("Сайт: «\(anime.title)» перенесён в список \(status)")
     }
 
@@ -433,6 +444,7 @@ final class SiteSync {
             if !force, last.episode == target.id, Date().timeIntervalSince(last.at) < 30 { return }
         }
         lastPush[slug] = (target.id, seconds, Date())
+        if bookmarks[slug] == nil { joining.insert(slug) }
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
         bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),
                                        team: translation?.teamId, kodik: translation?.isKodik)
@@ -459,6 +471,7 @@ final class SiteSync {
             await before?.value
             do {
                 try await save(p)
+                joined(p.slug)
                 // What was still waiting for this title is older.
                 if queue.contains(where: { $0.kind == .progress && $0.slug == p.slug && $0.at < p.at }) {
                     queue.removeAll { $0.kind == .progress && $0.slug == p.slug && $0.at < p.at }
@@ -500,6 +513,7 @@ final class SiteSync {
         let seconds: Double = max(watched ? (next == nil ? endSpot : 0) : position, Self.leastSpot)
         let slug = anime.slug
         lastPush[slug] = (target.id, seconds, Date())
+        if bookmarks[slug] == nil { joining.insert(slug) }
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
         bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),
                                        team: translation?.teamId, kodik: translation?.isKodik)
@@ -606,6 +620,7 @@ final class SiteSync {
                                                               status: p.status, translation: p.translation)
                         bookmarks[p.slug] = SiteBookmark(episodeId: ep.id, position: p.seconds, status: p.status,
                                                          updated: Date())
+                        joined(p.slug)
                     } catch let e as APIError where e.status >= 400 && e.status < 500 && e.status != 429 {
                         log("Сайт отказал в сохранении (\(e.localizedDescription)), убираю из очереди")
                     } catch {

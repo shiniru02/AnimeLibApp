@@ -139,7 +139,7 @@ struct RootView: View {
     private var pages: some View {
         ZStack {
             if visited.contains(.feed) { page(.feed) { FeedView() } }
-            if visited.contains(.library) { page(.library) { LibraryView() } }
+            if visited.contains(.library) { page(.library) { LibraryView(onScreen: tab == .library) } }
             if visited.contains(.downloads) { page(.downloads) { DownloadsView() } }
             if visited.contains(.settings) { page(.settings) { SettingsView() } }
             if visited.contains(.catalog) { page(.catalog) { BrowseView() } }
