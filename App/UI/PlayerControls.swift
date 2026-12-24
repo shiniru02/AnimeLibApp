@@ -523,16 +523,21 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
             host.preferredTransition = .zoom { [weak d] _ in d }
         }
 
-        /// The list is back in the button: its drop melts away.
+        /// The list goes back into the button itself: its drop's glass is
+        /// gone before it gets there. Left till the end of the system's
+        /// animation, it lay on «1×» as an empty circle for a second.
+        func flowsBack() { drop?.effect = nil }
+
         func flowedBack() {
-            guard let d = drop else { return }
+            drop?.removeFromSuperview()
             drop = nil
-            UIView.animate(withDuration: 0.2) { d.effect = nil } completion: { _ in d.removeFromSuperview() }
         }
 
         // A popover on the iPhone too, not a sheet.
         func adaptivePresentationStyle(for controller: UIPresentationController,
                                        traitCollection: UITraitCollection) -> UIModalPresentationStyle { .none }
+
+        func presentationControllerWillDismiss(_ controller: UIPresentationController) { flowsBack() }
 
         func presentationControllerDidDismiss(_ controller: UIPresentationController) {
             host = nil
@@ -572,6 +577,7 @@ struct PlainPopover<Content: View>: UIViewRepresentable {
             owner.present(host, animated: true)
         } else if !isPresented, let host = c.host {
             c.host = nil
+            c.flowsBack()
             host.dismiss(animated: true) { c.flowedBack() }
         }
     }
