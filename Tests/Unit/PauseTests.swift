@@ -62,6 +62,61 @@ final class PauseTests: XCTestCase {
         await stays("the end of the jump must not start the video")
     }
 
+    /// Quick presses of «10 s» add up evenly: the end of one seek between
+    /// two presses must not bring the time back (2.57.11).
+    func testQuickJumpsAddUp() async {
+        for (press, gap) in [(6, 130), (5, 60), (4, 180)] {
+            m.seek(0)
+            await wait("back at the start") { !self.m.seeking }
+            var shown: [Double] = []
+            let start = m.position
+            for n in 1...press {
+                m.jump(10 * (n == press ? -1 : 1))
+                let want = start + 10 * Double(n == press ? n - 2 : n)
+                for _ in 0..<(gap / 10) {
+                    shown.append(m.position)
+                    XCTAssertEqual(m.position, want, accuracy: 0.05, "press \(n), every \(gap) ms: \(shown.map { Int($0) })")
+                    try? await Task.sleep(nanoseconds: 10_000_000)
+                }
+            }
+            await wait("the last one ended") { !self.m.seeking }
+            XCTAssertEqual(m.position, start + 10 * Double(press - 2), accuracy: 0.05, "the time shown stays")
+            XCTAssertEqual(m.currentTime, m.position, accuracy: 1.6, "and the video is there")
+        }
+    }
+
+    /// A press while the seek of the one before is still on its way: that
+    /// seek's end used to put the old time back.
+    func testPressDuringTheLastSeekCounts() async {
+        for n in 1...4 {
+            m.jump(10)
+            for _ in 0..<8 {
+                XCTAssertEqual(m.position, Double(n * 10), accuracy: 0.05, "press \(n)")
+                try? await Task.sleep(nanoseconds: 5_000_000)
+            }
+            while m.jumpTask != nil { await Task.yield() }
+        }
+        await wait("the last one ended") { !self.m.seeking }
+        XCTAssertEqual(m.position, 40, accuracy: 0.05)
+    }
+
+    /// The same while the video plays: the time only goes on.
+    func testQuickJumpsWhilePlayingNeverGoBack() async {
+        m.togglePlay()
+        await wait("it plays") { self.m.currentTime > 0.3 }
+        var shown = [m.position]
+        for _ in 1...4 {
+            m.jump(10)
+            for _ in 0..<14 {
+                try? await Task.sleep(nanoseconds: 10_000_000)
+                shown.append(m.position)
+            }
+        }
+        await wait("the last one ended") { !self.m.seeking }
+        for (a, b) in zip(shown, shown.dropFirst()) { XCTAssertGreaterThanOrEqual(b, a - 0.01, "\(shown)") }
+        XCTAssertGreaterThanOrEqual(m.position, 40, "four presses are 40 s")
+    }
+
     func testSeekWhilePlayingPlaysOn() async {
         m.togglePlay()
         m.seek(30)

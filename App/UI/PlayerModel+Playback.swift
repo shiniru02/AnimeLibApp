@@ -179,18 +179,23 @@ extension PlayerModel {
     /// UI and coalesces them into a single fast keyframe seek.
     func jump(_ by: Double) {
         let d = duration
-        let base = seekTarget ?? (seeking ? position : currentTime)
+        // From the time shown: the picture may stand a little before it.
+        let base = seekTarget ?? (seeking || heldAim != nil ? position : currentTime)
         let to = max(0, d > 0 ? min(d - 0.5, base + by) : base + by)
         seekTarget = to
         position = to
         seeking = true
+        // A seek still on its way is an old one now: its end must not bring
+        // the time back, nor make the next press count from there.
+        seekGeneration += 1
         jumpTask?.cancel()
         let token = loadToken
         jumpTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 100_000_000)
             guard let self, !Task.isCancelled, self.loadToken == token else { return }
             self.jumpTask = nil
-            self.performSeek(to: to, toleranceBefore: 1.5, toleranceAfter: 1.5)
+            // Never past the time shown, or it would leap on once there.
+            self.performSeek(to: to, toleranceBefore: 1.5, toleranceAfter: 0)
         }
     }
 
