@@ -109,7 +109,7 @@ final class API {
         #if DEBUG
         if Self.offline { throw URLError(.notConnectedToInternet) }
         if Self.fixtures {
-            let (data, status, _) = Self.fixture(url, method: method)
+            let (data, status, _) = Self.fixture(url, method: method, body: body)
             return SiteQueue.Answer(data: data, status: status, retryAfter: status == 429 ? 1 : nil)
         }
         #endif
@@ -141,7 +141,7 @@ final class API {
     #if DEBUG
     /// UI tests: answers saved in App/Fixtures instead of the site; nothing is
     /// sent, so no list or mark on the site changes. Missing: 404.
-    private static func fixture(_ url: URL, method: String) -> (Data, Int, HTTPURLResponse?) {
+    private static func fixture(_ url: URL, method: String, body: Data?) -> (Data, Int, HTTPURLResponse?) {
         var name = "api" + url.path.replacingOccurrences(of: "/api", with: "", options: .anchored)
             .replacingOccurrences(of: "/", with: "_")
         if let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
@@ -150,6 +150,7 @@ final class API {
         if ProcessInfo.processInfo.arguments.contains("-UITestRefuseEpisodes"), url.path == "/api/episodes" {
             return (Data("{}".utf8), 429, nil)
         }
+        if let lists = FixtureLists.answer(url, method: method, body: body) { return (lists.0, lists.1, nil) }
         guard method == "GET", let file = Bundle.main.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: file) else {
             log("Фикстура: нет \(method) \(name)")
@@ -467,3 +468,52 @@ private actor ServerList {
         return list
     }
 }
+
+#if DEBUG
+/// UI tests, «-UITestLists»: an account whose lists live in memory. As on the
+/// site, a request that names no list is refused.
+private enum FixtureLists {
+    static let on = ProcessInfo.processInfo.arguments.contains("-UITestLists")
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var listed: [(slug: String, status: Int)] = []
+    nonisolated(unsafe) private static var seeded = false
+
+    private static func file(_ name: String) -> [String: Any]? {
+        Bundle.main.url(forResource: name, withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    }
+
+    static func answer(_ url: URL, method: String, body: Data?) -> (Data, Int)? {
+        guard on, url.path.hasPrefix("/api/bookmarks") else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        let titles = file("api_anime")?["data"] as? [[String: Any]] ?? []
+        if !seeded {
+            seeded = true
+            if let slug = titles.last?["slug_url"] as? String { listed = [(slug, 22)] }
+        }
+        func json(_ o: Any, _ status: Int = 200) -> (Data, Int) {
+            ((try? JSONSerialization.data(withJSONObject: o)) ?? Data(), status)
+        }
+        if method == "POST" {
+            guard let o = body.flatMap({ try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }),
+                  let slug = o["media_slug"] as? String,
+                  let status = (o["bookmark"] as? [String: Any])?["status"] as? Int else { return json([String: Any](), 422) }
+            listed.removeAll { $0.slug == slug }
+            listed.insert((slug, status), at: 0)
+            return json(["data": [String: Any]()], 201)
+        }
+        if url.path.hasPrefix("/api/bookmarks/folder/") {
+            return json(["data": [(21, "Смотрю"), (22, "Запланировано")].map { id, name in
+                ["id": id, "name": name, "site_ids": [5], "count": listed.filter { $0.status == id }.count] as [String: Any]
+            }])
+        }
+        let status = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first { $0.name == "status" }?.value.flatMap { Int($0) }
+        guard let status else { return json(["message": "client error"], 422) }
+        let media = listed.filter { status == 0 || $0.status == status }.compactMap { one in
+            titles.first { $0["slug_url"] as? String == one.slug } ?? file("api_anime_\(one.slug)")?["data"] as? [String: Any]
+        }
+        return json(["data": media.map { ["media": $0] }, "links": [String: Any]()])
+    }
+}
+#endif

@@ -52,6 +52,58 @@ final class AnimeLibUITests: XCTestCase {
         checkButtonsAfterCancel("zoom dismiss")
     }
 
+    /// An account of the tests' own: one title in «Запланировано», none in «Смотрю».
+    private func launchWithLists(open folder: String) {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestLists", "-libraryFolder", folder, "-listHidden", "()", "-listOrder", "()"]
+        app.launch()
+    }
+
+    private func list(_ name: String, _ count: Int) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", "\(name), \(count)")).firstMatch
+    }
+
+    /// «Все» in the library: the site refused it, asked without a list.
+    func testAllListsOpenAtOnce() throws {
+        launchWithLists(open: "22")
+        app.buttons["tab.library"].tap()
+        XCTAssertTrue(waitHittable(list("Все", 1), timeout: 10), "the lists came")
+        list("Все", 1).tap()
+        XCTAssertTrue(wait({ self.app.staticTexts["Не загрузилось"].exists || self.libraryTitles == 1 }))
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot("library-all")
+        XCTAssertFalse(app.staticTexts["Не загрузилось"].exists, "«Все» is not refused")
+        XCTAssertEqual(libraryTitles, 1, "the titles of every list are there")
+    }
+
+    /// A title put in a list from its page: the library, opened earlier,
+    /// counts it and shows it.
+    func testLibraryCountsATitlePutInAList() throws {
+        launchWithLists(open: "21")
+        app.buttons["tab.library"].tap()
+        XCTAssertTrue(waitHittable(list("Смотрю", 0), timeout: 10), "nothing in «Смотрю» yet")
+        app.buttons["tab.feed"].tap()
+        try openTitle(named: "Чёрный клевер 2")
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS 'В список'")).firstMatch
+        XCTAssertTrue(waitHittable(button), "the title is in no list")
+        button.tap()
+        let watching = app.buttons["Смотрю"]
+        XCTAssertTrue(waitHittable(watching), "the menu of lists is open")
+        watching.tap()
+        XCTAssertTrue(waitGone(button), "the title is in «Смотрю»")
+        app.buttons["tab.library"].tap()
+        let counted = wait({ self.list("Смотрю", 1).exists && self.list("Все", 2).exists })
+        Thread.sleep(forTimeInterval: 1)
+        attachScreenshot("library-counts")
+        XCTAssertTrue(counted, "«Смотрю 1» and «Все 2»")
+        XCTAssertEqual(libraryTitles, 1, "the title is in the list on screen")
+    }
+
+    /// Covers in the library on screen (the other tabs lie under it).
+    private var libraryTitles: Int {
+        app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.filter(\.isHittable).count
+    }
+
     /// The row of the next episode goes once that episode is out.
     func testUpcomingRowOnlyWhileItIsToCome() throws {
         for (next, shown) in [("13:24", true), ("12:-4", false), ("13:-1", false)] {

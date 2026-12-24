@@ -41,6 +41,13 @@ final class Auth {
         token = Keychain.load()
         userId = UserDefaults.standard.object(forKey: "userId") as? Int
         username = UserDefaults.standard.string(forKey: "username")
+        #if DEBUG
+        // UI tests: an account that is only here, nothing kept of it.
+        if API.fixtures, ProcessInfo.processInfo.arguments.contains("-UITestLists") {
+            token = (try? JSON.parse(Data(#"{"access_token": "test"}"#.utf8))).flatMap(Token.init)
+            userId = 1
+        }
+        #endif
     }
 
     func accessToken() async -> String? {

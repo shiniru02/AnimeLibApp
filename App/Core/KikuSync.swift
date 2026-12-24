@@ -87,7 +87,13 @@ final class KikuSync {
     private(set) var mappings: [String: KikuTitleMapping] = [:]
     private(set) var isAuthorizing = false
 
-    var isConnected: Bool { credentials != nil }
+    var isConnected: Bool {
+        #if DEBUG
+        // UI tests move titles between lists: never in a real Kiku account.
+        if ProcessInfo.processInfo.arguments.contains("-UITestLists") { return false }
+        #endif
+        return credentials != nil
+    }
     var isPersonalToken: Bool { credentials?.isPersonalToken == true }
 
     var accountLabel: String {
