@@ -71,6 +71,7 @@ struct FeedView: View {
                     askedAir = []
                     await loadAll()
                 }
+                .updateOffered()
                 .overlay(alignment: .top) {
                     TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                 }

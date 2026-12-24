@@ -30,7 +30,7 @@ final class AppUpdate {
         init(testing version: String) {
             self.version = version
             url = URL(fileURLWithPath: "/")
-            size = 0
+            size = 3_600_000
             sha256 = nil
         }
         #endif
@@ -43,6 +43,9 @@ final class AppUpdate {
     /// 0 to 1 while the file is coming.
     private(set) var progress: Double?
     @ObservationIgnored private var checkedAt: Date?
+    /// The version whose card was closed: only a later one is offered again.
+    private var closed = UserDefaults.standard.string(forKey: closedKey)
+    private static let closedKey = "updateClosed"
 
     private static var current: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -55,12 +58,23 @@ final class AppUpdate {
             : "Скачать AnimeLib \(release.version)"
     }
 
+    /// The version for the card over the tabs: newer than this one, not closed.
+    var offered: Release? {
+        guard let release, Self.isNewer(release.version, than: Self.current), release.version != closed else { return nil }
+        return release
+    }
+
+    func close() {
+        closed = release?.version
+        UserDefaults.standard.set(closed, forKey: Self.closedKey)
+    }
+
     /// «2.58.1» is newer than «2.58», «2.60» than «2.9».
     nonisolated static func isNewer(_ a: String, than b: String) -> Bool {
         a.compare(b, options: .numeric) == .orderedDescending
     }
 
-    /// Asked as the settings open, at most once in ten minutes.
+    /// Asked as the app or the settings open, at most once in ten minutes.
     func check() async {
         if release != nil, let checkedAt, Date().timeIntervalSince(checkedAt) < 600 { return }
         do { try await ask() } catch { log("Обновление: GitHub не ответил — \(error.localizedDescription)") }
@@ -70,6 +84,7 @@ final class AppUpdate {
         #if DEBUG
         if API.fixtures {
             release = Release(testing: UserDefaults.standard.string(forKey: "UITestUpdate") ?? "2.0")
+            if let held = UserDefaults.standard.string(forKey: "UITestUpdateProgress") { progress = Double(held) }
             return
         }
         #endif

@@ -125,6 +125,63 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("update-after")
     }
 
+    /// A newer version is offered on every tab, clear of its title and the
+    /// library's lists; closed, it is gone from all of them.
+    func testUpdateCardIsClearOfTheTitles() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestLists", "-UITestUpdate", "99.0", "-updateClosed", "0"]
+        app.launch()
+        // The other tabs stay alive under this one, each with its own card.
+        func shown(_ id: String) -> XCUIElement? {
+            app.buttons.matching(identifier: id).allElementsBoundByIndex.first { $0.isHittable }
+        }
+        for (tab, title) in [("feed", "Лента"), ("library", "Библиотека"), ("downloads", "Скачанное"),
+                             ("settings", "Настройки"), ("catalog", "Поиск")] {
+            app.buttons["tab.\(tab)"].firstMatch.tap()
+            XCTAssertTrue(wait({ shown("update.download") != nil }, timeout: 15), "\(title): the card")
+            let card = try XCTUnwrap(shown("update.download"))
+            let header = app.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
+            XCTAssertTrue(header.exists, title)
+            // The card is 72 high around its button.
+            let top = card.frame.midY - 36
+            XCTAssertGreaterThanOrEqual(top, header.frame.maxY - 1, "\(title): under the title")
+            if tab == "library" {
+                let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Все'")).firstMatch
+                XCTAssertTrue(waitHittable(list), "the lists")
+                XCTAssertGreaterThanOrEqual(top, list.frame.maxY, "under the lists")
+            }
+            Thread.sleep(forTimeInterval: 1)
+            attachScreenshot("card-\(tab)")
+        }
+        app.buttons["Закрыть поиск"].firstMatch.tap()
+        XCTAssertTrue(waitHittable(app.buttons["tab.feed"]))
+        app.buttons["tab.feed"].firstMatch.tap()
+        let row = app.staticTexts["Онгоинги сезона"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let place = row.frame.minY
+        try XCTUnwrap(shown("update.close")).tap()
+        XCTAssertTrue(wait({ shown("update.download") == nil }), "closed")
+        XCTAssertEqual(row.frame.minY, place, accuracy: 1, "it lay over the page, not in it")
+        attachScreenshot("card-closed")
+        app.buttons["tab.library"].firstMatch.tap()
+        XCTAssertNil(shown("update.download"), "and gone from the other tabs")
+    }
+
+    /// How far the file has come is seen in the card.
+    func testUpdateCardShowsProgress() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestUpdate", "99.0", "-updateClosed", "0", "-UITestUpdateProgress", "0.46"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["46 %"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["update.download"].exists)
+        attachScreenshot("card-progress")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(wait({ self.app.frame.width > self.app.frame.height }))
+        XCTAssertTrue(app.staticTexts["46 %"].firstMatch.isHittable, "on its side too")
+        attachScreenshot("card-landscape")
+    }
+
     /// Copies go to Google Drive or a folder, and a folder is the app's own
     /// until another is picked; iCloud is not offered.
     func testPlacesForCopies() throws {

@@ -129,6 +129,7 @@ struct SettingsView: View {
             .modifier(ReadableWidth(width: width))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .tabBarRoom()
+            .updateOffered()
             .overlay(alignment: .top) {
                 TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
             }
@@ -175,12 +176,7 @@ private struct UpdateButton: View {
     var body: some View {
         Button {
             Task {
-                do {
-                    ShareSheet.open(try await update.download(), from: frame)
-                } catch {
-                    log("Обновление не скачалось: \(error.localizedDescription)")
-                    problem = error.localizedDescription
-                }
+                problem = await update.downloadAndShare(from: frame)
             }
         } label: {
             Text(update.title)

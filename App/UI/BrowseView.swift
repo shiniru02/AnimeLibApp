@@ -20,6 +20,7 @@ struct BrowseView: View {
                                                    systemImage: "magnifyingglass",
                                                    description: Text("Наберите название тайтла внизу."))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .updateOffered()
                         } else {
                             // Not an empty page: recent searches, then what is
                             // watched most now (the feed's saved top row).
@@ -31,6 +32,7 @@ struct BrowseView: View {
                                 .padding(.vertical, 8)
                             }
                             .tabBarRoom()
+                            .updateOffered()
                             .overlay(alignment: .top) {
                                 TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                             }
@@ -40,6 +42,7 @@ struct BrowseView: View {
                             try await API.shared.catalog(page: page, query: query, sort: nil)
                         }, reloadKey: query)
                         .id(query)
+                        .updateOffered()
                         .overlay(alignment: .top) {
                             TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                         }

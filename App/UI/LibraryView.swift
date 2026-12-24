@@ -22,6 +22,7 @@ struct LibraryView: View {
                     if !auth.isLoggedIn {
                         LoginPrompt()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .updateOffered()
                     } else if let error, folders.isEmpty {
                         ErrorView(message: error) { Task { await loadFolders() } }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -33,6 +34,7 @@ struct LibraryView: View {
                             }, reloadKey: "\(userId)-\(selected)", count: folders.first { $0.id == selected }?.count)
                             .id(selected)
                             .transition(.opacity)
+                            .updateOffered()
                             .overlay(alignment: .top) {
                                 TopFadeBar(color: Color(uiColor: .systemBackground), height: 10)
                             }

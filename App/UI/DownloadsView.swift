@@ -41,6 +41,7 @@ struct DownloadsView: View {
                         Text("Скачать серию — стрелка под видео.")
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .updateOffered()
                 } else {
                     List {
                         if !SiteSync.shared.online {
@@ -81,6 +82,7 @@ struct DownloadsView: View {
                     .listStyle(.insetGrouped)
                     .contentMargins(.top, 8, for: .scrollContent)
                     .tabBarRoom()
+                    .updateOffered()
                     .overlay(alignment: .top) {
                         TopFadeBar(color: Color(uiColor: .systemGroupedBackground), height: 10)
                     }
