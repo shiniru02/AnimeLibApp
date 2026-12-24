@@ -324,13 +324,18 @@ struct PlayerControls: View {
                 Button {
                     model.skip(part)
                 } label: {
-                    SkipLabel(part: part, k: k)
+                    Label("Пропустить", systemImage: "forward.fill")
+                        .font(.system(size: 12 * k, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 12 * k)
+                        .frame(height: 34 * k)
+                        .contentShape(Capsule())
                 }
                 .glass(Capsule())
                 .transition(.opacity)
                 .accessibilityLabel(part.title)
                 .accessibilityIdentifier("player.skip")
-                .layoutPriority(1)
             }
             if shown {
                 Button {
@@ -442,28 +447,6 @@ struct PlayerControls: View {
             guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
             shown = false
         }
-    }
-}
-
-/// «Пропустить эндинг», or «Эндинг» where that doesn't fit.
-struct SkipLabel: View {
-    let part: SkipSegment
-    var k: CGFloat = 1
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            label(part.title)
-            label(part.shortTitle)
-        }
-    }
-
-    private func label(_ text: String) -> some View {
-        Label(text, systemImage: "forward.fill")
-            .font(.system(size: 12 * k, weight: .semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 12 * k)
-            .frame(height: 34 * k)
-            .contentShape(Capsule())
     }
 }
 

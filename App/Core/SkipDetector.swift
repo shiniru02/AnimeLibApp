@@ -53,16 +53,6 @@ struct SkipSegment: Codable, Hashable {
         }
     }
 
-    /// Where the whole title doesn't fit.
-    var shortTitle: String {
-        switch kind {
-        case .intro, .outro: return "Заставка"
-        case .opening: return "Опенинг"
-        case .ending: return "Эндинг"
-        case .recap: return "Пересказ"
-        }
-    }
-
     var atStart: Bool { kind == .intro || kind == .opening || kind == .recap }
 }
 
