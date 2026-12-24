@@ -301,6 +301,7 @@ struct PlayerControls: View {
 
             HStack(spacing: (landscape ? 56 : 34) * k) {
                 round("gobackward.10", size: (landscape ? 48 : 42) * k) { model.jump(-10); hideLater() }
+                    .accessibilityIdentifier("player.back10")
                 round(model.isPlaying ? "pause.fill" : "play.fill", size: (landscape ? 64 : 56) * k, weight: .bold) {
                     model.togglePlay()
                 }
@@ -317,38 +318,34 @@ struct PlayerControls: View {
                 timeLabel
             }
             Spacer(minLength: 0)
-            // «Skip» stands right above the full-screen button.
-            VStack(alignment: .trailing, spacing: 8) {
-                if let part = skipPart {
-                    Button {
-                        model.skip(part)
-                    } label: {
-                        Label(part.title, systemImage: "forward.fill")
-                            .font(.system(size: 12 * k, weight: .semibold))
-                            .lineLimit(1)
-                            .padding(.horizontal, 12 * k)
-                            .frame(height: 34 * k)
-                            .contentShape(Capsule())
-                    }
-                    .glass(Capsule())
-                    .transition(.opacity)
-                    .accessibilityIdentifier("player.skip")
+            // «Skip» stands to the left of the full-screen button, in the
+            // corner while that one is hidden. Above it, it lay on «10 s».
+            if let part = skipPart {
+                Button {
+                    model.skip(part)
+                } label: {
+                    SkipLabel(part: part, k: k)
                 }
-                if shown {
-                    Button {
-                        log("Кнопка полного экрана: \(landscape ? "выйти" : "войти")")
-                        ScreenTurn.fullScreen(!landscape)
-                        hideLater()
-                    } label: {
-                        Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                            .font(.system(size: 14 * k, weight: .semibold))
-                            .frame(width: 34 * k, height: 34 * k)
-                            .contentShape(Circle())
-                    }
-                    .glass(Circle())
-                    .accessibilityLabel(landscape ? "Свернуть" : "Во весь экран")
-                    .accessibilityIdentifier("player.fullScreen")
+                .glass(Capsule())
+                .transition(.opacity)
+                .accessibilityLabel(part.title)
+                .accessibilityIdentifier("player.skip")
+                .layoutPriority(1)
+            }
+            if shown {
+                Button {
+                    log("Кнопка полного экрана: \(landscape ? "выйти" : "войти")")
+                    ScreenTurn.fullScreen(!landscape)
+                    hideLater()
+                } label: {
+                    Image(systemName: landscape ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 14 * k, weight: .semibold))
+                        .frame(width: 34 * k, height: 34 * k)
+                        .contentShape(Circle())
                 }
+                .glass(Circle())
+                .accessibilityLabel(landscape ? "Свернуть" : "Во весь экран")
+                .accessibilityIdentifier("player.fullScreen")
             }
         }
     }
@@ -361,9 +358,11 @@ struct PlayerControls: View {
         return Text(text)
             .font(.system(size: 12 * k, weight: .semibold))
             .monospacedDigit()
+            .fixedSize()
             .padding(.horizontal, 10 * k)
             .frame(height: 34 * k)
             .glass(Capsule())
+            .accessibilityIdentifier("player.time")
     }
 
     /// Subtitles on or off; dimmed when the version has none.
@@ -443,6 +442,28 @@ struct PlayerControls: View {
             guard !Task.isCancelled, model.isPlaying, !model.isScrubbing, !menuOpen, !routesOpen else { return }
             shown = false
         }
+    }
+}
+
+/// «Пропустить эндинг», or «Эндинг» where that doesn't fit.
+struct SkipLabel: View {
+    let part: SkipSegment
+    var k: CGFloat = 1
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            label(part.title)
+            label(part.shortTitle)
+        }
+    }
+
+    private func label(_ text: String) -> some View {
+        Label(text, systemImage: "forward.fill")
+            .font(.system(size: 12 * k, weight: .semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 12 * k)
+            .frame(height: 34 * k)
+            .contentShape(Capsule())
     }
 }
 

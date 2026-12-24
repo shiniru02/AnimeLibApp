@@ -1150,10 +1150,10 @@ final class AnimeLibUITests: XCTestCase {
         }
     }
 
-    /// «Skip» stands right above the full-screen button, as tall as it is:
-    /// upright, sideways on an iPad, and in full screen. (The test episode
+    /// «Skip» stands to the left of the full-screen button, as tall as it is,
+    /// and lies on nothing: upright, sideways on an iPad, and in full screen. (The test episode
     /// has an ending marked from 0:05.)
-    func testSkipButtonAboveFullScreen() throws {
+    func testSkipButtonBesideFullScreen() throws {
         try openPlayer()
         defer { XCUIDevice.shared.orientation = .portrait }
         let full = app.buttons["player.fullScreen"].firstMatch
@@ -1162,16 +1162,31 @@ final class AnimeLibUITests: XCTestCase {
         func check(_ name: String, full inFull: Bool) {
             var f: XCUIElementSnapshot?
             var s: XCUIElementSnapshot?
+            var others: [String: CGRect] = [:]
             XCTAssertTrue(wait({
                 f = self.seen(full, full: inFull); s = try? skip.snapshot()
-                return f != nil && s != nil
+                for id in ["player.back10", "player.time"] {
+                    others[id] = (try? self.app.descendants(matching: .any)[id].firstMatch.snapshot())?.frame
+                }
+                return f != nil && s != nil && others.count == 2
             }, timeout: 15), "both are on screen (\(name))")
             guard let a = s?.frame, let b = f?.frame else { return }
-            XCTAssertLessThanOrEqual(a.maxY, b.minY + 1, "skip is above full screen (\(name))")
-            XCTAssertEqual(a.maxX, b.maxX, accuracy: 1.5, "their right edges line up (\(name))")
+            XCTAssertLessThanOrEqual(a.maxX, b.minX, "skip is to the left of full screen (\(name))")
+            XCTAssertLessThan(b.minX - a.maxX, 20, "right beside it (\(name))")
+            XCTAssertEqual(a.midY, b.midY, accuracy: 1.5, "in one row (\(name))")
+            for (id, o) in others {
+                XCTAssertFalse(a.intersects(o), "skip lies on \(id) (\(name)): \(a), \(o)")
+            }
             XCTAssertEqual(a.height, b.height, accuracy: 1.5, "as tall as the button (\(name))")
             Thread.sleep(forTimeInterval: 1) // the picture settles after a turn
             attachScreenshot("skip-\(name)")
+            // The rest hidden, it stands in the corner.
+            XCTAssertTrue(wait({ !full.exists }, timeout: 15), "the buttons hide (\(name))")
+            Thread.sleep(forTimeInterval: 0.5)
+            let alone = skip.frame
+            XCTAssertEqual(alone.maxX, b.maxX, accuracy: 1.5, "in the corner (\(name))")
+            XCTAssertEqual(alone.midY, b.midY, accuracy: 1.5, "at the same height (\(name))")
+            attachScreenshot("skip-\(name)-alone")
         }
         for side in pad ? [UIDeviceOrientation.portrait, .landscapeLeft] : [.portrait] {
             XCUIDevice.shared.orientation = side
