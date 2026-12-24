@@ -85,7 +85,7 @@ struct VersionsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            ShareLink(item: item.url) { Image(systemName: "square.and.arrow.up") }
+            ShareFileButton(title: "Поделиться", iconOnly: true) { item.url }
                 .buttonStyle(.borderless)
         }
         .swipeActions {

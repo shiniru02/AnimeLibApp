@@ -255,20 +255,30 @@ struct SkipReportsView: View {
 /// opens it from the row itself.
 struct ShareFileButton: View {
     let title: String
+    /// Only the arrow, at the end of a row.
+    var iconOnly = false
     let file: () -> URL?
     @State private var frame: CGRect = .zero
 
     var body: some View {
         Button {
             guard let url = file() else { return }
-            share(url)
+            ShareSheet.open(url, from: frame)
         } label: {
-            Label(title, systemImage: "square.and.arrow.up")
+            if iconOnly {
+                Image(systemName: "square.and.arrow.up").accessibilityLabel(title)
+            } else {
+                Label(title, systemImage: "square.and.arrow.up")
+            }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
     }
+}
 
-    private func share(_ url: URL) {
+enum ShareSheet {
+    /// `frame`: the row it comes from, on the screen (an iPad points at it).
+    @MainActor
+    static func open(_ url: URL, from frame: CGRect) {
         guard let window = PlayerWindow.keyWindow(), var top = window.rootViewController else { return }
         while let p = top.presentedViewController { top = p }
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
@@ -276,6 +286,9 @@ struct ShareFileButton: View {
             pop.sourceView = window
             pop.sourceRect = frame
             pop.permittedArrowDirections = [.up, .down]
+        }
+        sheet.completionWithItemsHandler = { kind, done, _, error in
+            log("Поделиться: \(kind?.rawValue ?? "закрыто"), \(done ? "готово" : "не отправлено")\(error.map { " — \($0.localizedDescription)" } ?? "")")
         }
         top.present(sheet, animated: true)
         log("Делюсь файлом \(url.lastPathComponent)")
