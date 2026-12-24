@@ -1210,6 +1210,8 @@ final class AnimeLibUITests: XCTestCase {
         app.buttons["tab.feed"].tap()
         XCTAssertTrue(app.buttons["anime.cell"].firstMatch.waitForExistence(timeout: 10), "back on the first page")
         attachScreenshot("bar-feed")
+        let (feed, search) = (app.buttons["tab.feed"].frame, app.buttons["tab.catalog"].frame)
+        XCTAssertEqual(feed.midY, search.midY, accuracy: 3, "the tabs are in line with the search button")
         app.buttons["tab.library"].tap()
         XCTAssertTrue(wait({ self.app.buttons["tab.library"].isSelected }), "a tap opens the tab")
         app.buttons["tab.library"].press(forDuration: 0.5, thenDragTo: app.buttons["tab.settings"],

@@ -269,12 +269,15 @@ private struct SystemTabs: UIViewRepresentable {
     }
 }
 
-/// The system draws its capsule inside the bar's view, with room around it:
-/// the bar is laid out larger, so that the capsule fills this view.
+/// The system draws its capsule inside the bar's view, with room around it
+/// that differs between an iPhone and an iPad: the bar is laid out larger
+/// and moved, so that the capsule lies right in this view.
 @available(iOS 26.0, *)
 private final class TabBarBox: UIView {
     let bar = UITabBar()
-    static let sides: CGFloat = 21
+    /// The room beside the capsule and how far below the bar's top its middle is.
+    private var sides: CGFloat = 21
+    private var middle: CGFloat = 33
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -287,7 +290,19 @@ private final class TabBarBox: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        bar.frame = CGRect(x: -Self.sides, y: 0, width: bounds.width + Self.sides * 2, height: bounds.height + 21)
+        place()
+        bar.layoutIfNeeded()
+        // The capsule is the bar's widest part. On an iPad it sank below the
+        // search button (2.57.14): its place is read, not assumed.
+        guard let capsule = bar.subviews.map(\.frame).filter({ $0.height > 40 && $0.width < bar.bounds.width })
+            .max(by: { $0.width < $1.width }), capsule.minX != sides || capsule.midY != middle else { return }
+        sides = capsule.minX
+        middle = capsule.midY
+        place()
+    }
+
+    private func place() {
+        bar.frame = CGRect(x: -sides, y: bounds.midY - middle, width: bounds.width + sides * 2, height: bounds.height + 21)
     }
 }
 
