@@ -593,6 +593,12 @@ final class SiteSync {
         }
     }
 
+    /// The site won't take it however often it is sent. A sign-in that ran
+    /// out or a busy site is not that: the spot waits.
+    nonisolated static func refusedForGood(_ status: Int) -> Bool {
+        status >= 400 && status < 500 && ![401, 403, 408, 429].contains(status)
+    }
+
     func flushQueue() {
         guard !queue.isEmpty, !flushing, online, Auth.shared.isLoggedIn else { return }
         flushing = true
@@ -621,7 +627,7 @@ final class SiteSync {
                         bookmarks[p.slug] = SiteBookmark(episodeId: ep.id, position: p.seconds, status: p.status,
                                                          updated: Date())
                         joined(p.slug)
-                    } catch let e as APIError where e.status >= 400 && e.status < 500 && e.status != 429 {
+                    } catch let e as APIError where Self.refusedForGood(e.status) {
                         log("Сайт отказал в сохранении (\(e.localizedDescription)), убираю из очереди")
                     } catch {
                         ok = false
