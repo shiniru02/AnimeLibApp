@@ -134,7 +134,7 @@ enum Mp4Audio {
             } else if size == 0 {
                 size = total - at
             }
-            guard size >= Int64(headerLength) else { throw Failure("непонятный файл (блок \(type))") }
+            guard size >= Int64(headerLength), size <= total - at else { throw Failure("непонятный файл (блок \(type))") }
             boxes.append(TopBox(offset: at, header: Array(head.prefix(headerLength))))
             if type == "moov" {
                 moovOffset = at
@@ -379,12 +379,12 @@ enum Mp4Audio {
             var size = Int(be32(d, at))
             var header = 8
             if size == 1, at + 16 <= to {
-                size = Int(be64(d, at + 8))
+                size = Int(clamping: be64(d, at + 8))
                 header = 16
             } else if size == 0 {
                 size = to - at
             }
-            guard size >= header, at + size <= to else { break }
+            guard size >= header, size <= to - at else { break }
             let type = String(bytes: d[(at + 4)..<(at + 8)], encoding: .ascii) ?? ""
             out.append(Box(type: type, start: at + header, end: at + size))
             at += size
