@@ -469,19 +469,21 @@ final class SiteSync {
                                               status: p.status, translation: p.translation)
     }
     @ObservationIgnored private var sending: [String: Task<Void, Never>] = [:]
-    /// The last spot given to send, per title.
+    /// The last spot given to send, per title, while any is on its way.
     @ObservationIgnored private var newest: [String: UUID] = [:]
 
     /// Sends a title's spot after the ones sent before it: side by side, the
     /// spot saved a moment earlier could arrive last and undo a mark taken off.
     private func send(_ p: Pending, done: String?) {
         let before = sending[p.slug]
+        let waits = newest[p.slug] != nil
         let id = UUID()
         newest[p.slug] = id
         sending[p.slug] = Task {
             await before?.value
             // A later spot came while this one waited: only that one goes.
-            guard newest[p.slug] == id else { return }
+            guard !waits || newest[p.slug] == id else { return }
+            defer { if newest[p.slug] == id { newest[p.slug] = nil } }
             do {
                 try await save(p)
                 joined(p.slug)
