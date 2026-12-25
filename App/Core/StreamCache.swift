@@ -21,9 +21,9 @@ struct StreamMeta: Sendable {
 /// too, so a minute or so after the start the whole episode is on the
 /// phone: jumps and skips are instant, a slow server can't freeze it.
 ///
-/// Kodik gives each connection little (0.3 MB/s) and its links go out of
-/// date: its file comes in pieces over several connections, first what the
-/// player waits for, and a new link is asked for here, unseen by the player.
+/// Kodik's file comes in pieces over the connections all of them share
+/// (`KodikLines`), first what the player waits for. Its links go out of
+/// date: a new one is asked for here, unseen by the player.
 ///
 /// One serial queue owns all the state: the player's requests, the
 /// server's answers and the file.
@@ -127,21 +127,24 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     /// Set for a file that comes in pieces over several connections.
     private let renew: (@Sendable () async -> URL?)?
     private var inParts: Bool { renew != nil }
-    private var sessions: [URLSession] = []
-    /// Connections at once: fewer when the server says it is too many.
-    private var connections = StreamCache.most
+    /// Pieces asked for, by the names `KodikLines` knows them by.
+    private var pieces: [UUID: Piece] = [:]
+    private struct Piece {
+        let range: Range<Int64>
+        var hurried: Bool
+        let task: Task<Void, Never>
+    }
+    /// Pieces at once: fewer when the server says it is too many.
+    private var pieceLimit = StreamCache.most
     private var renewing = false
     /// Failures in a row (one a second), and new links in a row that gave nothing.
     private var strikes = 0
     private var renewals = 0
-    /// Since when the player waits with nothing at all coming.
-    private var silentSince: Date?
     /// Up to where the player was given the file.
     private var front: Int64 = 0
     static let most = 6
-    private static let silence = 3.0
-    private static let small: Int64 = 256_000
-    private static let large: Int64 = 2_000_000
+    /// The player is given this much from where it waits before anything else.
+    private static let near = 10 * KodikLines.piece
     private let headers: [String: String]
     let queue = DispatchQueue(label: "stream-cache", qos: .userInitiated)
     private var session: URLSession!
@@ -169,8 +172,6 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
 
     private final class Job {
         let task: URLSessionDataTask
-        /// Which of the connections it uses.
-        var line = 0
         var next: Int64
         let end: Int64?
         /// The player's request this answers; nil: fetched for the file only.
@@ -197,16 +198,13 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         FileManager.default.createFile(atPath: file.path, contents: nil)
         handle = try? FileHandle(forUpdating: file)
         let cfg = URLSessionConfiguration.default
-        // Kodik's server goes silent at times: the piece is asked for again soon.
-        cfg.timeoutIntervalForRequest = renew == nil ? 30 : 6
+        cfg.timeoutIntervalForRequest = 30
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
         cfg.urlCache = nil
         let ops = OperationQueue()
         ops.underlyingQueue = queue
         ops.maxConcurrentOperationCount = 1
-        // A session each, or the pieces would share one connection.
-        sessions = (0..<(renew == nil ? 1 : Self.most)).map { _ in URLSession(configuration: cfg, delegate: self, delegateQueue: ops) }
-        session = sessions[0]
+        session = URLSession(configuration: cfg, delegate: self, delegateQueue: ops)
     }
 
     private func setActive(_ on: Bool) {
@@ -218,6 +216,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
                 if inParts { pump() } else { fill() }
             } else {
                 for j in jobs.values where j.isFiller { cancel(j) }
+                dropPieces()
             }
             updateFlag()
         }
@@ -229,7 +228,8 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
             retired = true
             active = false
             updateFlag()
-            sessions.forEach { $0.invalidateAndCancel() }
+            session.invalidateAndCancel()
+            dropPieces()
             jobs = [:]
             for r in requests where !r.isFinished && !r.isCancelled { r.finishLoading(with: URLError(.cancelled)) }
             requests = []
@@ -378,15 +378,13 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
 
     // MARK: The server
 
-    private func start(at: Int64, end: Int64?, owner: AVAssetResourceLoadingRequest?, line: Int = 0) {
+    private func start(at: Int64, end: Int64?, owner: AVAssetResourceLoadingRequest?) {
         var req = URLRequest(url: remote)
         req.setValue(end.map { "bytes=\(at)-\($0 - 1)" } ?? "bytes=\(at)-", forHTTPHeaderField: "Range")
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        let t = sessions[line].dataTask(with: req)
-        if owner == nil, !inParts { t.priority = URLSessionTask.lowPriority }
-        let j = Job(task: t, next: at, end: end, owner: owner)
-        j.line = line
-        jobs[ObjectIdentifier(t)] = j
+        let t = session.dataTask(with: req)
+        if owner == nil { t.priority = URLSessionTask.lowPriority }
+        jobs[ObjectIdentifier(t)] = Job(task: t, next: at, end: end, owner: owner)
         t.resume()
     }
 
@@ -416,84 +414,102 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
 
     // MARK: In pieces (Kodik)
 
-    /// Hands out pieces to the free connections: small ones from each byte
-    /// the player waits for, then, for the episode on screen, larger ones on
-    /// from where it reads, then whatever is left out before that.
+    /// Asks for pieces: from each byte the player waits for, then, for the
+    /// episode on screen, on from where it reads, then whatever is left out
+    /// before that.
     private func fillParts(_ wanted: [Int64]) {
         guard !retired, !complete, !renewing, Date() >= fillRetryAt else { return }
-        watchSilence(wanted.isEmpty)
-        guard let total else {
-            // The file's start, over all the connections; the first answer
-            // tells the size.
-            if jobs.isEmpty, let at = wanted.first {
-                for i in 0..<Int64(connections) {
-                    guard startPiece((at + i * Self.small / 2)..<(at + (i + 1) * Self.small / 2)) else { break }
-                }
+        for w in wanted {
+            let end = min(w + Self.near, total ?? .max)
+            for (id, p) in pieces where !p.hurried && p.range.lowerBound < end && p.range.upperBound > w {
+                pieces[id]?.hurried = true
+                Task { await KodikLines.shared.hurry(id) }
             }
+            while let r = nextPiece(from: w, total: total ?? .max), r.lowerBound < end { ask(r, hurried: true) }
+        }
+        guard active, let total else { return }
+        noteFill()
+        while pieces.count < pieceLimit, let r = nextPiece(from: front, total: total) ?? nextPiece(from: 0, total: total) {
+            ask(r, hurried: false)
+        }
+    }
+
+    private func ask(_ range: Range<Int64>, hurried: Bool) {
+        var req = URLRequest(url: remote)
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        req.setValue("bytes=\(range.lowerBound)-\(range.upperBound - 1)", forHTTPHeaderField: "Range")
+        let id = UUID(), request = req
+        let task = Task { [weak self] in
+            let answer: Result<KodikLines.Answer, Error>
+            do {
+                answer = .success(try await KodikLines.shared.get(request, turn: hurried ? .player : .episode, id: id))
+            } catch {
+                answer = .failure(error)
+            }
+            self?.queue.async { [weak self] in self?.came(id, answer) }
+        }
+        pieces[id] = Piece(range: range, hurried: hurried, task: task)
+    }
+
+    private func dropPieces() {
+        for p in pieces.values { p.task.cancel() }
+        pieces = [:]
+    }
+
+    private func came(_ id: UUID, _ answer: Result<KodikLines.Answer, Error>) {
+        guard let p = pieces.removeValue(forKey: id), !retired, let handle else { return }
+        defer { schedulePump() }
+        let data: Data, http: HTTPURLResponse
+        switch answer {
+        case .success(let a): (data, http) = a
+        case .failure(let e): return partFailed(nil, e)
+        }
+        let size = http.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last.flatMap { Int64($0) }
+        // Asked past the end before the size was known.
+        if http.statusCode == 416, total == nil || p.range.lowerBound >= total ?? 0, p.range.lowerBound > 0 { return }
+        guard http.statusCode == 206 else {
+            // The whole file and no pieces: the plain way.
+            if http.statusCode == 200 { return giveUp(URLError(.badServerResponse)) }
+            return partFailed(http.statusCode, URLError(.badServerResponse))
+        }
+        // Another file: its bytes don't fit the ones here.
+        guard let size, total == nil || total == size else { return giveUp(URLError(.badServerResponse)) }
+        total = size
+        guard Int64(data.count) == min(p.range.upperBound, size) - p.range.lowerBound else {
+            return partFailed(nil, URLError(.networkConnectionLost))
+        }
+        do {
+            try handle.seek(toOffset: UInt64(p.range.lowerBound))
+            try handle.write(contentsOf: data)
+        } catch {
             return
         }
-        for w in wanted {
-            // Nothing free for a byte waited for: the piece farthest from it goes.
-            // What it had brought is in the file.
-            let near = w..<(w + 8 * Self.small)
-            while let piece = nextPiece(from: w, size: Self.small, total: total), near.contains(piece.lowerBound) {
-                if jobs.count >= connections {
-                    guard let far = jobs.values.filter({ j in !wanted.contains { ($0..<($0 + 8 * Self.small)).contains(j.next) } })
-                        .max(by: { abs($0.next - w) < abs($1.next - w) }) else { return }
-                    cancel(far)
-                }
-                guard startPiece(piece) else { return }
-            }
-        }
-        guard active else { return }
-        noteFill()
-        while jobs.count < connections,
-              let piece = nextPiece(from: front, size: Self.large, total: total) ?? nextPiece(from: 0, size: Self.large, total: total),
-              startPiece(piece) {}
-    }
-
-    /// A server of Kodik's goes silent for half a minute at times, while a
-    /// new link (another server, often) gives the file at once.
-    private func watchSilence(_ calm: Bool) {
-        if calm { return silentSince = nil }
-        guard silentSince == nil else { return }
-        silentSince = Date()
-        queue.asyncAfter(deadline: .now() + Self.silence + 0.05) { [weak self] in
-            guard let self, !self.retired, !self.renewing, let since = self.silentSince,
-                  Date().timeIntervalSince(since) >= Self.silence else { return }
-            self.renewLink(URLError(.timedOut))
-        }
-    }
-
-    private func startPiece(_ r: Range<Int64>) -> Bool {
-        let busy = Set(jobs.values.map(\.line))
-        guard let line = sessions.indices.first(where: { !busy.contains($0) }) else { return false }
-        start(at: r.lowerBound, end: r.upperBound, owner: nil, line: line)
-        return true
+        add(p.range.lowerBound..<(p.range.lowerBound + Int64(data.count)))
+        strikes = 0
+        renewals = 0
+        if Date().timeIntervalSince(toldAt) > 0.5 { tell() }
+        checkComplete()
     }
 
     /// The first stretch from here on that is neither in the file nor coming.
-    private func nextPiece(from: Int64, size: Int64, total: Int64) -> Range<Int64>? {
-        let taken = (have + jobs.values.compactMap { j in j.end.flatMap { $0 > j.next ? j.next..<$0 : nil } })
-            .sorted { $0.lowerBound < $1.lowerBound }
+    private func nextPiece(from: Int64, total: Int64) -> Range<Int64>? {
+        let taken = (have + pieces.values.map(\.range)).sorted { $0.lowerBound < $1.lowerBound }
         var at = from
         for r in taken where r.upperBound > at {
-            if r.lowerBound > at { return at..<min(at + size, r.lowerBound) }
+            if r.lowerBound > at { return at..<min(at + KodikLines.piece, r.lowerBound) }
             at = r.upperBound
         }
-        return at < total ? at..<min(at + size, total) : nil
+        return at < total ? at..<min(at + KodikLines.piece, total) : nil
     }
 
     /// A piece didn't come: it is asked for again, over a new link when this
     /// one is refused. After many in a row the player is told.
     private func partFailed(_ status: Int?, _ error: Error) {
-        // The connections often fail together: that is one failure.
+        // Several often fail together: that is one failure.
         guard !renewing, Date() >= fillRetryAt else { return }
         strikes += 1
-        if status == 429 || status == 503, connections > 1 {
-            connections = max(connections / 2, 1)
-            let n = connections
-            DispatchQueue.main.async { log("Kodik: сервер просит меньше соединений, теперь \(n)") }
+        if status == 429 || status == 503, pieceLimit > 1 {
+            pieceLimit = max(pieceLimit / 2, 1)
         } else if let status, status >= 400, status < 500 {
             return renewLink(error)
         }
@@ -507,10 +523,8 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         guard renewals < 3 else { return giveUp(error) }
         renewals += 1
         renewing = true
-        silentSince = nil
-        for j in jobs.values { cancel(j) }
-        let why = (error as? URLError)?.code == .timedOut ? "сервер молчит" : "ссылка больше не работает"
-        DispatchQueue.main.async { log("Kodik: \(why), беру новую ссылку — серия идёт дальше") }
+        dropPieces()
+        DispatchQueue.main.async { log("Kodik: ссылка больше не работает, беру новую — серия идёт дальше") }
         Task { [weak self] in
             let new = await renew()
             self?.queue.async { [weak self] in
@@ -526,7 +540,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         guard inParts, !retired else { return }
         if url != remote {
             remote = url
-            for j in jobs.values { cancel(j) }
+            dropPieces()
         }
         strikes = 0
         fillRetryAt = .distantPast
@@ -551,23 +565,15 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         switch http.statusCode {
         case 206:
             let range = http.value(forHTTPHeaderField: "Content-Range") ?? ""
-            if inParts, let total, range.split(separator: "/").last.flatMap({ Int64($0) }) != total {
-                // Another file: its bytes don't fit the ones here.
-                cancel(j)
-                completionHandler(.cancel)
-                return giveUp(URLError(.badServerResponse))
-            }
             if total == nil, let t = range.split(separator: "/").last.flatMap({ Int64($0) }) { total = t }
-        case 200 where !inParts:
+        case 200:
             // The whole file, from its first byte.
             if total == nil, http.expectedContentLength > 0 { total = http.expectedContentLength }
             j.next = 0
         default:
             jobs[ObjectIdentifier(dataTask)] = nil
             completionHandler(.cancel)
-            // No pieces from this server: the plain way.
-            if inParts, http.statusCode == 200 { return giveUp(URLError(.badServerResponse)) }
-            fail(j, URLError(.badServerResponse), status: http.statusCode)
+            fail(j, URLError(.badServerResponse))
             return
         }
         completionHandler(.allow)
@@ -584,12 +590,9 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         }
         add(j.next..<(j.next + Int64(data.count)))
         j.next += Int64(data.count)
-        strikes = 0
-        renewals = 0
-        silentSince = nil
         // A file-only fetch that ran into bytes already here stops; the
         // next gap is taken.
-        if j.isFiller, j.next < j.end ?? .max, let a = available(from: j.next), a > 0 {
+        if j.isFiller, let a = available(from: j.next), a > 0 {
             cancel(j)
         }
         if let r = j.owner { failures[ObjectIdentifier(r)] = nil }
@@ -608,8 +611,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
 
     /// A dropped answer: the player's request is asked again (three times),
     /// then given the error; a file-only fetch tries later.
-    private func fail(_ j: Job, _ error: Error, status: Int? = nil) {
-        if inParts { return partFailed(status, error) }
+    private func fail(_ j: Job, _ error: Error) {
         guard let r = j.owner else {
             fillRetryAt = Date().addingTimeInterval(5)
             queue.asyncAfter(deadline: .now() + 5) { [self] in fill() }
@@ -630,7 +632,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         guard !complete, let total, total > 0, have.count == 1, have[0] == 0..<total else { return }
         complete = true
         for j in jobs.values where j.isFiller { cancel(j) }
-        if inParts { sessions.forEach { $0.finishTasksAndInvalidate() } }
+        dropPieces()
         try? handle?.synchronize()
         let m = meta
         let name = "\(m.episodeId)-\(m.translationId)-\(m.quality).mp4"

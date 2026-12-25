@@ -69,7 +69,7 @@ final class KodikCacheTests: XCTestCase {
     func testComesWholeOverSeveralConnections() async throws {
         try await play(.good)
         try await savedWhole(15)
-        XCTAssertGreaterThan(server.most, 2)
+        XCTAssertGreaterThan(server.most, 1)
         m.seek(50)
         await wait("a seek plays from the phone", 2) { self.m.currentTime > 50.2 }
     }
@@ -94,14 +94,21 @@ final class KodikCacheTests: XCTestCase {
         try await savedWhole(25)
     }
 
-    /// The server behind the first link says nothing (20 s once): a new link
-    /// is taken soon, and the player doesn't know.
-    func testSilentServerIsLeftWhileOpening() async throws {
+    /// The first connection opened says nothing: the next one is tried soon.
+    func testSilentConnectionWhileOpening() async throws {
         let began = Date()
-        try await play(.silentLink)
+        try await play(.silentFirst)
         XCTAssertLessThan(Date().timeIntervalSince(began), 5)
         XCTAssertTrue(StreamCache.isStream(m.player.currentItem?.asset))
         try await savedWhole(20)
+    }
+
+    /// Kodik drops new connections when many come in a row: few are opened, and kept.
+    func testFewConnectionsAreOpened() async throws {
+        try await play(.good)
+        m.seek(40)
+        try await savedWhole(20)
+        XCTAssertLessThanOrEqual(server.connected, KodikLines.count + 1, "one is for the stream's link")
     }
 
     /// The file isn't given, the stream is: it plays as before.
@@ -137,7 +144,7 @@ final class KodikCacheTests: XCTestCase {
 
 /// Kodik's server: the stream, and the whole file behind it. 1 MB/s for each connection.
 final class KodikServer: @unchecked Sendable {
-    enum Kind { case good, expires(after: Int), allows(Int), silentOnce, silentLink, streamOnly }
+    enum Kind { case good, expires(after: Int), allows(Int), silentOnce, silentFirst, streamOnly }
     private let kind: Kind, data: Data, stream: TestStream
     private let listener: NWListener
     private let queue = DispatchQueue(label: "kodik-server")
@@ -147,6 +154,7 @@ final class KodikServer: @unchecked Sendable {
     private var version = 1, given = 0, busy = 0, peak = 0, silenced = false
     /// Files being given at once, at most.
     var most: Int { lock.withLock { peak } }
+    var connected: Int { queue.sync { open.count } }
 
     init(_ kind: Kind, data: Data, stream: TestStream) async throws {
         self.kind = kind
@@ -205,7 +213,9 @@ final class KodikServer: @unchecked Sendable {
         case .streamOnly: return reply(conn, "403 Forbidden")
         case .expires(let after) where path.hasPrefix("/1/") && given >= after: return reply(conn, "403 Forbidden")
         case .allows(let n) where busy >= n: return reply(conn, "503 Service Unavailable")
-        case .silentLink where path.hasPrefix("/1/"): return
+        case .silentFirst where !silenced:
+            silenced = true
+            return
         case .silentOnce where !silenced && from > 1_000_000:
             silenced = true
             return

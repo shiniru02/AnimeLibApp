@@ -641,7 +641,7 @@ final class SmartCache {
             let from = entries[ep.id]?.received ?? entry.received
             // Kodik gives each connection little: several at once.
             let f: any CacheFetch = t.isKodik
-                ? PartsFetcher(urls: [src], file: url, from: from, headers: VideoWarmup.headers)
+                ? PartsFetcher(kodik: src, file: url, from: from, headers: VideoWarmup.headers)
                 : RangeFetcher(url: src, file: url, from: from, headers: VideoWarmup.headers)
             fetcher = f
             active = (ep.id, 0)

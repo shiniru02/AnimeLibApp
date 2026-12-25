@@ -530,7 +530,9 @@ final class DownloadManager {
         let part = Self.part(id)
         let from = Self.size(part)
         if from > 0 { log("Скачивание серии \(i.episode.number): продолжаю с \(ByteCountFormatter.string(fromByteCount: from, countStyle: .file))") }
-        let f = PartsFetcher(urls: Array(i.urls[i.urlIndex...]), file: part, from: from, headers: VideoWarmup.headers)
+        let f = i.translation.isKodik
+            ? PartsFetcher(kodik: i.urls[i.urlIndex], file: part, from: from, headers: VideoWarmup.headers)
+            : PartsFetcher(urls: Array(i.urls[i.urlIndex...]), file: part, from: from, headers: VideoWarmup.headers)
         fetchers[id] = f
         loading(id, from)
         SmartCache.shared.gate(f) { [weak self] in self?.fetchers[id] === f }

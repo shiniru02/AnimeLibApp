@@ -246,7 +246,7 @@ extension PlayerModel {
             guard let self, item === self.player.currentItem, item.status == .unknown,
                   self.candidateIndex == index else { return }
             if self.current?.isKodik == true, StreamCache.isStream(self.player.currentItem?.asset) {
-                // The cache takes a new link after 3 s of silence by itself.
+                // The cache tries one connection after another by itself.
                 guard waited > 0 else { return self.watchCandidate(item, index: index, waited: 5) }
                 self.kodikDirect = true
                 self.renewKodikLink("не открылась за 10 с", paused: !self.autoplay || self.openPaused)
@@ -484,7 +484,8 @@ extension PlayerModel {
                 return
             }
             if let e = item.error as NSError?, !Self.isNetwork(e), openKodikDirect(e.localizedDescription) { return }
-            if candidates[safe: candidateIndex]?.isFileURL == true, current?.isKodik == true {
+            let cached = SmartCache.shared.wholeFile(episode.id)
+            if current?.isKodik == true, offlineItem != nil || cached != nil && cached == candidates[safe: candidateIndex] {
                 if offlineItem == nil { SmartCache.shared.remove(episode.id) }
                 log("Скачанный файл не открылся, беру видео у Kodik")
                 offlineItem = nil

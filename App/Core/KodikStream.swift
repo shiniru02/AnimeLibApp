@@ -58,6 +58,7 @@ actor KodikStream {
                   let src = first["src"] as? String, let address = Self.decode(src),
                   let u = URL(string: address.hasPrefix("//") ? "https:" + address : address) else { continue }
             links[q] = u
+            KodikLines.know(u)
         }
         guard !links.isEmpty else {
             log("Kodik: ссылки на видео не прочитались")
