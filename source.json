@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.58",
-      "versionDate": "2026-12-24T19:59:33Z",
-      "versionDescription": "- Видео открывается быстрее.\n- Пропуски стали точнее и находятся заранее.\n- Серии из кэша можно смотреть без интернета, они во вкладке «Скачанное».\n- Плавнее вход в полный экран и выход из него.\n- Обновил кнопки плеера и нижнюю панель.\n- Исправил раннюю отметку «просмотрено».\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.58/AnimeLib.ipa",
-      "size": 3622437,
+      "version": "2.59",
+      "versionDate": "2026-12-25T23:59:45Z",
+      "versionDescription": "- Двойной тап по краю видео: +10, +20, +30 секунд, как в YouTube.\n- Серии из Kodik тоже сохраняются в кэш и загружаются заранее.\n- Новую версию можно скачать прямо из приложения.\n- Синхронизация через Google Drive или папку.\n- Если сайт не отвечает, показывается сохранённое, а потом экран обновится сам.\n- Исправил пустую библиотеку, остановки видео и вылеты.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly. Нужна iOS 18 или новее.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59/AnimeLib.ipa",
+      "size": 3862034,
       "versions": [
+        {
+          "version": "2.59",
+          "date": "2026-12-25T23:59:45Z",
+          "localizedDescription": "- Двойной тап по краю видео: +10, +20, +30 секунд, как в YouTube.\n- Серии из Kodik тоже сохраняются в кэш и загружаются заранее.\n- Новую версию можно скачать прямо из приложения.\n- Синхронизация через Google Drive или папку.\n- Если сайт не отвечает, показывается сохранённое, а потом экран обновится сам.\n- Исправил пустую библиотеку, остановки видео и вылеты.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly. Нужна iOS 18 или новее.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59/AnimeLib.ipa",
+          "size": 3862034,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.58",
           "date": "2026-12-24T19:59:33Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Серия считается просмотренной перед самым эндингом.\n- На странице тайтла видно, сколько серий вышло.\n- Просмотренные серии больше не сбивают место в «Продолжить».\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.30/AnimeLib.ipa",
           "size": 2777123,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.29",
-          "date": "2026-12-16T19:59:48Z",
-          "localizedDescription": "- Видно, когда выйдет следующая серия.\n- Досмотренный сериал можно сразу перенести в «Просмотрено».\n- Пересмотр старых серий больше не сбивает прогресс.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.29/AnimeLib.ipa",
-          "size": 2768026,
           "minOSVersion": "18.0"
         }
       ]
