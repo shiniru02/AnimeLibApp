@@ -8,8 +8,10 @@ final class AnimeLibUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-UITestFixtures"]
+        app.launchArguments = ["-UITestFixtures", "-UITestFromStart"]
         app.launch()
+        // Launched again within a test, the app keeps its spot.
+        app.launchArguments = ["-UITestFixtures"]
     }
 
     override func tearDownWithError() throws {

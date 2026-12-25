@@ -117,6 +117,9 @@ final class Store {
         }
         #if DEBUG
         takeTestStar()
+        // The tests' episode starts anew in each of them: watched on through
+        // a long run, it came to its end and the next one was opened.
+        if ProcessInfo.processInfo.arguments.contains("-UITestFromStart") { progress[140687] = nil }
         #endif
     }
 
