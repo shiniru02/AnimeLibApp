@@ -46,7 +46,7 @@ extension PlayerModel {
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard let self, !Task.isCancelled, self.loadToken == token,
                   item === self.player.currentItem else { return }
-            item.preferredForwardBufferDuration = 30
+            item.preferredForwardBufferDuration = self.bufferAhead
             self.player.automaticallyWaitsToMinimizeStalling = true
         }
     }
@@ -600,6 +600,7 @@ extension PlayerModel {
         }
 
         record(force: false)
+        watchData()
 
         // Only after a few seconds of real playback at the new spot, so a
         // resume or a seek doesn't count as watching.

@@ -26,7 +26,7 @@ extension PlayerModel {
             let ahead = VideoWarmup.buffered(item)
             let left = self.duration > 0 ? self.duration - self.currentTime : 60
             let waiting = self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
-            return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(12, left - 1))
+            return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(self.playsKodikStream ? 30 : 12, left - 1))
         }
         SmartCache.shared.playerOpens()
     }
@@ -151,6 +151,8 @@ extension PlayerModel {
             playerTime = 0
         }
         candidateStarted = Date()
+        loadedEnd = -1
+        grewAt = Date()
         // Ordinary stereo: no spatial audio and no head tracking.
         item.allowedAudioSpatializationFormats = []
         waitingFirstFrame = autoplay
@@ -271,7 +273,8 @@ extension PlayerModel {
         return "стоит на \(Int(now)), загружено \(ranges.isEmpty ? "ничего" : ranges)"
     }
 
-    /// A stall that doesn't end: when nothing more arrives for 8 s, the
+    /// A stall that doesn't end: when nothing more arrives for 8 s (for
+    /// Kodik 4 s, counted from before the stall), the
     /// connection is taken as dead and the video is opened again from the
     /// same spot (the second time on another server that has the file).
     /// Before, the player could wait forever on a dropped connection.
@@ -279,9 +282,10 @@ extension PlayerModel {
         stallWatch?.cancel()
         let item = player.currentItem
         let token = loadToken
+        let kodik = playsKodikStream
+        var lastEnd = kodik ? loadedEnd : -1.0
+        var still = kodik ? min(2, Date().timeIntervalSince(grewAt)) : 0.0
         stallWatch = Task { @MainActor [weak self] in
-            var lastEnd = -1.0
-            var still = 0.0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 guard let self, !Task.isCancelled, token == self.loadToken,
@@ -291,14 +295,14 @@ extension PlayerModel {
                     if self.player.timeControlStatus == .playing { log("Видео снова идёт (\(self.bufferState()))") }
                     return
                 }
-                let end = item.loadedTimeRanges.map { $0.timeRangeValue.end.seconds }.max() ?? 0
+                let end = kodik ? Self.loadedEnd(item) : item.loadedTimeRanges.map { $0.timeRangeValue.end.seconds }.max() ?? 0
                 if end > lastEnd + 0.1 {
                     lastEnd = end
                     still = 0
                     continue
                 }
                 still += 2
-                guard still >= 8 else { continue }
+                guard still >= (kodik ? 4 : 8) else { continue }
                 self.reopenAfterStall()
                 return
             }
@@ -308,7 +312,7 @@ extension PlayerModel {
     private func reopenAfterStall() {
         guard mode == .native, candidateIndex < candidates.count else { return }
         if mayRenewLink {
-            renewKodikLink("видео стоит 8 с, данные не идут", paused: false)
+            renewKodikLink("видео стоит, данные не идут", paused: false)
             return
         }
         let at = currentTime
@@ -349,7 +353,7 @@ extension PlayerModel {
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard let self, item === self.player.currentItem else { return }
-            item.preferredForwardBufferDuration = 30
+            item.preferredForwardBufferDuration = self.bufferAhead
             self.player.automaticallyWaitsToMinimizeStalling = true
             // All that is for later waits until this episode has enough ahead.
             await SmartCache.shared.playerFirst()

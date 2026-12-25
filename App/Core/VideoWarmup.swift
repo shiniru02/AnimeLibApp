@@ -63,6 +63,14 @@ final class VideoWarmup {
         AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
     }
 
+    /// Opens a video ahead by its address alone.
+    func open(_ url: URL) {
+        guard assets[url] == nil else { return }
+        let asset = Self.makeAsset(url)
+        assets[url] = (asset, Date())
+        Task { if (try? await asset.load(.isPlayable)) != true { assets[url] = nil } }
+    }
+
     /// The file opened ahead for this address, if any. Each one is used once.
     func take(_ url: URL) -> AVURLAsset? {
         guard let a = assets.removeValue(forKey: url) else { return nil }

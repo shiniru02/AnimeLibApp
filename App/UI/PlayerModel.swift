@@ -85,6 +85,12 @@ final class PlayerModel {
     @ObservationIgnored static var kodikLinks: (URL, Bool) async -> [Int: URL]? = { await KodikStream.shared.links($0, fresh: $1) }
     @ObservationIgnored var refreshingLink = false
     @ObservationIgnored var linkRenewals: [Date] = []
+    /// How far the video is loaded, and since when it hasn't grown.
+    @ObservationIgnored var loadedEnd = -1.0
+    @ObservationIgnored var grewAt = Date()
+    /// Kodik's new links, asked for while the video still runs on what it has.
+    @ObservationIgnored var spareLinks: (episode: Int, translation: Translation, links: [Int: URL], at: Date)?
+    @ObservationIgnored var spareAskedAt = Date.distantPast
     /// Opening was cut off while the app was away: taken up again on return.
     @ObservationIgnored var cutOff = false
     @ObservationIgnored var cutOffSpot: Double?

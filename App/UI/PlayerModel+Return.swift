@@ -18,7 +18,7 @@ extension PlayerModel {
         error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 
-    private var playsKodikStream: Bool {
+    var playsKodikStream: Bool {
         mode == .native && offlineItem == nil && current?.isKodik == true
     }
 
@@ -56,6 +56,55 @@ extension PlayerModel {
         return status >= 400
     }
 
+    /// Seconds to hold ahead once the video runs. Kodik's comes straight from
+    /// its server, which goes silent for half a minute at times.
+    var bufferAhead: Double { playsKodikStream ? Self.kodikAhead : 30 }
+    static let kodikAhead: Double = 120
+
+    /// Up to where the video is loaded from the spot it stands at.
+    static func loadedEnd(_ item: AVPlayerItem) -> Double {
+        let now = item.currentTime().seconds
+        return item.loadedTimeRanges.map(\.timeRangeValue)
+            .first { $0.end.seconds > now - 1 && $0.start.seconds <= now + 3 }?.end.seconds ?? 0
+    }
+
+    /// Nothing has come for a while with little left ahead: the server went silent.
+    nonisolated static func wentSilent(still: Double, ahead: Double, left: Double) -> Bool {
+        still >= 6 && ahead < 30 && left > ahead + 2
+    }
+
+    /// While the video still plays on what is loaded, new links are asked
+    /// for: if it does run out, it goes on from them at once.
+    func watchData() {
+        guard autoplay, playsKodikStream, let item = player.currentItem, item.status == .readyToPlay else { return }
+        let end = Self.loadedEnd(item)
+        if seeking || abs(end - loadedEnd) > 0.1 {
+            loadedEnd = end
+            grewAt = Date()
+            return
+        }
+        let still = Date().timeIntervalSince(grewAt)
+        guard Self.wentSilent(still: still, ahead: VideoWarmup.buffered(item), left: duration - currentTime),
+              !refreshingLink, Date().timeIntervalSince(spareAskedAt) > 60,
+              let t = current, let page = t.src.flatMap({ URL.lib($0) }) else { return }
+        spareAskedAt = Date()
+        log("Kodik: \(Int(still)) с нет новых данных (\(bufferState())), готовлю новую ссылку заранее")
+        let id = episode.id
+        Task {
+            guard let links = await Self.kodikLinks(page, true), !links.isEmpty,
+                  current == t, episode.id == id else { return }
+            spareLinks = (id, t, links, Date())
+            if let url = quality.flatMap({ links[$0] }) { VideoWarmup.shared.open(url) }
+        }
+    }
+
+    /// The links asked for ahead, once.
+    private func takeSpareLinks(_ t: Translation) -> [Int: URL]? {
+        defer { spareLinks = nil }
+        guard let s = spareLinks, s.episode == episode.id, s.translation == t, Date().timeIntervalSince(s.at) < 300 else { return nil }
+        return s.links
+    }
+
     /// Twice a minute at most: a link that fails at once isn't asked for forever.
     var mayRenewLink: Bool {
         linkRenewals = linkRenewals.filter { Date().timeIntervalSince($0) < 60 }
@@ -71,7 +120,8 @@ extension PlayerModel {
         let spot = spotNow
         log("Kodik: \(why) — беру новую ссылку, продолжу с \(Timecode.display(spot))\(paused ? " (на паузе)" : "")")
         Task {
-            let links = await Self.kodikLinks(page, true) ?? [:]
+            let links: [Int: URL]
+            if let spare = takeSpareLinks(t) { links = spare } else { links = await Self.kodikLinks(page, true) ?? [:] }
             refreshingLink = false
             guard token == loadToken, current == t, mode == .native else { return }
             guard let q = quality.flatMap({ links[$0] == nil ? nil : $0 }) ?? links.keys.max(), let url = links[q] else {
