@@ -17,13 +17,19 @@ actor KodikLines {
     static let count = 4
     /// The next connection is tried when the one before says nothing.
     private static let patience = 1.2
+    /// It dropped a new connection: the open ones do, for so long. Tried at
+    /// once again, it went on dropping them.
+    private static let rest = 30.0
     /// Idle longer, the server has closed it.
     private static let keeps = 25.0
 
     private struct Line {
         var busy = false
+        var since = Date.distantPast
         /// When it last answered; nil: not known to be open.
         var answered: Date?
+        /// Answers, as far as is known now.
+        var works: Bool { open && !(busy && Date().timeIntervalSince(since) > KodikLines.patience) }
         var open: Bool { answered.map { Date().timeIntervalSince($0) < KodikLines.keeps } ?? false }
     }
     private struct Ask {
@@ -42,6 +48,7 @@ actor KodikLines {
     private var asks: [UUID: Ask] = [:]
     private var order = 0
     private var nextOpening = Date.distantPast
+    private var refusedAt = Date.distantPast
     private var wakeAt: Date?
     private let send: Send
 
@@ -136,9 +143,14 @@ actor KodikLines {
         }
         // More of them one by one, while there is something to ask.
         guard let a = asks.values.filter({ $0.running == 0 }).min(by: { ($0.turn.rawValue, $0.order) < ($1.turn.rawValue, $1.order) })
-                ?? (lines.contains { $0.open } ? nil : waiting.first),
+                ?? (lines.contains { $0.open } ? nil : waiting.first { $0.tried < 2 }),
               let i = lines.indices.first(where: { !lines[$0].busy && !lines[$0].open }) else { return }
         guard now >= nextOpening else { return wake(at: nextOpening) }
+        if lines.contains(where: \.works) {
+            guard now.timeIntervalSince(refusedAt) > Self.rest else { return wake(at: now.addingTimeInterval(Self.patience)) }
+        } else if lines.filter({ $0.busy && !$0.open }).count > 1 {
+            return
+        }
         nextOpening = now.addingTimeInterval(Self.patience)
         run(a.id, on: i)
         wake(at: nextOpening)
@@ -158,7 +170,9 @@ actor KodikLines {
         asks[id]?.tried += 1
         asks[id]?.running += 1
         asks[id]?.triedAt = Date()
+        let new = !lines[i].open
         lines[i].busy = true
+        lines[i].since = Date()
         Task {
             do {
                 let a = try await send(request, i)
@@ -168,6 +182,7 @@ actor KodikLines {
                 asks[id]?.go?.resume(returning: a)
                 asks[id] = nil
             } catch {
+                if new { refusedAt = Date() }
                 lines[i].answered = nil
                 asks[id]?.running -= 1
                 if let a = asks[id], a.running == 0 {

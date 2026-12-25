@@ -158,6 +158,7 @@ extension PlayerModel {
         // Ordinary stereo: no spatial audio and no head tracking.
         item.allowedAudioSpatializationFormats = []
         waitingFirstFrame = autoplay
+        if autoplay { StreamCache.opened(item.asset) }
         lastTickTime = -1
         // A short initial buffer for fast first frame; restored once running.
         item.preferredForwardBufferDuration = 4

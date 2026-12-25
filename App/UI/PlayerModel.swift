@@ -374,6 +374,7 @@ final class PlayerModel {
         held = false
         isPrepared = false
         SmartCache.shared.markPlayed(episode.id)
+        StreamCache.opened(player.currentItem?.asset)
         comesFirst()
         activateAudio()
         openedAt = Date()

@@ -94,6 +94,24 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         for c in list { c.setActive(k != nil && c.name == k) }
     }
 
+    /// The episode opened now, from the tap on: another one, only got ready,
+    /// doesn't hold it up.
+    static func opened(_ asset: AVAsset?) {
+        let u = (asset as? AVURLAsset)?.url
+        let k = u?.scheme == scheme ? u.map(key) : nil
+        lock.lock()
+        let list = registry
+        lock.unlock()
+        for c in list {
+            let on = k != nil && c.name == k
+            c.queue.async { [weak c] in
+                guard let c, c.inFront != on else { return }
+                c.inFront = on
+                if on, c.inParts { c.pump() }
+            }
+        }
+    }
+
     /// The episode on screen is still being fetched to the phone.
     static var filling: Bool {
         lock.lock()
@@ -145,6 +163,8 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     static let most = 6
     /// The player is given this much from where it waits before anything else.
     private static let near = 10 * KodikLines.piece
+    /// And this much before anything any other episode asks for.
+    private static let urgent = 3 * KodikLines.piece
     private let headers: [String: String]
     let queue = DispatchQueue(label: "stream-cache", qos: .userInitiated)
     private var session: URLSession!
@@ -157,6 +177,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
     private var requests: [AVAssetResourceLoadingRequest] = []
     private var jobs: [ObjectIdentifier: Job] = [:]
     private var active = false
+    private var inFront = false
     private var complete = false
     private(set) var retired = false
     private var failures: [ObjectIdentifier: Int] = [:]
@@ -421,11 +442,12 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         guard !retired, !complete, !renewing, Date() >= fillRetryAt else { return }
         for w in wanted {
             let end = min(w + Self.near, total ?? .max)
-            for (id, p) in pieces where !p.hurried && p.range.lowerBound < end && p.range.upperBound > w {
+            let now = inFront ? w + Self.urgent : w
+            for (id, p) in pieces where !p.hurried && p.range.lowerBound < now && p.range.upperBound > w {
                 pieces[id]?.hurried = true
                 Task { await KodikLines.shared.hurry(id) }
             }
-            while let r = nextPiece(from: w, total: total ?? .max), r.lowerBound < end { ask(r, hurried: true) }
+            while let r = nextPiece(from: w, total: total ?? .max), r.lowerBound < end { ask(r, hurried: r.lowerBound < now) }
         }
         guard active, let total else { return }
         noteFill()
