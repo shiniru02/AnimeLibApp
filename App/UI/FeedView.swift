@@ -17,6 +17,7 @@ struct FeedView: View {
     @State private var nextAir: [String: NextAir] = [:]
     /// Titles whose day was asked of Kiku since the feed was last pulled.
     @State private var askedAir = Set<String>()
+    @State private var pulled = false
     /// «Смотрю» titles not begun yet: how many episodes are out, and of how many.
     @State private var notStarted: [String: (out: Int, total: Int?)] = [:]
     /// «Смотрю» titles with nothing new: where they stand.
@@ -69,6 +70,7 @@ struct FeedView: View {
                     loaded = []
                     loadedUpdates = false
                     askedAir = []
+                    pulled = true
                     await loadAll()
                 }
                 .updateOffered()
@@ -300,6 +302,8 @@ struct FeedView: View {
             await loadNextAir()
             await loadNotStarted()
         }
+        if Task.isCancelled { return }
+        API.shared.tellCount()
     }
 
     /// A title in «Смотрю» not begun (nothing watched here; on the site at
@@ -319,17 +323,18 @@ struct FeedView: View {
             let got = await withTaskGroup(of: (String, Found)?.self) { group in
                 for a in chunk {
                     group.addTask { @MainActor in
-                        guard let episodes = try? await API.shared.episodes(a.slug), !episodes.isEmpty else { return nil }
+                        guard let episodes = try? await API.shared.episodesUnlessChanged(a.slug), !episodes.isEmpty else { return nil }
                         // With syncing off the site's spot isn't followed.
                         var site: SiteBookmark?
                         if SiteSync.shared.enabled {
-                            await SiteSync.shared.refreshIfStale(a.slug)
+                            await SiteSync.shared.refreshIfStale(a.slug, within: 600)
                             site = SiteSync.shared.bookmarks[a.slug]
                         }
                         let begun = Store.shared.lastEntry(a.slug) != nil
                             || (site?.episodeId).map { $0 != episodes.first?.id || (site?.position ?? 0) >= 5 } ?? false
                         if !begun {
-                            let total = (try? await API.shared.details(a.slug))?.plannedEpisodes
+                            var total = SiteSync.shared.listed[a.slug]?.total
+                            if total == nil { total = await API.shared.plannedEpisodes(a.slug) }
                             return (a.slug, .notBegun(episodes.count, total))
                         }
                         guard quiet.contains(a.slug),
@@ -506,9 +511,9 @@ struct FeedView: View {
         let candidates = updates.filter { mine.contains($0.anime.slug) }
         var found: [FreshForMe] = []
         for u in candidates {
-            await SiteSync.shared.refreshIfStale(u.anime.slug)
+            await SiteSync.shared.refreshIfStale(u.anime.slug, within: 600)
             await SiteSync.shared.settled(u.anime.slug)
-            guard let episodes = try? await API.shared.episodes(u.anime.slug),
+            guard let episodes = try? await API.shared.episodesUnlessChanged(u.anime.slug),
                   let resume = SiteSync.shared.resumePoint(slug: u.anime.slug, episodes: episodes),
                   let i = episodes.firstIndex(where: { $0.id == resume.episode.id }) else { continue }
             let line = SiteSync.shared.watchedLine(slug: u.anime.slug, episodes: episodes)
@@ -542,11 +547,13 @@ struct FeedView: View {
             && (coming[a.slug] == nil || !askedAir.contains(a.slug)) {
             queue.append(a)
         }
+        let anew = pulled
+        pulled = false
         for chunk in stride(from: 0, to: queue.count, by: 4).map({ Array(queue[$0..<min($0 + 4, queue.count)]) }) {
             let got = await withTaskGroup(of: (String, NextAir)?.self) { group in
                 for a in chunk {
                     group.addTask {
-                        guard let n = await KikuSync.shared.nextEpisode(for: a) else { return nil }
+                        guard let n = await KikuSync.shared.nextEpisodeToday(for: a, anew: anew) else { return nil }
                         return (a.slug, NextAir(at: n.at, number: n.number))
                     }
                 }
@@ -578,7 +585,7 @@ struct FeedView: View {
     }
 }
 
-/// What the cards on top need from a title's page, kept for a day: sixteen
+/// What the cards on top need from a title's page, kept for a week: sixteen
 /// pages read at every launch were a sixth of what the site allows a minute.
 actor HeroInfo {
     struct Info: Codable {
@@ -593,7 +600,7 @@ actor HeroInfo {
 
     private init() {
         let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Info].self, from: $0) } ?? [:]
-        items = saved.filter { Date().timeIntervalSince($0.value.at) < 86_400 }
+        items = saved.filter { Date().timeIntervalSince($0.value.at) < 7 * 86_400 }
     }
 
     static func get(_ slug: String) async -> Info? {

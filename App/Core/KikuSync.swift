@@ -665,9 +665,27 @@ final class KikuSync {
             return p.count == 2 ? (Date().addingTimeInterval(Double(p[1]) * 3600), p[0]) : nil
         }
         #endif
-        guard isConnected, let id = try? await kikuTitleId(for: anime),
-              let data = try? await authorizedRequest(path: "/titles/\(id)", method: "GET", body: nil),
-              let j = try? JSON.parse(data) else { return nil }
+        return (try? await askNextEpisode(anime)) ?? nil
+    }
+
+    /// The same, asked once a day: for the signs on the feed's covers.
+    /// `anew`: the feed was pulled.
+    func nextEpisodeToday(for anime: Anime, anew: Bool) async -> (at: Date, number: Int?)? {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "UITestNextEpisode") != nil { return await nextEpisode(for: anime) }
+        #endif
+        return await AirDays.shared.get(anime.slug, anew: anew) { try await self.askNextEpisode(anime) }
+    }
+
+    /// nil: Kiku knows no day. Throws when it didn't answer.
+    private func askNextEpisode(_ anime: Anime) async throws -> (at: Date, number: Int?)? {
+        guard isConnected else { throw KikuError(status: 401, message: "Kiku не подключён") }
+        let id: Int
+        do { id = try await kikuTitleId(for: anime) } catch let e as KikuError where [0, 404].contains(e.status) && TitleNames.shared.get(anime.slug) != nil {
+            // Asked, and it isn't there.
+            return nil
+        }
+        let j = try JSON.parse(try await authorizedRequest(path: "/titles/\(id)", method: "GET", body: nil))
         let t = j["title"].isObject ? j["title"] : j
         guard let s = t["nextEpisodeAt"].string,
               let at = ISO8601DateFormatter.lib.date(from: s) ?? ISO8601DateFormatter().date(from: s),

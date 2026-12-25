@@ -223,6 +223,38 @@ final class SiteSync {
 
     @ObservationIgnored private var fetchedAt: [String: Date] = [:]
 
+    /// What the user's list on the site says of a title besides the spot:
+    /// `stamp` changes when an episode comes out.
+    struct Listed {
+        var stamp: String?
+        /// How many episodes there will be.
+        var total: Int?
+    }
+    @ObservationIgnored private(set) var listed: [String: Listed] = [:]
+
+    /// A page of the user's list: every title with its spot in one answer.
+    func take(_ list: [JSON], askedAt: Date) {
+        for j in list {
+            let media = j["media"]
+            guard let slug = media["slug_url"].string ?? media["slug"].string else { continue }
+            let count = media["items_count"]
+            let out = count["uploaded"].int ?? count.int
+            listed[slug] = Listed(stamp: out.map { "\($0) \(media["last_item_at"].string ?? "")" },
+                                  total: count["total"].int.flatMap { $0 > 0 ? $0 : nil })
+            // Changed here since: the answer is from before it.
+            guard newest[slug] == nil, let b = SiteBookmark(j),
+                  bookmarks[slug]?.updated.map({ $0 <= askedAt }) ?? true else { continue }
+            if bookmarks[slug] != b { bookmarks[slug] = b }
+            fetchedAt[slug] = Date()
+            learned(b, slug)
+        }
+    }
+
+    private func learned(_ b: SiteBookmark?, _ slug: String) {
+        if let b, let id = b.episodeId, b.position > 0 { learn(id, at: b.position, team: b.team, kodik: b.kodik) }
+        if let e = Store.shared.lastEntry(slug) { learnEnding(slug: slug, episodeId: e.episodeId) }
+    }
+
     /// The site's spot, read again only when the last read is older than a
     /// minute (the title page has usually just read it).
     /// Takes the title out of every list on the site, as the site's «Удалить
@@ -261,8 +293,8 @@ final class SiteSync {
     func takeBookmarkForTests(_ slug: String, _ b: SiteBookmark?) { bookmarks[slug] = b }
     #endif
 
-    func refreshIfStale(_ slug: String) async {
-        if let at = fetchedAt[slug], Date().timeIntervalSince(at) < 60 { return }
+    func refreshIfStale(_ slug: String, within: Double = 60) async {
+        if let at = fetchedAt[slug], Date().timeIntervalSince(at) < within { return }
         await refresh(slug)
     }
 
@@ -275,8 +307,7 @@ final class SiteSync {
             let b = try await API.shared.siteBookmark(slug)
             bookmarks[slug] = b
             fetchedAt[slug] = Date()
-            if let b, let id = b.episodeId, b.position > 0 { learn(id, at: b.position, team: b.team, kodik: b.kodik) }
-            if let e = Store.shared.lastEntry(slug) { learnEnding(slug: slug, episodeId: e.episodeId) }
+            learned(b, slug)
             if let b {
                 log("Сайт: \(slug) остановились на серии id \(b.episodeId.map { String($0) } ?? "?") с \(Timecode.display(b.position))"
                     + (isDone(b) && b.atStart ? " — отмечена просмотренной на сайте" : ""))

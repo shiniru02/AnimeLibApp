@@ -146,6 +146,7 @@ final class Auth {
 
     func logout() {
         API.shared.forgetEpisodes()
+        API.shared.keptAnswers.clear()
         token = nil
         userId = nil
         username = nil

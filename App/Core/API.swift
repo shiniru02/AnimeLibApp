@@ -17,7 +17,7 @@ final class API {
 
     private init() {
         let cfg = URLSessionConfiguration.default
-        cfg.timeoutIntervalForRequest = 30
+        cfg.timeoutIntervalForRequest = Self.patience
         cfg.httpAdditionalHeaders = ["User-Agent": Config.userAgent]
         session = URLSession(configuration: cfg)
     }
@@ -43,12 +43,53 @@ final class API {
     }
 
     private let answers = SiteAnswers()
+    let keptAnswers = KeptAnswers(folder: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent(API.fixtures ? "site-tests" : "site"))
+
+    /// A page asks for less than this, and once more when nothing came.
+    static let patience: Double = 8
+
+    @TaskLocal private static var onlyKept = false
+
+    /// What the same requests brought last time, from the phone, without
+    /// asking the site: to show while they are made anew. nil: not kept.
+    static func kept<T>(_ work: () async throws -> T) async -> T? {
+        #if DEBUG
+        // UI tests see the pages as opened for the first time, unless told.
+        if fixtures, !ProcessInfo.processInfo.arguments.contains("-UITestKept") { return nil }
+        #endif
+        return try? await $onlyKept.withValue(true, operation: work)
+    }
+
+    // MARK: Counting
+
+    private let countLock = NSLock()
+    private var asked = 0
+    private let since = Date()
+    private var told = false
+
+    /// How many requests the launch took, for the log, once.
+    func tellCount() {
+        let line: String? = countLock.withLock {
+            guard !told else { return nil }
+            told = true
+            return "Запросы к сайту при запуске: \(asked) за \(Int(Date().timeIntervalSince(since))) с"
+        }
+        if let line { log(line) }
+    }
 
     /// GET/POST with the token, one refresh on 401; after a 429 the queue
     /// waits and asks again.
     func call(_ path: String, query: [(String, String)] = [], method: String = "GET",
               body: [String: Any]? = nil, auth: Bool = true) async throws -> JSON {
         let target = url(path, query)
+        if Self.onlyKept {
+            guard method == "GET", KeptAnswers.keeps(path, query),
+                  let data = keptAnswers.get("+ " + target.absoluteString) ?? keptAnswers.get("- " + target.absoluteString) else {
+                throw URLError(.resourceUnavailable)
+            }
+            return try JSON.parse(data)
+        }
         // A change is always what the user just did, whoever sends it.
         let priority: SitePriority = method == "GET" ? SitePriority.current : .screen
         var token: String?
@@ -84,6 +125,7 @@ final class API {
             throw APIError(status: answer.status, message: message)
         }
         if let kept { answers.set(kept, answer.data) }
+        if let key, KeptAnswers.keeps(path, query) { keptAnswers.set(key, answer.data) }
         return json
     }
 
@@ -117,8 +159,9 @@ final class API {
             return SiteQueue.Answer(data: data, status: status, retryAfter: status == 429 ? 1 : nil)
         }
         #endif
-        // 15 seconds, not the system's minute: a stuck request never holds a screen up.
-        var req = URLRequest(url: url, timeoutInterval: 15)
+        // A stuck question never holds a screen up. A change is given longer:
+        // sent twice, the first one may have arrived too.
+        var req = URLRequest(url: url, timeoutInterval: method == "GET" ? Self.patience : 15)
         req.httpMethod = method
         for (k, v) in apiHeaders() { req.setValue(v, forHTTPHeaderField: k) }
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
@@ -126,6 +169,27 @@ final class API {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = body
         }
+        do {
+            return try await once(req, signedIn: token != nil)
+        } catch let e as URLError where method == "GET" && [.timedOut, .networkConnectionLost].contains(e.code) && !Task.isCancelled {
+            log("Сайт не ответил, спрашиваю ещё раз: \(url.path)")
+            // The connection may be the dead one: the second goes over a new one.
+            await session.flush()
+            return try await once(req, signedIn: token != nil)
+        }
+    }
+
+    #if DEBUG
+    /// Tests answer here instead of the site.
+    nonisolated(unsafe) static var answerInTests: (@Sendable (URLRequest) async throws -> (Data, Int)?)?
+    #endif
+
+    private func once(_ req: URLRequest, signedIn: Bool) async throws -> SiteQueue.Answer {
+        let url = req.url!, method = req.httpMethod ?? "GET"
+        countLock.withLock { asked += 1 }
+        #if DEBUG
+        if let r = try await Self.answerInTests?(req) { return SiteQueue.Answer(data: r.0, status: r.1) }
+        #endif
         let started = Date()
         do {
             let (data, response) = try await session.data(for: req)
@@ -133,7 +197,7 @@ final class API {
             let status = http?.statusCode ?? 0
             let left = http?.value(forHTTPHeaderField: "X-RateLimit-Remaining").flatMap { Int($0) }
             let ms = Int(Date().timeIntervalSince(started) * 1000)
-            log("\(method) \(url.path)\(url.query.map { "?" + $0.prefix(80) } ?? "") → \(status) (\(ms) мс\(token != nil ? ", с входом" : "")\(left.map { ", ещё \($0)" } ?? ""))")
+            log("\(method) \(url.path)\(url.query.map { "?" + $0.prefix(80) } ?? "") → \(status) (\(ms) мс\(signedIn ? ", с входом" : "")\(left.map { ", ещё \($0)" } ?? ""))")
             return SiteQueue.Answer(data: data, status: status, left: left,
                                     retryAfter: http?.value(forHTTPHeaderField: "Retry-After").flatMap { Double($0) })
         } catch {
@@ -243,7 +307,18 @@ final class API {
         // shikimori_href comes without asking; asking for it is refused with 422.
         let json = try await call("/anime/\(slug)", query: Self.detailFields.map { ("fields[]", $0) })
         guard let d = AnimeDetails(json.data) else { throw APIError(status: 0, message: "Не удалось прочитать тайтл") }
+        if !Self.onlyKept { TitleNames.shared.set(slug, KikuTitleMeta(otherNames: d.otherNames, shikimoriId: d.shikimoriId)) }
         return d
+    }
+
+    /// How many episodes a title will have, asked once a day.
+    func plannedEpisodes(_ slug: String) async -> Int? {
+        let target = url("/anime/\(slug)", Self.detailFields.map { ("fields[]", $0) }).absoluteString
+        if let data = keptAnswers.get("+ " + target, maxAge: 86_400) ?? keptAnswers.get("- " + target, maxAge: 86_400),
+           let json = try? JSON.parse(data), let d = AnimeDetails(json.data) {
+            return d.plannedEpisodes
+        }
+        return (try? await details(slug))?.plannedEpisodes
     }
 
     /// The title's page as it came last in this launch, to show at once
@@ -259,14 +334,31 @@ final class API {
     }
 
     func kikuTitleMeta(_ slug: String) async -> KikuTitleMeta? {
+        if let known = TitleNames.shared.get(slug) { return known }
         let fields = ["otherNames"]
         guard let json = try? await call("/anime/\(slug)", query: fields.map { ("fields[]", $0) }) else { return nil }
         let d = json.data
         guard d.isObject else { return nil }
-        return KikuTitleMeta(
+        let meta = KikuTitleMeta(
             otherNames: d["otherNames"].array.compactMap(\.string),
             shikimoriId: AnimeDetails.extractShikimoriId(d["shikimori_href"].string)
         )
+        TitleNames.shared.set(slug, meta)
+        return meta
+    }
+
+    /// The episode list for a sign on a cover: the one on the phone while
+    /// the user's list says nothing has come out since.
+    func episodesUnlessChanged(_ slug: String) async throws -> [Episode] {
+        let stamp = await SiteSync.shared.listed[slug]?.stamp
+        let key = "episodes of \(slug)"
+        if let stamp, keptAnswers.get(key, maxAge: 3 * 86_400) == Data(stamp.utf8),
+           let list = try? await Self.$onlyKept.withValue(true, operation: { try await episodes(slug) }), !list.isEmpty {
+            return list
+        }
+        let list = try await episodes(slug)
+        if let stamp, !list.isEmpty { keptAnswers.set(key, Data(stamp.utf8)) }
+        return list
     }
 
     func episodes(_ slug: String) async throws -> [Episode] {
@@ -416,10 +508,14 @@ final class API {
     func bookmarks(userId: Int, folder: Int, page: Int) async throws -> (items: [Anime], hasNext: Bool) {
         // Folder 0 is "Все": every list at once. The site sends the 0 too, and
         // without it refuses the request (422, seen 2026-12-24).
+        let sentAt = Date()
         let json = try await call("/bookmarks", query: [("user_id", String(userId)), ("page", String(page)),
                                                         ("sort_by", "updated_at"), ("sort_type", "desc"),
                                                         ("status", String(folder))])
-        let items = json["data"].array.compactMap { Anime($0["media"]) }
+        let list = json["data"].array
+        // Each comes with its spot: no need to ask title by title.
+        if !Self.onlyKept { await SiteSync.shared.take(list, askedAt: sentAt) }
+        let items = list.compactMap { Anime($0["media"]) }
         return (items, json["links"]["next"].string != nil)
     }
 }
