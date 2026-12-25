@@ -150,6 +150,8 @@ final class PlayerModel {
     @ObservationIgnored var held = false
     var lastRecord = Date.distantPast
     var lastSave = Date.distantPast
+    /// Jumped to another place: the site hears of it once it plays there.
+    var savesAfterJump = false
     private var started = false
     var isStarted: Bool { started }
     /// The first episode was unmarked by hand at this spot: the title stays

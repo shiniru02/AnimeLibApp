@@ -81,6 +81,7 @@ extension PlayerModel {
                 self.seeking = false
                 self.seekTarget = nil
                 if done {
+                    self.savesAfterJump = true
                     let actual = self.currentTime
                     if actual < clamped, clamped - actual < 3 {
                         self.heldAim = (clamped, Date())
@@ -664,10 +665,32 @@ extension PlayerModel {
             log("Серия \(episode.number): смотрят дальше — тайтл снова начат")
         }
         guard force || Date().timeIntervalSince(lastRecord) > 5 else { return }
+        // Several jumps in a row are saved as one.
+        let force = force || savesAfterJump
+        savesAfterJump = false
         let save = force || Date().timeIntervalSince(lastSave) > 20
         lastRecord = Date()
         if save { lastSave = Date() }
         saveSpot(pos, dur, force: force, save: save, ending: endingStart)
+    }
+
+    /// The app went to the background: the spot goes to the site, and the
+    /// system gives it the time to get there.
+    func saveOnLeaving() {
+        guard isPlaying else { return }
+        record(force: true)
+        let slug = anime.slug, app = UIApplication.shared
+        var task = UIBackgroundTaskIdentifier.invalid
+        func end() {
+            guard task != .invalid else { return }
+            app.endBackgroundTask(task)
+            task = .invalid
+        }
+        task = app.beginBackgroundTask { end() }
+        Task {
+            await SiteSync.shared.sent(slug)
+            end()
+        }
     }
 
     var isRewatch: Bool {

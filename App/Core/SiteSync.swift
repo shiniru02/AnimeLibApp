@@ -433,7 +433,7 @@ final class SiteSync {
 
     /// Saves the spot on the site. A finished episode moves the site on to the next one.
     func push(anime: Anime, episode: Episode, next: Episode?, position: Double, duration: Double,
-              translation: Translation?, force: Bool, endingStart: Double? = nil) {
+              translation: Translation?, force: Bool, endingStart: Double? = nil, now: Date = Date()) {
         guard duration > 0 else { return }
         let finished = WatchRule.isFinished(position: position, duration: duration,
                                             endingStart: endingStart ?? translation?.ending?.from)
@@ -448,9 +448,9 @@ final class SiteSync {
         let slug = anime.slug
         if let last = lastPush[slug] {
             if last.episode == target.id, abs(last.position - seconds) < 2 { return }
-            if !force, last.episode == target.id, Date().timeIntervalSince(last.at) < 30 { return }
+            if !force, last.episode == target.id, now.timeIntervalSince(last.at) < 60 { return }
         }
-        lastPush[slug] = (target.id, seconds, Date())
+        lastPush[slug] = (target.id, seconds, now)
         if bookmarks[slug] == nil { joining.insert(slug) }
         let status = bookmarks[slug]?.status ?? Self.watchingFolder
         bookmarks[slug] = SiteBookmark(episodeId: target.id, position: seconds, status: status, updated: Date(),

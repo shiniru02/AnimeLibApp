@@ -52,10 +52,13 @@ final class SpotRequestsTests: XCTestCase {
         m.adopt(AVPlayer(playerItem: AVPlayerItem(url: video)))
         m.player.isMuted = true
         m.mode = .native
+        // Only what is saved at once counts here.
+        m.lastRecord = .distantFuture
         defer { m.player.replaceCurrentItem(with: nil) }
         await wait { m.player.currentItem?.status == .readyToPlay }
         m.togglePlay()
         await wait { m.isPlaying && m.currentTime > 0.3 }
+        m.lastRecord = .distantFuture
         m.seek(60)
         await wait { !m.seeking && m.currentTime > 61 }
         await site.sent(anime.slug)
@@ -76,6 +79,44 @@ final class SpotRequestsTests: XCTestCase {
         await wait { !m.isPlaying }
         await site.sent(anime.slug)
         XCTAssertEqual(sent.count, before + 1)
+    }
+
+    /// While it plays the site hears of the spot once a minute, not twice.
+    func testSavedOnceAMinute() async {
+        site.save = { [weak self] p in self?.sent.append(p.seconds) }
+        let start = Date()
+        for s in stride(from: 0.0, through: 125, by: 5) {
+            site.push(anime: anime, episode: episode, next: nil, position: 100 + s, duration: 1400, translation: nil,
+                      force: false, now: start.addingTimeInterval(s))
+            await site.sent(anime.slug)
+        }
+        XCTAssertEqual(sent, [100, 160, 220])
+    }
+
+    /// After a jump the new place goes to the site soon, not a minute later;
+    /// several jumps in a row go as one.
+    func testJumpIsSaved() async throws {
+        site.save = { [weak self] p in self?.sent.append(p.seconds) }
+        let video = try await TestVideo.make(seconds: 300)
+        defer { try? FileManager.default.removeItem(at: video) }
+        let m = PlayerModel(anime: anime, episodes: [episode], episode: episode)
+        m.adopt(AVPlayer(playerItem: AVPlayerItem(url: video)))
+        m.player.isMuted = true
+        m.mode = .native
+        defer { m.player.replaceCurrentItem(with: nil) }
+        await wait { m.player.currentItem?.status == .readyToPlay }
+        site.push(anime: anime, episode: episode, next: nil, position: 10, duration: 300, translation: nil, force: false)
+        m.togglePlay()
+        await wait { m.isPlaying && m.currentTime > 0.3 }
+        m.lastRecord = Date()
+        for to in [60.0, 90, 120] {
+            m.seek(to)
+            await wait { !m.seeking && m.currentTime > to }
+        }
+        await wait { self.sent.count > 1 }
+        await site.sent(anime.slug)
+        XCTAssertEqual(sent.count, 2)
+        XCTAssertGreaterThan(sent.last ?? 0, 119)
     }
 
     func testNoAnswerIsNoMissingBookmark() {

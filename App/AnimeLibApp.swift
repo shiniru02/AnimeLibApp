@@ -100,6 +100,8 @@ struct RootView: View {
                 Store.shared.persist()
                 Store.shared.finishSaving()
             }
+            // Left with the video on: the app may be closed from there.
+            if phase == .background { NowPlaying.shared.model?.saveOnLeaving() }
             if phase == .active {
                 SiteSync.shared.dropForeignEndings()
                 SharedFolder.cloud.recheck()
