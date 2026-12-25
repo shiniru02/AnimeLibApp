@@ -23,6 +23,8 @@ extension PlayerModel {
     func play(_ t: Translation, at position: Double?, quality wanted: Int? = nil,
                       tried: Set<Translation> = []) async {
         current = t
+        let request = UUID()
+        playRequest = request
         race = nil
         leftSlow = []
         comesFirst()
@@ -49,7 +51,7 @@ extension PlayerModel {
             // Kodik's video files, played here like AnimeLib's; its web
             // player only when they can't be had.
             if !kodikWebOnly, let links = await Self.kodikLinks(url, false), !links.isEmpty {
-                guard token == loadToken, current == t else { return }
+                guard token == loadToken, request == playRequest else { return }
                 let have = links.keys.sorted(by: >)
                 let limit = Prefs.streamQuality
                 let q = wanted.flatMap { w in have.first { $0 == w } }
@@ -74,7 +76,7 @@ extension PlayerModel {
             let token = loadToken
             mode = .loading
             if !(await Self.kodikPageWorks(url)) {
-                guard token == loadToken, current == t else { return }
+                guard token == loadToken, request == playRequest else { return }
                 log("Kodik не открыл \(t.team), беру другую озвучку")
                 // Each translation is tried once, so two broken ones never take turns forever.
                 let tried = tried.union([t])
@@ -87,7 +89,7 @@ extension PlayerModel {
                 }
                 return
             }
-            guard token == loadToken, current == t else { return }
+            guard token == loadToken, request == playRequest else { return }
             kodikResume = position
             kodikPosition = position ?? 0
             mode = .kodik(url)
@@ -124,17 +126,19 @@ extension PlayerModel {
             offlineItem = nil
             SmartCache.shared.markPlayed(episode.id)
             log("Серия \(episode.number) уже на телефоне (умное воспроизведение), играю из кэша")
-            candidates = [cached] + (SiteSync.shared.online ? await API.shared.videoURLs(t, q) : [])
-            guard token == loadToken, current == t else { return }
+            let found = [cached] + (SiteSync.shared.online ? await API.shared.videoURLs(t, q) : [])
+            guard token == loadToken, request == playRequest else { return }
+            candidates = found
         } else {
             offlineItem = nil
-            candidates = await quickest(await API.shared.videoURLs(t, q))
-            guard token == loadToken, current == t else { return }
+            let found = await quickest(await API.shared.videoURLs(t, q))
+            guard token == loadToken, request == playRequest else { return }
+            candidates = found
             log("Адрес видео готов через \(VideoWarmup.ms(since: openedAt)) мс")
         }
         var start = position
         if start == nil, let fresh = await Self.freshStart(anime: anime, episode: episode, translation: t, kodiks: kodikTranslations) {
-            guard token == loadToken, current == t else { return }
+            guard token == loadToken, request == playRequest else { return }
             start = fresh.spot
             autoSkipped.formUnion(fresh.skipped)
             log("Опенинг в самом начале, начинаю сразу с \(Timecode.display(fresh.spot))")

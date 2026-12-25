@@ -134,6 +134,8 @@ final class PlayerModel {
     /// its page, not in the site's answer).
     @ObservationIgnored var kodikEnding: Double?
     var loadToken = UUID()
+    /// The last dub or quality asked for: an answer about an earlier one is late.
+    @ObservationIgnored var playRequest = UUID()
     /// Pause was pressed: the end of a seek, late data or a link asked for
     /// again must not start the video by themselves. Any play lifts it.
     @ObservationIgnored var held = false
