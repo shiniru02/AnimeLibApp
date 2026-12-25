@@ -45,7 +45,7 @@ enum SubtitleParser {
                 continue
             }
             guard line.hasPrefix("Dialogue:") else { continue }
-            let fields = line.dropFirst(9).split(separator: ",", maxSplits: format.count - 1, omittingEmptySubsequences: false)
+            let fields = line.dropFirst(9).split(separator: ",", maxSplits: max(0, format.count - 1), omittingEmptySubsequences: false)
                 .map { String($0) }
             guard fields.count == format.count,
                   let si = format.firstIndex(of: "start"), let ei = format.firstIndex(of: "end"),
