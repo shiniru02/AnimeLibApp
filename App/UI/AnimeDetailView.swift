@@ -14,6 +14,8 @@ struct AnimeDetailView: View {
     @State private var error: String?
     /// The episodes are last time's, from the phone, until the site answers.
     @State private var old = false
+    /// The site didn't answer the last time.
+    @State private var silent = false
     @State private var descriptionExpanded = false
     /// The order picked for this title; each title keeps its own.
     @State private var orderRaw: String?
@@ -58,7 +60,6 @@ struct AnimeDetailView: View {
                     ErrorView(message: error) { Task { await load() } }
                         .padding(.top, 40)
                 } else {
-                    if old, !loading { NotRenewed() }
                     episodeList
                 }
             }
@@ -105,6 +106,7 @@ struct AnimeDetailView: View {
         .task {
             if details == nil { await load() }
         }
+        .renewsWhenSiteAnswers(silent) { if !loading { await load() } }
         // For the «Перенести в «Просмотрено»» button.
         .task { await Fillers.shared.load(anime) }
         .task { if ListFolders.cached.isEmpty, Auth.shared.isLoggedIn { _ = await ListFolders.load() } }
@@ -861,6 +863,7 @@ struct AnimeDetailView: View {
             // A long list appears at once, without animating every row.
             if ee.count > 150 || episodes == ee { episodes = ee } else { withAnimation { episodes = ee } }
             old = false
+            silent = false
             NowPlaying.shared.model?.takeList(ee, of: anime.slug)
             log("Тайтл \(anime.slug): серии показаны через \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             prepareNext()
@@ -879,6 +882,7 @@ struct AnimeDetailView: View {
             }
         } catch {
             if details == nil || episodes.isEmpty { self.error = error.localizedDescription }
+            silent = SiteWatch.isSilence(error)
             log("Тайтл \(anime.slug): \(error.localizedDescription)")
         }
         loading = false

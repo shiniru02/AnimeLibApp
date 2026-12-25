@@ -9,6 +9,8 @@ struct LibraryView: View {
     @AppStorage("libraryFolder") private var savedFolder = -1
     @State private var selected: Int?
     @State private var error: String?
+    /// The site didn't answer the last time.
+    @State private var silent = false
     @State private var editing = false
     /// The last count asked for: an earlier answer coming late is dropped.
     @State private var asked = 0
@@ -60,6 +62,7 @@ struct LibraryView: View {
             .animation(.default, value: selected)
         }
         .task(id: auth.userId) { await loadFolders() }
+        .renewsWhenSiteAnswers(silent) { await loadFolders() }
         // The counts stayed as they were at sign-in, «0» with titles in the
         // list: asked again as the tab opens and as a title changes its list.
         .onChange(of: onScreen) { _, on in if on { Task { await loadFolders() } } }
@@ -118,8 +121,10 @@ struct LibraryView: View {
             guard turn == asked else { return }
             show(fetched)
             error = folders.isEmpty ? "Списков пока нет." : nil
+            silent = false
         } catch {
             self.error = error.localizedDescription
+            silent = SiteWatch.isSilence(error)
         }
     }
 

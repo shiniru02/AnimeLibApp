@@ -22,6 +22,8 @@ struct AnimeGrid: View {
     @State private var retries = 0
     /// Shown from the phone until the site answers.
     @State private var old = false
+    /// The site didn't answer the last time.
+    @State private var silent = false
 
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
@@ -50,6 +52,14 @@ struct AnimeGrid: View {
             // the list stayed blank.
             await Task { await reload() }.value
         }
+        .renewsWhenSiteAnswers(silent) {
+            guard !loading else { return }
+            if items.isEmpty || old { return await reload() }
+            // Only a further page is missing.
+            error = nil
+            hasNext = true
+            await loadMore()
+        }
         .onChange(of: count) { _, _ in Task { await renew() } }
         .animation(.default, value: items.count)
     }
@@ -73,7 +83,6 @@ struct AnimeGrid: View {
                         if !loading { await Task { await loadMore() }.value }
                     }
             } else {
-                if old, error != nil { NotRenewed() }
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(items) { anime in
                         AnimeLink(anime: anime, namespace: namespace)
@@ -151,6 +160,7 @@ struct AnimeGrid: View {
             items += r.items.filter { !known.contains($0.slug) }
             hasNext = r.hasNext && !r.items.isEmpty
             page += 1
+            silent = false
         } catch is CancellationError {
             log("Список: загрузка страницы \(page) прервана")
             retrySoon()
@@ -162,6 +172,7 @@ struct AnimeGrid: View {
             }
             log("Список: страница \(page) не загрузилась — \(error.localizedDescription)")
             self.error = error.localizedDescription
+            silent = SiteWatch.isSilence(error)
             hasNext = false
         }
     }
@@ -177,18 +188,5 @@ struct AnimeGridScreen: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .logsScreen("Подборка «\(title)»")
-    }
-}
-
-/// The site didn't answer: what is shown is from last time.
-struct NotRenewed: View {
-    var body: some View {
-        Label("Сайт не ответил. Показано с прошлого раза.", systemImage: "wifi.exclamationmark")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .accessibilityIdentifier("notRenewed")
     }
 }

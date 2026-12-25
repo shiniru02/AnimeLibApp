@@ -18,6 +18,8 @@ struct FeedView: View {
     /// Titles whose day was asked of Kiku since the feed was last pulled.
     @State private var askedAir = Set<String>()
     @State private var pulled = false
+    /// The site didn't answer the last time.
+    @State private var silent = false
     /// «Смотрю» titles not begun yet: how many episodes are out, and of how many.
     @State private var notStarted: [String: (out: Int, total: Int?)] = [:]
     /// «Смотрю» titles with nothing new: where they stand.
@@ -90,6 +92,7 @@ struct FeedView: View {
             }
         }
         .task { await loadAll() }
+        .renewsWhenSiteAnswers(silent) { await loadAll() }
         // A title begun or made not begun again elsewhere: «Смотрю» follows.
         .onChange(of: store.history.count) { _, _ in
             Task { await SitePriority.background { await loadNotStarted() } }
@@ -282,6 +285,7 @@ struct FeedView: View {
     /// after another. Four parallel requests at launch once left the later
     /// rows waiting forever; the site's queue now keeps it to its limit.
     private func loadAll() async {
+        silent = false
         await withTaskGroup(of: Void.self) { group in
             group.addTask { @MainActor in
                 if !loadedUpdates { await loadUpdates() }
@@ -290,11 +294,12 @@ struct FeedView: View {
                 await loadAiring()
                 for sort in Self.sorts where !loaded.contains(sort) {
                     await load(sort)
-                    if Task.isCancelled { return }
+                    // Silent: the rest waits until it answers.
+                    if Task.isCancelled || silent { return }
                 }
             }
         }
-        if Task.isCancelled { return }
+        if Task.isCancelled || silent { return }
         FeedCache.save(rows: rows, collections: nil, updates: updates, heroes: heroes, airing: airing)
         // Little signs on the covers: they give way to what the user opens.
         await SitePriority.background {
@@ -392,7 +397,11 @@ struct FeedView: View {
                 return
             } catch {
                 log("Лента «\(sort.title)», попытка \(attempt): \(error.localizedDescription)")
-                if attempt == 2, rows[sort] == nil { errors[sort] = error.localizedDescription }
+                let quiet = SiteWatch.isSilence(error)
+                if quiet { silent = true }
+                if attempt == 2 || quiet, rows[sort] == nil { errors[sort] = error.localizedDescription }
+                // Asked twice already: the rest is for later.
+                if quiet { return }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
@@ -402,8 +411,13 @@ struct FeedView: View {
     private func loadUpdates() async {
         var all: [LatestUpdate] = []
         for page in 1...3 {
-            guard let list = try? await API.shared.latestUpdates(page: page) else { break }
-            all += list.filter { u in !all.contains { $0.id == u.id } }
+            do {
+                let list = try await API.shared.latestUpdates(page: page)
+                all += list.filter { u in !all.contains { $0.id == u.id } }
+            } catch {
+                if page == 1, SiteWatch.isSilence(error) { silent = true }
+                break
+            }
         }
         log("Лента «Новые серии»: \(all.count) обновлений")
         guard !all.isEmpty else {

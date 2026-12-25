@@ -99,28 +99,56 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertEqual(libraryTitles, 1, "the title is in the list on screen")
     }
 
-    /// The site doesn't answer: the library and a title page show what they
-    /// showed last time, and say so.
+    private var siteNote: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'не ответил'")).firstMatch
+    }
+
+    /// The site is silent: the library and a title page show what they
+    /// showed last time and say nothing about it.
     func testPagesOpenFromThePhone() throws {
         launchWithLists(open: "22")
         app.buttons["tab.library"].tap()
         XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 10), "the list came")
         app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.first { $0.isHittable }?.tap()
         XCTAssertTrue(app.buttons["episode.row"].firstMatch.waitForExistence(timeout: 10), "the episodes came")
-        XCTAssertFalse(app.staticTexts["Сайт не ответил. Показано с прошлого раза."].exists)
         attachScreenshot("page-new")
 
         app.terminate()
-        app.launchArguments += ["-UITestOffline", "-UITestKept"]
+        app.launchArguments += ["-UITestSilent", "600", "-UITestKept"]
         app.launch()
         app.buttons["tab.library"].tap()
         XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 10), "last time's list")
-        let note = app.staticTexts["Сайт не ответил. Показано с прошлого раза."].firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 10), "the page says it is old")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(siteNote.exists, "nothing about the site")
         attachScreenshot("library-old")
         app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.first { $0.isHittable }?.tap()
         XCTAssertTrue(app.buttons["episode.row"].firstMatch.waitForExistence(timeout: 10), "last time's episodes")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(siteNote.exists, "nothing about the site")
         attachScreenshot("page-old")
+    }
+
+    /// Once the site answers again, the screens fill by themselves.
+    func testScreensRenewWhenTheSiteAnswers() throws {
+        launchWithLists(open: "22")
+        XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed is kept")
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        app.launchArguments += ["-UITestSilent", "18"]
+        app.launch()
+        app.buttons["tab.library"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(libraryTitles, 0, "the site is silent")
+        XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 40), "the library came by itself")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(waitHittable(firstCell, timeout: 10))
+        firstCell.tap()
+        XCTAssertTrue(titleMenu.waitForExistence(timeout: 10), "the title page opened")
+        let row = app.buttons["episode.row"].firstMatch
+        XCTAssertFalse(row.exists, "the site is silent")
+        XCTAssertTrue(row.waitForExistence(timeout: 40), "the episodes came by themselves")
     }
 
     /// Covers in the library on screen (the other tabs lie under it).

@@ -617,7 +617,10 @@ final class SiteSync {
                     let s = SiteSync.shared
                     let was = s.online
                     s.online = up
-                    if up && !was { log("Интернет появился") }
+                    if up && !was {
+                        log("Интернет появился")
+                        SiteWatch.shared.askNow()
+                    }
                     if up {
                         s.flushQueue()
                         KikuSync.shared.flushQueue()

@@ -147,9 +147,21 @@ final class API {
         #endif
     }
 
-    private func send(_ url: URL, method: String, body: Data?, token: String?) async throws -> SiteQueue.Answer {
+    #if DEBUG
+    /// «-UITestSilent 20»: the site says nothing for that long after the launch.
+    static let silentFor = UserDefaults.standard.double(forKey: "UITestSilent")
+    #endif
+
+    /// Whether the site answers at all: one small request, asked once.
+    func answers() async -> Bool {
+        let a = try? await send(url("/constants", [("fields[]", "videoServers")]), method: "GET", body: nil, token: nil, again: false)
+        return a.map { $0.status < 500 } ?? false
+    }
+
+    private func send(_ url: URL, method: String, body: Data?, token: String?, again: Bool = true) async throws -> SiteQueue.Answer {
         #if DEBUG
         if Self.offline { throw URLError(.notConnectedToInternet) }
+        if Self.silentFor > 0, Date().timeIntervalSince(since) < Self.silentFor { throw URLError(.timedOut) }
         // «-UITestSlowEpisodes»: episode lists, dubs and spots come late.
         if ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes"), url.path.hasPrefix("/api/episodes") || url.path.hasPrefix("/api/bookmarks") {
             try await Task.sleep(nanoseconds: 5_000_000_000)
@@ -171,7 +183,7 @@ final class API {
         }
         do {
             return try await once(req, signedIn: token != nil)
-        } catch let e as URLError where method == "GET" && [.timedOut, .networkConnectionLost].contains(e.code) && !Task.isCancelled {
+        } catch let e as URLError where again && method == "GET" && [.timedOut, .networkConnectionLost].contains(e.code) && !Task.isCancelled {
             log("Сайт не ответил, спрашиваю ещё раз: \(url.path)")
             // The connection may be the dead one: the second goes over a new one.
             await session.flush()
