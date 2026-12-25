@@ -820,7 +820,15 @@ final class RangeFetcher: NSObject, URLSessionDataDelegate, @unchecked Sendable 
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        handle?.write(data)
+        // No room, or no file: `write(_:)` would crash the app instead.
+        do {
+            guard let handle else { throw CocoaError(.fileNoSuchFile) }
+            try handle.write(contentsOf: data)
+        } catch {
+            failure = "файл не записался: \(error.localizedDescription)"
+            dataTask.cancel()
+            return
+        }
         got += Int64(data.count)
         if Date().timeIntervalSince(lastReport) > 1 {
             lastReport = Date()
