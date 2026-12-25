@@ -244,7 +244,6 @@ struct FeedHeroCarousel: View {
 
 struct ContinueWatchingRow: View {
     let entries: [HistoryEntry]
-    @State private var opening: String?
     /// Held down: «Убрать» is shown under this title's card.
     @State private var removing: String?
     /// For an episode seen to the end: the next one (nil: there is none yet,
@@ -342,7 +341,7 @@ struct ContinueWatchingRow: View {
                 .overlay {
                     ZStack {
                         Circle().fill(.black.opacity(0.45)).frame(width: 44, height: 44)
-                        if opening == e.slug {
+                        if NowPlaying.shared.ask?.slug == e.slug {
                             ProgressView().tint(.white)
                         } else {
                             Image(systemName: "play.fill").font(.title3).foregroundStyle(.white)
@@ -377,10 +376,10 @@ struct ContinueWatchingRow: View {
 
     /// Plays from where it stopped, as «Продолжить» on the title page does.
     private func open(_ e: HistoryEntry) {
-        guard opening == nil else { return }
-        opening = e.slug
+        guard NowPlaying.shared.ask == nil else { return }
+        let ask = NowPlaying.shared.beginAsk(e.slug)
         Task {
-            defer { opening = nil }
+            defer { NowPlaying.shared.endAsk(ask) }
             async let site: Void = SiteSync.shared.refreshIfStale(e.slug)
             async let shared: Void = ProgressSync.shared.pull(maxAge: 10)
             // Without internet: the list kept with what is on the phone.
@@ -388,6 +387,7 @@ struct ContinueWatchingRow: View {
             guard !episodes.isEmpty else { return }
             await site
             await shared
+            guard NowPlaying.shared.ask == ask else { return }
             // A card that turned into the next episode starts that one.
             let start = (isNext(e) ? episodes.first { $0.id == e.episodeId } : nil)
                 ?? SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode

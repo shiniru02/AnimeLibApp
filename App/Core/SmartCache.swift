@@ -115,13 +115,13 @@ final class SmartCache {
         entries = [143_259: entry(143_259, "1", received: 812_000_000, complete: true),
                    146_857: entry(146_857, "2", received: 341_000_000, complete: false)]
         active = (146_857, 0.42)
-        // Episode 1 has a real file, half a minute long; offline, it is
+        // Episode 1 has a real file, half a minute long; offline or slow, it is
         // also the one to go on with in «Продолжить просмотр».
         guard let video = Bundle.main.url(forResource: "api_saved", withExtension: "mp4") else { return }
         let to = Self.folder().appendingPathComponent("test-143259.mp4")
         try? FileManager.default.removeItem(at: to)
         try? FileManager.default.copyItem(at: video, to: to)
-        guard API.offline,
+        guard API.offline || ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes"),
               let list = Bundle.main.url(forResource: "api_episodes_26289--black-clover-2nd-season-anime", withExtension: "json")
                 .flatMap({ try? Data(contentsOf: $0) }).flatMap({ try? JSON.parse($0).data }) else { return }
         let episodes = list.array.enumerated().compactMap { Episode($0.element, index: $0.offset) }

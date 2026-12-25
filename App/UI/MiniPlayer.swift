@@ -121,7 +121,34 @@ final class NowPlaying {
 
     // MARK: Opening and closing
 
+    /// A tap whose episodes are still asked from the site. Another screen or
+    /// another episode opened meanwhile, and it no longer counts: the player
+    /// once came up by itself, long after the tap.
+    struct Ask: Equatable {
+        let slug: String
+        let id = UUID()
+    }
+    private(set) var ask: Ask?
+
+    func beginAsk(_ slug: String) -> Ask {
+        let new = Ask(slug: slug)
+        ask = new
+        return new
+    }
+
+    func endAsk(_ a: Ask) {
+        if ask == a { ask = nil }
+    }
+
+    /// Another tab or page came on screen.
+    func movedAway() {
+        guard ask != nil else { return }
+        log("Плеер: нажатие отменено, открыт другой экран")
+        ask = nil
+    }
+
     func open(anime: Anime, episodes: [Episode], start: Episode) {
+        ask = nil
         trace("открытие: \(anime.slug), серия id \(start.id)")
         log("Плеер: открываю \(start.label) (\(model == nil ? "плеера не было" : "плеер уже был"))")
         // A closing that hasn't finished is finished now, so the tap always works.

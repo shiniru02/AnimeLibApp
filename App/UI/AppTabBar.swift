@@ -378,7 +378,9 @@ final class TabRouter {
     static let shared = TabRouter()
     private var paths: [AppTab: NavigationPath] = [:]
     /// The tab on screen.
-    @ObservationIgnored var tab = Prefs.startTab
+    @ObservationIgnored var tab = Prefs.startTab {
+        didSet { if tab != oldValue { NowPlaying.shared.movedAway() } }
+    }
     /// Title pages among each tab's open pages: how deep, and whose.
     @ObservationIgnored private var titles: [AppTab: [Int: String]] = [:]
 
@@ -391,6 +393,7 @@ final class TabRouter {
         let before = paths[tab]?.count ?? 0
         // Pages closed, or a new one in place of a closed one.
         if path.count != before {
+            NowPlaying.shared.movedAway()
             titles[tab] = titles[tab]?.filter { $0.key <= min(path.count, before) }
         }
         paths[tab] = path

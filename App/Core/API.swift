@@ -108,6 +108,10 @@ final class API {
     private func send(_ url: URL, method: String, body: Data?, token: String?) async throws -> SiteQueue.Answer {
         #if DEBUG
         if Self.offline { throw URLError(.notConnectedToInternet) }
+        // «-UITestSlowEpisodes»: episode lists come late.
+        if ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes"), url.path == "/api/episodes" {
+            try await Task.sleep(nanoseconds: 5_000_000_000)
+        }
         if Self.fixtures {
             let (data, status, _) = Self.fixture(url, method: method, body: body)
             return SiteQueue.Answer(data: data, status: status, retryAfter: status == 429 ? 1 : nil)

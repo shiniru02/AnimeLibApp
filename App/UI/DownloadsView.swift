@@ -120,8 +120,12 @@ struct DownloadsView: View {
     /// Plays an episode from the cache, as the history's cards do: the
     /// player takes the cached file itself. Not a download.
     private func playCached(_ e: SmartCache.Entry) {
+        let ask = NowPlaying.shared.beginAsk(e.slug)
         Task {
+            defer { NowPlaying.shared.endAsk(ask) }
             let episodes = await SmartCache.shared.episodeList(e.slug)
+            // Left, or removed it, before the site answered.
+            guard NowPlaying.shared.ask == ask, SmartCache.shared.entries[e.id] != nil else { return }
             guard let start = episodes.first(where: { $0.id == e.id }) else { return }
             NowPlaying.shared.open(anime: SmartCache.shared.anime(e), episodes: episodes, start: start)
         }
