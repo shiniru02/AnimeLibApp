@@ -1149,11 +1149,12 @@ final class AnimeLibUITests: XCTestCase {
         let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         let into = { from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))) }
         let back = { top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 200))) }
-        // A tap on the video, away from the buttons, shows or hides them.
+        // A tap on the video, below «play», shows or hides them at the touch
+        // (by an edge it waits for a second one).
         func tapVideo() {
             let f = video.frame
             app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: f.minX + f.width * 0.1, dy: f.minY + f.height * 0.55)).tap()
+                .withOffset(CGVector(dx: f.minX + f.width * 0.5, dy: f.minY + f.height * 0.8)).tap()
         }
         // Each time from the buttons hidden: one tap and they start coming;
         // or they come, and a second tap sends them going. The swipe follows.
@@ -1990,6 +1991,8 @@ final class AnimeLibUITests: XCTestCase {
         let line = app.otherElements["player.line"].firstMatch
         let video = app.descendants(matching: .any)["player.video"].firstMatch
         XCTAssertTrue(wait({ self.showControls(play) }, timeout: 30), "the video plays")
+        let time = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch
+        XCTAssertTrue(wait({ self.showControls(time) }, timeout: 40), "it has loaded")
         func edge(_ dx: CGFloat) -> XCUICoordinate { video.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.3)) }
         for name in ["portrait", "full"] {
             if name == "full" {
