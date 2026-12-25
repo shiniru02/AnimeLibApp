@@ -104,16 +104,51 @@ func trace(_ step: String) {
 }
 
 /// Waits for `operation` at most `seconds`; nil when time ran out. The
-/// operation is cancelled then, and the caller carries on without it.
+/// operation is told to stop then, and the caller carries on without it,
+/// even if it goes on: waiting for another task can't be stopped, and a
+/// task group would stay until it ends.
 func withTimeout<T: Sendable>(_ seconds: Double, _ operation: @escaping @Sendable () async -> T) async -> T? {
-    await withTaskGroup(of: T?.self) { group in
-        group.addTask { await operation() }
-        group.addTask {
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            return nil
+    let work = Task { await operation() }
+    let first = FirstAnswer<T>()
+    let limit = Task {
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        guard !Task.isCancelled else { return }
+        first.give(nil)
+        work.cancel()
+    }
+    Task {
+        first.give(await work.value)
+        limit.cancel()
+    }
+    return await withTaskCancellationHandler { await first.value() } onCancel: { work.cancel() }
+}
+
+/// Hands over the first answer given; the later ones are dropped.
+private final class FirstAnswer<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var answer: T??
+    private var waiter: CheckedContinuation<T?, Never>?
+
+    func give(_ value: T?) {
+        lock.lock()
+        guard answer == nil else { lock.unlock(); return }
+        answer = .some(value)
+        let w = waiter
+        waiter = nil
+        lock.unlock()
+        w?.resume(returning: value)
+    }
+
+    func value() async -> T? {
+        await withCheckedContinuation { c in
+            lock.lock()
+            if let answer {
+                lock.unlock()
+                c.resume(returning: answer)
+            } else {
+                waiter = c
+                lock.unlock()
+            }
         }
-        let first = await group.next() ?? nil
-        group.cancelAll()
-        return first
     }
 }
