@@ -292,7 +292,12 @@ struct PlayerControls: View {
     @State private var first: (forward: Bool, at: Date)?
     @State private var tapTask: Task<Void, Never>?
     /// Two taps closer than this are a double tap.
-    private static let pair: Double = 0.25
+    private static let pair: Double = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestSlowPair") { return 2 }
+        #endif
+        return 0.25
+    }()
     /// The mark goes away this long after the last tap; UI tests, slower to
     /// tap, stretch it.
     private static let burstEnds: Double = {
@@ -371,9 +376,9 @@ struct PlayerControls: View {
         }
     }
 
-    /// A tap on the video at `x`. By an edge the second of two goes 10 s,
-    /// and so does each one after it; the buttons go away meanwhile and stay
-    /// away until a tap on its own.
+    /// A tap on the video at `x` shows or hides the buttons at the touch. By
+    /// an edge the second of two goes 10 s, and so does each one after it;
+    /// the buttons go away meanwhile and stay away until a tap on its own.
     private func tap(at x: CGFloat, width: CGFloat) {
         let forward = x > width / 2
         if burst != nil { return seek(forward) }
@@ -381,18 +386,18 @@ struct PlayerControls: View {
         let on = wanted ?? shown
         first = (forward, Date())
         tapTask?.cancel()
-        // In the middle the buttons come at the touch.
-        guard on || abs(x - width / 2) > width / 6 else { return show() }
-        if on {
-            // The line waits to see whether the time is about to move.
-            holdsLine = true
-            put(false)
-            hideTask?.cancel()
+        guard on else {
+            holdsLine = false
+            return show()
         }
+        // The line waits to see whether the time is about to move.
+        holdsLine = true
+        put(false)
+        hideTask?.cancel()
         tapTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(Self.pair * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            if on { holdsLine = false } else { show() }
+            holdsLine = false
         }
     }
 

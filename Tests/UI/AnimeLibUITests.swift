@@ -1956,9 +1956,10 @@ final class AnimeLibUITests: XCTestCase {
             XCTAssertTrue(play.waitForExistence(timeout: 2), "a tap shows them")
         }
         attachScreenshot("buttons-on-tap")
-        // From hidden, a double tap doesn't bring them, not for a moment.
+        // From hidden, the first tap of two brings them, the second hides.
         XCTAssertTrue(wait({ !play.exists }, timeout: 10), "hidden before the double tap")
         playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).doubleTap()
+        XCTAssertTrue(waitGone(play, timeout: 2), "a double tap leaves them hidden")
         for _ in 0..<8 {
             XCTAssertFalse(play.exists, "a double tap leaves them hidden")
             Thread.sleep(forTimeInterval: 0.25)
@@ -2028,6 +2029,47 @@ final class AnimeLibUITests: XCTestCase {
             attachScreenshot("taps-\(name)-after")
             edge(0.9).tap()
             XCTAssertTrue(play.waitForExistence(timeout: 2), "\(name): a tap brings them")
+        }
+    }
+
+    /// By the edge too a tap shows the buttons at once, without waiting for a
+    /// second one; that one hides them and leaves the line with «+10».
+    func testEdgeTapShowsButtonsAtOnce() throws {
+        app.terminate()
+        // Two seconds for the second tap: a wait for it can't be missed.
+        app.launchArguments += ["-UITestSlowTaps", "-UITestSlowPair"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let play = app.buttons["player.playPause"].firstMatch
+        let full = app.buttons["player.fullScreen"].firstMatch
+        let mark = app.staticTexts["player.tapSeek"].firstMatch
+        let line = app.otherElements["player.line"].firstMatch
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        XCTAssertTrue(wait({ self.showControls(play) }, timeout: 30), "the video plays")
+        let time = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' / '")).firstMatch
+        XCTAssertTrue(wait({ self.showControls(time) }, timeout: 40), "it has loaded")
+        for name in ["portrait", "full"] {
+            if name == "full" {
+                // A tap while the count is on would seek.
+                XCTAssertTrue(waitGone(mark, timeout: 10))
+                XCTAssertTrue(wait({ self.showControls(full) }, timeout: 10))
+                full.tap()
+                Thread.sleep(forTimeInterval: 2)
+            }
+            for (dx, count) in [(0.9, "+10"), (0.1, "−10")] {
+                XCTAssertTrue(wait({ !play.exists && !mark.exists }, timeout: 20), "\(name): the buttons are hidden")
+                Thread.sleep(forTimeInterval: 2.2)
+                let edge = video.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.3))
+                edge.tap()
+                XCTAssertTrue(play.waitForExistence(timeout: 0.7), "\(name): one tap shows them at once")
+                attachScreenshot("once-\(name)\(count)-1")
+                edge.tap()
+                XCTAssertTrue(wait({ !play.exists && mark.exists }, timeout: 1.5), "\(name): the second hides them")
+                XCTAssertEqual(mark.label, count)
+                XCTAssertNotEqual(line.value as? String, "скрыта", "\(name): the line stays")
+                attachScreenshot("once-\(name)\(count)-2")
+            }
         }
     }
 
