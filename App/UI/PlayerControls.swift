@@ -151,6 +151,95 @@ struct SideBulge: Shape {
     }
 }
 
+/// Taps by an edge of the video in a row: which way and how many.
+struct TapSeek: Equatable {
+    let forward: Bool
+    let taps: Int
+    var label: String { "\(forward ? "+" : "−")\(taps * 10)" }
+}
+
+/// The half circle by the edge with «+20 ››», as in YouTube. Always there,
+/// empty: the circle and the count come and go each in its own way.
+private struct TapSeekMark: View {
+    let burst: TapSeek?
+    let landscape: Bool
+
+    var body: some View {
+        GeometryReader { g in
+            // The band reaches from the video's own edge to a curve facing
+            // the middle: whole, never cut by a frame.
+            let w = min(g.size.width * 0.38, landscape ? 300 : 190)
+            ZStack {
+                if let burst {
+                    let side: Alignment = burst.forward ? .trailing : .leading
+                    SideBulge(leading: !burst.forward)
+                        .fill(Color.white.opacity(0.14))
+                        .frame(width: w)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side)
+                        .transition(.opacity)
+                        .id(burst.forward ? "ahead" : "back")
+                    count(burst)
+                        .offset(x: burst.forward ? w * 0.08 : -w * 0.08)
+                        .frame(width: w)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side)
+                        .transition(.drop(from: UnitPoint(x: burst.forward ? 1 - w * 0.42 / g.size.width : w * 0.42 / g.size.width, y: 0.5)))
+                        .id(burst.forward ? "+" : "−")
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func count(_ burst: TapSeek) -> some View {
+        HStack(spacing: 6) {
+            if !burst.forward { arrows(burst) }
+            Text(burst.label)
+                .font(.system(size: landscape ? 26 : 22, weight: .bold))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(burst.taps)))
+                .fixedSize()
+                .accessibilityIdentifier("player.tapSeek")
+            if burst.forward { arrows(burst) }
+        }
+        .foregroundStyle(.white)
+        // Read on a white picture too.
+        .shadow(color: .black.opacity(0.6), radius: 1.5)
+        .shadow(color: .black.opacity(0.5), radius: 6)
+    }
+
+    /// One more with every tap, up to three.
+    private func arrows(_ burst: TapSeek) -> some View {
+        HStack(spacing: 1) {
+            ForEach(0..<min(3, burst.taps), id: \.self) { _ in
+                Image(systemName: burst.forward ? "chevron.right" : "chevron.left")
+                    .font(.system(size: landscape ? 17 : 15, weight: .bold))
+                    .transition(.drop)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Swells out of a blur and melts back into it, like a drop.
+private struct Drop: ViewModifier {
+    let out: Bool
+    var anchor = UnitPoint.center
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(out ? 0.4 : 1, anchor: anchor)
+            .blur(radius: out ? 8 : 0)
+            .opacity(out ? 0 : 1)
+    }
+}
+
+private extension AnyTransition {
+    static var drop: AnyTransition { drop(from: .center) }
+    static func drop(from anchor: UnitPoint) -> AnyTransition {
+        .modifier(active: Drop(out: true, anchor: anchor), identity: Drop(out: false, anchor: anchor))
+    }
+}
+
 /// Press and hold on the video, then slide. A UIKit long press, so the
 /// buttons over the video keep their taps (a SwiftUI long press sequenced
 /// with a drag took them).
@@ -186,6 +275,8 @@ struct PlayerControls: View {
     let model: PlayerModel
     let landscape: Bool
     @Binding var shown: Bool
+    /// The line under the video stays without the buttons: taps move the time.
+    @Binding var holdsLine: Bool
     let collapse: () -> Void
 
     @State private var hideTask: Task<Void, Never>?
@@ -195,9 +286,21 @@ struct PlayerControls: View {
     @State private var menuOpen = false
     /// The same for the AirPlay list.
     @State private var routesOpen = false
-    /// The «« 10 с » mark after a double tap: side, seconds so far, when.
-    @State private var flash: (forward: Bool, seconds: Int, at: Date)?
-    @State private var flashTask: Task<Void, Never>?
+    /// Taps by an edge that move the time, while they go on.
+    @State private var burst: TapSeek?
+    /// The last tap on its own: a second one soon after starts the seeking.
+    @State private var first: (forward: Bool, at: Date)?
+    @State private var tapTask: Task<Void, Never>?
+    /// Two taps closer than this are a double tap.
+    private static let pair: Double = 0.25
+    /// The mark goes away this long after the last tap; UI tests, slower to
+    /// tap, stretch it.
+    private static let burstEnds: Double = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestSlowTaps") { return 5 }
+        #endif
+        return 0.8
+    }()
     /// Where a long press started a fine seek: the time and finger x.
     @State private var fineStart: (time: Double, x: CGFloat)?
 
@@ -209,24 +312,17 @@ struct PlayerControls: View {
 
     var body: some View {
         ZStack {
-            // A tap anywhere on the video shows or hides the buttons; a
-            // double tap on a side goes 10 s back or ahead, as in YouTube;
+            // A tap anywhere on the video shows or hides the buttons; two
+            // and more on a side go 10 s each, as in YouTube;
             // press and hold, then slide, to seek finely.
             GeometryReader { g in
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture(count: 2, coordinateSpace: .local) { p in
-                        doubleTap(forward: p.x > g.size.width / 2)
-                    }
-                    // At the touch, without waiting to see if a second tap
-                    // comes: a double tap then shows them and keeps them.
-                    .simultaneousGesture(TapGesture().onEnded { toggle() })
+                    .gesture(SpatialTapGesture().onEnded { tap(at: $0.location.x, width: g.size.width) })
                     .gesture(HoldToSeek { phase, x in fineSeek(phase, x: x, width: g.size.width) })
             }
 
-            if let f = flash {
-                seekFlash(f)
-            }
+            TapSeekMark(burst: burst, landscape: landscape)
 
             // Only under the finger on the line: the buttons come over the
             // picture as it is.
@@ -238,14 +334,14 @@ struct PlayerControls: View {
                     // On their way out they would go under the shade.
                     .zIndex(1)
                     .transition(.opacity)
-            } else if model.isWaiting, !model.isScrubbing {
+            } else if model.isWaiting, !model.isScrubbing, burst == nil {
                 ProgressView()
                     .tint(.white)
                     .controlSize(.large)
                     .allowsHitTesting(false)
             }
 
-            if !model.isScrubbing, (shown || skipPart != nil) {
+            if !model.isScrubbing, (shown || skipPart != nil && burst == nil) {
                 bottomBar
                     .padding(.horizontal, side)
                     .padding(.bottom, bottom)
@@ -259,7 +355,8 @@ struct PlayerControls: View {
         .animation(.easeInOut(duration: 0.2), value: model.activeSkip)
         .animation(.easeInOut(duration: 0.15), value: model.isScrubbing)
         .onChange(of: model.isPlaying) { _, playing in
-            if playing { hideLater() } else { show() }
+            // Stopped for a moment by a jump is no pause.
+            if playing { hideLater() } else if burst == nil, !model.seeking { show() }
         }
         .onChange(of: model.isScrubbing) { _, active in
             if active { hideTask?.cancel() } else { hideLater() }
@@ -274,45 +371,49 @@ struct PlayerControls: View {
         }
     }
 
-    private func doubleTap(forward: Bool) {
-        guard model.length > 0 else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        model.jump(forward ? 10 : -10)
-        let soFar = (flash?.forward == forward) ? (flash?.seconds ?? 0) : 0
-        flash = (forward, soFar + 10, Date())
-        show()
-        flashTask?.cancel()
-        flashTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 800_000_000)
+    /// A tap on the video at `x`. By an edge the second of two goes 10 s,
+    /// and so does each one after it; the buttons go away meanwhile and stay
+    /// away until a tap on its own.
+    private func tap(at x: CGFloat, width: CGFloat) {
+        let forward = x > width / 2
+        if burst != nil { return seek(forward) }
+        if let first, first.forward == forward, Date().timeIntervalSince(first.at) < Self.pair { return seek(forward) }
+        let on = wanted ?? shown
+        first = (forward, Date())
+        tapTask?.cancel()
+        // In the middle the buttons come at the touch.
+        guard on || abs(x - width / 2) > width / 6 else { return show() }
+        if on {
+            // The line waits to see whether the time is about to move.
+            holdsLine = true
+            put(false)
+            hideTask?.cancel()
+        }
+        tapTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(Self.pair * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.2)) { flash = nil }
+            if on { holdsLine = false } else { show() }
         }
     }
 
-    private func seekFlash(_ f: (forward: Bool, seconds: Int, at: Date)) -> some View {
-        GeometryReader { g in
-            // The band reaches from the video's own edge to a curve facing
-            // the middle, as in YouTube: whole, never cut by a frame.
-            let w = min(g.size.width * 0.38, landscape ? 300 : 190)
-            ZStack {
-                SideBulge(leading: !f.forward)
-                    .fill(Color.white.opacity(0.14))
-                VStack(spacing: 4) {
-                    Image(systemName: f.forward ? "forward.fill" : "backward.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                    Text("\(f.seconds) с")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                }
-                .foregroundStyle(.white)
-                .offset(x: f.forward ? w * 0.08 : -w * 0.08)
-            }
-            .frame(width: w, height: g.size.height)
-            .frame(maxWidth: .infinity, alignment: f.forward ? .trailing : .leading)
+    private func seek(_ forward: Bool) {
+        guard model.length > 0 else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        model.jump(forward ? 10 : -10)
+        hideTask?.cancel()
+        holdsLine = true
+        put(false)
+        first = nil
+        withAnimation(.spring(duration: 0.35, bounce: 0.3)) {
+            burst = TapSeek(forward: forward, taps: burst?.forward == forward ? (burst?.taps ?? 0) + 1 : 1)
         }
-        .allowsHitTesting(false)
-        .transition(.opacity)
-        .id(f.forward)
+        tapTask?.cancel()
+        tapTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(Self.burstEnds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(duration: 0.4, bounce: 0)) { burst = nil }
+            holdsLine = false
+        }
     }
 
     /// Hold still for a moment, then slide: the time moves as on the line
@@ -513,12 +614,6 @@ struct PlayerControls: View {
                 .contentShape(Circle())
         }
         .glass(Circle(), interactive: false)
-    }
-
-    private func toggle() {
-        // Taps of a double-tap seek keep the buttons, as after any show.
-        if flash != nil { show(); return }
-        if wanted ?? shown { put(false); hideTask?.cancel() } else { show() }
     }
 
     /// Shows or hides the buttons, after the turn if the screen is turning.

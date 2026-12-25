@@ -15,6 +15,9 @@ struct PlayerScreen: View {
     @State private var showQualities = false
     @State private var showDownload = false
     @State private var controlsShown = false
+    /// Taps by the video's edge move the time: the line stays without them.
+    @State private var holdsLine = false
+    private var lineShown: Bool { controlsShown || holdsLine }
     /// In full screen the line stays over the buttons while it fades out
     /// after them. Turned into full screen without the buttons, it keeps to
     /// the video's edge, so it doesn't slide across the picture.
@@ -230,7 +233,7 @@ struct PlayerScreen: View {
         // couldn't show the parts to skip).
         .overlay {
             if isNative, nowPlaying.expanded {
-                PlayerControls(model: model, landscape: landscape, shown: $controlsShown) {
+                PlayerControls(model: model, landscape: landscape, shown: $controlsShown, holdsLine: $holdsLine) {
                     nowPlaying.collapse()
                 }
             }
@@ -275,9 +278,9 @@ struct PlayerScreen: View {
             // faded, never taken away, so it rides with the video into full
             // screen and back whether the buttons are shown or not.
             if isNative, model.length > 0 {
-                let shown = !landscape || controlsShown || model.isScrubbing
-                let raised = landscape && (controlsShown || model.isScrubbing || lineRaised)
-                PlayerScrubber(model: model, landscape: landscape, controlsShown: controlsShown)
+                let shown = !landscape || lineShown || model.isScrubbing
+                let raised = landscape && (lineShown || model.isScrubbing || lineRaised)
+                PlayerScrubber(model: model, landscape: landscape, controlsShown: lineShown)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Полоса просмотра")
                     .accessibilityValue(!shown ? "скрыта" : controlsShown ? "с кнопками" : "видна")
@@ -296,17 +299,17 @@ struct PlayerScreen: View {
                     .padding(.horizontal, raised ? 44 : 0)
                     .padding(.bottom, raised ? 26 : 0)
                     .background { Color.clear.opacity(lineFade) }
-                    .onAppear { lineRaised = landscape && controlsShown }
-                    .onChange(of: controlsShown) { _, now in
+                    .onAppear { lineRaised = landscape && lineShown }
+                    .onChange(of: lineShown) { _, now in
                         if now { lineRaised = landscape; lineFade = 1; return }
                         // Faded away, it goes back to the video's edge unseen:
                         // full screen left without the buttons, it came up
                         // where it had stood over them (2.57.14).
                         withAnimation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { lineFade = 0 } completion: {
-                            if !controlsShown, landscape { lineRaised = false }
+                            if !lineShown, landscape { lineRaised = false }
                         }
                     }
-                    .onChange(of: landscape) { _, now in lineRaised = now && controlsShown }
+                    .onChange(of: landscape) { _, now in lineRaised = now && lineShown }
                     .modifier(PlayerGeometryReader(part: .line))
                     .transition(.opacity)
             }

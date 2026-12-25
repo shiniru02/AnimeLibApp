@@ -1906,8 +1906,8 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertGreaterThan(wide.width, wide.height + 8, "«1,5×» has room at its sides")
     }
 
-    /// A tap on the video shows the buttons, and a double tap still goes
-    /// 10 s ahead and shows them, steadily. (How fast they show is measured in
+    /// A tap on the video shows the buttons, and a double tap goes 10 s
+    /// ahead and leaves them hidden. (How fast they show is measured in
     /// the app: the test's own waits are longer than the tap delay.)
     func testTapShowsButtonsDoubleTapSeeks() throws {
         try openPlayer()
@@ -1919,12 +1919,11 @@ final class AnimeLibUITests: XCTestCase {
             XCTAssertTrue(play.waitForExistence(timeout: 2), "a tap shows them")
         }
         attachScreenshot("buttons-on-tap")
-        // From hidden, a double tap shows them and they don't blink away.
+        // From hidden, a double tap doesn't bring them, not for a moment.
         XCTAssertTrue(wait({ !play.exists }, timeout: 10), "hidden before the double tap")
         playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).doubleTap()
-        XCTAssertTrue(play.waitForExistence(timeout: 2), "a double tap shows them")
-        for _ in 0..<6 {
-            XCTAssertTrue(play.exists, "and keeps them")
+        for _ in 0..<8 {
+            XCTAssertFalse(play.exists, "a double tap leaves them hidden")
             Thread.sleep(forTimeInterval: 0.25)
         }
         // Paused, the buttons stay and the time stands still.
@@ -1933,8 +1932,64 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(time.waitForExistence(timeout: 3), "the time is shown")
         let before = try XCTUnwrap(seconds(time))
         playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).doubleTap()
-        XCTAssertTrue(wait({ (self.seconds(time) ?? 0) >= before + 9 }, timeout: 3), "the double tap went 10 s ahead")
-        XCTAssertTrue(play.exists, "and kept the buttons")
+        XCTAssertTrue(waitGone(play), "the double tap hid the buttons")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertFalse(play.exists, "and they don't come back by themselves")
+        playerScreen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.12)).tap()
+        XCTAssertTrue(wait({ (self.seconds(time) ?? 0) >= before + 9 }, timeout: 3), "a tap brings them: 10 s ahead")
+    }
+
+    /// Taps by the video's edge, as in YouTube: every button goes, the line
+    /// stays, «+10» grows with each tap; the buttons come only by a tap.
+    /// Upright and in full screen.
+    func testEdgeTapsCountAndHideButtons() throws {
+        app.terminate()
+        app.launchArguments += ["-UITestSlowTaps"]
+        app.launch()
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let play = app.buttons["player.playPause"].firstMatch
+        let full = app.buttons["player.fullScreen"].firstMatch
+        let mark = app.staticTexts["player.tapSeek"].firstMatch
+        let line = app.otherElements["player.line"].firstMatch
+        let video = app.descendants(matching: .any)["player.video"].firstMatch
+        XCTAssertTrue(wait({ self.showControls(play) }, timeout: 30), "the video plays")
+        func edge(_ dx: CGFloat) -> XCUICoordinate { video.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.3)) }
+        for name in ["portrait", "full"] {
+            if name == "full" {
+                XCTAssertTrue(wait({ self.showControls(full) }, timeout: 10))
+                full.tap()
+                Thread.sleep(forTimeInterval: 2)
+            }
+            XCTAssertTrue(wait({ self.showControls(play) }, timeout: 10), "\(name): the buttons are on")
+            attachScreenshot("taps-\(name)-before")
+            edge(0.9).doubleTap()
+            XCTAssertTrue(wait({ !play.exists && !full.exists }, timeout: 1.5), "\(name): the buttons went at once")
+            XCTAssertEqual(mark.label, "+10")
+            XCTAssertNotEqual(line.value as? String, "скрыта", "\(name): the line stays")
+            attachScreenshot("taps-\(name)-10")
+            for n in 2...4 {
+                edge(0.9).tap()
+                XCTAssertTrue(wait({ mark.exists && mark.label == "+\(n * 10)" }, timeout: 2), "\(name): +\(n * 10)")
+                XCTAssertFalse(play.exists, "\(name): still no buttons")
+                if n == 3 { attachScreenshot("taps-\(name)-30") }
+            }
+            // The other side counts anew.
+            edge(0.1).tap()
+            XCTAssertTrue(wait({ mark.exists && mark.label == "−10" }, timeout: 2), "\(name): −10")
+            edge(0.1).tap()
+            XCTAssertTrue(wait({ mark.exists && mark.label == "−20" }, timeout: 2), "\(name): −20")
+            attachScreenshot("taps-\(name)-back")
+            XCTAssertTrue(waitGone(mark, timeout: 10), "\(name): the count went away")
+            for _ in 0..<6 {
+                XCTAssertFalse(play.exists, "\(name): the buttons don't come by themselves")
+                Thread.sleep(forTimeInterval: 0.3)
+            }
+            if name == "full" { XCTAssertEqual(line.value as? String, "скрыта", "the line went too") }
+            attachScreenshot("taps-\(name)-after")
+            edge(0.9).tap()
+            XCTAssertTrue(play.waitForExistence(timeout: 2), "\(name): a tap brings them")
+        }
     }
 
     /// The player's time label as seconds: «1:05 / 24:00» is 65.
