@@ -128,27 +128,35 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("page-old")
     }
 
-    /// Once the site answers again, the screens fill by themselves.
-    func testScreensRenewWhenTheSiteAnswers() throws {
+    /// Opened once so the feed is kept, then again with the site silent.
+    private func launchSilent() {
         launchWithLists(open: "22")
         XCTAssertTrue(firstCell.waitForExistence(timeout: 20), "the feed is kept")
         Thread.sleep(forTimeInterval: 3)
         app.terminate()
         app.launchArguments += ["-UITestSilent", "18"]
         app.launch()
+    }
+
+    /// Once the site answers again, the library fills by itself.
+    func testLibraryRenewsWhenTheSiteAnswers() throws {
+        launchSilent()
         app.buttons["tab.library"].tap()
         Thread.sleep(forTimeInterval: 2)
-        XCTAssertEqual(libraryTitles, 0, "the site is silent")
-        XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 40), "the library came by itself")
+        XCTAssertFalse(list("Запланировано", 1).exists, "the site is silent")
+        XCTAssertTrue(list("Запланировано", 1).waitForExistence(timeout: 30), "the lists came by themselves")
+        XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 10), "and the titles")
+    }
 
-        app.terminate()
-        app.launch()
+    /// The same for a title's page.
+    func testTitleRenewsWhenTheSiteAnswers() throws {
+        launchSilent()
         XCTAssertTrue(waitHittable(firstCell, timeout: 10))
         firstCell.tap()
         XCTAssertTrue(titleMenu.waitForExistence(timeout: 10), "the title page opened")
         let row = app.buttons["episode.row"].firstMatch
         XCTAssertFalse(row.exists, "the site is silent")
-        XCTAssertTrue(row.waitForExistence(timeout: 40), "the episodes came by themselves")
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "the episodes came by themselves")
     }
 
     /// Covers in the library on screen (the other tabs lie under it).
