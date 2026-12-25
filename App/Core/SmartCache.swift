@@ -121,6 +121,8 @@ final class SmartCache {
         let to = Self.folder().appendingPathComponent("test-143259.mp4")
         try? FileManager.default.removeItem(at: to)
         try? FileManager.default.copyItem(at: video, to: to)
+        // Watched by the test before: the feed would get it ready and it would show as opened.
+        Store.shared.removeHistory("26289--black-clover-2nd-season-anime")
         guard API.offline || ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes"),
               let list = Bundle.main.url(forResource: "api_episodes_26289--black-clover-2nd-season-anime", withExtension: "json")
                 .flatMap({ try? Data(contentsOf: $0) }).flatMap({ try? JSON.parse($0).data }) else { return }

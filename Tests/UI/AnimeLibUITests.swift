@@ -585,6 +585,9 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(first.waitForNonExistence(timeout: 5))
         app.buttons["tab.feed"].tap()
         XCTAssertTrue(waitHittable(blackClover), "the title is there to continue")
+        // The list asked for with the removal comes first: past that, the
+        // tap's own answer is five seconds away.
+        Thread.sleep(forTimeInterval: 6)
         blackClover.tap()
         app.buttons["tab.settings"].tap()
         XCTAssertFalse(playerScreen.waitForExistence(timeout: 9), "the player opened by itself")
