@@ -85,6 +85,9 @@ final class PlayerModel {
     @ObservationIgnored static var kodikLinks: (URL, Bool) async -> [Int: URL]? = { await KodikStream.shared.links($0, fresh: $1) }
     @ObservationIgnored var refreshingLink = false
     @ObservationIgnored var linkRenewals: [Date] = []
+    /// Kodik's file wouldn't come through the cache: its stream plays the
+    /// plain way for this episode.
+    @ObservationIgnored var kodikDirect = false
     /// How far the video is loaded, and since when it hasn't grown.
     @ObservationIgnored var loadedEnd = -1.0
     @ObservationIgnored var grewAt = Date()

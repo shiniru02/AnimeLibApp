@@ -43,7 +43,7 @@ final class PartsFetcher: PausableFetch {
     /// The server's answer when it refused the file.
     private(set) var refusal: Int?
     private(set) var isSuspended = false
-    private var progress: (Int64, Int64) -> Void = { _, _ in }
+    private var progress: @MainActor (Int64, Int64) -> Void = { _, _ in }
 
     /// `get`: the request over the connection of this number.
     init(urls: [URL], file: URL, from: Int64, headers: [String: String], pieceSize: Int64 = PartsFetcher.piece, get: Get? = nil) {
@@ -81,7 +81,7 @@ final class PartsFetcher: PausableFetch {
         sessions.forEach { $0.invalidateAndCancel() }
     }
 
-    func run(progress: @escaping (Int64, Int64) -> Void) async -> RangeFetcher.Outcome {
+    func run(progress: @escaping @MainActor (Int64, Int64) -> Void) async -> RangeFetcher.Outcome {
         self.progress = progress
         if !FileManager.default.fileExists(atPath: file.path) {
             FileManager.default.createFile(atPath: file.path, contents: nil)

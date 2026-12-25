@@ -26,7 +26,7 @@ extension PlayerModel {
             let ahead = VideoWarmup.buffered(item)
             let left = self.duration > 0 ? self.duration - self.currentTime : 60
             let waiting = self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate
-            return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(self.playsKodikStream ? 30 : 12, left - 1))
+            return (min(ahead + (left < 20 ? 20 : 0), 600), waiting || ahead < min(self.playsKodikDirect ? 30 : 12, left - 1))
         }
         SmartCache.shared.playerOpens()
     }
@@ -141,8 +141,10 @@ extension PlayerModel {
             } else if url.isFileURL {
                 asset = AVURLAsset(url: url)
             } else if let meta {
-                asset = StreamCache.asset(url, meta: meta, headers: VideoWarmup.headers,
-                                          others: candidateIndex + 1 < candidates.count || race?.refused(url) == true)
+                asset = StreamCache.asset(meta.translation.isKodik ? KodikStream.file(url) ?? url : url,
+                                          meta: meta, headers: VideoWarmup.headers,
+                                          others: candidateIndex + 1 < candidates.count || race?.refused(url) == true,
+                                          renew: Self.kodikRenewal(meta))
             } else {
                 asset = VideoWarmup.makeAsset(url)
             }
@@ -183,15 +185,38 @@ extension PlayerModel {
         if player.isExternalPlaybackActive { return "AirPlay" }
         if offlineItem != nil { return "скачана" }
         if current == nil || quality == nil { return "нет озвучки" }
-        if current?.isKodik == true { return "Kodik" }
+        if current?.isKodik == true, kodikDirect || candidates[safe: candidateIndex].flatMap(KodikStream.file) == nil { return "Kodik" }
         return SmartCache.shared.whyNoStream
     }
 
     private func streamMeta(_ url: URL) -> StreamMeta? {
         guard !url.isFileURL, !forceDirect, !player.isExternalPlaybackActive, offlineItem == nil,
-              let t = current, !t.isKodik, let q = quality, SmartCache.shared.streamAllowed else { return nil }
+              let t = current, !t.isKodik || (!kodikDirect && KodikStream.file(url) != nil),
+              let q = quality, SmartCache.shared.streamAllowed else { return nil }
         return StreamMeta(episodeId: episode.id, translationId: t.id, quality: q, slug: anime.slug,
                           animeTitle: anime.title, episodeNumber: episode.number, team: t.team, translation: t)
+    }
+
+    /// How the cache gets a new address of a Kodik episode's file.
+    static func kodikRenewal(_ m: StreamMeta) -> (@Sendable () async -> URL?)? {
+        guard m.translation.isKodik, let page = m.translation.src.flatMap({ URL.lib($0) }) else { return nil }
+        let q = m.quality
+        return { await PlayerModel.kodikLinks(page, true)?[q].flatMap(KodikStream.file) }
+    }
+
+    /// Kodik's file doesn't come through the cache: its stream is opened the
+    /// plain way, from the same spot. False: it already plays so.
+    private func openKodikDirect(_ why: String) -> Bool {
+        guard current?.isKodik == true, StreamCache.isStream(player.currentItem?.asset) else { return false }
+        log("Kodik: через кэш не пошло (\(why)), открываю напрямую")
+        kodikDirect = true
+        if settledAt != nil, pendingSeek == nil {
+            pendingSeek = spotNow
+            openPaused = pausedByHand
+        }
+        settledAt = nil
+        startCandidate()
+        return true
     }
 
     /// A lost or slow connection, as opposed to a server refusing the file.
@@ -220,6 +245,13 @@ extension PlayerModel {
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard let self, item === self.player.currentItem, item.status == .unknown,
                   self.candidateIndex == index else { return }
+            if self.current?.isKodik == true, StreamCache.isStream(self.player.currentItem?.asset) {
+                // The cache takes a new link after 3 s of silence by itself.
+                guard waited > 0 else { return self.watchCandidate(item, index: index, waited: 5) }
+                self.kodikDirect = true
+                self.renewKodikLink("не открылась за 10 с", paused: !self.autoplay || self.openPaused)
+                return
+            }
             let host = self.candidates[index].host ?? "?"
             let rest = Array(self.candidates[(index + 1)...])
             let token = self.loadToken
@@ -282,7 +314,7 @@ extension PlayerModel {
         stallWatch?.cancel()
         let item = player.currentItem
         let token = loadToken
-        let kodik = playsKodikStream
+        let kodik = playsKodikDirect
         var lastEnd = kodik ? loadedEnd : -1.0
         var still = kodik ? min(2, Date().timeIntervalSince(grewAt)) : 0.0
         stallWatch = Task { @MainActor [weak self] in
@@ -451,7 +483,9 @@ extension PlayerModel {
                 }
                 return
             }
-            if offlineItem != nil, current?.isKodik == true {
+            if let e = item.error as NSError?, !Self.isNetwork(e), openKodikDirect(e.localizedDescription) { return }
+            if candidates[safe: candidateIndex]?.isFileURL == true, current?.isKodik == true {
+                if offlineItem == nil { SmartCache.shared.remove(episode.id) }
                 log("Скачанный файл не открылся, беру видео у Kodik")
                 offlineItem = nil
                 renewKodikLink("файл на телефоне не открылся", paused: !autoplay || openPaused)

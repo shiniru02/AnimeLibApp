@@ -44,9 +44,13 @@ extension PlayerModel {
         held = false
         let saved = DownloadManager.shared.local(episode.id).flatMap { $0.translation.id == t.id ? $0 : nil }
         let kodikSaved = t.isKodik ? saved.flatMap { d in wanted == nil || wanted == d.quality ? d : nil } : nil
-        kodikQualities = kodikSaved.map { [$0.quality] } ?? []
+        // The same for one kept whole by «Умное воспроизведение».
+        let kodikCached = t.isKodik && kodikSaved == nil ? SmartCache.shared.kodikQuality(episode.id, t, wanted: wanted) : nil
+        let kodikHere = kodikSaved?.quality ?? kodikCached
+        kodikDirect = false
+        kodikQualities = kodikHere.map { [$0] } ?? []
         var kodikStream: (quality: Int, url: URL)?
-        if t.isKodik, kodikSaved == nil, let src = t.src, let url = URL.lib(src) {
+        if t.isKodik, kodikHere == nil, let src = t.src, let url = URL.lib(src) {
             let token = loadToken
             // Kodik's video files, played here like AnimeLib's; its web
             // player only when they can't be had.
@@ -61,14 +65,14 @@ extension PlayerModel {
                 log("Kodik: \(t.team) · \(t.typeLabel) · \(q)p в плеере приложения")
             }
         }
-        if t.isKodik, kodikSaved == nil, kodikStream == nil, !kodikWebOnly, Self.isAway {
+        if t.isKodik, kodikHere == nil, kodikStream == nil, !kodikWebOnly, Self.isAway {
             // iOS cuts requests of an app in the background: not Kodik's fault.
             log("Kodik: приложение свёрнуто, ссылка не получена — открою при возврате")
             cutOff = true
             cutOffSpot = position
             return
         }
-        if t.isKodik, kodikSaved == nil, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
+        if t.isKodik, kodikHere == nil, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
             player.pause()
             player.replaceCurrentItem(with: nil)
             quality = nil
@@ -102,12 +106,12 @@ extension PlayerModel {
         }
 
         // A downloaded episode keeps the quality it was saved in.
-        let q = kodikSaved.map { Translation.Quality(href: "", quality: $0.quality) }
+        let q = kodikHere.map { Translation.Quality(href: "", quality: $0) }
             ?? kodikStream.map { Translation.Quality(href: $0.url.absoluteString, quality: $0.quality) }
             ?? wanted.flatMap { w in t.qualities.first { $0.quality == w } }
             ?? saved.flatMap { d in t.qualities.first { $0.quality == d.quality } }
             ?? t.pick(Prefs.streamQuality)
-        if kodikSaved != nil { Task { await otherKodikQualities(t) } }
+        if kodikHere != nil { Task { await otherKodikQualities(t) } }
         guard let q else {
             mode = .message("У этого варианта нет видео.")
             return
@@ -127,7 +131,7 @@ extension PlayerModel {
             // Only got ready ahead, it isn't opened: it would go a day later.
             if autoplay { SmartCache.shared.markPlayed(episode.id) }
             log("Серия \(episode.number) уже на телефоне (умное воспроизведение), играю из кэша")
-            let found = [cached] + (SiteSync.shared.online ? await API.shared.videoURLs(t, q) : [])
+            let found = [cached] + (SiteSync.shared.online && !t.isKodik ? await API.shared.videoURLs(t, q) : [])
             guard token == loadToken, request == playRequest else { return }
             candidates = found
         } else {

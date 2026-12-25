@@ -22,6 +22,12 @@ extension PlayerModel {
         mode == .native && offlineItem == nil && current?.isKodik == true
     }
 
+    /// Straight from Kodik's server, not through the cache or from the phone:
+    /// there silence and old links are seen to by the player itself.
+    var playsKodikDirect: Bool {
+        playsKodikStream && !StreamCache.isStream(player.currentItem?.asset) && candidates[safe: candidateIndex]?.isFileURL != true
+    }
+
     /// The app is on screen again: what was cut off meanwhile goes on.
     func returnedToApp() {
         if cutOff {
@@ -38,8 +44,9 @@ extension PlayerModel {
             renewKodikLink("видео оборвалось, пока приложение было свёрнуто", paused: pausedByHand)
             return
         }
-        // It played on in the background: nothing to mend.
-        guard player.timeControlStatus != .playing, item.status == .readyToPlay else { return }
+        // It played on in the background: nothing to mend. The cache asks
+        // for a new link itself.
+        guard playsKodikDirect, player.timeControlStatus != .playing, item.status == .readyToPlay else { return }
         let token = loadToken
         Task {
             guard await Self.linkIsDead(url), token == loadToken, item === player.currentItem else { return }
@@ -58,7 +65,7 @@ extension PlayerModel {
 
     /// Seconds to hold ahead once the video runs. Kodik's comes straight from
     /// its server, which goes silent for half a minute at times.
-    var bufferAhead: Double { playsKodikStream ? Self.kodikAhead : 30 }
+    var bufferAhead: Double { playsKodikDirect ? Self.kodikAhead : 30 }
     static let kodikAhead: Double = 120
 
     /// Up to where the video is loaded from the spot it stands at.
@@ -76,7 +83,7 @@ extension PlayerModel {
     /// While the video still plays on what is loaded, new links are asked
     /// for: if it does run out, it goes on from them at once.
     func watchData() {
-        guard autoplay, playsKodikStream, let item = player.currentItem, item.status == .readyToPlay else { return }
+        guard autoplay, playsKodikDirect, let item = player.currentItem, item.status == .readyToPlay else { return }
         let end = Self.loadedEnd(item)
         if seeking || abs(end - loadedEnd) > 0.1 {
             loadedEnd = end

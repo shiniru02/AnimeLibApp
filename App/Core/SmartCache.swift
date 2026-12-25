@@ -41,6 +41,9 @@ final class SmartCache {
         /// The marks found ahead, and the version of the sound search that did.
         var skips: [SkipSegment]?
         var skipsBy: Int?
+        /// Kodik: the quality set in Settings it was picked by (its own
+        /// list of qualities isn't known without asking).
+        var limit: Int?
     }
 
     enum Key {
@@ -68,7 +71,7 @@ final class SmartCache {
     @ObservationIgnored private var queue: [Job] = []
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var workerId = UUID()
-    @ObservationIgnored private var fetcher: RangeFetcher?
+    @ObservationIgnored private var fetcher: (any CacheFetch)?
     @ObservationIgnored private var expensive = false
     @ObservationIgnored private var constrained = false
     @ObservationIgnored private var monitor: NWPathMonitor?
@@ -143,6 +146,7 @@ final class SmartCache {
     /// Unit tests: a whole file in the cache, in memory only.
     func putForTests(_ e: Entry) { entries[e.id] = e }
     func dropForTests(_ id: Int) { remove(id) }
+    func fetchForTests(_ anime: Anime, _ e: Episode) async -> Bool? { await fetch(Job(anime: anime, episode: e)) }
     #endif
 
     // MARK: Questions
@@ -198,7 +202,17 @@ final class SmartCache {
         guard let slug = entries[id]?.slug, let c = onPhone(id) else { return false }
         let picked = [Store.shared.teams[slug]?.teamId, Store.shared.favorite(for: slug)].compactMap { $0 }.first
         guard picked == nil || picked == c.translation.teamId else { return false }
+        if c.translation.isKodik { return kodikQuality(id, c.translation, wanted: nil) != nil }
         return c.translation.pick(Prefs.streamQuality)?.quality == c.quality
+    }
+
+    /// The quality of a Kodik episode that is here whole; nil: not here, or
+    /// not in the quality wanted (nil: the one set in Settings).
+    func kodikQuality(_ id: Int, _ t: Translation, wanted: Int?) -> Int? {
+        guard let e = entries[id], file(episode: id, translation: t.id, quality: e.quality) != nil else { return nil }
+        if let wanted { return wanted == e.quality ? wanted : nil }
+        let limit = Prefs.streamQuality
+        return !SiteSync.shared.online || e.limit == limit || e.quality == limit ? e.quality : nil
     }
 
     /// The same, for the frames.
@@ -330,7 +344,7 @@ final class SmartCache {
     /// While a file comes, the player goes first: the download pauses when
     /// the player has less than 12 s ahead (or waits) and goes on once it
     /// has 20 s again. Both share one connection to the internet.
-    private func gate(_ f: RangeFetcher) {
+    private func gate(_ f: any CacheFetch) {
         gate(f, while: { [weak self] in self?.fetcher === f })
     }
 
@@ -555,7 +569,7 @@ final class SmartCache {
             id: m.episodeId, translationId: m.translationId, quality: m.quality, slug: m.slug,
             animeTitle: m.animeTitle, episodeNumber: m.episodeNumber, team: m.team, file: name,
             size: size, received: size, complete: true, added: Date(), lastUsed: Date(), playedAt: Date(),
-            translation: m.translation)
+            translation: m.translation, limit: Prefs.streamQuality)
         keep.insert(m.episodeId)
         save()
         evict(toFit: 0)
@@ -576,19 +590,26 @@ final class SmartCache {
         if let d = DownloadManager.shared.item(ep.id), d.state != .failed { return true }
         guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else { return false }
         let list = TranslationPicker.sorted(r.translations, slug: job.anime.slug)
-        guard let t = TranslationPicker.choose(list, slug: job.anime.slug), t.isNative,
-              let q = t.pick(Prefs.streamQuality) else {
-            log("Умное воспроизведение: серия \(ep.number) — нет видео AnimeLib, пропускаю")
+        guard let t = TranslationPicker.choose(list, slug: job.anime.slug), t.isSupported else {
+            log("Умное воспроизведение: серия \(ep.number) — нет видео, пропускаю")
             return true
         }
-        if file(episode: ep.id, translation: t.id, quality: q.quality) != nil { return true }
+        let limit = Prefs.streamQuality
+        if t.isKodik, kodikQuality(ep.id, t, wanted: nil) != nil { return true }
+        guard t.isKodik || t.pick(limit) != nil else { return true }
+        guard let (quality, urls) = await DownloadManager.source(t, quality: limit), !urls.isEmpty else {
+            if t.isKodik { log("Умное воспроизведение: Kodik не дал файл серии \(ep.number)") }
+            return !t.isKodik
+        }
+        if file(episode: ep.id, translation: t.id, quality: quality) != nil {
+            entries[ep.id]?.limit = limit
+            return true
+        }
         // Another dub or quality was saved before: it is replaced.
-        if let old = entries[ep.id], old.translationId != t.id || old.quality != q.quality { remove(ep.id) }
-        let urls = await VideoWarmup.shared.fastestFirst(await API.shared.videoURLs(t, q))
-        guard !urls.isEmpty else { return true }
-        let name = "\(ep.id)-\(t.id)-\(q.quality).mp4"
+        if let old = entries[ep.id], old.translationId != t.id || old.quality != quality { remove(ep.id) }
+        let name = "\(ep.id)-\(t.id)-\(quality).mp4"
         var entry = entries[ep.id] ?? Entry(
-            id: ep.id, translationId: t.id, quality: q.quality, slug: job.anime.slug,
+            id: ep.id, translationId: t.id, quality: quality, slug: job.anime.slug,
             animeTitle: job.anime.title, episodeNumber: ep.number, team: t.team, file: name,
             size: 0, received: 0, complete: false, added: Date(), lastUsed: Date(), playedAt: nil)
         let url = Self.folder().appendingPathComponent(name)
@@ -596,20 +617,32 @@ final class SmartCache {
         let have = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
         entry.received = have
         entry.translation = t
+        entry.limit = limit
         entries[ep.id] = entry
         // In the index at once: an unfinished file survives a restart.
         save()
-        log("Умное воспроизведение: качаю наперёд серию \(ep.number) (\(t.team), \(q.quality)p)\(have > 0 ? ", продолжаю с \(ByteText.string(have))" : "")")
+        log("Умное воспроизведение: качаю наперёд серию \(ep.number) (\(t.team), \(quality)p\(t.isKodik ? ", Kodik" : ""))\(have > 0 ? ", продолжаю с \(ByteText.string(have))" : "")")
         let started = Date()
         let startBytes = have
 
         // Each server up to 3 times (a dropped connection goes on from the
         // byte it stopped at), then the next one.
-        let tries = urls.flatMap { [$0, $0, $0] }
-        for src in tries {
+        let tries = t.isKodik ? [urls[0], urls[0], urls[0]] : urls.flatMap { [$0, $0, $0] }
+        for (n, first) in tries.enumerated() {
             if Task.isCancelled { return nil }
+            var src = first
+            // Kodik's address lives a few hours: a new one for every try.
+            if t.isKodik, n > 0 {
+                log("Умное воспроизведение: прошу у Kodik новую ссылку на серию \(ep.number)")
+                guard let again = await DownloadManager.source(t, quality: quality, fresh: true),
+                      again.quality == quality, let new = again.urls.first else { return false }
+                src = new
+            }
             let from = entries[ep.id]?.received ?? entry.received
-            let f = RangeFetcher(url: src, file: url, from: from, headers: VideoWarmup.headers)
+            // Kodik gives each connection little: several at once.
+            let f: any CacheFetch = t.isKodik
+                ? PartsFetcher(urls: [src], file: url, from: from, headers: VideoWarmup.headers)
+                : RangeFetcher(url: src, file: url, from: from, headers: VideoWarmup.headers)
             fetcher = f
             active = (ep.id, 0)
             gate(f)
@@ -723,6 +756,16 @@ final class SmartCache {
         UserDefaults.standard.set(try? JSONEncoder().encode(Array(entries.values)), forKey: Self.indexKey)
     }
 }
+
+/// What «Умное воспроизведение» downloads with.
+@MainActor
+protocol CacheFetch: PausableFetch {
+    func cancel()
+    func run(progress: @escaping @MainActor (Int64, Int64) -> Void) async -> RangeFetcher.Outcome
+}
+
+extension PartsFetcher: CacheFetch {}
+extension RangeFetcher: CacheFetch {}
 
 /// Downloads a file from a byte onwards into a file on disk, writing each
 /// piece as it comes (no whole file in memory), so a stop is resumed later.
