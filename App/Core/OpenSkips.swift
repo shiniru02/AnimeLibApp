@@ -7,6 +7,9 @@ import Foundation
 actor OpenSkips {
     static let shared = OpenSkips()
 
+    /// Every request goes through here; tests answer it themselves.
+    nonisolated(unsafe) static var network: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) }
+
     struct CachedEpisodeSkips: Codable {
         var opening: ClosedRange<Double>?
         var ending: ClosedRange<Double>?
@@ -23,6 +26,16 @@ actor OpenSkips {
     private var episodeCache: [String: [SkipSegment]] = [:]
     private var kodikCache: [String: [SkipSegment]] = [:]
 
+    /// Requests that got no answer: what came of a look with one of them says
+    /// nothing about the title, and it is asked again next time.
+    private var unanswered = 0
+
+    private func ask(_ req: URLRequest) async -> (Data, URLResponse)? {
+        guard let r = try? await Self.network(req) else { unanswered += 1; return nil }
+        if let status = (r.1 as? HTTPURLResponse)?.statusCode, status == 429 || status >= 500 { unanswered += 1 }
+        return r
+    }
+
     private init() {
         malCache = SkipDetector.loadJSON("malids.json") ?? [:]
     }
@@ -34,6 +47,7 @@ actor OpenSkips {
         guard let epNum = Self.episodeNumber(episode.number) else { return [] }
         let cacheKey = "\(anime.slug)-\(episode.id)-\(target?.teamId ?? 0)-\(Int(duration.rounded()))"
         if let hit = episodeCache[cacheKey] { return hit }
+        let before = unanswered
 
         // 1. Kodik embed pages (fastest & exact for Russian dubs and fresh ongoings).
         // Only this dub's own marks: another release is cut differently
@@ -69,7 +83,7 @@ actor OpenSkips {
         }
 
         let merged = Self.pick([fromAniSkip, fromKodik, fromLibria, fromAnimeSkip])
-        episodeCache[cacheKey] = merged
+        if unanswered == before { episodeCache[cacheKey] = merged }
         return merged
     }
 
@@ -129,7 +143,7 @@ actor OpenSkips {
             var req = URLRequest(url: url, timeoutInterval: 5)
             req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
             req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
-            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+            guard let (data, resp) = await ask(req),
                   let http = resp as? HTTPURLResponse, http.statusCode == 200 else { continue }
             let html = String(decoding: data, as: UTF8.self)
             // Another dub's or the subtitles' cut may differ from this one.
@@ -214,7 +228,7 @@ actor OpenSkips {
         var req = URLRequest(url: url, timeoutInterval: 6)
         req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
 
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = await ask(req),
               let http = resp as? HTTPURLResponse, http.statusCode == 200,
               let json = try? JSON.parse(data),
               json["found"].bool == true else {
@@ -281,6 +295,7 @@ actor OpenSkips {
     }
 
     private func loadAniLibriaRelease(anime: Anime, malId: Int?) async {
+        let before = unanswered
         let queries = Self.titleCandidates(anime)
         var matchedReleaseId: Int?
         for q in queries {
@@ -288,7 +303,7 @@ actor OpenSkips {
                   let url = URL(string: "https://anilibria.top/api/v1/app/search/releases?query=\(encoded)") else { continue }
             var req = URLRequest(url: url, timeoutInterval: 6)
             req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
-            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+            guard let (data, resp) = await ask(req),
                   let http = resp as? HTTPURLResponse, http.statusCode == 200,
                   let json = try? JSON.parse(data) else { continue }
             let list = json.array
@@ -317,15 +332,15 @@ actor OpenSkips {
 
         guard let rid = matchedReleaseId,
               let detURL = URL(string: "https://anilibria.top/api/v1/anime/releases/\(rid)") else {
-            anilibriaMiss.insert(anime.slug)
+            if unanswered == before { anilibriaMiss.insert(anime.slug) }
             return
         }
         var req = URLRequest(url: detURL, timeoutInterval: 6)
         req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = await ask(req),
               let http = resp as? HTTPURLResponse, http.statusCode == 200,
               let json = try? JSON.parse(data) else {
-            anilibriaMiss.insert(anime.slug)
+            if unanswered == before { anilibriaMiss.insert(anime.slug) }
             return
         }
 
@@ -372,6 +387,7 @@ actor OpenSkips {
     }
 
     private func loadAnimeSkipShow(anime: Anime) async {
+        let before = unanswered
         let queries = [anime.engName, anime.name, Self.slugTitle(anime.slug)]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -386,12 +402,12 @@ actor OpenSkips {
             }
         }
         guard let showId else {
-            animeSkipMiss.insert(anime.slug)
+            if unanswered == before { animeSkipMiss.insert(anime.slug) }
             return
         }
         let epQ = "query($id:ID!){findEpisodesByShowId(showId:$id){number timestamps{at type{name}}}}"
         guard let json = await postAnimeSkip(query: epQ, variables: ["id": showId]) else {
-            animeSkipMiss.insert(anime.slug)
+            if unanswered == before { animeSkipMiss.insert(anime.slug) }
             return
         }
         var map: [Int: [SkipSegment]] = [:]
@@ -440,7 +456,7 @@ actor OpenSkips {
         req.setValue("th2oogUKrgOf1J8wMSIUPV0IpBMsLOZL", forHTTPHeaderField: "X-Client-ID")
         req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
         req.httpBody = payload
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = await ask(req),
               let http = resp as? HTTPURLResponse, http.statusCode == 200 else { return nil }
         return try? JSON.parse(data)
     }
@@ -458,6 +474,7 @@ actor OpenSkips {
             return cached > 0 ? cached : nil
         }
         if missMal.contains(anime.slug) { return nil }
+        let before = unanswered
 
         for query in Self.titleCandidates(anime) {
             if let id = await queryAniList(search: query) {
@@ -468,7 +485,7 @@ actor OpenSkips {
                 return id
             }
         }
-        missMal.insert(anime.slug)
+        if unanswered == before { missMal.insert(anime.slug) }
         return nil
     }
 
@@ -488,7 +505,7 @@ actor OpenSkips {
         req.setValue("AnimeLibApp/1.8", forHTTPHeaderField: "User-Agent")
         req.httpBody = payload
 
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = await ask(req),
               let http = resp as? HTTPURLResponse, http.statusCode == 200,
               let json = try? JSON.parse(data) else {
             return nil
