@@ -182,6 +182,8 @@ final class DownloadManager {
 
     /// Picked with others, not asked about yet.
     private(set) var planned: Set<Int> = []
+    /// The same by title, so that deleting a title stops them.
+    @ObservationIgnored private var plannedTitles: [String: Set<Int>] = [:]
 
     var active: [DownloadItem] { items.values.filter(\.isActive) }
 
@@ -193,9 +195,11 @@ final class DownloadManager {
 
     /// Starts downloading an episode in the given dub and quality.
     func start(anime: Anime, animeId: Int?, episodes: [Episode], episode: Episode,
-               translation t: Translation, quality: Int) async {
+               translation t: Translation, quality: Int, oneOfMany: Bool = false) async {
         guard items[episode.id]?.isActive != true, let source = await Self.source(t, quality: quality),
               items[episode.id]?.isActive != true else { return }
+        // One of several, deleted while its address was asked for.
+        if oneOfMany, !planned.contains(episode.id) { return }
         removeFiles(episode.id)
         var title = titles[anime.slug] ?? DownloadTitle(anime: anime, animeId: animeId, episodes: episodes)
         if !episodes.isEmpty { title.episodes = episodes }
@@ -243,13 +247,18 @@ final class DownloadManager {
                    teamId: Int?, quality: Int) async {
         log("Скачивание нескольких серий: \(anime.title), \(picks.count) шт.")
         // All are counted from the start, not as each one's turn to be asked about comes.
-        planned.formUnion(picks.map(\.id).filter { items[$0].map { !$0.isActive && $0.state != .done } ?? true })
+        let wanted = Set(picks.map(\.id).filter { items[$0].map { !$0.isActive && $0.state != .done } ?? true })
+        planned.formUnion(wanted)
+        plannedTitles[anime.slug, default: []].formUnion(wanted)
+        defer { plannedTitles[anime.slug]?.subtract(wanted) }
         for ep in picks {
             defer {
                 planned.remove(ep.id)
                 for id in waitingForNeighbours { findMissingSkips(id) }
                 LiveDownloads.shared.refresh(force: false)
             }
+            // Taken off by «Удалить» while the ones before it were asked about.
+            guard planned.contains(ep.id) else { continue }
             if let i = items[ep.id], i.isActive || i.state == .done { continue }
             guard let info = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
                 log("Серия \(ep.number): не удалось узнать озвучки, пропускаю")
@@ -259,8 +268,9 @@ final class DownloadManager {
                 log("Серия \(ep.number): нет озвучки, пропускаю")
                 continue
             }
+            guard planned.contains(ep.id) else { continue }
             await start(anime: anime, animeId: animeId ?? info.animeId, episodes: all, episode: ep,
-                        translation: t, quality: quality)
+                        translation: t, quality: quality, oneOfMany: true)
         }
     }
 
@@ -351,12 +361,14 @@ final class DownloadManager {
     }
 
     func deleteAll() {
+        planned.removeAll()
         for id in Array(items.keys) { delete(id) }
         titles.removeAll()
         save()
     }
 
     func deleteTitle(_ slug: String) {
+        planned.subtract(plannedTitles[slug] ?? [])
         for i in items.values where i.anime.slug == slug { delete(i.id) }
     }
 
