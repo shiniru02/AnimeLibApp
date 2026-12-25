@@ -389,7 +389,7 @@ extension PlayerModel {
         }
     }
 
-    private func statusChanged(_ item: AVPlayerItem) {
+    func statusChanged(_ item: AVPlayerItem) {
         guard item === player.currentItem else { return }
         switch item.status {
         case .readyToPlay:
@@ -453,6 +453,8 @@ extension PlayerModel {
                 renewKodikLink("файл на телефоне не открылся", paused: !autoplay || openPaused)
                 return
             }
+            // Every server was tried already and the next round is on its way.
+            guard candidateIndex < candidates.count else { return }
             if let e = item.error as NSError?, Self.isNetwork(e) { networkFailed = true }
             // Broke off on the way: the next try goes on from the same spot.
             if settledAt != nil, pendingSeek == nil {
