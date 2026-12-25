@@ -63,6 +63,17 @@ final class CachedStartTests: XCTestCase {
         await wait("saved from there on") { (Store.shared.progress[self.id]?.position ?? 0) > 195 }
     }
 
+    /// Got ready behind «Продолжить», it isn't opened yet (2.58.5: it went from
+    /// the cache a day later, never watched).
+    func testGettingReadyIsNotOpening() async {
+        await m.start(autoplay: false)
+        await wait("it is ready") { self.m.settledAt != nil }
+        XCTAssertNil(SmartCache.shared.entries[id]?.playedAt)
+        m.activate()
+        await wait("it plays") { self.m.isPlaying }
+        XCTAssertNotNil(SmartCache.shared.entries[id]?.playedAt)
+    }
+
     /// Moved by hand before the answer: it stays where the viewer put it.
     func testOwnSeekWins() async {
         let answer = lateSite(200)

@@ -124,7 +124,8 @@ extension PlayerModel {
             // Downloaded ahead by «Умное воспроизведение»: from the phone,
             // the servers only as a fallback.
             offlineItem = nil
-            SmartCache.shared.markPlayed(episode.id)
+            // Only got ready ahead, it isn't opened: it would go a day later.
+            if autoplay { SmartCache.shared.markPlayed(episode.id) }
             log("Серия \(episode.number) уже на телефоне (умное воспроизведение), играю из кэша")
             let found = [cached] + (SiteSync.shared.online ? await API.shared.videoURLs(t, q) : [])
             guard token == loadToken, request == playRequest else { return }

@@ -296,7 +296,7 @@ final class SmartCache {
 
     /// The episode now playing came from the cache.
     func markPlayed(_ episode: Int) {
-        guard var e = entries[episode] else { return }
+        guard var e = entries[episode], e.complete else { return }
         e.lastUsed = Date()
         if e.playedAt == nil { e.playedAt = Date() }
         entries[episode] = e

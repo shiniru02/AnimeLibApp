@@ -370,6 +370,7 @@ final class PlayerModel {
         autoplay = true
         held = false
         isPrepared = false
+        SmartCache.shared.markPlayed(episode.id)
         comesFirst()
         activateAudio()
         openedAt = Date()
