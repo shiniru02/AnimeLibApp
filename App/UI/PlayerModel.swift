@@ -268,7 +268,11 @@ final class PlayerModel {
                 // Moved to another device's spot while paused, now played
                 // from the lock screen: it is watched again.
                 if playing, !self.autoplay, NowPlaying.shared.model === self { self.autoplay = true }
-                if self.isPlaying && !playing { self.record(force: true) }
+                // A jump, or data that ran out, stops it for a moment by
+                // itself: that is no pause to save at once.
+                if self.isPlaying && !playing {
+                    self.record(force: self.held || !(self.seeking || p.currentItem?.isPlaybackBufferEmpty == true))
+                }
                 self.isPlaying = playing
                 if playing {
                     // Started from outside too (picture in picture); a late

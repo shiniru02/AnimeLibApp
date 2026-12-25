@@ -67,6 +67,13 @@ extension API {
         }
     }
 
+    /// The site answered and refused the spot. No connection, a sign-in that
+    /// ran out or a busy site say nothing about a missing bookmark.
+    static func mayLackBookmark(_ error: Error) -> Bool {
+        guard let e = error as? APIError else { return false }
+        return ![0, 401, 403, 408, 429].contains(e.status)
+    }
+
     /// POST /bookmarks, the same request the site's player sends while you watch.
     func saveSiteProgress(slug: String, episode: Episode, seconds: Double, status: Int,
                           translation: Translation?) async throws {
@@ -84,7 +91,7 @@ extension API {
         ]
         do {
             _ = try await call("/bookmarks", method: "POST", body: body)
-        } catch {
+        } catch where Self.mayLackBookmark(error) {
             // A title with no bookmark yet: create it in the list first, then save again.
             log("Прогресс на сайт: \(error.localizedDescription), создаю закладку")
             _ = try await call("/bookmarks", method: "POST", body: [
@@ -462,13 +469,19 @@ final class SiteSync {
                                               status: p.status, translation: p.translation)
     }
     @ObservationIgnored private var sending: [String: Task<Void, Never>] = [:]
+    /// The last spot given to send, per title.
+    @ObservationIgnored private var newest: [String: UUID] = [:]
 
     /// Sends a title's spot after the ones sent before it: side by side, the
     /// spot saved a moment earlier could arrive last and undo a mark taken off.
     private func send(_ p: Pending, done: String?) {
         let before = sending[p.slug]
+        let id = UUID()
+        newest[p.slug] = id
         sending[p.slug] = Task {
             await before?.value
+            // A later spot came while this one waited: only that one goes.
+            guard newest[p.slug] == id else { return }
             do {
                 try await save(p)
                 joined(p.slug)
