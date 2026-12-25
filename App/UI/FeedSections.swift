@@ -377,6 +377,11 @@ struct ContinueWatchingRow: View {
     /// Plays from where it stopped, as «Продолжить» on the title page does.
     private func open(_ e: HistoryEntry) {
         guard NowPlaying.shared.ask == nil else { return }
+        // On the phone, as far as is known here: it starts at once.
+        let known = SmartCache.shared.knownEpisodes(e.slug)
+        if let start = start(e, in: known), DownloadManager.shared.local(start.id) != nil || SmartCache.shared.onPhone(start.id) != nil {
+            return NowPlaying.shared.openFromPhone(anime: e.anime, episodes: known, start: start, continues: true)
+        }
         let ask = NowPlaying.shared.beginAsk(e.slug)
         Task {
             defer { NowPlaying.shared.endAsk(ask) }
@@ -388,12 +393,16 @@ struct ContinueWatchingRow: View {
             await site
             await shared
             guard NowPlaying.shared.ask == ask else { return }
-            // A card that turned into the next episode starts that one.
-            let start = (isNext(e) ? episodes.first { $0.id == e.episodeId } : nil)
-                ?? SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode
-                ?? episodes.first { $0.id == e.episodeId } ?? episodes[0]
-            NowPlaying.shared.open(anime: e.anime, episodes: episodes, start: start)
+            NowPlaying.shared.open(anime: e.anime, episodes: episodes, start: start(e, in: episodes) ?? episodes[0])
         }
+    }
+
+    /// The episode a card plays.
+    private func start(_ e: HistoryEntry, in episodes: [Episode]) -> Episode? {
+        // A card that turned into the next episode starts that one.
+        (isNext(e) ? episodes.first { $0.id == e.episodeId } : nil)
+            ?? SiteSync.shared.resumePoint(slug: e.slug, episodes: episodes)?.episode
+            ?? episodes.first { $0.id == e.episodeId }
     }
 }
 

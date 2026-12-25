@@ -140,6 +140,13 @@ final class NowPlaying {
         if ask == a { ask = nil }
     }
 
+    /// The episode is on the phone: it starts now, and the site's episode
+    /// list and spot come while it plays.
+    /// `continues`: by «Продолжить», which goes where the title stands.
+    func openFromPhone(anime: Anime, episodes: [Episode], start: Episode, continues: Bool = false) {
+        open(anime: anime, episodes: episodes, start: start, fromPhone: true, continues: continues)
+    }
+
     /// Another tab or page came on screen.
     func movedAway() {
         guard ask != nil else { return }
@@ -147,7 +154,7 @@ final class NowPlaying {
         ask = nil
     }
 
-    func open(anime: Anime, episodes: [Episode], start: Episode) {
+    func open(anime: Anime, episodes: [Episode], start: Episode, fromPhone: Bool = false, continues: Bool = false) {
         ask = nil
         trace("открытие: \(anime.slug), серия id \(start.id)")
         log("Плеер: открываю \(start.label) (\(model == nil ? "плеера не было" : "плеер уже был"))")
@@ -177,6 +184,8 @@ final class NowPlaying {
         } else {
             trace("открытие: новый плеер")
             m = PlayerModel(anime: anime, episodes: episodes, episode: start)
+            m.listFromPhone = fromPhone
+            m.continuesTitle = continues
         }
         FrameRate.shared.boost()
         withAnimation(Self.open) {

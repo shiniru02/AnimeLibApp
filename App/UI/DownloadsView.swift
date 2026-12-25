@@ -120,6 +120,11 @@ struct DownloadsView: View {
     /// Plays an episode from the cache, as the history's cards do: the
     /// player takes the cached file itself. Not a download.
     private func playCached(_ e: SmartCache.Entry) {
+        let cache = SmartCache.shared
+        if cache.onPhone(e.id) != nil, let start = cache.knownEpisodes(e.slug).first(where: { $0.id == e.id }) {
+            return NowPlaying.shared.openFromPhone(anime: cache.anime(e), episodes: cache.knownEpisodes(e.slug), start: start)
+        }
+        // Not here in full yet: the site is asked.
         let ask = NowPlaying.shared.beginAsk(e.slug)
         Task {
             defer { NowPlaying.shared.endAsk(ask) }

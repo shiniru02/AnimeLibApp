@@ -116,7 +116,17 @@ extension PlayerModel {
         await load(point.episode, resume: true)
     }
 
+    /// To a spot that came from another device, at any moment of the start.
+    func moveTo(_ spot: Double) {
+        if settledAt == nil, player.currentItem?.status != .readyToPlay {
+            pendingSeek = spot
+        } else {
+            performSeek(to: spot, toleranceBefore: 2, toleranceAfter: 2)
+        }
+    }
+
     func seek(_ seconds: Double) {
+        waitsForSpot = false
         jumpTask?.cancel()
         jumpTask = nil
         seekTarget = nil
@@ -128,6 +138,7 @@ extension PlayerModel {
     func scrub(to seconds: Double, final: Bool) {
         let clamped = max(0, length > 0 ? min(length - 0.5, seconds) : seconds)
         if final {
+            waitsForSpot = false
             jumpTask?.cancel()
             jumpTask = nil
             seekTarget = nil
@@ -178,6 +189,7 @@ extension PlayerModel {
     /// Back or ahead by a few seconds. Accumulates rapid taps immediately on the
     /// UI and coalesces them into a single fast keyframe seek.
     func jump(_ by: Double) {
+        waitsForSpot = false
         let d = duration
         // From the time shown: the picture may stand a little before it.
         let base = seekTarget ?? (seeking || heldAim != nil ? position : currentTime)
@@ -254,14 +266,15 @@ extension PlayerModel {
         guard Prefs.skipOpening, t.isSupported else { return nil }
         var marks = siteSkips(t).filter(\.atStart)
         if !marks.contains(where: { $0.from <= 2 }) {
+            // Kept with a file on the phone: the bases aren't waited for.
+            let saved = await MainActor.run { SkipsAhead.saved(episode.id, t) }
             // Usually known already (asked while the previous episode ran).
-            let found = await withTimeout(0.4) {
+            let found = saved != nil ? nil : await withTimeout(0.4) {
                 await OpenSkips.shared.segments(anime: anime, episode: episode, target: t, kodikCandidates: kodiks)
             }
             // What the sound found for this dub, often while the previous episode ran.
             let heard = await SkipDetector.shared.cached(episode: episode.id, translation: t) ?? []
-            let saved = await MainActor.run { DownloadManager.shared.skips(episode.id, t) } ?? []
-            marks = combine(marks + heard + saved + (found ?? [])).filter { $0.atStart && byItself($0) }
+            marks = combine(marks + heard + (saved ?? []) + (found ?? [])).filter { $0.atStart && byItself($0) }
         }
         var spot = 0.0
         var used: [SkipSegment] = []
@@ -426,6 +439,9 @@ extension PlayerModel {
         let ep = episode
         let titleAnime = anime
         let slug = anime.slug
+        // Started from the phone: Kodik's dubs, whose pages have marks, come after.
+        if let dubsComing { _ = await withTimeout(3) { await dubsComing.value } }
+        guard token == loadToken, current?.id == t.id else { return }
         let list = episodes
         let kodiks = kodikTranslations
         let bases = !SiteSync.shared.online ? [] : await OpenSkips.shared.segments(
@@ -620,7 +636,7 @@ extension PlayerModel {
     func record(force: Bool) {
         // Made ready ahead of time or kept after closing: nothing was watched.
         // Marked watched by hand: the spot no longer moves the record back.
-        guard autoplay, manualWatched != true else { return }
+        guard autoplay, manualWatched != true, !waitsForSpot else { return }
         if followed {
             guard isPlaying else { return }
             followed = false

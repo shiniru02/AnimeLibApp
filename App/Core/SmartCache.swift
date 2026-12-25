@@ -191,6 +191,14 @@ final class SmartCache {
         return (t, e.quality, titles[e.slug]?.animeId)
     }
 
+    /// Whole here, in the dub and quality the player would pick now.
+    func startsAtOnce(_ id: Int) -> Bool {
+        guard let slug = entries[id]?.slug, let c = onPhone(id) else { return false }
+        let picked = [Store.shared.teams[slug]?.teamId, Store.shared.favorite(for: slug)].compactMap { $0 }.first
+        guard picked == nil || picked == c.translation.teamId else { return false }
+        return c.translation.pick(Prefs.streamQuality)?.quality == c.quality
+    }
+
     /// The same, for the frames.
     func wholeFile(_ id: Int) -> URL? {
         entries[id].flatMap { file(episode: id, translation: $0.translationId, quality: $0.quality) }

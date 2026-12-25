@@ -108,8 +108,8 @@ final class API {
     private func send(_ url: URL, method: String, body: Data?, token: String?) async throws -> SiteQueue.Answer {
         #if DEBUG
         if Self.offline { throw URLError(.notConnectedToInternet) }
-        // «-UITestSlowEpisodes»: episode lists come late.
-        if ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes"), url.path == "/api/episodes" {
+        // «-UITestSlowEpisodes»: episode lists, dubs and spots come late.
+        if ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes"), url.path.hasPrefix("/api/episodes") || url.path.hasPrefix("/api/bookmarks") {
             try await Task.sleep(nanoseconds: 5_000_000_000)
         }
         if Self.fixtures {

@@ -10,6 +10,8 @@ extension PlayerModel {
         openedAt = Date()
         record(force: true)
         Store.shared.persist()
+        waitsForSpot = false
+        dubsComing = nil
         episode = ep
         DownloadManager.shared.removeWatched()
         notBegunAt = nil
@@ -60,11 +62,18 @@ extension PlayerModel {
                                 episode: ep, resume: resume, site: site, token: token)
             return
         }
-        // In the cache, without internet: the dub it was kept in.
-        if !SiteSync.shared.online, await playCached(ep, resume: resume, site: site, token: token) { return }
+        // In the cache: it starts from the phone too. The site is asked first
+        // only when another dub or quality has been picked since.
+        if !SiteSync.shared.online || SmartCache.shared.startsAtOnce(ep.id), await playCached(ep, resume: resume, site: site, token: token) { return }
 
         do {
             trace("серия \(ep.number): запрашиваю варианты")
+            // In the cache in another dub: a slow site doesn't hold it up.
+            if SmartCache.shared.onPhone(ep.id) != nil,
+               await withTimeout(2, { _ = try? await self.askEpisode(ep) }) == nil, token == loadToken {
+                log("Серия \(ep.number): сайт не ответил за 2 с")
+                if await playCached(ep, resume: resume, site: site, token: token) { return }
+            }
             let r = try await askEpisode(ep)
             Store.shared.rememberTeams(r.translations)
             if let site {
@@ -128,7 +137,7 @@ extension PlayerModel {
     /// false: it is not here in full.
     private func playCached(_ ep: Episode, resume: Bool, site: Task<Void, Never>?, token: UUID) async -> Bool {
         guard let c = SmartCache.shared.onPhone(ep.id) else { return false }
-        log("Серия \(ep.number) в кэше (\(c.translation.team), \(c.quality)p), играю без сети")
+        log("Серия \(ep.number) в кэше (\(c.translation.team), \(c.quality)p), играю с телефона")
         await playFromPhone(c.translation, quality: c.quality, animeId: c.animeId,
                             episode: ep, resume: resume, site: site, token: token)
         return true
@@ -139,17 +148,54 @@ extension PlayerModel {
     private func playFromPhone(_ dub: Translation, quality: Int?, animeId known: Int?, episode ep: Episode,
                                resume: Bool, site: Task<Void, Never>?, token: UUID) async {
         trace("серия \(ep.number): на телефоне, играю с него")
-        if let site { _ = await withTimeout(1, { await site.value }) }
-        guard token == loadToken else { return }
         animeId = known ?? (anime.id > 0 ? anime.id : nil)
         translations = [dub]
-        await play(dub, at: resumeSpot(ep, resume: resume), quality: quality)
-        guard let r = try? await API.shared.episode(ep.id), token == loadToken else { return }
-        var list = r.translations
-        if !list.contains(where: { $0.id == dub.id }) { list.append(dub) }
-        translations = TranslationPicker.sorted(list, slug: anime.slug)
-        if let same = translations.first(where: { $0.id == current?.id }) { current = same }
-        if animeId == nil { animeId = r.animeId }
+        waitsForSpot = site != nil && SiteSync.shared.online
+        dubsComing = Task {
+            guard let r = try? await API.shared.episode(ep.id), token == loadToken else { return }
+            var list = r.translations
+            if !list.contains(where: { $0.id == dub.id }) { list.append(dub) }
+            translations = TranslationPicker.sorted(list, slug: anime.slug)
+            if let same = translations.first(where: { $0.id == current?.id }) { current = same }
+            if animeId == nil { animeId = r.animeId }
+        }
+        let slug = anime.slug
+        let list = Task {
+            guard listFromPhone, let all = try? await API.shared.episodes(slug), !all.isEmpty else { return }
+            listFromPhone = false
+            take(all)
+        }
+        let spot = resumeSpot(ep, resume: resume)
+        if let site {
+            Task {
+                // Not forever: then it is saved from here on, as before.
+                _ = await withTimeout(10) {
+                    await site.value
+                    await list.value
+                }
+                guard token == loadToken else { return }
+                await takeLateSpot(ep, from: spot ?? 0)
+            }
+        }
+        await play(dub, at: spot, quality: quality)
+    }
+
+    /// The site and the other devices answered after the start: a newer spot
+    /// of theirs is moved to, unless the viewer has already moved here.
+    private func takeLateSpot(_ ep: Episode, from: Double) async {
+        guard waitsForSpot else { return }
+        if continuesTitle, let point = SiteSync.shared.resumePoint(slug: anime.slug, episodes: episodes),
+           point.episode.id != ep.id {
+            log("Продолжаю с \(point.episode.label): досмотрено на другом устройстве")
+            await load(point.episode, resume: true)
+            return
+        }
+        waitsForSpot = false
+        guard let r = SiteSync.shared.resume(slug: anime.slug, episode: ep), abs(r.position - from) > 5 else { return }
+        resumedAt = r.position
+        resumedFromSite = r.fromSite
+        log("Место с другого устройства: \(Timecode.display(r.position)), перехожу")
+        moveTo(r.position)
     }
 
     func goNext() async {

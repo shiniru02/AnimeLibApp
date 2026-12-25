@@ -530,45 +530,82 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot(name + "-comments")
     }
 
-    /// The site answers late: a tap on a cached episode must not open the
-    /// player over the screen opened meanwhile (2.58.3).
+    /// The site answers late: a cached episode starts all the same, from
+    /// «Скачанное» and from the feed; its other episodes come after (2.58.4).
+    func testCachedEpisodeDoesNotWaitForTheSite() throws {
+        for feed in [false, true] {
+            openDownloads(["-UITestCache", "YES", "-UITestSlowEpisodes"])
+            let first = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 10))
+            if feed {
+                app.buttons["tab.feed"].tap()
+                XCTAssertTrue(waitHittable(blackClover), "the title is there to continue")
+                blackClover.tap()
+            } else {
+                first.tap()
+            }
+            XCTAssertTrue(playerScreen.waitForExistence(timeout: 3), "at once")
+            let button = app.buttons["player.playPause"].firstMatch
+            XCTAssertTrue(wait({ self.seen(button)?.label == "Пауза" }, timeout: 4), "and it plays")
+            attachScreenshot(feed ? "cached-at-once-feed" : "cached-at-once")
+            let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Серия 2'")).firstMatch
+            XCTAssertTrue(second.waitForExistence(timeout: 12), "the list came while it played")
+            attachScreenshot(feed ? "cached-list-came-feed" : "cached-list-came")
+        }
+    }
+
+    private var blackClover: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == 'continue.card' AND label BEGINSWITH 'Чёрный клевер 2'")).firstMatch
+    }
+
+    /// An episode not here in full waits for the site: its late answer must
+    /// not open the player over the screen opened meanwhile (2.58.3).
     func testLateAnswerDoesNotOpenThePlayerElsewhere() throws {
         openDownloads(["-UITestCache", "YES", "-UITestSlowEpisodes"])
-        let first = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
-        first.tap()
+        let coming = app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].firstMatch
+        XCTAssertTrue(coming.waitForExistence(timeout: 10))
+        coming.tap()
         app.buttons["tab.settings"].tap()
         XCTAssertFalse(playerScreen.waitForExistence(timeout: 9), "the player opened by itself")
         attachScreenshot("late-answer")
         // Staying, it opens as before.
         app.buttons["tab.downloads"].tap()
-        first.tap()
+        coming.tap()
         XCTAssertTrue(playerScreen.waitForExistence(timeout: 12), "the tap still works")
     }
 
     /// The same for a card of «Продолжить просмотр».
     func testLateAnswerDoesNotOpenFromTheFeed() throws {
         openDownloads(["-UITestCache", "YES", "-UITestSlowEpisodes"])
+        // Not on the phone any more: it has to wait for the site.
+        let first = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.swipeLeft()
+        app.buttons["Удалить"].firstMatch.tap()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5))
         app.buttons["tab.feed"].tap()
-        let card = app.buttons.matching(NSPredicate(format: "identifier == 'continue.card' AND label BEGINSWITH 'Чёрный клевер 2'")).firstMatch
-        XCTAssertTrue(waitHittable(card), "the title is there to continue")
-        card.tap()
+        XCTAssertTrue(waitHittable(blackClover), "the title is there to continue")
+        blackClover.tap()
         app.buttons["tab.settings"].tap()
         XCTAssertFalse(playerScreen.waitForExistence(timeout: 9), "the player opened by itself")
         app.buttons["tab.feed"].tap()
-        card.tap()
+        blackClover.tap()
         XCTAssertTrue(playerScreen.waitForExistence(timeout: 12), "the tap still works")
     }
 
     /// Tapped, nothing happened, so it was removed: it must not open after all.
     func testCachedEpisodeRemovedAfterATapDoesNotOpen() throws {
         openDownloads(["-UITestCache", "YES", "-UITestSlowEpisodes"])
-        let first = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
-        first.tap()
-        first.swipeLeft()
+        let coming = app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].firstMatch
+        XCTAssertTrue(coming.waitForExistence(timeout: 10))
+        // The feed asked for the same list as the app opened: past that, the
+        // tap's own answer is five seconds away.
+        Thread.sleep(forTimeInterval: 6)
+        coming.tap()
+        coming.swipeLeft()
         app.buttons["Удалить"].firstMatch.tap()
-        XCTAssertTrue(first.waitForNonExistence(timeout: 5), "it left the cache")
+        XCTAssertFalse(playerScreen.exists, "removed before the answer")
+        XCTAssertTrue(coming.waitForNonExistence(timeout: 5), "it left the cache")
         XCTAssertFalse(playerScreen.waitForExistence(timeout: 9), "the removed episode opened by itself")
         attachScreenshot("cache-removed")
     }

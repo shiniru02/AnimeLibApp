@@ -14,7 +14,7 @@ final class PlayerModel {
     }
 
     let anime: Anime
-    let episodes: [Episode]
+    private(set) var episodes: [Episode]
     var episode: Episode
     var translations: [Translation] = []
     var current: Translation?
@@ -163,6 +163,16 @@ final class PlayerModel {
     /// Standing, paused, at a spot another device left: not this device's
     /// watching, so it isn't recorded until it plays.
     @ObservationIgnored var followed = false
+    /// Started from the phone before the site said where the title stands:
+    /// nothing is saved until it does, or its newer spot would be lost.
+    @ObservationIgnored var waitsForSpot = false
+    /// «Продолжить» opened it: the title's spot may turn out to be in
+    /// another episode, watched on another device.
+    @ObservationIgnored var continuesTitle = false
+    /// The episode list came from the phone; the site's is still to come.
+    @ObservationIgnored var listFromPhone = false
+    /// The episode's other dubs, on their way.
+    @ObservationIgnored var dubsComing: Task<Void, Never>?
     /// Made ready ahead of time and not shown yet.
     @ObservationIgnored private(set) var isPrepared = false
     @ObservationIgnored private var audioActive = false
@@ -195,6 +205,19 @@ final class PlayerModel {
         self.anime = anime
         self.episodes = episodes
         self.episode = episode
+    }
+
+    /// The site's list in place of the one kept on the phone.
+    func take(_ list: [Episode]) {
+        guard list != episodes, let same = list.first(where: { $0.id == episode.id }) else { return }
+        episodes = list
+        if same != episode { episode = same }
+        guard autoplay else { return }
+        Task {
+            await SmartCache.shared.playerFirst()
+            guard autoplay, !stopped, settledAt != nil else { return }
+            SmartCache.shared.plan(anime: anime, animeId: animeId, episodes: episodes, current: episode)
+        }
     }
 
     var index: Int? { episodes.firstIndex(of: episode) }
