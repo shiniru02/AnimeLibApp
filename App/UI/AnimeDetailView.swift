@@ -12,6 +12,8 @@ struct AnimeDetailView: View {
     @State private var loads = 0
     @State private var loading = true
     @State private var error: String?
+    /// The episodes are last time's, from the phone, until the site answers.
+    @State private var old = false
     @State private var descriptionExpanded = false
     /// The order picked for this title; each title keeps its own.
     @State private var orderRaw: String?
@@ -56,6 +58,7 @@ struct AnimeDetailView: View {
                     ErrorView(message: error) { Task { await load() } }
                         .padding(.top, 40)
                 } else {
+                    if old, !loading { NotRenewed() }
                     episodeList
                 }
             }
@@ -790,7 +793,8 @@ struct AnimeDetailView: View {
 
     private func play(_ ep: Episode) {
         guard !BackSwipe.busy else { return }
-        NowPlaying.shared.open(anime: shown, episodes: episodes, start: ep)
+        // The site's list then comes while it plays.
+        NowPlaying.shared.open(anime: shown, episodes: episodes, start: ep, fromPhone: old)
     }
 
     private func plural(_ n: Int) -> String {
@@ -807,7 +811,18 @@ struct AnimeDetailView: View {
         let started = Date()
         // Opened before in this launch: its description at once, the fresh
         // one replaces it when it comes.
-        if details == nil, let kept = API.shared.keptDetails(anime.slug) { details = kept }
+        if details == nil {
+            if let kept = API.shared.keptDetails(anime.slug) {
+                details = kept
+            } else if let last = await API.kept({ try await API.shared.details(anime.slug) }) {
+                details = last
+            }
+        }
+        if episodes.isEmpty, let last = await API.kept({ try await API.shared.episodes(anime.slug) }), !last.isEmpty {
+            episodes = last
+            old = true
+            log("Тайтл \(anime.slug): серии с прошлого раза, \(last.count)")
+        }
         // The seasons are looked for beside the page, not after it: they
         // take a few answers of their own (Kiku, then the site's search).
         if related.isEmpty {
@@ -844,7 +859,9 @@ struct AnimeDetailView: View {
                 }
             }
             // A long list appears at once, without animating every row.
-            if ee.count > 150 { episodes = ee } else { withAnimation { episodes = ee } }
+            if ee.count > 150 || episodes == ee { episodes = ee } else { withAnimation { episodes = ee } }
+            old = false
+            NowPlaying.shared.model?.takeList(ee, of: anime.slug)
             log("Тайтл \(anime.slug): серии показаны через \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             prepareNext()
             // The seasons for the player, found while the page is read.

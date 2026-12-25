@@ -20,6 +20,8 @@ struct AnimeGrid: View {
     /// Bumped when a load was cut off, so the spinner tries again.
     @State private var attempt = 0
     @State private var retries = 0
+    /// Shown from the phone until the site answers.
+    @State private var old = false
 
     @AppStorage(Prefs.Key.gridColumnsPortrait) private var portraitColumns = 0
     @AppStorage(Prefs.Key.gridColumnsLandscape) private var landscapeColumns = 0
@@ -41,7 +43,7 @@ struct AnimeGrid: View {
         .refreshable { await reload() }
         .task(id: reloadKey) {
             // Coming back from a title must not reset the scroll position.
-            guard loadedKey != reloadKey || (items.isEmpty && error == nil) else { return }
+            guard loadedKey != reloadKey || (items.isEmpty && error == nil) || old else { return }
             loadedKey = reloadKey
             // Its own task: iOS cancels the view's task when the screen
             // blinks out for a moment (a tab switch, the player closing), and
@@ -71,6 +73,7 @@ struct AnimeGrid: View {
                         if !loading { await Task { await loadMore() }.value }
                     }
             } else {
+                if old, error != nil { NotRenewed() }
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(items) { anime in
                         AnimeLink(anime: anime, namespace: namespace)
@@ -81,7 +84,7 @@ struct AnimeGrid: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                if loading {
+                if loading, !old {
                     ProgressView().padding(24)
                 }
                 // The last row clears the floating tab bar.
@@ -93,11 +96,11 @@ struct AnimeGrid: View {
     /// A load cut off with nothing on screen: try again shortly, outside the
     /// view's own task.
     private func retrySoon() {
-        guard items.isEmpty, retries < 5 else { return }
+        guard items.isEmpty || old, retries < 5 else { return }
         retries += 1
         Task {
             try? await Task.sleep(for: .milliseconds(500))
-            if items.isEmpty, !loading { await loadMore() }
+            if items.isEmpty || old, !loading { await loadMore() }
         }
     }
 
@@ -106,7 +109,7 @@ struct AnimeGrid: View {
         page = 1
         hasNext = true
         error = nil
-        items = []
+        if !old { items = [] }
         await loadMore()
     }
 
@@ -114,7 +117,7 @@ struct AnimeGrid: View {
     /// and the page stays where it was scrolled to.
     private func renew() async {
         guard !loading else { return }
-        guard !items.isEmpty else { return await reload() }
+        guard !items.isEmpty, !old else { return await reload() }
         loading = true
         defer { loading = false }
         var fresh: [Anime] = []
@@ -134,8 +137,16 @@ struct AnimeGrid: View {
         guard !loading, hasNext else { return }
         loading = true
         defer { loading = false }
+        if page == 1, items.isEmpty, let last = await API.kept({ try await load(1) }), !last.items.isEmpty {
+            items = last.items
+            old = true
+        }
         do {
             let r = try await load(page)
+            if old {
+                old = false
+                items = []
+            }
             let known = Set(items.map(\.slug))
             items += r.items.filter { !known.contains($0.slug) }
             hasNext = r.hasNext && !r.items.isEmpty
@@ -166,5 +177,18 @@ struct AnimeGridScreen: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .logsScreen("Подборка «\(title)»")
+    }
+}
+
+/// The site didn't answer: what is shown is from last time.
+struct NotRenewed: View {
+    var body: some View {
+        Label("Сайт не ответил. Показано с прошлого раза.", systemImage: "wifi.exclamationmark")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .accessibilityIdentifier("notRenewed")
     }
 }

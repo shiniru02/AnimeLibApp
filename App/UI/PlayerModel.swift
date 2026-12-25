@@ -225,6 +225,13 @@ final class PlayerModel {
         }
     }
 
+    /// The title page was opened on last time's list, and the site's has come.
+    func takeList(_ list: [Episode], of slug: String) {
+        guard listFromPhone, slug == anime.slug, !list.isEmpty else { return }
+        listFromPhone = false
+        take(list)
+    }
+
     var index: Int? { episodes.firstIndex(of: episode) }
     var previous: Episode? { index.flatMap { $0 > 0 ? episodes[$0 - 1] : nil } }
     var next: Episode? { index.flatMap { $0 + 1 < episodes.count ? episodes[$0 + 1] : nil } }

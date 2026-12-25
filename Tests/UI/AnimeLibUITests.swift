@@ -99,6 +99,30 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertEqual(libraryTitles, 1, "the title is in the list on screen")
     }
 
+    /// The site doesn't answer: the library and a title page show what they
+    /// showed last time, and say so.
+    func testPagesOpenFromThePhone() throws {
+        launchWithLists(open: "22")
+        app.buttons["tab.library"].tap()
+        XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 10), "the list came")
+        app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        XCTAssertTrue(app.buttons["episode.row"].firstMatch.waitForExistence(timeout: 10), "the episodes came")
+        XCTAssertFalse(app.staticTexts["Сайт не ответил. Показано с прошлого раза."].exists)
+        attachScreenshot("page-new")
+
+        app.terminate()
+        app.launchArguments += ["-UITestOffline", "-UITestKept"]
+        app.launch()
+        app.buttons["tab.library"].tap()
+        XCTAssertTrue(wait({ self.libraryTitles == 1 }, timeout: 10), "last time's list")
+        let note = app.staticTexts["Сайт не ответил. Показано с прошлого раза."].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "the page says it is old")
+        attachScreenshot("library-old")
+        app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        XCTAssertTrue(app.buttons["episode.row"].firstMatch.waitForExistence(timeout: 10), "last time's episodes")
+        attachScreenshot("page-old")
+    }
+
     /// Covers in the library on screen (the other tabs lie under it).
     private var libraryTitles: Int {
         app.buttons.matching(identifier: "anime.cell").allElementsBoundByIndex.filter(\.isHittable).count

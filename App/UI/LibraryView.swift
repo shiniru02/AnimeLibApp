@@ -110,22 +110,29 @@ struct LibraryView: View {
             error = "Профиль не загрузился. Выйдите и войдите снова."
             return
         }
+        if folders.isEmpty, let last = await API.kept({ try await API.shared.folders(userId: userId) }), !last.isEmpty, folders.isEmpty {
+            show(last.filter { $0.id != BookmarkFolder.allId })
+        }
         do {
             let fetched = try await API.shared.folders(userId: userId).filter { $0.id != BookmarkFolder.allId }
             guard turn == asked else { return }
-            ListFolders.cached = ListFolders.sorted(fetched)
-            // «Все» moves and hides like any list.
-            let hidden = ListFolders.hidden
-            let withAll = ListFolders.sorted([ListFolders.all(fetched)] + fetched)
-            folders = withAll.filter { !hidden.contains($0.id) }
-            let lists = folders.filter { $0.id != BookmarkFolder.allId }
-            let all = ListFolders.all(fetched)
-            if selected == nil || !folders.contains(where: { $0.id == selected }) {
-                selected = folders.contains(where: { $0.id == savedFolder }) ? savedFolder : lists.first?.id ?? all.id
-            }
+            show(fetched)
             error = folders.isEmpty ? "Списков пока нет." : nil
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    private func show(_ fetched: [BookmarkFolder]) {
+        ListFolders.cached = ListFolders.sorted(fetched)
+        // «Все» moves and hides like any list.
+        let hidden = ListFolders.hidden
+        let withAll = ListFolders.sorted([ListFolders.all(fetched)] + fetched)
+        folders = withAll.filter { !hidden.contains($0.id) }
+        let lists = folders.filter { $0.id != BookmarkFolder.allId }
+        let all = ListFolders.all(fetched)
+        if selected == nil || !folders.contains(where: { $0.id == selected }) {
+            selected = folders.contains(where: { $0.id == savedFolder }) ? savedFolder : lists.first?.id ?? all.id
         }
     }
 }
