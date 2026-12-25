@@ -333,21 +333,18 @@ final class BackupManager {
         if p.token != nil || p.userId != nil || p.username != nil {
             Auth.shared.restoreSession(token: p.token, userId: p.userId, username: p.username)
         }
-        if let skips = p.skips, !skips.isEmpty {
-            var merged: [String: [SkipSegment]] = SkipDetector.loadJSON("skips.json") ?? [:]
-            // Only what this version of the search found.
-            for (k, v) in skips where SkipDetector.isCurrent(k) { merged[k] = v }
-            SkipDetector.saveJSON(merged, "skips.json")
-        }
-        if let malIds = p.malIds, !malIds.isEmpty {
-            var merged: [String: Int] = SkipDetector.loadJSON("malids.json") ?? [:]
-            for (k, v) in malIds { merged[k] = v }
-            SkipDetector.saveJSON(merged, "malids.json")
-        }
+        await Self.takeFound(skips: p.skips ?? [:], malIds: p.malIds ?? [:])
         if let lists = p.lists { SyncItems.writeLists(Self.back(to: lists, from: SyncItems.readLists())) }
         SyncItems.shared.changed(.settings)
         SyncItems.shared.changed(.skips)
         log("Бэкап восстановлен: \(url.lastPathComponent) (история: \(p.history.count), прогресс: \(p.progress.count))")
+    }
+
+    /// Found skips from a copy, through those who keep them in memory: a file
+    /// changed behind them was written over by their next save.
+    static func takeFound(skips: [String: [SkipSegment]], malIds: [String: Int]) async {
+        if !skips.isEmpty { await SkipDetector.shared.take(skips) }
+        if !malIds.isEmpty { await OpenSkips.shared.take(malIds) }
     }
 
     /// The lists as saved; what came since goes.
