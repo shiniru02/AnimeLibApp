@@ -46,27 +46,34 @@ final class MainWatchdog: @unchecked Sendable {
             if ask { askedAt = Date() }
             lock.unlock()
             if ask { DispatchQueue.main.async { [weak self] in self?.answered() } }
+            let before = Date()
             Thread.sleep(forTimeInterval: 0.2)
+            let slept = Date().timeIntervalSince(before)
             lock.lock()
             let gap = Date().timeIntervalSince(lastAnswer)
             let wasFrozen = frozen
             let recent = steps
-            if gap > 3 { frozen = true }
-            lock.unlock()
-            // This thread wakes five times a second; a gap far longer than
-            // that at the first look means the whole app was paused by iOS
-            // (in the background), not that the screen hung.
-            if gap > 6, !wasFrozen {
-                lock.lock()
-                lastAnswer = Date()
-                frozen = false
-                lock.unlock()
-                continue
+            let look = wasFrozen ? .fine : Self.look(gap: gap, slept: slept)
+            switch look {
+            case .fine: break
+            case .paused: lastAnswer = Date()
+            case .frozen: frozen = true
             }
-            if gap > 3, !wasFrozen {
+            lock.unlock()
+            if look == .frozen {
                 log("ЗАВИСАНИЕ: приложение не отвечает уже \(Int(gap)) с. Последние шаги: " + recent.joined(separator: " → "))
             }
         }
+    }
+
+    enum Look { case fine, paused, frozen }
+
+    /// This thread wakes five times a second. When it slept far longer
+    /// itself, iOS had paused the whole app (in the background): the screen
+    /// didn't hang.
+    static func look(gap: Double, slept: Double) -> Look {
+        if slept > 1 { return .paused }
+        return gap > 3 ? .frozen : .fine
     }
 
     private func answered() {
