@@ -132,7 +132,7 @@ final class DownloadManager {
         }
         let slug = "26289--black-clover-2nd-season-anime"
         // Saved by an earlier test: they would play instead of the cache.
-        if API.offline {
+        if API.offline || ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes") {
             for id in [143_259, 146_857] where items[id] != nil {
                 removeFiles(id)
                 items[id] = nil
