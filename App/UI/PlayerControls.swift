@@ -493,15 +493,17 @@ struct PlayerControls: View {
             .padding(.horizontal, side)
             .padding(.top, landscape ? 16 : 10)
 
+            // The same size in full screen and out of it: only the gaps grow.
             HStack(spacing: (landscape ? 56 : 34) * k) {
-                round("gobackward.10", size: (landscape ? 48 : 42) * k) { model.jump(-10); hideLater() }
+                round("gobackward.10", size: 42 * k) { model.jump(-10); hideLater() }
                     .accessibilityIdentifier("player.back10")
-                round(model.isPlaying ? "pause.fill" : "play.fill", size: (landscape ? 64 : 56) * k, weight: .bold) {
+                round(model.isPlaying ? "pause.fill" : "play.fill", size: 56 * k, weight: .bold) {
                     model.togglePlay()
                 }
                 .accessibilityLabel(model.isPlaying ? "Пауза" : "Смотреть")
                 .accessibilityIdentifier("player.playPause")
-                round("goforward.10", size: (landscape ? 48 : 42) * k) { model.jump(10); hideLater() }
+                round("goforward.10", size: 42 * k) { model.jump(10); hideLater() }
+                    .accessibilityIdentifier("player.forward10")
             }
         }
     }

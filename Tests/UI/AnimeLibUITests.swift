@@ -1994,6 +1994,42 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ (self.seconds(time) ?? 0) >= before + 9 }, timeout: 3), "a tap brings them: 10 s ahead")
     }
 
+    /// The buttons over the video are the same size in full screen and out
+    /// of it: only the gaps between them grow.
+    func testButtonsKeepTheirSizeInFullScreen() throws {
+        try openPlayer()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let play = app.buttons["player.playPause"].firstMatch
+        let full = app.buttons["player.fullScreen"].firstMatch
+        XCTAssertTrue(wait({ self.seen(play)?.label == "Пауза" }, timeout: 40), "the video plays")
+        // All three read at once from one picture of the screen: the buttons
+        // can hide between two questions.
+        func sizes(_ inFull: Bool) -> [CGSize]? {
+            guard showControls(play, full: inFull), let tree = try? app.snapshot() else { return nil }
+            var found: [String: CGSize] = [:]
+            func walk(_ e: XCUIElementSnapshot) {
+                if ["player.back10", "player.playPause", "player.forward10"].contains(e.identifier) {
+                    found[e.identifier] = e.frame.size
+                }
+                e.children.forEach(walk)
+            }
+            walk(tree)
+            guard found.count == 3 else { return nil }
+            return [found["player.back10"]!, found["player.playPause"]!, found["player.forward10"]!]
+        }
+        var upright: [CGSize]?
+        XCTAssertTrue(wait({ upright = sizes(false); return upright != nil }, timeout: 15), "the buttons are on")
+        attachScreenshot("sizes-portrait")
+        for (step, inFull) in [("full screen", true), ("out of it", false)] {
+            pressWhilePlaying(full, dx: 0.5, full: !inFull)
+            Thread.sleep(forTimeInterval: 2)
+            var now: [CGSize]?
+            XCTAssertTrue(wait({ now = sizes(inFull); return now != nil }, timeout: 15), "\(step): the buttons are on")
+            if inFull { attachScreenshot("sizes-full") }
+            XCTAssertEqual(now, upright, "\(step): the same sizes")
+        }
+    }
+
     /// Taps by the video's edge, as in YouTube: every button goes, the line
     /// stays, «+10» grows with each tap; the buttons come only by a tap.
     /// Upright and in full screen.
