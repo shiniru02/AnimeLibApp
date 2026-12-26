@@ -105,7 +105,9 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Версия", value: version)
-                    UpdateButton()
+                        .task { await AppUpdate.shared.check() }
+                    // The latest one is here already: nothing to download.
+                    if AppUpdate.shared.offersDownload { UpdateButton() }
                     NavigationLink(value: SettingsRoute.network) {
                         LabeledContent("Сервер", value: URL(string: apiHost)?.host ?? apiHost)
                     }
@@ -186,7 +188,6 @@ private struct UpdateButton: View {
         .disabled(update.progress != nil)
         .accessibilityIdentifier("settings.update")
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
-        .onAppear { Task { await update.check() } }
         .alert("Не скачалось", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("ОК", role: .cancel) { problem = nil }
         } message: {

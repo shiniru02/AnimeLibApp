@@ -187,6 +187,21 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("update-after")
     }
 
+    /// The latest version is installed: «О программе» has nothing to download.
+    func testNoDownloadWhenLatestIsInstalled() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestUpdate", "2.0"]
+        app.launch()
+        app.buttons["tab.settings"].tap()
+        let last = app.buttons["settings.skipReports"]
+        for _ in 0..<8 where !last.isHittable { app.swipeUp() }
+        app.swipeUp()
+        XCTAssertTrue(waitHittable(last), "«О программе» is on screen")
+        XCTAssertTrue(app.staticTexts["Версия"].exists)
+        XCTAssertFalse(app.buttons["settings.update"].exists, "no «Скачать AnimeLib» for the version installed")
+        attachScreenshot("about-latest")
+    }
+
     /// A newer version is offered on every tab, clear of its title and the
     /// library's lists; closed, it is gone from all of them.
     func testUpdateCardIsClearOfTheTitles() throws {

@@ -58,6 +58,11 @@ final class AppUpdate {
             : "Скачать AnimeLib \(release.version)"
     }
 
+    /// «О программе» offers the file only when it is newer than this one.
+    var offersDownload: Bool {
+        progress != nil || release.map { Self.isNewer($0.version, than: Self.current) } == true
+    }
+
     /// The version for the card over the tabs: newer than this one, not closed.
     var offered: Release? {
         guard let release, Self.isNewer(release.version, than: Self.current), release.version != closed else { return nil }
