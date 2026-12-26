@@ -93,7 +93,7 @@ extension API {
             _ = try await call("/bookmarks", method: "POST", body: body)
         } catch where Self.mayLackBookmark(error) {
             // A title with no bookmark yet: create it in the list first, then save again.
-            log("Прогресс на сайт: \(error.localizedDescription), создаю закладку")
+            log("Прогресс на сайт: \(errorText(error)), создаю закладку")
             _ = try await call("/bookmarks", method: "POST", body: [
                 "media_type": "anime", "media_slug": slug, "bookmark": ["status": status], "meta": [String: Any](),
             ])
@@ -314,7 +314,7 @@ final class SiteSync {
             }
             return b
         } catch {
-            log("Закладка с сайта: \(error.localizedDescription)")
+            log("Закладка с сайта: \(errorText(error))")
             return bookmarks[slug]
         }
     }
@@ -525,7 +525,7 @@ final class SiteSync {
                 }
                 if let done { log(done) }
             } catch {
-                log("Место на сайте не сохранилось: \(error.localizedDescription)")
+                log("Место на сайте не сохранилось: \(errorText(error))")
                 enqueue(p)
             }
         }
@@ -612,6 +612,7 @@ final class SiteSync {
         let m = NWPathMonitor()
         m.pathUpdateHandler = { path in
             let up = path.status == .satisfied && !API.offline
+            Connection.up = up
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     let s = SiteSync.shared

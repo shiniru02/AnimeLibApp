@@ -563,7 +563,7 @@ actor SkipDetector {
             f.save(Self.cacheFolder.appendingPathComponent(cacheName))
             return Read(features: f, traffic: traffic)
         } catch {
-            let why = error.localizedDescription
+            let why = errorText(error)
             log("Пропуски: серия \(episode.number), \(name) не прочитался: \(why)")
             return Read(problem: "звук не прочитался: \(why)")
         }

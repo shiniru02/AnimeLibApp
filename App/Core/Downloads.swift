@@ -673,7 +673,7 @@ final class DownloadManager {
             items[id] = i
             save()
         } catch {
-            log("Субтитры для скачанной серии не загрузились: \(error.localizedDescription)")
+            log("Субтитры для скачанной серии не загрузились: \(errorText(error))")
         }
     }
 
@@ -863,7 +863,7 @@ final class DownloadManager {
             begin(id)
             return
         }
-        log("Скачивание серии \(i.episode.number) «\(i.anime.title)» прервалось: \(error.localizedDescription)")
+        log("Скачивание серии \(i.episode.number) «\(i.anime.title)» прервалось: \(errorText(error))")
         i.state = .failed
         i.error = error.localizedDescription
         items[id] = i

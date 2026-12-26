@@ -130,7 +130,7 @@ final class Auth {
             UserDefaults.standard.set(me.name, forKey: "username")
             log("Вход выполнен: \(me.name)")
         } catch {
-            log("Не удалось получить профиль: \(error.localizedDescription)")
+            log("Не удалось получить профиль: \(errorText(error))")
         }
     }
 

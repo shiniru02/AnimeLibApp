@@ -213,7 +213,7 @@ final class API {
             return SiteQueue.Answer(data: data, status: status, left: left,
                                     retryAfter: http?.value(forHTTPHeaderField: "Retry-After").flatMap { Double($0) })
         } catch {
-            log("\(method) \(url.path) → ошибка: \(error.localizedDescription)")
+            log("\(method) \(url.path) → ошибка: \(errorText(error))")
             throw error
         }
     }
@@ -427,7 +427,7 @@ final class API {
                 return servers
             }
         } catch {
-            log("Список видеосерверов: \(error.localizedDescription)")
+            log("Список видеосерверов: \(errorText(error))")
         }
         return Config.fallbackVideoServers
     }
@@ -473,7 +473,7 @@ final class API {
             log("Отметка просмотра: \(e.localizedDescription)")
             return nil
         } catch {
-            log("Отметка просмотра: \(error.localizedDescription)")
+            log("Отметка просмотра: \(errorText(error))")
             return false
         }
     }

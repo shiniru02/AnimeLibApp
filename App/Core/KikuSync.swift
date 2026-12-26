@@ -196,7 +196,7 @@ final class KikuSync {
             try await fetchAndSaveProfile()
             log("Kiku: вход выполнен (\(accountLabel))")
         } catch {
-            log("Kiku: вошли, но профиль не загрузился: \(error.localizedDescription)")
+            log("Kiku: вошли, но профиль не загрузился: \(errorText(error))")
         }
         flushQueue()
     }
@@ -471,7 +471,7 @@ final class KikuSync {
             log("Kiku: отметка отклонена (\(e.status): \(e.message))")
             return .drop(keepDedup: true)
         } catch {
-            log("Kiku: не удалось отправить отметку (\(error.localizedDescription)), отложу в очередь")
+            log("Kiku: не удалось отправить отметку (\(errorText(error))), отложу в очередь")
             return .retryLater
         }
     }

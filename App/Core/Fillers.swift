@@ -91,7 +91,7 @@ final class Fillers {
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
             return String(decoding: data, as: UTF8.self)
         } catch {
-            log("Филлеры не загрузились: \(error.localizedDescription)")
+            log("Филлеры не загрузились: \(errorText(error))")
             return nil
         }
     }

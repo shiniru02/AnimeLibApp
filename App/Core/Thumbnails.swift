@@ -108,7 +108,7 @@ actor EpisodeThumbnails {
             UserDefaults.standard.set(durations, forKey: "episodeDurations")
             return length
         } catch {
-            log("Длина серии \(id): \(error.localizedDescription)")
+            log("Длина серии \(id): \(errorText(error))")
             return nil
         }
     }
@@ -204,7 +204,7 @@ actor EpisodeThumbnails {
             return img
         } catch {
             if !Task.isCancelled {
-                log("Кадр серии \(id): \(error.localizedDescription)")
+                log("Кадр серии \(id): \(errorText(error))")
                 if await SiteSync.shared.online { failed[id] = Date() }
             }
             return nil

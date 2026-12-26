@@ -162,7 +162,7 @@ final class ProgressSync {
                 }
             } catch {
                 written = nil
-                log("Общая папка: место просмотра не записалось: \(error.localizedDescription)")
+                log("Общая папка: место просмотра не записалось: \(errorText(error))")
             }
             UIApplication.shared.endBackgroundTask(task)
         }
@@ -236,7 +236,7 @@ final class ProgressSync {
                     do {
                         return try ProgressFile.decode(SharedFolder.read(f.url, with: coordinator))
                     } catch {
-                        log("Общая папка: файл \(f.url.lastPathComponent) не прочитан: \(error.localizedDescription)")
+                        log("Общая папка: файл \(f.url.lastPathComponent) не прочитан: \(errorText(error))")
                         return nil
                     }
                 }

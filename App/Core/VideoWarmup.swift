@@ -142,7 +142,7 @@ final class VideoWarmup {
                 log("Заранее открыл видео серии \(episode.number) (\(t.team), \(q.quality)p) за \(Self.ms(since: started)) мс")
             } catch {
                 assets[url] = nil
-                log("Заранее открыть видео не вышло: \(error.localizedDescription)")
+                log("Заранее открыть видео не вышло: \(errorText(error))")
                 return
             }
             guard preroll else { return }

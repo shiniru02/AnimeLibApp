@@ -77,7 +77,7 @@ final class AppUpdate {
     /// Asked as the app or the settings open, at most once in ten minutes.
     func check() async {
         if release != nil, let checkedAt, Date().timeIntervalSince(checkedAt) < 600 { return }
-        do { try await ask() } catch { log("Обновление: GitHub не ответил — \(error.localizedDescription)") }
+        do { try await ask() } catch { log("Обновление: GitHub не ответил — \(errorText(error))") }
     }
 
     private func ask() async throws {

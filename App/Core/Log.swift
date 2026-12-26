@@ -60,3 +60,26 @@ final class Log {
 func log(_ message: String) {
     Log.shared.add(message)
 }
+
+/// The phone's connection, as the system reports it: errors are worded by it.
+enum Connection {
+    nonisolated(unsafe) static var up = true
+}
+
+/// An error for the log in plain words. Without a connection iOS names some
+/// failed requests «bad URL» or «A server with the specified hostname could
+/// not be found»: that is «нет интернета».
+func errorText(_ error: Error) -> String {
+    var e: NSError? = error as NSError
+    while let cur = e {
+        if cur.domain == NSURLErrorDomain {
+            let offline = [NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff]
+            let unreachable = [NSURLErrorBadURL, NSURLErrorUnsupportedURL, NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed,
+                               NSURLErrorCannotConnectToHost, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut]
+            if offline.contains(cur.code) || (!Connection.up && unreachable.contains(cur.code)) { return "нет интернета" }
+        }
+        e = cur.userInfo[NSUnderlyingErrorKey] as? NSError
+    }
+    if !Connection.up, (error as NSError).domain == NSURLErrorDomain { return "нет интернета" }
+    return error.localizedDescription
+}
