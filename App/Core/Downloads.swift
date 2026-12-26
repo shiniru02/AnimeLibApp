@@ -138,8 +138,10 @@ final class DownloadManager {
                 .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSON.parse($0).data }
         }
         let slug = "26289--black-clover-2nd-season-anime"
-        // Saved by an earlier test: they would play instead of the cache.
-        if API.offline || ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes") {
+        // Saved by an earlier test: they would play instead of the cache, and
+        // a downloaded episode isn't shown in the cache.
+        if API.offline || ProcessInfo.processInfo.arguments.contains("-UITestSlowEpisodes")
+            || UserDefaults.standard.bool(forKey: "UITestCache") {
             for id in [143_259, 146_857] where items[id] != nil {
                 removeFiles(id)
                 items[id] = nil
@@ -153,7 +155,10 @@ final class DownloadManager {
         let episodes = list.array.enumerated().compactMap { Episode($0.element, index: $0.offset) }
         titles[slug] = DownloadTitle(anime: anime, animeId: 26289, episodes: episodes)
         let size = Self.size(video)
-        for e in episodes.prefix(2) {
+        // Beside the cache's (its first two): other episodes, as a download
+        // takes the cache's place.
+        let cached = UserDefaults.standard.bool(forKey: "UITestCache")
+        for e in episodes.dropFirst(cached ? 2 : 0).prefix(2) {
             removeFiles(e.id)
             try? FileManager.default.copyItem(at: video, to: Self.folder().appendingPathComponent("\(e.id).mp4"))
             items[e.id] = DownloadItem(id: e.id, anime: anime, animeId: 26289, episode: e, translation: t, quality: 360,
@@ -177,6 +182,10 @@ final class DownloadManager {
     // MARK: Questions
 
     func item(_ episodeId: Int) -> DownloadItem? { items[episodeId] }
+
+    #if DEBUG
+    func putForTests(_ i: DownloadItem?, id: Int) { items[id] = i }
+    #endif
 
     /// A finished download whose file is still there.
     func local(_ episodeId: Int) -> DownloadItem? {
@@ -765,6 +774,7 @@ final class DownloadManager {
         i.error = nil
         items[id] = i
         tasks[id] = nil
+        SmartCache.shared.downloaded(id)
         let secs = startedAt.removeValue(forKey: id).map { " за \(Int(Date().timeIntervalSince($0))) с" } ?? ""
         save()
         log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))\(secs)")

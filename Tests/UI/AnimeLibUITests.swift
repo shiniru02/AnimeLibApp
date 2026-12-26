@@ -467,12 +467,15 @@ final class AnimeLibUITests: XCTestCase {
     /// and the bar right under the episode coming in (2.57.6).
     func testDownloadsShowCacheWithItsBar() throws {
         openDownloads(["-UITestSaved", "YES", "-UITestCache", "YES"])
-        XCTAssertTrue(waitHittable(app.buttons[saved[0]]), "the downloads are there")
+        // Beside the cache the fixtures download episodes 3 and 4.
+        let downloads = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'download.'"))
+        XCTAssertTrue(waitHittable(downloads.firstMatch), "the downloads are there")
         let header = app.staticTexts["В кэше"].firstMatch
         for _ in 0..<6 where !header.isHittable { app.swipeUp() }
         XCTAssertTrue(header.exists, "the cache group is there")
-        if app.buttons[saved[1]].exists {
-            XCTAssertGreaterThan(header.frame.minY, app.buttons[saved[1]].frame.maxY, "under the downloads")
+        let last = downloads.element(boundBy: downloads.count - 1)
+        if last.exists {
+            XCTAssertGreaterThan(header.frame.minY, last.frame.maxY, "under the downloads")
         }
         let done = app.staticTexts["Серия 1 · AniLibria · 1080p · 812 МБ"].firstMatch
         let coming = app.staticTexts["Серия 2 · AniLibria · 1080p · качается 42%"].firstMatch

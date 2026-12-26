@@ -189,8 +189,18 @@ final class SmartCache {
 
     var usedBytes: Int64 { entries.values.reduce(0) { $0 + $1.received } }
 
+    /// A downloaded episode is shown with the downloads only, not here too.
     var sortedEntries: [Entry] {
-        entries.values.sorted { ($0.slug, $0.added) < ($1.slug, $1.added) }
+        entries.values.filter { DownloadManager.shared.local($0.id) == nil }
+            .sorted { ($0.slug, $0.added) < ($1.slug, $1.added) }
+    }
+
+    /// The episode is downloaded now: the cache's own copy goes, unless it
+    /// is the one playing (then at the next start).
+    func downloaded(_ id: Int) {
+        guard entries[id] != nil, !keep.contains(id) else { return }
+        log("Умное воспроизведение: серия скачана, из кэша убрана")
+        remove(id)
     }
 
     // MARK: Without internet
@@ -736,7 +746,8 @@ final class SmartCache {
         for e in entries.values {
             let watchedLongAgo = e.playedAt.map { now.timeIntervalSince($0) > 86_400 } ?? false
             let stale = now.timeIntervalSince(e.lastUsed) > 7 * 86_400
-            if e.watchedAt != nil || watchedLongAgo || stale { remove(e.id) }
+            let saved = DownloadManager.shared.local(e.id) != nil
+            if e.watchedAt != nil || watchedLongAgo || stale || saved { remove(e.id) }
         }
         let slugs = Set(entries.values.map(\.slug))
         if titles.keys.contains(where: { !slugs.contains($0) }) {
