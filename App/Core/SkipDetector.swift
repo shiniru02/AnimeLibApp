@@ -112,8 +112,9 @@ actor SkipDetector {
     /// The search's own version: raise it with every change to how the sound
     /// is searched. What an older one found, learned or read is then looked
     /// for again: results, remembered pieces and tunes, the sound read.
-    /// The bases' marks (site, Kodik) and downloads keep theirs.
-    nonisolated static let algorithm = 2
+    /// The bases' marks (site, Kodik) stay; downloaded episodes' marks are
+    /// found again while there is internet (`SkipsAhead.stale`).
+    nonisolated static let algorithm = 3
 
     /// A result's key: the version of the search that found it goes with it,
     /// here and to the user's other devices.
@@ -239,17 +240,17 @@ actor SkipDetector {
             found = Self.merge(merged)
         }
         // 0. A known opening of this title (any dub), by the first 1.5 min only.
-        var quickHit = false
+        var quick: SkipSegment?
         let melodies = loadMelodies(slug)
         if !melodies.isEmpty {
             let read = await features(episode: episode, translation: t, part: .quick)
             traffic += read.traffic
             if let q = read.features {
                 if q.fileLength > 0 { fileDuration = q.fileLength }
-                if let hit = Self.matchMelody(melodies, in: q) {
-                    quickHit = true
-                    log("Пропуски: знакомый опенинг \(Self.describe([hit])) за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
-                    mergeIntoFound([hit])
+                if let hit = Self.findMelody(melodies, in: q) {
+                    quick = hit.segment
+                    log("Пропуски: знакомый опенинг \(Self.describe([hit.segment])) за \(String(format: "%.1f", Date().timeIntervalSince(started))) с\(hit.endHeard ? "" : ", конец уточню по звуку")")
+                    mergeIntoFound([hit.segment])
                     onPartial?(found)
                 } else {
                     log("Пропуски: знакомых опенингов (\(melodies.count)) в первых 1,5 мин нет")
@@ -257,7 +258,7 @@ actor SkipDetector {
             }
         }
         for part in [Part.head, .headLate, .tail] {
-            if quickHit && part != .tail { continue }
+            if quick != nil && part == .headLate { continue }
             if part == .headLate {
                 // The late window only when the start had no whole opening.
                 // The bases' marks are another release's: they never stand
@@ -275,11 +276,37 @@ actor SkipDetector {
             traffic += read.traffic
             guard let target = read.features else {
                 if part == .headLate { continue }
+                if quick != nil && part == .head {
+                    // The known opening stays as heard so far: looked for again later.
+                    complete = false
+                    continue
+                }
                 problems[key] = read.problem ?? "звук не прочитался"
                 log("Пропуски: серия \(episode.number), \(name): \(read.problem ?? "звук не прочитался"), бросаю")
                 return nil
             }
             if target.fileLength > 0 { fileDuration = target.fileLength }
+
+            // 0b. After a known opening: its end by this episode's own sound,
+            // and the recap the neighbours share right after it.
+            if let q = quick, part == .head {
+                if let exact = Self.findMelody(melodies, in: target), exact.endHeard, exact.segment != q {
+                    found.removeAll { $0 == q }
+                    mergeIntoFound([exact.segment])
+                    log("Пропуски: конец знакомого опенинга по звуку: \(Self.describe([exact.segment]))")
+                }
+                let near = await references(episodes: episodes, episode: episode, translation: t, part: .head)
+                traffic += near.traffic
+                if near.failed { complete = false }
+                var notes: [String] = []
+                let recap = Self.pieces(target, near.refs.map(\.features), part: .head, notes: &notes).filter { $0.kind == .recap }
+                if !recap.isEmpty {
+                    log("Пропуски: пересказ после опенинга: \(Self.describe(recap))")
+                    mergeIntoFound(recap)
+                }
+                onPartial?(found.sorted { $0.from < $1.from })
+                continue
+            }
 
             // 1. What earlier episodes of this dub found.
             // A new opening (or ending) mid-season: compared again.
@@ -308,7 +335,8 @@ actor SkipDetector {
                 continue
             }
             var notes: [String] = []
-            var segs = Self.compare(target, near.refs.map(\.features), part: part, notes: &notes)
+            let pieces = Self.pieces(target, near.refs.map(\.features), part: part, notes: &notes)
+            var segs = Self.merge(pieces)
             if part == .tail, !segs.contains(where: { $0.kind == .ending }) {
                 let heads = await references(episodes: episodes, episode: episode, translation: t, part: .head)
                 traffic += heads.traffic
@@ -328,7 +356,7 @@ actor SkipDetector {
             } else {
                 if part == .head { info.headEmpty = 0 } else if part == .tail { info.tailEmpty = 0 }
                 savePatterns(titleKey, part, segs, from: target)
-                if part != .tail, let op = segs.first(where: { $0.kind == .opening && $0.to - $0.from >= 55 }) {
+                if part != .tail, let op = Self.tune(segs, pieces: pieces) {
                     learnMelody(slug, op, from: target)
                 }
                 mergeIntoFound(segs)
@@ -988,6 +1016,12 @@ actor SkipDetector {
     /// Head or tail of one episode compared with the same part of its
     /// neighbours: the opening (or ending) and the studio's splash.
     nonisolated static func compare(_ target: Features, _ refs: [Features], part: Part, notes: inout [String]) -> [SkipSegment] {
+        merge(pieces(target, refs, part: part, notes: &notes))
+    }
+
+    /// What `compare` finds, each shared stretch apart: not yet joined with
+    /// the splash next to it.
+    nonisolated static func pieces(_ target: Features, _ refs: [Features], part: Part, notes: inout [String]) -> [SkipSegment] {
         let step = frameStep
         let minShort = Int(2.5 / step)
         var long: [[SkipSegment]] = []
@@ -1047,12 +1081,40 @@ actor SkipDetector {
             }
         }
         var out = agreeAll(long, strongThreshold: part != .tail ? 55 : 55)
+        if part != .tail { out = recapAfterOpening(out) }
         if let splash = agree(short) { out.append(splash) }
         if part == .tail, let preview = previewSting(target, refs) {
             notes.append("заставка перед анонсом у \(Timecode.display(preview.from))")
             out.append(preview)
         }
-        return merge(out)
+        return out
+    }
+
+    /// A second shared stretch right after a whole opening is the recap
+    /// (One Piece: the neighbours retell the same scenes), not more of the
+    /// song: kept apart, so the opening ends where the song does.
+    nonisolated static func recapAfterOpening(_ list: [SkipSegment]) -> [SkipSegment] {
+        let sorted = list.sorted { $0.from < $1.from }
+        var out: [SkipSegment] = []
+        for s in sorted {
+            if let op = out.last, op.kind == .opening, op.to - op.from >= 55, s.kind == .opening,
+               s.from - op.to <= 3, s.from >= op.to - 3 {
+                let recap = SkipSegment(kind: .recap, from: max(s.from, op.to), to: s.to, hint: s.hint, source: s.source)
+                if SkipSegment.plausible(recap) { out.append(recap); continue }
+            }
+            out.append(s)
+        }
+        return out
+    }
+
+    /// The opening to remember as the title's tune: one song, not two
+    /// stretches joined (the song and what followed it).
+    nonisolated static func tune(_ segs: [SkipSegment], pieces: [SkipSegment]) -> SkipSegment? {
+        guard let op = segs.first(where: { $0.kind == .opening && $0.to - $0.from >= 55 }) else { return nil }
+        let long = pieces.filter { p in
+            p.kind != .intro && p.kind != .outro && p.to - p.from >= 20 && min(p.to, op.to) - max(p.from, op.from) > 5
+        }
+        return long.count == 1 ? op : nil
     }
 
     /// A short sting some tens of seconds before the end, the same in the
@@ -1243,23 +1305,39 @@ actor SkipDetector {
         Self.patternFolder.appendingPathComponent("melody-\(slug.replacingOccurrences(of: "/", with: "_"))-\(i).bin")
     }
 
-    /// Where a known opening starts in the first minutes: the shared part
-    /// gives the start, the tune's own length the end.
-    nonisolated static func matchMelody(_ melodies: [Pattern], in target: Features) -> SkipSegment? {
-        var best: (seg: SkipSegment, rows: Int)?
+    /// A known opening in the first minutes. `endHeard` false: the sound
+    /// read ends before the tune does (the first 1.5 min), so the end is
+    /// only the tune's length for now and is listened for in the head.
+    struct MelodyHit {
+        let segment: SkipSegment
+        let endHeard: Bool
+    }
+
+    /// Where a known opening starts and ends: both where this episode's
+    /// sound matches the tune. A tune remembered with a few seconds of what
+    /// followed it no longer stretches every episode's opening.
+    nonisolated static func findMelody(_ melodies: [Pattern], in target: Features) -> MelodyHit? {
+        var best: (hit: MelodyHit, rows: Int)?
         for m in melodies {
             let sim = similarity(target, m.features)
             let found = longRuns(sim, na: target.count, nb: m.features.count, minRows: Int(15 / frameStep))
-            guard let run = found.max(by: { $0.length < $1.length }) else { continue }
+            guard let raw = found.max(by: { $0.length < $1.length }) else { continue }
+            let run = trimEdges(sim, nb: m.features.count, raw)
             let start = target.time(run.aFrom) - Double(run.bFrom) * frameStep - frameStep
             guard start > -3 else { continue }
-            let length = Double(m.features.count) * frameStep
-            var end = max(0, start) + length
+            // The match stops before the sound read does: its end is heard.
+            let heard = run.aTo < target.count - 1 - Int(4 / frameStep)
+            var end = heard ? target.time(run.aTo) : max(0, start) + Double(m.features.count) * frameStep
             if target.fileLength > 0 { end = min(end, target.fileLength) }
-            let seg = SkipSegment(kind: .opening, from: max(0, start), to: end)
-            if best == nil || run.length > best!.rows { best = (seg, run.length) }
+            guard end - max(0, start) >= 15 else { continue }
+            let hit = MelodyHit(segment: SkipSegment(kind: .opening, from: max(0, start), to: end), endHeard: heard)
+            if best == nil || run.length > best!.rows { best = (hit, run.length) }
         }
-        return best?.seg
+        return best?.hit
+    }
+
+    nonisolated static func matchMelody(_ melodies: [Pattern], in target: Features) -> SkipSegment? {
+        findMelody(melodies, in: target)?.segment
     }
 
     // MARK: Files
