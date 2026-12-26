@@ -421,9 +421,15 @@ extension PlayerModel {
             Task { await self.findNextSkips(t, token: token) }
             return
         }
-        // Found ahead and kept with the file: on the line at once.
+        // Found ahead and kept with the file: on the line at once. Kept ones
+        // found without internet, by an older search or missing a part are
+        // looked for again while there is internet, the file's too.
         let saved = SkipsAhead.saved(episode.id, t)
-        let ready = saved.map { SkipsAhead.isWhole(site + $0) || !SiteSync.shared.online } ?? false
+        let stale = SkipsAhead.savedStale(episode.id, t)
+        let ready = saved.map { (SkipsAhead.isWhole(site + $0) && !stale) || !SiteSync.shared.online } ?? false
+        if stale, SiteSync.shared.online, DownloadManager.shared.local(episode.id) != nil {
+            DownloadManager.shared.findMissingSkips(episode.id)
+        }
         skipStatus = .searching
         if let saved, ready || !saved.isEmpty {
             log("Метки, найденные заранее (серия на телефоне): \(saved.isEmpty ? "нет" : SkipDetector.describe(saved))")
@@ -454,12 +460,12 @@ extension PlayerModel {
         // Checks the sound search where every base has marks.
         if UserDefaults.standard.bool(forKey: "debugNoBases") { own = [] }
         #endif
-        // What was found ahead stays where the bases have nothing.
-        own = Self.ownFirst(own, saved)
-        if !own.isEmpty {
-            log("Метки этой озвучки из баз: \(SkipDetector.describe(own))")
-            self.applySkips(own, problem: nil, site: site, token: token, translation: t)
-        }
+        if !own.isEmpty { log("Метки этой озвучки из баз: \(SkipDetector.describe(own))") }
+        // What was found ahead only fills what the bases and the sound found
+        // now have nothing for: it may be older than them.
+        func filled(_ list: [SkipSegment]) -> [SkipSegment] { Self.soundFirst(list, Self.ownMarks(saved)) }
+        let early = filled(own)
+        if !early.isEmpty { self.applySkips(early, problem: nil, site: site, token: token, translation: t) }
         let all = site + own
         if all.contains(where: \.atStart) && all.contains(where: { !$0.atStart }) { return }
 
@@ -471,8 +477,12 @@ extension PlayerModel {
         let length = self.duration
         func checked(_ ours: [SkipSegment]) -> [SkipSegment] {
             let found = Self.verified(bases, by: site + ours, length: length)
-            if !found.isEmpty { log("Метки другого релиза, сверенные по звуку: \(SkipDetector.describe(found))") }
-            return Self.withChecked(ours, found)
+            if !found.isEmpty {
+                log("Метки другого релиза, сверенные по звуку: \(SkipDetector.describe(found))")
+            } else if bases.contains(where: \.isHint) {
+                log("Метки другого релиза не совпали со звуком этой озвучки: \(SkipDetector.describe(bases.filter(\.isHint)))")
+            }
+            return filled(Self.withChecked(ours, found))
         }
         if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
             let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
@@ -483,7 +493,7 @@ extension PlayerModel {
                 slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
             ) { partial in
                 Task { @MainActor in
-                    self.applySkips(Self.ownFirst(own, partial), problem: nil, site: site, token: token, translation: t)
+                    self.applySkips(filled(Self.ownFirst(own, partial)), problem: nil, site: site, token: token, translation: t)
                 }
             }
             let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
@@ -570,7 +580,15 @@ extension PlayerModel {
         var out = ours
         for c in checked {
             if c.kind == .recap {
-                guard !out.contains(where: { $0.kind == .recap }) else { continue }
+                // The sound heard only the part the neighbours share: the
+                // checked base tells where the whole recap ends.
+                if let i = out.firstIndex(where: { $0.kind == .recap }) {
+                    let r = out[i]
+                    if min(r.to, c.to) - max(r.from, c.from) > 0 {
+                        out[i] = SkipSegment(kind: .recap, from: min(r.from, c.from), to: max(r.to, c.to), source: r.source ?? c.source)
+                    }
+                    continue
+                }
                 if let i = out.firstIndex(where: { $0.kind == .opening && c.from > $0.from + 20 && c.from < $0.to - 5 }) {
                     let o = out[i]
                     out[i] = SkipSegment(kind: o.kind, from: o.from, to: c.from, hint: o.hint, source: o.source)

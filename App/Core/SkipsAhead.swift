@@ -65,6 +65,29 @@ enum SkipsAhead {
         return PlayerModel.single(PlayerModel.ownMarks(list)).filter { Prefs.detectSkips || $0.source != "звук" }
     }
 
+    /// The kept marks of this episode are to be looked for again.
+    static func savedStale(_ episode: Int, _ t: Translation) -> Bool {
+        if DownloadManager.shared.skips(episode, t) != nil { return DownloadManager.shared.skipsStale(episode) }
+        if SmartCache.shared.skips(episode, t) != nil { return SmartCache.shared.skipsStale(episode) }
+        return false
+    }
+
+    /// Kept marks to look for again while there is internet: found by an
+    /// older search, while something couldn't be read (no internet), or
+    /// without the start or the end (then once a day: the bases may have
+    /// them by now).
+    static func stale(_ list: [SkipSegment]?, by: Int?, full: Bool?, at: Date?, now: Date = Date()) -> Bool {
+        guard let list else { return true }
+        if by != SkipDetector.algorithm || full != true { return true }
+        if isWhole(list) { return false }
+        return at.map { now.timeIntervalSince($0) > 24 * 3600 } ?? true
+    }
+
+    /// What the bases marked; what the sound found (alone or checking a base) goes.
+    static func withoutOldSound(_ list: [SkipSegment]) -> [SkipSegment] {
+        list.filter { !($0.source ?? "звук").hasPrefix("звук") }
+    }
+
     /// Both the start and the end are marked: nothing more to look for.
     static func isWhole(_ list: [SkipSegment]) -> Bool {
         list.contains(where: \.atStart) && list.contains { !$0.atStart }

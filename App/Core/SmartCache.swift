@@ -41,6 +41,9 @@ final class SmartCache {
         /// The marks found ahead, and the version of the sound search that did.
         var skips: [SkipSegment]?
         var skipsBy: Int?
+        /// Everything was read when they were found, and when.
+        var skipsFull: Bool?
+        var skipsAt: Date?
         /// Kodik: the quality set in Settings it was picked by (its own
         /// list of qualities isn't known without asking).
         var limit: Int?
@@ -139,6 +142,8 @@ final class SmartCache {
             e.translation = Self.dub(of: e)
             e.skips = [SkipSegment(kind: .opening, from: 12, to: 20, source: "звук")]
             e.skipsBy = SkipDetector.algorithm
+            e.skipsFull = true
+            e.skipsAt = Date()
             entries[143_259] = e
         }
     }
@@ -266,6 +271,12 @@ final class SmartCache {
         return e.skips
     }
 
+    /// Its kept marks are to be looked for again (see `SkipsAhead.stale`).
+    func skipsStale(_ episode: Int) -> Bool {
+        guard let e = entries[episode] else { return false }
+        return SkipsAhead.stale(e.skips, by: e.skipsBy, full: e.skipsFull, at: e.skipsAt)
+    }
+
     @ObservationIgnored private var lookingForSkips: Set<Int> = []
 
     /// Whole files whose marks weren't looked for yet: found in the
@@ -276,7 +287,7 @@ final class SmartCache {
 
     private func findSkips(_ id: Int) {
         guard SiteSync.shared.online, !lookingForSkips.contains(id), let e = entries[id],
-              e.skips == nil || e.skipsBy != SkipDetector.algorithm,
+              SkipsAhead.stale(e.skips, by: e.skipsBy, full: e.skipsFull, at: e.skipsAt),
               let t = e.translation, let file = wholeFile(id) else { return }
         let episodes = knownEpisodes(e.slug)
         guard let episode = episodes.first(where: { $0.id == id }),
@@ -287,9 +298,15 @@ final class SmartCache {
             defer { lookingForSkips.remove(id) }
             let (marks, complete) = await SkipsAhead.find(anime: anime(e), episode: episode, translation: t,
                                                           episodes: episodes, file: file)
-            guard complete || !marks.isEmpty, var x = entries[id], x.translationId == t.id else { return }
+            guard var x = entries[id], x.translationId == t.id else { return }
+            // Nothing yet and something wasn't read: looked for again later.
+            // Kept marks of this search give way only to one that read everything.
+            let kept = x.skips != nil && x.skipsBy == SkipDetector.algorithm
+            guard kept ? complete : complete || !marks.isEmpty else { return }
             x.skips = marks
             x.skipsBy = SkipDetector.algorithm
+            x.skipsFull = complete
+            x.skipsAt = Date()
             entries[id] = x
             save()
             log("Серия \(e.episodeNumber) в кэше: метки готовы заранее за \(Int(Date().timeIntervalSince(started))) с — \(marks.isEmpty ? "нет" : SkipDetector.describe(marks))")

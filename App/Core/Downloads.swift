@@ -28,6 +28,12 @@ struct DownloadItem: Codable, Identifiable, Hashable {
     let added: Date
     /// Skip marks found once it was saved, for watching offline.
     var skips: [SkipSegment]?
+    /// The version of the sound search that found them; nil: before 2.59.1.
+    var skipsBy: Int?
+    /// Everything was read when they were found (not without internet).
+    var skipsFull: Bool?
+    /// When they were last looked for.
+    var skipsAt: Date?
 
     var fraction: Double { total > 0 ? min(Double(received) / Double(total), 1) : 0 }
     var isActive: Bool { state == .waiting || state == .downloading }
@@ -156,6 +162,9 @@ final class DownloadManager {
         // Offline: the first one was begun, and its marks were found when it was saved.
         if API.offline, let first = episodes.first {
             items[first.id]?.skips = [SkipSegment(kind: .opening, from: 12, to: 20, source: "звук")]
+            items[first.id]?.skipsBy = SkipDetector.algorithm
+            items[first.id]?.skipsFull = true
+            items[first.id]?.skipsAt = Date()
             Store.shared.record(anime: anime, episode: first, position: 3, duration: 30, force: true)
         }
         save()
@@ -762,6 +771,12 @@ final class DownloadManager {
         return i.skips
     }
 
+    /// Its kept marks are to be looked for again (see `SkipsAhead.stale`).
+    func skipsStale(_ episodeId: Int) -> Bool {
+        guard let i = items[episodeId], i.state == .done else { return false }
+        return SkipsAhead.stale(i.skips, by: i.skipsBy, full: i.skipsFull, at: i.skipsAt)
+    }
+
     /// Saved episodes whose marks weren't looked for yet (saved before 2.54.4,
     /// or the app was closed meanwhile).
     func findMissingSkips() {
@@ -772,7 +787,9 @@ final class DownloadManager {
         guard let i = items[id], i.state == .done, !lookingForSkips.contains(id) else { return }
         // Two marks for one part, kept by a version before 2.56.3: found anew.
         let doubled = i.skips.map { PlayerModel.single($0).count < $0.count } ?? false
-        guard i.skips == nil || (doubled && SiteSync.shared.online) else { return }
+        // Found without internet, by an older search, or without the start or the end.
+        let stale = SkipsAhead.stale(i.skips, by: i.skipsBy, full: i.skipsFull, at: i.skipsAt)
+        guard i.skips == nil || ((doubled || stale) && SiteSync.shared.online) else { return }
         let coming = planned.union(items.values.filter(\.isActive).map(\.id))
         if SkipsAhead.waits(id, in: titles[i.anime.slug]?.episodes ?? [], coming: coming) {
             waitingForNeighbours.insert(id)
@@ -797,13 +814,23 @@ final class DownloadManager {
             defer { lookingForSkips.remove(id) }
             let (marks, complete) = await SkipsAhead.find(anime: i.anime, episode: i.episode, translation: i.translation,
                                                           episodes: episodes, file: file)
-            // Nothing yet and something wasn't read: looked for again later.
-            guard complete || !marks.isEmpty else { return }
             guard var x = items[id], x.state == .done else { return }
+            // Nothing yet and something wasn't read: looked for again later.
+            // Kept marks give way only to a search that read everything.
+            guard x.skips == nil ? complete || !marks.isEmpty : complete else { return }
+            let was = x.skips
             x.skips = marks
+            x.skipsBy = SkipDetector.algorithm
+            x.skipsFull = complete
+            x.skipsAt = Date()
             items[id] = x
             save()
-            log("Скачанная серия \(i.episode.number): метки для просмотра без сети — \(marks.isEmpty ? "нет" : SkipDetector.describe(marks))")
+            let now = marks.isEmpty ? "нет" : SkipDetector.describe(marks)
+            if let was, was != marks {
+                log("Скачанная серия \(i.episode.number): метки пересчитаны — \(now) (были \(was.isEmpty ? "нет" : SkipDetector.describe(was)))")
+            } else {
+                log("Скачанная серия \(i.episode.number): метки для просмотра без сети — \(now)")
+            }
         }
     }
 
@@ -928,6 +955,18 @@ final class DownloadManager {
         guard let data = try? Data(contentsOf: Self.listURL),
               let s = try? JSONDecoder().decode(Saved.self, from: data) else { return }
         items = Dictionary(s.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // Before 2.59.1 a known opening took the remembered tune's length
+        // (3:46 for a 2:45 song): what the sound gave then is found again.
+        var dropped = 0
+        for (id, i) in items where i.skipsBy == nil {
+            guard let list = i.skips else { continue }
+            let kept = SkipsAhead.withoutOldSound(list)
+            if kept.count != list.count { items[id]?.skips = kept; dropped += 1 }
+        }
+        if dropped > 0 {
+            log("Скачанные серии: старые метки по звуку сброшены у \(dropped), найдутся заново")
+            save()
+        }
         titles = Dictionary(s.titles.map { ($0.anime.slug, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
