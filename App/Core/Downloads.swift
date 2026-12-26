@@ -17,8 +17,9 @@ struct DownloadItem: Codable, Identifiable, Hashable {
     var state: State
     var received: Int64 = 0
     var total: Int64 = 0
-    /// File names inside the downloads folder (the folder's own path
-    /// changes when the app is installed again).
+    /// Paths inside «Скачанное» (`Title/806 серия.mp4`), seen in Files;
+    /// a bare name is in the old hidden folder (before 2.59.2). Relative:
+    /// the app's own path changes when it is installed again.
     var file: String?
     var subtitleFile: String?
     var subtitleFormat: String?
@@ -167,6 +168,8 @@ final class DownloadManager {
             items[first.id]?.skipsAt = Date()
             Store.shared.record(anime: anime, episode: first, position: 3, duration: 30, force: true)
         }
+        // Into «Скачанное», as a download made now.
+        _ = Self.shelveAll(&items)
         save()
     }
     #endif
@@ -178,15 +181,20 @@ final class DownloadManager {
     /// A finished download whose file is still there.
     func local(_ episodeId: Int) -> DownloadItem? {
         guard let i = items[episodeId], i.state == .done, let f = i.file else { return nil }
-        return FileManager.default.fileExists(atPath: Self.folder().appendingPathComponent(f).path) ? i : nil
+        return FileManager.default.fileExists(atPath: Self.url(f).path) ? i : nil
     }
 
     func fileURL(_ item: DownloadItem) -> URL? {
-        item.file.map { Self.folder().appendingPathComponent($0) }
+        item.file.map(Self.url)
     }
 
     func subtitleURL(_ item: DownloadItem) -> URL? {
-        item.subtitleFile.map { Self.folder().appendingPathComponent($0) }
+        item.subtitleFile.map(Self.url)
+    }
+
+    /// The saved video of an episode, for its frame and length.
+    nonisolated static func savedVideo(_ id: Int) async -> URL? {
+        await MainActor.run { shared.local(id).flatMap { shared.fileURL($0) } }
     }
 
     /// Picked with others, not asked about yet.
@@ -674,9 +682,9 @@ final class DownloadManager {
         for (k, v) in VideoWarmup.headers { req.setValue(v, forHTTPHeaderField: k) }
         do {
             let (data, _) = try await URLSession.shared.data(for: req)
-            let name = "\(id).\(sub.format)"
-            try data.write(to: Self.folder().appendingPathComponent(name))
             guard var i = items[id] else { return }
+            let name = Self.place(i, ext: sub.format)
+            try data.write(to: Self.url(name))
             i.subtitleFile = name
             i.subtitleFormat = sub.format
             items[id] = i
@@ -747,11 +755,11 @@ final class DownloadManager {
 
     fileprivate func saved(_ id: Int, file: String, bytes: Int64) {
         guard var i = items[id] else {
-            try? FileManager.default.removeItem(at: Self.folder().appendingPathComponent(file))
+            try? FileManager.default.removeItem(at: Self.url(file))
             return
         }
         i.state = .done
-        i.file = file
+        i.file = Self.shelve(i, file) ?? file
         i.total = bytes
         i.received = bytes
         i.error = nil
@@ -925,9 +933,88 @@ final class DownloadManager {
         if let names = try? fm.contentsOfDirectory(atPath: dir.path) {
             for n in names where n.hasPrefix("\(id).") { try? fm.removeItem(at: dir.appendingPathComponent(n)) }
         }
+        guard let i = items[id] else { return }
+        for f in [i.file, i.subtitleFile].compactMap({ $0 }) where f.contains("/") {
+            let url = Self.url(f)
+            try? fm.removeItem(at: url)
+            // The title's folder goes with its last episode.
+            let title = url.deletingLastPathComponent()
+            if (try? fm.contentsOfDirectory(atPath: title.path))?.isEmpty == true { try? fm.removeItem(at: title) }
+        }
     }
 
-    /// Application Support/Downloads, left out of iCloud backups.
+    /// «Скачанное» in the app's Documents: Files shows it under «AnimeLib».
+    /// Left out of iCloud backups, like the hidden folder before it.
+    nonisolated static func shelf() -> URL {
+        let fm = FileManager.default
+        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        var dir = docs.appendingPathComponent("Скачанное", isDirectory: true)
+        if !fm.fileExists(atPath: dir.path) {
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? dir.setResourceValues(values)
+        }
+        return dir
+    }
+
+    /// Where a kept name is: in «Скачанное», or a bare one in the old folder.
+    nonisolated static func url(_ name: String) -> URL {
+        name.contains("/") ? shelf().appendingPathComponent(name) : folder().appendingPathComponent(name)
+    }
+
+    /// The title's folder name: no slashes or colons, which Files can't show.
+    nonisolated static func folderName(_ title: String) -> String {
+        let bad = CharacterSet(charactersIn: "/\\:?*\"<>|").union(.newlines).union(.controlCharacters)
+        let clean = title.components(separatedBy: bad).joined(separator: " ")
+            .components(separatedBy: .whitespaces).filter { !$0.isEmpty }.joined(separator: " ")
+        let short = String(clean.prefix(80)).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        return short.isEmpty ? "AnimeLib" : short
+    }
+
+    /// The name a file of the episode gets in «Скачанное»: `Title/806 серия.ext`;
+    /// one taken by another episode gets the episode's id too.
+    static func place(_ i: DownloadItem, ext: String) -> String {
+        let dir = folderName(i.anime.title)
+        let number = folderName(i.episode.number)
+        let mine = Set([i.file, i.subtitleFile].compactMap { $0 })
+        try? FileManager.default.createDirectory(at: shelf().appendingPathComponent(dir, isDirectory: true),
+                                                 withIntermediateDirectories: true)
+        for name in ["\(dir)/\(number) серия.\(ext)", "\(dir)/\(number) серия (\(i.id)).\(ext)"] {
+            if mine.contains(name) || !FileManager.default.fileExists(atPath: url(name).path) { return name }
+        }
+        return "\(dir)/\(i.id).\(ext)"
+    }
+
+    /// Moves a file from the hidden folder into «Скачанное»; nil if it stays.
+    static func shelve(_ i: DownloadItem, _ file: String) -> String? {
+        guard !file.contains("/") else { return file }
+        let ext = (file as NSString).pathExtension
+        let name = place(i, ext: ext.isEmpty ? "mp4" : ext)
+        do {
+            try? FileManager.default.removeItem(at: url(name))
+            try FileManager.default.moveItem(at: folder().appendingPathComponent(file), to: url(name))
+            return name
+        } catch {
+            log("Скачанное: файл \(file) не перенёсся в «Файлы»: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Saved episodes still in the hidden folder go to «Скачанное»: how many moved.
+    static func shelveAll(_ items: inout [Int: DownloadItem]) -> Int {
+        var moved = 0
+        for (id, i) in items where i.state == .done {
+            var x = i
+            if let f = i.file, !f.contains("/"), let name = shelve(x, f) { x.file = name }
+            if let f = i.subtitleFile, !f.contains("/"), let name = shelve(x, f) { x.subtitleFile = name }
+            if x != i { items[id] = x; moved += 1 }
+        }
+        return moved
+    }
+
+    /// Application Support/Downloads, left out of iCloud backups: the parts
+    /// being loaded, and the files saved before 2.59.2.
     nonisolated static func folder() -> URL {
         let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -965,6 +1052,12 @@ final class DownloadManager {
         }
         if dropped > 0 {
             log("Скачанные серии: старые метки по звуку сброшены у \(dropped), найдутся заново")
+            save()
+        }
+        // Before 2.59.2 the files were in a hidden folder: now in Files.
+        let moved = Self.shelveAll(&items)
+        if moved > 0 {
+            log("Скачанное: \(moved) сер. перенесено в «Файлы» (На iPhone → AnimeLib → Скачанное)")
             save()
         }
         titles = Dictionary(s.titles.map { ($0.anime.slug, $0) }, uniquingKeysWith: { a, _ in a })

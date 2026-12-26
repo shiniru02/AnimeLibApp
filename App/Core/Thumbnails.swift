@@ -90,8 +90,7 @@ actor EpisodeThumbnails {
         if noVideo.contains(id) { return nil }
         do {
             let asset: AVURLAsset
-            let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
-            if FileManager.default.fileExists(atPath: saved.path) {
+            if let saved = await DownloadManager.savedVideo(id) {
                 asset = AVURLAsset(url: saved)
             } else if let cached = await SmartCache.shared.wholeFile(id) {
                 asset = AVURLAsset(url: cached)
@@ -145,8 +144,7 @@ actor EpisodeThumbnails {
             var asset: AVURLAsset
             var known: Double?
             // A downloaded episode gives its frame from the phone, also offline.
-            let saved = DownloadManager.folder().appendingPathComponent("\(id).mp4")
-            if FileManager.default.fileExists(atPath: saved.path) {
+            if let saved = await DownloadManager.savedVideo(id) {
                 asset = AVURLAsset(url: saved)
             } else if let cached = await SmartCache.shared.wholeFile(id) {
                 asset = AVURLAsset(url: cached)
