@@ -31,14 +31,20 @@ final class SkipCombineTests: XCTestCase {
         XCTAssertEqual(list, [seg(.opening, 0, 167), seg(.recap, 167, 342)])
     }
 
-    /// Before the sound is found: only marks of other releases, offered.
-    func testHintsAreOnlyOffered() {
+    /// Every mark on the line is skipped by itself when its switch is on,
+    /// a base's too (2.59.2: «есть галочка — пропускаем автоматически»).
+    func testSwitchSkipsEveryMark() {
         UserDefaults.standard.set(true, forKey: Prefs.Key.skipOpening)
         UserDefaults.standard.set(true, forKey: Prefs.Key.skipRecap)
-        let list = PlayerModel.combine([seg(.opening, 0, 62, hint: true), seg(.recap, 167, 342, hint: true)])
-        XCTAssertEqual(list.count, 2)
-        XCTAssertTrue(list.allSatisfy { !PlayerModel.byItself($0) }, "a hint is never skipped by itself")
+        UserDefaults.standard.set(true, forKey: Prefs.Key.skipEnding)
+        let list = PlayerModel.combine([seg(.opening, 0, 62, hint: true), seg(.recap, 167, 342, hint: true),
+                                        seg(.ending, 1394, 1440, hint: true)])
+        XCTAssertEqual(list.count, 3)
+        XCTAssertTrue(list.allSatisfy { PlayerModel.byItself($0) }, "the switch is on: skipped")
         XCTAssertTrue(PlayerModel.byItself(seg(.opening, 0, 162)), "this dub's own opening is")
+        UserDefaults.standard.set(false, forKey: Prefs.Key.skipEnding)
+        XCTAssertFalse(PlayerModel.byItself(seg(.ending, 1394, 1440, hint: true)), "the switch is off: not")
+        UserDefaults.standard.set(true, forKey: Prefs.Key.skipEnding)
     }
 
     /// The recap has its own switch.

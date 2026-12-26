@@ -303,8 +303,7 @@ extension PlayerModel {
     func skipsByItself(_ s: SkipSegment) -> Bool { Self.byItself(s) }
 
     nonisolated static func byItself(_ s: SkipSegment) -> Bool {
-        // A mark of another release is only offered: it may be cut otherwise.
-        if s.isHint { return false }
+        // Every mark on the line, wherever it came from: the switch decides.
         switch s.kind {
         case .recap: return Prefs.skipRecap
         case .intro, .opening: return Prefs.skipOpening
