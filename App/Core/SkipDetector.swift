@@ -257,6 +257,19 @@ actor SkipDetector {
                 }
             }
         }
+        // Everything the parts below need is read at once, not one after
+        // another: this episode's end, and the neighbours' sound where past
+        // episodes taught nothing (their start first, then their end).
+        let needHeads = quick != nil || loadPatterns(titleKey, .head).isEmpty
+        let needTails = loadPatterns(titleKey, .tail).isEmpty
+        let ahead = [
+            Task { _ = await self.features(episode: episode, translation: t, part: .tail) },
+            Task {
+                if needHeads { _ = await self.references(episodes: episodes, episode: episode, translation: t, part: .head) }
+                if needTails { _ = await self.references(episodes: episodes, episode: episode, translation: t, part: .tail) }
+            },
+        ]
+        defer { ahead.forEach { $0.cancel() } }
         for part in [Part.head, .headLate, .tail] {
             if quick != nil && part == .headLate { continue }
             if part == .headLate {
@@ -392,40 +405,83 @@ actor SkipDetector {
         let features: Features
     }
 
-    /// Up to two neighbouring episodes in the same dub, fetched in parallel.
+    /// Up to two neighbouring episodes in the same dub, read at the same time.
     private func references(episodes: [Episode], episode: Episode, translation t: Translation, part: Part) async -> (refs: [Reference], failed: Bool, traffic: Int64) {
-        guard let i = episodes.firstIndex(where: { $0.id == episode.id }) else { return ([], false, 0) }
-        var order: [Int] = []
-        for d in [-1, 1, -2, 2, -3, 3] where i + d >= 0 && i + d < episodes.count { order.append(i + d) }
-        var candidates: [(ep: Episode, same: Translation)] = []
-        var failed = false
-        for j in order {
-            if candidates.count >= 2 || Task.isCancelled { break }
-            let ep = episodes[j]
-            // On the phone in this dub: the site isn't asked.
-            let here = await MainActor.run {
-                [DownloadManager.shared.local(ep.id)?.translation, SmartCache.shared.onPhone(ep.id)?.translation].compactMap { $0 }
+        let found = await neighbours(episodes: episodes, episode: episode, translation: t)
+        let candidates = found.list
+        // Both at once: Kodik gives each piece slowly, not each line.
+        let reads = await withTaskGroup(of: (Int, Read).self) { group in
+            for (n, c) in candidates.enumerated() {
+                group.addTask { (n, await self.features(episode: c.ep, translation: c.same, part: part)) }
             }
-            if let same = Self.same(as: t, in: here) {
-                candidates.append((ep, same))
-                continue
-            }
-            guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
-                failed = true
-                continue
-            }
-            guard let same = Self.same(as: t, in: r.translations) else { continue }
-            candidates.append((ep, same))
+            var all: [Int: Read] = [:]
+            for await (n, read) in group { all[n] = read }
+            return all
         }
         var refs: [Reference] = []
         var traffic: Int64 = 0
-        for c in candidates {
-            if Task.isCancelled { break }
-            let read = await features(episode: c.ep, translation: c.same, part: part)
+        var failed = found.failed
+        for (n, c) in candidates.enumerated() {
+            guard let read = reads[n] else { continue }
             traffic += read.traffic
             if let f = read.features { refs.append(Reference(number: c.ep.number, features: f)) } else { failed = true }
         }
         return (refs, failed && refs.count < 2, traffic)
+    }
+
+    /// The two nearest episodes that have this dub (before, after, then
+    /// further out). The phone is looked at first; the site is asked for
+    /// two at a time.
+    private func neighbours(episodes: [Episode], episode: Episode, translation t: Translation) async -> (list: [(ep: Episode, same: Translation)], failed: Bool) {
+        // Looked up once per search: the parts read at the same time share it.
+        let key = Self.resultKey(episode.id, t)
+        if let known = nearby[key], Date().timeIntervalSince(known.at) < 600 { return await known.task.value }
+        let task = Task { await self.lookUpNeighbours(episodes: episodes, episode: episode, translation: t) }
+        nearby[key] = (task, Date())
+        let found = await task.value
+        if found.failed { nearby[key] = nil }
+        return found
+    }
+
+    private var nearby: [String: (task: Task<(list: [(ep: Episode, same: Translation)], failed: Bool), Never>, at: Date)] = [:]
+
+    private func lookUpNeighbours(episodes: [Episode], episode: Episode, translation t: Translation) async -> (list: [(ep: Episode, same: Translation)], failed: Bool) {
+        guard let i = episodes.firstIndex(where: { $0.id == episode.id }) else { return ([], false) }
+        var order: [Int] = []
+        for d in [-1, 1, -2, 2, -3, 3] where i + d >= 0 && i + d < episodes.count { order.append(i + d) }
+        var found: [Int: Translation] = [:]
+        var failed = false
+        var asked = 0
+        while asked < order.count, found.count < 2, !Task.isCancelled {
+            let batch = Array(order[asked..<min(order.count, asked + 2 - found.count)])
+            asked += batch.count
+            let answers = await withTaskGroup(of: (Int, Translation?, Bool).self) { group in
+                for j in batch {
+                    let ep = episodes[j]
+                    group.addTask {
+                        // On the phone in this dub: the site isn't asked.
+                        let here = await MainActor.run {
+                            [DownloadManager.shared.local(ep.id)?.translation, SmartCache.shared.onPhone(ep.id)?.translation].compactMap { $0 }
+                        }
+                        if let same = Self.same(as: t, in: here) { return (j, same, false) }
+                        guard let r = try? await SitePriority.background({ try await API.shared.episode(ep.id) }) else {
+                            return (j, nil, true)
+                        }
+                        return (j, Self.same(as: t, in: r.translations), false)
+                    }
+                }
+                var all: [(Int, Translation?, Bool)] = []
+                for await a in group { all.append(a) }
+                return all
+            }
+            for (j, same, bad) in answers {
+                if bad { failed = true }
+                if let same { found[j] = same }
+            }
+        }
+        // Nearest first, as before.
+        let list = order.compactMap { j in found[j].map { (ep: episodes[j], same: $0) } }.prefix(2)
+        return (Array(list), failed)
     }
 
     // MARK: Audio
