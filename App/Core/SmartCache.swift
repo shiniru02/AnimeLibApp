@@ -600,6 +600,7 @@ final class SmartCache {
         keep.insert(m.episodeId)
         save()
         evict(toFit: 0)
+        Task { await SkipDetector.shared.onPhone(m.episodeId) }
         findSkips(m.episodeId)
     }
 
@@ -695,6 +696,7 @@ final class SmartCache {
                 let secs = Date().timeIntervalSince(started)
                 log("Умное воспроизведение: серия \(ep.number) готова — \(ByteText.string(total - startBytes)) за \(Int(secs)) с (\(src.host ?? "?"))")
                 evict(toFit: 0)
+                Task { await SkipDetector.shared.onPhone(ep.id) }
                 findSkips(ep.id)
                 return true
             case .tooBig:

@@ -442,6 +442,31 @@ actor SkipDetector {
 
     private var reading: [String: Task<Read, Never>] = [:]
 
+    /// Sound coming from the server, by episode.
+    private var fromServer: [Int: [UUID: Task<Read, Never>]] = [:]
+
+    /// An episode's whole file came to the phone (the cache or «Скачанное»):
+    /// its sound still on the way from the server is read from the file
+    /// instead. Kodik's server gave it in minutes, behind the video.
+    func onPhone(_ episode: Int) {
+        guard let reads = fromServer[episode], !reads.isEmpty else { return }
+        log("Пропуски: файл серии уже на телефоне, звук беру из него")
+        reads.values.forEach { $0.cancel() }
+    }
+
+    /// The episode's whole file on the phone in this dub, if there is one.
+    private func localFile(_ episode: Episode, _ t: Translation) async -> URL? {
+        await MainActor.run {
+            func same(_ d: Translation) -> Bool {
+                d.isKodik == t.isKodik && d.teamId == t.teamId && d.typeId == t.typeId
+            }
+            if let d = DownloadManager.shared.local(episode.id), same(d.translation) { return DownloadManager.shared.fileURL(d) }
+            // Or the cache of «Умное воспроизведение».
+            if let c = SmartCache.shared.onPhone(episode.id), same(c.translation) { return SmartCache.shared.wholeFile(episode.id) }
+            return nil
+        }
+    }
+
     /// Sound features of the first or last minutes of an episode. Two
     /// searches that need the same minutes read them once.
     private func features(episode: Episode, translation t: Translation, part: Part) async -> Read {
@@ -473,99 +498,119 @@ actor SkipDetector {
             return Read(features: head.rows(0, Int(Self.quickLength / Self.frameStep)))
         }
 
-        let local: URL? = await MainActor.run {
-            func same(_ d: Translation) -> Bool {
-                d.isKodik == t.isKodik && d.teamId == t.teamId && d.typeId == t.typeId
-            }
-            if let d = DownloadManager.shared.local(episode.id), same(d.translation) { return DownloadManager.shared.fileURL(d) }
-            // Or the cache of «Умное воспроизведение».
-            if let c = SmartCache.shared.onPhone(episode.id), same(c.translation) { return SmartCache.shared.wholeFile(episode.id) }
-            return nil
-        }
+        var local = await localFile(episode, t)
         let started = Date()
         do {
-            let f: Features
+            var got: Features?
             var traffic: Int64 = 0
-            if let local {
-                f = try await Self.readLocal(local, part: part)
-                log("Пропуски: серия \(episode.number), \(name): звук из файла на телефоне за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
-            } else {
-                if expensive && !Prefs.detectSkipsCellular {
-                    return Read(problem: "мобильный интернет: поиск по нему выключен в настройках")
-                }
-                let quality: Int
-                let urls: [URL]
-                if t.isKodik {
-                    // Kodik's stream is one whole mp4 behind: its sound is read the same way.
-                    guard let k = await DownloadManager.source(t, quality: 360) else { return Read(problem: "Kodik не дал видео") }
-                    quality = k.quality
-                    urls = k.urls
+            if local == nil {
+                let id = UUID()
+                let net = Task { await self.readFromServer(episode: episode, translation: t, part: part, name: name, started: started) }
+                fromServer[episode.id, default: [:]][id] = net
+                let read = await net.value
+                fromServer[episode.id]?[id] = nil
+                if fromServer[episode.id]?.isEmpty == true { fromServer[episode.id] = nil }
+                // Its file came while the server was slow: read from it.
+                if net.isCancelled, let now = await localFile(episode, t) {
+                    local = now
                 } else {
-                    guard let q = t.qualities.last else { return Read(problem: "у серии нет видео") }
-                    quality = q.quality
-                    urls = await API.shared.videoURLs(t, q)
+                    guard read.features != nil else { return read }
+                    got = read.features
+                    traffic = read.traffic
                 }
-                guard !urls.isEmpty else { return Read(problem: "нет адреса видео") }
-                let preferred = await VideoWarmup.shared.preferred(urls)
-                let ordered = preferred.map { p in [p] + urls.filter { $0 != p } } ?? urls
-                let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
-
-                var readFeatures: Features?
-                var lastError: Error?
-                var lastProblem: String?
-                var chosenURL: URL?
-                var usedRanges = 0
-                for url in ordered {
-                    if Task.isCancelled { break }
-                    do {
-                        var index = indexes[url]
-                        if index == nil {
-                            await SmartCache.shared.playerFirst()
-                            let made = try await Mp4Audio.index(url, headers: headers)
-                            traffic += made.fetched
-                            if indexes.count > 4 { indexes.removeAll() }
-                            indexes[url] = made
-                            index = made
-                        }
-                        guard let index else { continue }
-                        guard let r = Self.range(duration: index.duration, part: part) else {
-                            lastProblem = "серия слишком короткая"
-                            break
-                        }
-                        // Kodik: 260 small requests took 45 s for 1.5 min of sound.
-                        let piece = try await Mp4Audio.piece(index, from: r.start.seconds, to: r.end.seconds, headers: headers,
-                                                             limit: t.isKodik ? 16 : 32,
-                                                             turn: { await SmartCache.shared.playerFirst() })
-                        defer { try? FileManager.default.removeItem(at: piece.file) }
-                        traffic += piece.fetched
-                        usedRanges = piece.ranges
-                        let samples = try await Self.pcm(AVURLAsset(url: piece.file), range: r)
-                        readFeatures = Self.makeFeatures(samples, start: r.start.seconds, fileLength: index.duration)
-                        chosenURL = url
-                        break
-                    } catch {
-                        indexes.removeValue(forKey: url)
-                        lastError = error
-                    }
-                }
-                if let lastProblem {
-                    return Read(problem: lastProblem, traffic: traffic)
-                }
-                guard let built = readFeatures, let chosenURL else {
-                    if let lastError { throw lastError }
-                    return Read(problem: "звук не прочитался", traffic: traffic)
-                }
-                f = built
-                let mb = String(format: "%.1f", Double(traffic) / 1_048_576)
-                log("Пропуски: серия \(episode.number), \(name): звук с \(chosenURL.host ?? "сервера") (\(quality)p), \(mb) МБ, \(usedRanges) частей, \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
             }
-            guard f.count > 40 else { return Read(problem: "звука слишком мало", traffic: traffic) }
+            if let local {
+                got = try await Self.readLocal(local, part: part)
+                log("Пропуски: серия \(episode.number), \(name): звук из файла на телефоне за \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+            }
+            guard let f = got, f.count > 40 else { return Read(problem: "звука слишком мало", traffic: traffic) }
             f.save(Self.cacheFolder.appendingPathComponent(cacheName))
             return Read(features: f, traffic: traffic)
         } catch {
             let why = errorText(error)
             log("Пропуски: серия \(episode.number), \(name) не прочитался: \(why)")
             return Read(problem: "звук не прочитался: \(why)")
+        }
+    }
+
+    /// Sound of one part from the server, without the video. Stops when
+    /// the task is cancelled (the file came to the phone meanwhile).
+    private func readFromServer(episode: Episode, translation t: Translation, part: Part, name: String, started: Date) async -> Read {
+        var traffic: Int64 = 0
+        do {
+            if expensive && !Prefs.detectSkipsCellular {
+                return Read(problem: "мобильный интернет: поиск по нему выключен в настройках")
+            }
+            let quality: Int
+            let urls: [URL]
+            if t.isKodik {
+                // Kodik's stream is one whole mp4 behind: its sound is read the same way.
+                guard let k = await DownloadManager.source(t, quality: 360) else { return Read(problem: "Kodik не дал видео") }
+                quality = k.quality
+                urls = k.urls
+            } else {
+                guard let q = t.qualities.last else { return Read(problem: "у серии нет видео") }
+                quality = q.quality
+                urls = await API.shared.videoURLs(t, q)
+            }
+            guard !urls.isEmpty else { return Read(problem: "нет адреса видео") }
+            let preferred = await VideoWarmup.shared.preferred(urls)
+            let ordered = preferred.map { p in [p] + urls.filter { $0 != p } } ?? urls
+            let headers = ["Referer": Prefs.site + "/", "User-Agent": Config.userAgent]
+
+            var readFeatures: Features?
+            var lastError: Error?
+            var lastProblem: String?
+            var chosenURL: URL?
+            var usedRanges = 0
+            for url in ordered {
+                if Task.isCancelled { break }
+                do {
+                    var index = indexes[url]
+                    if index == nil {
+                        await SmartCache.shared.playerFirst()
+                        let made = try await Mp4Audio.index(url, headers: headers)
+                        traffic += made.fetched
+                        if indexes.count > 4 { indexes.removeAll() }
+                        indexes[url] = made
+                        index = made
+                    }
+                    guard let index else { continue }
+                    guard let r = Self.range(duration: index.duration, part: part) else {
+                        lastProblem = "серия слишком короткая"
+                        break
+                    }
+                    // Kodik: 260 small requests took 45 s for 1.5 min of sound.
+                    let piece = try await Mp4Audio.piece(index, from: r.start.seconds, to: r.end.seconds, headers: headers,
+                                                         limit: t.isKodik ? 16 : 32,
+                                                         turn: { await SmartCache.shared.playerFirst() })
+                    defer { try? FileManager.default.removeItem(at: piece.file) }
+                    traffic += piece.fetched
+                    usedRanges = piece.ranges
+                    let samples = try await Self.pcm(AVURLAsset(url: piece.file), range: r)
+                    readFeatures = Self.makeFeatures(samples, start: r.start.seconds, fileLength: index.duration)
+                    chosenURL = url
+                    break
+                } catch {
+                    indexes.removeValue(forKey: url)
+                    lastError = error
+                }
+            }
+            if let lastProblem {
+                return Read(problem: lastProblem, traffic: traffic)
+            }
+            guard let built = readFeatures, let chosenURL else {
+                if let lastError { throw lastError }
+                return Read(problem: "звук не прочитался", traffic: traffic)
+            }
+            let mb = String(format: "%.1f", Double(traffic) / 1_048_576)
+            log("Пропуски: серия \(episode.number), \(name): звук с \(chosenURL.host ?? "сервера") (\(quality)p), \(mb) МБ, \(usedRanges) частей, \(String(format: "%.1f", Date().timeIntervalSince(started))) с")
+            return Read(features: built, traffic: traffic)
+        } catch {
+            if Task.isCancelled { return Read(problem: "звук не прочитался", traffic: traffic) }
+            let why = errorText(error)
+            log("Пропуски: серия \(episode.number), \(name) не прочитался: \(why)")
+            return Read(problem: "звук не прочитался: \(why)", traffic: traffic)
         }
     }
 

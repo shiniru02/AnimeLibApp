@@ -779,6 +779,7 @@ final class DownloadManager {
         save()
         log("Скачано: \(i.anime.title), \(i.episode.label), \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))\(secs)")
         pump()
+        Task { await SkipDetector.shared.onPhone(id) }
         findMissingSkips(id)
     }
 
