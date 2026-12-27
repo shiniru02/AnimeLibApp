@@ -109,6 +109,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shiniru02.animelib.tests
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: AnimeLibTestCleanup
   AnimeLibUITests:
     type: bundle.ui-testing
     platform: iOS

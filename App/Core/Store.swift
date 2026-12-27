@@ -139,6 +139,31 @@ final class Store {
         all.forEach { progress[$0.id] = nil }
     }
 
+    /// What the unit tests may change; put back when they end, so their
+    /// titles don't stay in «Продолжить просмотр» and the history.
+    struct TestSnapshot {
+        fileprivate let history: [HistoryEntry], progress: [Int: EpisodeProgress], teams: [String: TeamChoice]
+        fileprivate let favoriteTeams: [Int], favorites: [String: Int], teamNames: [Int: String]
+        fileprivate let removed: [String: Date], hidden: [String: Date], marksCleared: Double
+    }
+
+    func snapshotForTests() -> TestSnapshot {
+        TestSnapshot(history: history, progress: progress, teams: teams, favoriteTeams: favoriteTeams,
+                     favorites: favorites, teamNames: teamNames, removed: removed, hidden: hidden,
+                     marksCleared: marksCleared)
+    }
+
+    /// Written at once, not handed to the other devices.
+    func putBackForTests(_ s: TestSnapshot) {
+        history = s.history; progress = s.progress; teams = s.teams
+        favoriteTeams = s.favoriteTeams; favorites = s.favorites; teamNames = s.teamNames
+        removed = s.removed; hidden = s.hidden; marksCleared = s.marksCleared
+        save(history, "history"); save(progress, "progress"); save(teams, "teams")
+        save(favoriteTeams, "favoriteTeams"); save(favorites, "favoriteDubs"); save(teamNames, "teamNames")
+        save(removed, "removedTitles"); save(hidden, "hiddenFromContinue"); save(marksCleared, "marksCleared")
+        saving.sync {}
+    }
+
     func stand(_ anime: Anime, on episode: Episode, of all: [Episode]) {
         all.forEach { progress[$0.id] = nil }
         history.removeAll { $0.slug == anime.slug }
