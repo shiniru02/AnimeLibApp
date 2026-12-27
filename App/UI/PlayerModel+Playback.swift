@@ -299,8 +299,11 @@ extension PlayerModel {
         }
     }
 
-    /// Skipped without asking, by the settings.
+    /// Skipped without asking, by the settings: a hint too.
     func skipsByItself(_ s: SkipSegment) -> Bool { Self.byItself(s) }
+
+    /// How long «Ищу» may stay on the «Пропуски» card.
+    nonisolated static let searchLimit: Double = 120
 
     nonisolated static func byItself(_ s: SkipSegment) -> Bool {
         // Every mark on the line, wherever it came from: the switch decides.
@@ -404,8 +407,9 @@ extension PlayerModel {
     /// The marks of the dub that plays, in either player. Ones a base has
     /// for this very dub (the site, Kodik's page of it, AniLibria for its own
     /// release) are taken as they are. What none has is looked for in this
-    /// dub's own sound. Another dub's or release's marks are never used: on
-    /// One Piece they came out right for one dub and off for another.
+    /// dub's own sound. Another dub's or release's marks are only hints
+    /// until that sound checks them: on One Piece they came out right for
+    /// one dub and off for another.
     func findSkips(_ t: Translation) {
         let site = Self.siteSkips(t)
         skips = site
@@ -463,7 +467,11 @@ extension PlayerModel {
         // What was found ahead only fills what the bases and the sound found
         // now have nothing for: it may be older than them.
         func filled(_ list: [SkipSegment]) -> [SkipSegment] { Self.soundFirst(list, Self.ownMarks(saved)) }
-        let early = filled(own)
+        // Another release's marks are on the line at once, as hints, until
+        // this dub's sound says where its parts are.
+        let hints = bases.filter(\.isHint)
+        func withHints(_ list: [SkipSegment]) -> [SkipSegment] { Self.combine(list + hints) }
+        let early = withHints(filled(own))
         if !early.isEmpty { self.applySkips(early, problem: nil, site: site, token: token, translation: t) }
         let all = site + own
         if all.contains(where: \.atStart) && all.contains(where: { !$0.atStart }) { return }
@@ -483,6 +491,15 @@ extension PlayerModel {
             }
             return filled(Self.withChecked(ours, found))
         }
+        // Never searching for ever: past the limit it says so, and what is
+        // found later still comes to the line.
+        let limit = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(Self.searchLimit * 1_000_000_000))
+            guard !Task.isCancelled, token == self.loadToken, self.current?.id == t.id, self.skipStatus == .searching else { return }
+            log("Пропуски: за \(Int(Self.searchLimit / 60)) мин по звуку не нашлось, ищу дальше")
+            self.skipStatus = .nothing("за \(Int(Self.searchLimit / 60)) мин не нашлось, ищу дальше")
+        }
+        defer { limit.cancel() }
         if let known = await SkipDetector.shared.cached(episode: ep.id, translation: t) {
             let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
             self.applySkips(checked(Self.ownFirst(own, known)), problem: why, site: site, token: token, translation: t)
@@ -492,7 +509,7 @@ extension PlayerModel {
                 slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
             ) { partial in
                 Task { @MainActor in
-                    self.applySkips(filled(Self.ownFirst(own, partial)), problem: nil, site: site, token: token, translation: t)
+                    self.applySkips(withHints(filled(Self.ownFirst(own, partial))), problem: nil, site: site, token: token, translation: t)
                 }
             }
             let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
@@ -734,6 +751,6 @@ extension PlayerModel {
     /// Where this episode's ending starts, from any source the player has.
     var endingStart: Double? {
         if current?.isKodik == true { return current?.ending?.from ?? kodikEnding }
-        return skips.first(where: { $0.kind == .ending })?.from ?? current?.ending?.from
+        return skips.first(where: { $0.kind == .ending && !$0.isHint })?.from ?? current?.ending?.from
     }
 }
