@@ -83,7 +83,7 @@ enum Mp4Audio {
         req.setValue("bytes=\(from)-\(to - 1)", forHTTPHeaderField: "Range")
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         if KodikLines.serves(url) {
-            let a = try await KodikLines.shared.bytes(url, from..<to, headers: headers, turn: onScreen ? .episode : .background)
+            let a = try await KodikLines.shared.bytes(url, from..<to, headers: headers, turn: onScreen ? .sound : .background)
             guard a.http.statusCode == 206 else {
                 throw Failure("сервер ответил \(a.http.statusCode)", retryable: [429, 502, 503].contains(a.http.statusCode))
             }

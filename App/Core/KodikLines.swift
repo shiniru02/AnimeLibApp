@@ -8,7 +8,9 @@ import Foundation
 actor KodikLines {
     static let shared = KodikLines()
 
-    enum Turn: Int, Sendable { case player, episode, background }
+    /// What the player waits for; the sound the skips of the episode on
+    /// screen are looked for in; the rest of that episode's file; the rest.
+    enum Turn: Int, Sendable { case player, sound, episode, background }
     typealias Answer = (data: Data, http: HTTPURLResponse)
     typealias Send = @Sendable (URLRequest, Int) async throws -> Answer
 

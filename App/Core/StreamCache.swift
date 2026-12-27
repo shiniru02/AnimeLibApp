@@ -477,7 +477,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         // Then the sound the skips wait for.
         if let total {
             for w in waiters {
-                while let r = nextPiece(from: w.range.lowerBound, total: total), r.lowerBound < w.range.upperBound { ask(r, hurried: false) }
+                while let r = nextPiece(from: w.range.lowerBound, total: total), r.lowerBound < w.range.upperBound { ask(r, hurried: false, sound: true) }
             }
         }
         guard active, let total else { return }
@@ -487,7 +487,8 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         }
     }
 
-    private func ask(_ range: Range<Int64>, hurried: Bool) {
+    /// `sound`: the skips' search waits for it, before the rest of the file.
+    private func ask(_ range: Range<Int64>, hurried: Bool, sound: Bool = false) {
         var req = URLRequest(url: remote)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         req.setValue("bytes=\(range.lowerBound)-\(range.upperBound - 1)", forHTTPHeaderField: "Range")
@@ -495,7 +496,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         let task = Task { [weak self] in
             let answer: Result<KodikLines.Answer, Error>
             do {
-                answer = .success(try await KodikLines.shared.get(request, turn: hurried ? .player : .episode, id: id))
+                answer = .success(try await KodikLines.shared.get(request, turn: hurried ? .player : sound ? .sound : .episode, id: id))
             } catch {
                 answer = .failure(error)
             }
