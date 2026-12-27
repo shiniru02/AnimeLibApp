@@ -127,6 +127,11 @@ for item in catalog["data"]:
             if (p.get("player") or "").lower() == "kodik" and p.get("src"):
                 kodik_srcs.append(p["src"])
 
+# The cache tests' title («Чёрный клевер 2»): the player goes on from episode 1
+# to episode 2, so both are saved.
+for ep in (143259, 146857):
+    save(fixture_name(f"/episodes/{ep}"), get(f"/episodes/{ep}"))
+
 updates = get("/latest-updates", [("page", "1")])
 if isinstance(updates.get("data"), list):
     updates["data"] = [x for x in updates["data"] if suits_all(x)][:10]

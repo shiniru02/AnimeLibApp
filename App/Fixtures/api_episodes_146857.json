@@ -1,0 +1,452 @@
+{
+ "data": {
+  "id": 146857,
+  "model": "episodes",
+  "name": "",
+  "number": "2",
+  "number_secondary": "2",
+  "season": "2",
+  "status": {
+   "id": "default",
+   "label": "Полноценный эпизод",
+   "abbr": null
+  },
+  "anime_id": 26289,
+  "created_at": "2026-10-10T15:20:02.000000Z",
+  "players": [
+   {
+    "id": 678362,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32435,
+     "slug": "studio-band",
+     "slug_url": "32435--studio-band",
+     "model": "team",
+     "name": "Studio Band",
+     "cover": {
+      "filename": "zNRbrVzDmU6A",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/studio-band/cover/zNRbrVzDmU6A_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 895,
+       "formated": "895",
+       "short": "895",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1676689/f6d42297e811dc4d18a7c03caf3e9e2a/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678353,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32416,
+     "slug": "anidub",
+     "slug_url": "32416--anidub",
+     "model": "team",
+     "name": "AniDUB",
+     "cover": {
+      "filename": "LTBrGQxUKaE3",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/anidub/cover/LTBrGQxUKaE3_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 259,
+       "formated": "259",
+       "short": "259",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1677149/a196400d6c090f53aeffa74fcc12e4e7/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678373,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 1,
+     "label": "Субтитры"
+    },
+    "team": {
+     "id": 32713,
+     "slug": "crunchyrollsubtitles",
+     "slug_url": "32713--crunchyrollsubtitles",
+     "model": "team",
+     "name": "Crunchyroll.Subtitles",
+     "cover": {
+      "filename": "iMDzIVhDpwvy",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/crunchyrollsubtitles/cover/iMDzIVhDpwvy_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 129,
+       "formated": "129",
+       "short": "129",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1676675/59d231783bb3b5626a4e2e14b0ab14c6/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678359,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32414,
+     "slug": "shiza-project",
+     "slug_url": "32414--shiza-project",
+     "model": "team",
+     "name": "SHIZA Project",
+     "cover": {
+      "filename": "P04dKV9auVUz",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/shiza-project/cover/P04dKV9auVUz_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 91,
+       "formated": "91",
+       "short": "91",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1677362/0ce8a655c5969e2c7d7565ef8069bd12/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678365,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32483,
+     "slug": "jam",
+     "slug_url": "32483--jam",
+     "model": "team",
+     "name": "JAM",
+     "cover": {
+      "filename": "Am07UWvVanz2",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/jam/cover/Am07UWvVanz2_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 81,
+       "formated": "81",
+       "short": "81",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1677734/8ade4a470e19fb4468710f9d2a492970/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678347,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32987,
+     "slug": "animevost",
+     "slug_url": "32987--animevost",
+     "model": "team",
+     "name": "AnimeVost",
+     "cover": {
+      "filename": "o5jQ7ZJ5HVcb",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/animevost/cover/o5jQ7ZJ5HVcb_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 65,
+       "formated": "65",
+       "short": "65",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1676691/fcaa6d1c33a2b78cb87ec2abfd9a1855/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678367,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 45220,
+     "slug": "anibaza",
+     "slug_url": "45220--anibaza",
+     "model": "team",
+     "name": "AniBaza",
+     "cover": {
+      "filename": "H6jT9BGi4K9o",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/anibaza/cover/H6jT9BGi4K9o_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 63,
+       "formated": "63",
+       "short": "63",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1677211/1f47b5e9a090f94b5bbeadec4aa6e500/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678344,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32437,
+     "slug": "anistar",
+     "slug_url": "32437--anistar",
+     "model": "team",
+     "name": "AniStar",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 42,
+       "formated": "42",
+       "short": "42",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1676712/1942d12bb85cb49fc5efc91637b12170/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678356,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 32482,
+     "slug": "dubclub",
+     "slug_url": "32482--dubclub",
+     "model": "team",
+     "name": "DubClub",
+     "cover": {
+      "filename": "qUgzn8OZhfwP",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/dubclub/cover/qUgzn8OZhfwP_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/dubclub/cover/qUgzn8OZhfwP_250x350.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/dubclub/cover/qUgzn8OZhfwP_250x350.jpg"
+     },
+     "stats": [
+      {
+       "value": 23,
+       "formated": "23",
+       "short": "23",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1677800/e8ae342f5cf737e49743f4fc0eeb9eca/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678493,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 67302,
+     "slug": "mirano",
+     "slug_url": "67302--mirano",
+     "model": "team",
+     "name": "Mirano",
+     "cover": {
+      "filename": "569b6685-5006-4464-a946-ee8597b33033",
+      "thumbnail": "https://cover.cdnlibs.org/uploads/team/67302/cover/569b6685-5006-4464-a946-ee8597b33033_thumb.jpg",
+      "default": "https://cover.cdnlibs.org/uploads/team/67302/cover/569b6685-5006-4464-a946-ee8597b33033.jpg",
+      "md": "https://cover.cdnlibs.org/uploads/team/67302/cover/569b6685-5006-4464-a946-ee8597b33033.jpg"
+     },
+     "stats": [
+      {
+       "value": 2,
+       "formated": "2",
+       "short": "2",
+       "label": "Подписчика",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T12:12:17.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1680641/f2fc99fc1e1a8ead0db44669645e3d93/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 678350,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 58674,
+     "slug": "volkofrenia",
+     "slug_url": "58674--volkofrenia",
+     "model": "team",
+     "name": "VOLKOFRENIA",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 1,
+       "formated": "1",
+       "short": "1",
+       "label": "Подписчик",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-10-20T08:34:04.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1676692/dc4b9f679ed97946b8b1da3fb26a47a1/720p",
+    "video_domain": "main",
+    "timecode": []
+   },
+   {
+    "id": 688198,
+    "episode_id": 146857,
+    "player": "Kodik",
+    "translation_type": {
+     "id": 2,
+     "label": "Озвучка"
+    },
+    "team": {
+     "id": 67286,
+     "slug": "victoriia",
+     "slug_url": "67286--victoriia",
+     "model": "team",
+     "name": "VICTORиЯ",
+     "cover": {
+      "filename": null,
+      "thumbnail": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "default": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png",
+      "md": "https://cover.cdnlibs.org/static/images/placeholders/user_avatar.png"
+     },
+     "stats": [
+      {
+       "value": 0,
+       "formated": "0",
+       "short": "0",
+       "label": "Подписчиков",
+       "tag": "subscribes"
+      }
+     ]
+    },
+    "created_at": "2026-11-15T18:13:32.000000Z",
+    "views": 0,
+    "src": "//kodikplayer.com/seria/1691918/e75de2930375d1c5a7de1961401c303e/720p",
+    "video_domain": "main",
+    "timecode": []
+   }
+  ],
+  "type": "episodes"
+ }
+}
