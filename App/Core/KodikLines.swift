@@ -141,9 +141,10 @@ actor KodikLines {
             guard let i = lines.indices.first(where: { !lines[$0].busy && lines[$0].open }) else { break }
             run(a.id, on: i)
         }
-        // More of them one by one, while there is something to ask.
+        // More of them one by one, while there is something to ask. An open
+        // one that went silent doesn't count: its piece is tried on a new one.
         guard let a = asks.values.filter({ $0.running == 0 }).min(by: { ($0.turn.rawValue, $0.order) < ($1.turn.rawValue, $1.order) })
-                ?? (lines.contains { $0.open } ? nil : waiting.first { $0.tried < 2 }),
+                ?? (lines.contains(where: \.works) ? nil : waiting.first { $0.tried < 2 }),
               let i = lines.indices.first(where: { !lines[$0].busy && !lines[$0].open }) else { return }
         guard now >= nextOpening else { return wake(at: nextOpening) }
         if lines.contains(where: \.works) {
@@ -173,6 +174,8 @@ actor KodikLines {
         let new = !lines[i].open
         lines[i].busy = true
         lines[i].since = Date()
+        // Looked at again once it could be silent.
+        wake(at: Date().addingTimeInterval(Self.patience))
         Task {
             do {
                 let a = try await send(request, i)

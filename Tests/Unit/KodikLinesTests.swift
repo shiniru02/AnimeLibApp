@@ -74,6 +74,29 @@ final class KodikLinesTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(began), 8)
     }
 
+    /// The only open connection goes silent: another is opened soon, the
+    /// piece doesn't wait for the silent one to give up (2.59.3: 10 s).
+    func testSilentOpenConnectionIsLeftSoon() async throws {
+        actor Silent {
+            private var asked = 0
+            func answer(_ req: URLRequest, _ line: Int) async throws -> KodikLines.Answer {
+                asked += 1
+                if asked == 2 {
+                    try? await Task.sleep(nanoseconds: 8_000_000_000)
+                    throw URLError(.timedOut)
+                }
+                return (Data(count: 10), HTTPURLResponse(url: req.url!, statusCode: 206, httpVersion: nil, headerFields: nil)!)
+            }
+        }
+        let server = Silent()
+        let lines = KodikLines { try await server.answer($0, $1) }
+        let req = URLRequest(url: URL(string: "https://kodik.test/a.mp4")!)
+        _ = try await lines.get(req, turn: .player)
+        let began = Date()
+        _ = try await lines.get(req, turn: .player)
+        XCTAssertLessThan(Date().timeIntervalSince(began), 3)
+    }
+
     /// None is let in: two at most are tried at a time.
     func testFewAreTriedWhenAllAreRefused() async {
         let server = Server(allows: 0, holds: 3)
