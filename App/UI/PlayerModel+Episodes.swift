@@ -25,8 +25,6 @@ extension PlayerModel {
         quality = nil
         cues = []
         setSubtitle(nil)
-        resumedAt = nil
-        resumedFromSite = false
         skips = []
         setActiveSkip(nil)
         autoSkipped = []
@@ -121,8 +119,6 @@ extension PlayerModel {
 
     private func resumeSpot(_ ep: Episode, resume: Bool) -> Double? {
         guard resume, let r = SiteSync.shared.resume(slug: anime.slug, episode: ep) else { return nil }
-        resumedAt = r.position
-        resumedFromSite = r.fromSite
         log("Продолжаю серию \(ep.number) с \(Timecode.display(r.position))\(r.fromSite ? " (с сайта)" : "")")
         return r.position
     }
@@ -192,8 +188,6 @@ extension PlayerModel {
         }
         waitsForSpot = false
         guard let r = SiteSync.shared.resume(slug: anime.slug, episode: ep), abs(r.position - from) > 5 else { return }
-        resumedAt = r.position
-        resumedFromSite = r.fromSite
         log("Место с другого устройства: \(Timecode.display(r.position)), перехожу")
         moveTo(r.position)
     }

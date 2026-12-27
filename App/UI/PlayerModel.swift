@@ -49,9 +49,6 @@ final class PlayerModel {
 
     /// Subtitles show by themselves when the picked version has them (Settings can turn them off).
     var subtitlesOn = Prefs.subtitles
-    /// Where this episode started from, for the line under the title.
-    var resumedAt: Double?
-    var resumedFromSite = false
 
     private(set) var player = AVPlayer.playsOn()
 

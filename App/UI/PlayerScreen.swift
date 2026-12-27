@@ -374,12 +374,7 @@ struct PlayerScreen: View {
     // MARK: Info under the video
 
     private var episodeLine: String {
-        var line = model.episode.shownLabel(in: model.anime.slug)
-        if let at = model.resumedAt {
-            line += " · продолжаем с \(Timecode.display(at))"
-            if model.resumedFromSite { line += ", как на сайте" }
-        }
-        return line
+        model.episode.shownLabel(in: model.anime.slug)
     }
 
     private var info: some View {

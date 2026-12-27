@@ -762,6 +762,27 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("player")
     }
 
+    /// An episode opened where it was left says only its name under the
+    /// title: «· продолжаем с 5:33» was taken away (2.59.6).
+    func testResumedEpisodeSaysOnlyItsName() throws {
+        try openPlayer()
+        let forward = app.buttons["player.forward10"].firstMatch
+        for _ in 0..<3 { pressWhilePlaying(forward, dx: 0.5) }
+        let time = app.staticTexts["player.time"].firstMatch
+        XCTAssertTrue(wait({ self.seen(forward) != nil && (self.seconds(time) ?? 0) >= 25 }, timeout: 20), "moved on")
+        Thread.sleep(forTimeInterval: 6)
+        app.terminate()
+        app.launch()
+        try openPlayer()
+        XCTAssertTrue(wait({ self.seen(forward) != nil && (self.seconds(time) ?? 0) >= 20 }, timeout: 20),
+                      "the episode went on where it was left")
+        let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Серия'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the episode's line is under the title")
+        attachScreenshot("resumed-line")
+        XCTAssertFalse(line.label.contains("продолжаем"), line.label)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'продолжаем'")).firstMatch.exists)
+    }
+
     /// The episode to go on with has no frame of its own colour around its
     /// picture on the title page: nobody could tell what it was for.
     func testNoFrameAroundTheCurrentEpisode() throws {

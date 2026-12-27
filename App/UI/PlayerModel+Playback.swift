@@ -108,8 +108,6 @@ extension PlayerModel {
         if point.episode.id == episode.id, mode == .native, settledAt != nil {
             performSeek(to: point.position, toleranceBefore: 2, toleranceAfter: 2)
             followed = true
-            resumedAt = point.position
-            resumedFromSite = point.fromSite
             return
         }
         // Nothing of the old spot is saved on the way out.
