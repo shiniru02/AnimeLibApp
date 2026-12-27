@@ -114,7 +114,7 @@ actor SkipDetector {
     /// for again: results, remembered pieces and tunes, the sound read.
     /// The bases' marks (site, Kodik) stay; downloaded episodes' marks are
     /// found again while there is internet (`SkipsAhead.stale`).
-    nonisolated static let algorithm = 4
+    nonisolated static let algorithm = 5
 
     /// A result's key: the version of the search that found it goes with it,
     /// here and to the user's other devices.
@@ -1166,6 +1166,7 @@ actor SkipDetector {
         let step = frameStep
         let minShort = Int(2.5 / step)
         var long: [[SkipSegment]] = []
+        var longScores: [[Float]] = []
         var short: [[SkipSegment]] = []
         for ref in refs {
             let sim = similarity(target, ref)
@@ -1187,11 +1188,13 @@ actor SkipDetector {
                     SkipSegment(kind: mainKind, from: target.time($0.aFrom), to: target.time($0.aTo))
                 }
                 long.append(picked)
+                longScores.append(longOnes.prefix(2).map(\.score))
                 notes.append(picked.enumerated().map { idx, seg in
                     String(format: "общий звук %@–%@ (%.2f)", Timecode.display(seg.from), Timecode.display(seg.to), longOnes[idx].score)
                 }.joined(separator: ", "))
             } else {
                 long.append([])
+                longScores.append([])
                 var note = "длинного общего звука нет"
                 if let longest = all.max(by: { $0.length < $1.length }) {
                     note += ", самый длинный одинаковый кусок \(Int(Double(longest.length) * step)) с у \(Timecode.display(target.time(longest.aFrom)))"
@@ -1221,7 +1224,7 @@ actor SkipDetector {
                 short.append([])
             }
         }
-        var out = agreeAll(long, strongThreshold: part != .tail ? 55 : 55)
+        var out = agreeAll(long, scores: longScores, strongThreshold: part != .tail ? 55 : 55)
         if part != .tail { out = recapAfterOpening(out) }
         if let splash = agree(short) { out.append(splash) }
         if part == .tail, let preview = previewSting(target, refs) {
@@ -1288,14 +1291,15 @@ actor SkipDetector {
     /// Requires >= 2 neighbours to agree when we checked >= 2 neighbours and the match
     /// is short (< 55 s), so one-off shared BGM doesn't pass; full >= 55 s OP/ED
     /// can be confirmed by a single neighbour (e.g. ep 2 vs ep 3 when ep 1 has no ED).
-    nonisolated static func agreeAll(_ perRef: [[SkipSegment]], strongThreshold: Double = 55) -> [SkipSegment] {
+    nonisolated static func agreeAll(_ perRef: [[SkipSegment]], scores: [[Float]]? = nil, strongThreshold: Double = 55) -> [SkipSegment] {
         var remaining = perRef
+        var left = scores
         var out: [SkipSegment] = []
-        while let seg = agree(remaining, requirePairForShort: strongThreshold) {
+        while let seg = agree(remaining, scores: left, requirePairForShort: strongThreshold) {
             out.append(seg)
-            remaining = remaining.map { row in
-                row.filter { min($0.to, seg.to) - max($0.from, seg.from) <= 5 }
-            }
+            let keep = remaining.map { row in row.map { min($0.to, seg.to) - max($0.from, seg.from) <= 5 } }
+            remaining = zip(remaining, keep).map { row, k in zip(row, k).filter(\.1).map(\.0) }
+            left = left.map { zip($0, keep).map { row, k in zip(row, k).filter(\.1).map(\.0) } }
             if out.count >= 2 { break }
         }
         return out
@@ -1303,15 +1307,20 @@ actor SkipDetector {
 
     /// What the neighbours agree on: with three or more, at least two;
     /// boundaries averaged over those that found it.
-    nonisolated static func agree(_ perRef: [[SkipSegment]], requirePairForShort: Double? = nil) -> SkipSegment? {
-        let all = perRef.compactMap(\.first)
+    nonisolated static func agree(_ perRef: [[SkipSegment]], scores: [[Float]]? = nil, requirePairForShort: Double? = nil) -> SkipSegment? {
+        let heard = perRef.indices.compactMap { i in
+            perRef[i].first.map { (seg: $0, score: scores?[i].first ?? 0) }
+        }
+        let all = heard.map(\.seg)
         guard let first = all.first else { return nil }
         // Group with the longest one found.
         let anchor = all.max { ($0.to - $0.from) < ($1.to - $1.from) } ?? first
-        let group = all.filter { s in
+        let grouped = heard.filter { h in
+            let s = h.seg
             let overlap = min(s.to, anchor.to) - max(s.from, anchor.from)
             return overlap >= 0.5 * min(s.to - s.from, anchor.to - anchor.from)
         }
+        let group = grouped.map(\.seg)
         let need: Int
         if perRef.count >= 3 {
             need = 2
@@ -1321,9 +1330,29 @@ actor SkipDetector {
             need = 1
         }
         guard group.count >= need else { return nil }
-        let from = group.map(\.from).reduce(0, +) / Double(group.count)
-        let to = group.map(\.to).reduce(0, +) / Double(group.count)
-        return SkipSegment(kind: anchor.kind, from: from, to: to)
+        let sure = grouped.map(\.score)
+        // The retelling comes after the song: only its end is asked of the surest.
+        return SkipSegment(kind: anchor.kind, from: edge(group.map(\.from), [], outer: { $0 < $1 }),
+                           to: edge(group.map(\.to), sure, outer: { $0 > $1 }))
+    }
+
+    /// One edge the neighbours agree on: what most of them put within 3 s
+    /// of each other, averaged. Neither average two edges far apart (a
+    /// neighbour that shares only a piece of the song cut the opening
+    /// mid-song) nor take the farther one (the next episode retells the
+    /// start of this one right after the song): on a tie the neighbour that
+    /// sounds most alike decides, the outer edge only when none is surer.
+    nonisolated static func edge(_ values: [Double], _ sure: [Float], outer: (Double, Double) -> Bool) -> Double {
+        let near = values.indices.map { i in values.indices.filter { abs(values[$0] - values[i]) <= 3 } }
+        func surest(_ ids: [Int]) -> Float { ids.map { $0 < sure.count ? sure[$0] : 0 }.max() ?? 0 }
+        let best = near.enumerated().max { a, b in
+            if a.element.count != b.element.count { return a.element.count < b.element.count }
+            let sa = surest(a.element), sb = surest(b.element)
+            if abs(sa - sb) >= 0.02 { return sa < sb }
+            return outer(values[b.offset], values[a.offset])
+        }
+        let picked = (best?.element ?? Array(values.indices)).map { values[$0] }
+        return picked.reduce(0, +) / Double(max(1, picked.count))
     }
 
     /// A splash right next to the opening (or ending) becomes one skip.
