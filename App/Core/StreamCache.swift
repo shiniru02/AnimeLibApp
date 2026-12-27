@@ -137,7 +137,28 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         }.last
     }
 
+    /// Bytes of a file the player streams now, for the sound of the skips:
+    /// from the file when they are in it, else asked for right after what
+    /// the player waits for. Nil: no such stream, or it stopped.
+    static func bytes(_ url: URL, _ range: Range<Int64>) async -> (data: Data, total: Int64)? {
+        guard let c = lock.withLock({ registry.first { !$0.retired && $0.address == url } }) else { return nil }
+        return await withCheckedContinuation { go in c.queue.async { c.want(range, go) } }
+    }
+
+    /// The address the episode on screen streams from, in this dub.
+    static func address(episode: Int, translation: Int) -> (url: URL, quality: Int)? {
+        lock.lock()
+        defer { lock.unlock() }
+        return registry.last { !$0.retired && $0.meta.episodeId == episode && $0.meta.translationId == translation }
+            .map { ($0.address, $0.meta.quality) }
+    }
+
     // MARK: State (on `queue`)
+
+    /// `remote`, readable under the registry lock.
+    private var address: URL
+    /// Sound of the skips waiting for its bytes.
+    private var waiters: [(range: Range<Int64>, go: CheckedContinuation<(data: Data, total: Int64)?, Never>)] = []
 
     private var remote: URL
     private let name: String
@@ -209,6 +230,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
 
     private init(remote: URL, name: String, meta: StreamMeta, headers: [String: String], renew: (@Sendable () async -> URL?)?) {
         self.remote = remote
+        address = remote
         self.name = name
         self.renew = renew
         self.meta = meta
@@ -238,6 +260,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
             } else {
                 for j in jobs.values where j.isFiller { cancel(j) }
                 dropPieces()
+                letWaitersGo()
             }
             updateFlag()
         }
@@ -251,6 +274,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
             updateFlag()
             session.invalidateAndCancel()
             dropPieces()
+            letWaitersGo()
             jobs = [:]
             for r in requests where !r.isFinished && !r.isCancelled { r.finishLoading(with: URLError(.cancelled)) }
             requests = []
@@ -358,6 +382,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         }
         requests.removeAll { $0.isCancelled || $0.isFinished }
         if inParts { return fillParts(wanted) }
+        seek()
         // The player first: file-only fetches wait while it lacks bytes.
         for j in jobs.values where j.isFiller {
             if starving, !j.suspended {
@@ -448,6 +473,12 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
                 Task { await KodikLines.shared.hurry(id) }
             }
             while let r = nextPiece(from: w, total: total ?? .max), r.lowerBound < end { ask(r, hurried: r.lowerBound < now) }
+        }
+        // Then the sound the skips wait for.
+        if let total {
+            for w in waiters {
+                while let r = nextPiece(from: w.range.lowerBound, total: total), r.lowerBound < w.range.upperBound { ask(r, hurried: false) }
+            }
         }
         guard active, let total else { return }
         noteFill()
@@ -562,6 +593,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         guard inParts, !retired else { return }
         if url != remote {
             remote = url
+            Self.lock.withLock { address = url }
             dropPieces()
         }
         strikes = 0
@@ -571,6 +603,7 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
 
     /// The player hears of it and opens Kodik's stream the plain way.
     private func giveUp(_ error: Error) {
+        letWaitersGo()
         strikes = 0
         renewals = 0
         fillRetryAt = Date().addingTimeInterval(5)
@@ -704,6 +737,45 @@ final class StreamCache: NSObject, AVAssetResourceLoaderDelegate, URLSessionData
         }
         out.append(merged)
         have = out.sorted { $0.lowerBound < $1.lowerBound }
+        giveWaiters()
+    }
+
+    // MARK: The sound of the skips
+
+    private func want(_ asked: Range<Int64>, _ go: CheckedContinuation<(data: Data, total: Int64)?, Never>) {
+        guard !retired, active else { return go.resume(returning: nil) }
+        waiters.append((asked, go))
+        giveWaiters()
+        schedulePump()
+    }
+
+    private func giveWaiters() {
+        guard let total, !waiters.isEmpty else { return }
+        waiters.removeAll { w in
+            let r = w.range.lowerBound..<min(w.range.upperBound, total)
+            guard r.isEmpty || (available(from: r.lowerBound) ?? 0) >= Int64(r.count) else { return false }
+            guard let data = r.isEmpty ? Data() : read(at: r.lowerBound, count: r.count) else { return false }
+            w.go.resume(returning: (data, total))
+            return true
+        }
+    }
+
+    private func letWaitersGo() {
+        let all = waiters
+        waiters = []
+        for w in all { w.go.resume(returning: nil) }
+    }
+
+    /// The plain way: a fetch for each stretch the sound waits for that
+    /// nothing brings yet.
+    private func seek() {
+        guard !retired, !complete, Date() >= fillRetryAt else { return }
+        for w in waiters {
+            let at = (have.first { $0.contains(w.range.lowerBound) }?.upperBound) ?? w.range.lowerBound
+            guard at < w.range.upperBound else { continue }
+            if jobs.values.contains(where: { $0.next <= at && ($0.end ?? .max) > at && at - $0.next < 3_000_000 }) { continue }
+            start(at: at, end: total.map { min($0, w.range.upperBound) } ?? w.range.upperBound, owner: nil)
+        }
     }
 
     private func read(at: Int64, count: Int) -> Data? {

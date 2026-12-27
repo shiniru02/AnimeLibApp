@@ -543,7 +543,11 @@ actor SkipDetector {
             }
             let quality: Int
             let urls: [URL]
-            if t.isKodik {
+            if let s = StreamCache.address(episode: episode.id, translation: t.id) {
+                // On screen: the file the player streams, no second download.
+                quality = s.quality
+                urls = [s.url]
+            } else if t.isKodik {
                 // Kodik's stream is one whole mp4 behind: its sound is read the same way.
                 guard let k = await DownloadManager.source(t, quality: 360) else { return Read(problem: "Kodik не дал видео") }
                 quality = k.quality

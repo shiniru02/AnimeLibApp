@@ -51,9 +51,15 @@ enum Mp4Audio {
 
     // MARK: Network
 
+    /// Set for the episode on screen: its sound goes before the other
+    /// loads in the background.
+    @TaskLocal static var onScreen = false
+
     /// One byte range; fails rather than download the whole file when the
     /// server ignores Range.
     static func fetch(_ url: URL, _ from: Int64, _ to: Int64, headers: [String: String]) async throws -> (bytes: [UInt8], total: Int64?) {
+        // The file the player streams has them, or brings them first.
+        if let s = await StreamCache.bytes(url, from..<to) { return ([UInt8](s.data), s.total) }
         // A dropped connection or a pause in the background: up to two more tries.
         var attempt = 0
         while true {
@@ -77,7 +83,7 @@ enum Mp4Audio {
         req.setValue("bytes=\(from)-\(to - 1)", forHTTPHeaderField: "Range")
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         if KodikLines.serves(url) {
-            let a = try await KodikLines.shared.bytes(url, from..<to, headers: headers, turn: .background)
+            let a = try await KodikLines.shared.bytes(url, from..<to, headers: headers, turn: onScreen ? .episode : .background)
             guard a.http.statusCode == 206 else {
                 throw Failure("сервер ответил \(a.http.statusCode)", retryable: [429, 502, 503].contains(a.http.statusCode))
             }

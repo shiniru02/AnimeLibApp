@@ -505,13 +505,14 @@ extension PlayerModel {
             self.applySkips(checked(Self.ownFirst(own, known)), problem: why, site: site, token: token, translation: t)
         } else {
             // At once: a known opening needs only the first 1.5 min of sound.
-            let found = await SkipDetector.shared.segments(
+            // The episode on screen: its neighbours' sound goes first too.
+            let found = await Mp4Audio.$onScreen.withValue(true) { await SkipDetector.shared.segments(
                 slug: slug, anime: titleAnime, episodes: list, episode: ep, translation: t, durationHint: self.duration
             ) { partial in
                 Task { @MainActor in
                     self.applySkips(withHints(filled(Self.ownFirst(own, partial))), problem: nil, site: site, token: token, translation: t)
                 }
-            }
+            } }
             let why = await SkipDetector.shared.problem(episode: ep.id, translation: t)
             self.applySkips(found.map { checked(Self.ownFirst(own, $0)) }, problem: why, site: site, token: token, translation: t)
         }
