@@ -114,7 +114,7 @@ actor SkipDetector {
     /// for again: results, remembered pieces and tunes, the sound read.
     /// The bases' marks (site, Kodik) stay; downloaded episodes' marks are
     /// found again while there is internet (`SkipsAhead.stale`).
-    nonisolated static let algorithm = 3
+    nonisolated static let algorithm = 4
 
     /// A result's key: the version of the search that found it goes with it,
     /// here and to the user's other devices.
@@ -287,7 +287,7 @@ actor SkipDetector {
             let patterns = loadPatterns(titleKey, part)
             let read = await features(episode: episode, translation: t, part: part)
             traffic += read.traffic
-            guard let target = read.features else {
+            guard var target = read.features else {
                 if part == .headLate { continue }
                 if quick != nil && part == .head {
                     // The known opening stays as heard so far: looked for again later.
@@ -299,6 +299,11 @@ actor SkipDetector {
                 return nil
             }
             if target.fileLength > 0 { fileDuration = target.fileLength }
+            // The late window goes on from the start's: an opening at 4:14
+            // is heard whole, not cut at 5:00.
+            if part == .headLate, let head = await features(episode: episode, translation: t, part: .head).features {
+                target = Self.joined(head, target)
+            }
 
             // 0b. After a known opening: its end by this episode's own sound,
             // and the recap the neighbours share right after it.
@@ -338,8 +343,18 @@ actor SkipDetector {
                 log("Пропуски: \(name) не похоже на прошлые серии, сравниваю с соседними")
             }
             // 2. Compare with the neighbours.
-            let near = await references(episodes: episodes, episode: episode, translation: t, part: part)
+            var near = await references(episodes: episodes, episode: episode, translation: t, part: part)
             traffic += near.traffic
+            if part == .headLate {
+                // Their openings may stand anywhere from the start to 9:20
+                // (One Piece: 0:15 in one episode, 5:05 in the next).
+                let heads = await references(episodes: episodes, episode: episode, translation: t, part: .head)
+                traffic += heads.traffic
+                near.refs = near.refs.map { late in
+                    heads.refs.first { $0.number == late.number }
+                        .map { Reference(number: late.number, features: Self.joined($0.features, late.features)) } ?? late
+                }
+            }
             if near.failed { complete = false }
             if near.refs.isEmpty {
                 let why = near.failed ? "соседние серии не прочитались" : "у соседних серий нет этой озвучки"
@@ -372,6 +387,14 @@ actor SkipDetector {
                 if part != .tail, let op = Self.tune(segs, pieces: pieces) {
                     learnMelody(slug, op, from: target)
                 }
+                if part == .headLate {
+                    // The whole opening in place of the piece the start's window had.
+                    found.removeAll { f in
+                        segs.contains { s in
+                            s.kind == f.kind && min(s.to, f.to) - max(s.from, f.from) > 5 && s.to - s.from > f.to - f.from
+                        }
+                    }
+                }
                 mergeIntoFound(segs)
                 if part != .tail, !found.isEmpty {
                     onPartial?(found.sorted { $0.from < $1.from })
@@ -403,6 +426,17 @@ actor SkipDetector {
     struct Reference {
         let number: String
         let features: Features
+    }
+
+    /// The start (0–5:00) and the late window (4:20–9:20) as one, with the
+    /// late window's rows after the start's end.
+    nonisolated static func joined(_ head: Features, _ late: Features) -> Features {
+        guard head.count > 0 else { return late }
+        let end = head.time(head.count - 1)
+        let from = max(0, Int(((end - late.start) / frameStep).rounded(.down)))
+        let more = late.rows(from, late.count)
+        guard more.count > 0 else { return head }
+        return Features(start: head.start, fileLength: head.fileLength, count: head.count + more.count, data: head.data + more.data)
     }
 
     /// Up to two neighbouring episodes in the same dub, read at the same time.
