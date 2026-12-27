@@ -599,8 +599,10 @@ actor SkipDetector {
             }
             let quality: Int
             let urls: [URL]
-            if let s = StreamCache.address(episode: episode.id, translation: t.id) {
+            if t.isKodik, let s = StreamCache.address(episode: episode.id, translation: t.id) {
                 // On screen: the file the player streams, no second download.
+                // Kodik's only: AnimeLib's server gives the smallest file in
+                // seconds, the one on screen (1080p) took 25–40 s.
                 quality = s.quality
                 urls = [s.url]
             } else if t.isKodik {
