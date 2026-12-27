@@ -317,6 +317,12 @@ enum Mp4Audio {
             }
         }
         guard !exact.isEmpty else { throw Failure("в этом месте файла нет звука") }
+        // Kodik's files have a little sound between every two frames: in
+        // ranges its sound came with the video, 51 MB for 3.4 MB of sound.
+        // Its server gives many ranges in one answer, so only the sound comes.
+        if KodikLines.serves(index.url), let many = try? await soundOnly(index, exact, headers: headers, turn: turn) {
+            return try write(index, many.parts, fetched: many.fetched, ranges: many.requests)
+        }
         // Too many small requests take long: the closest ones are joined
         // until at most `limit` remain.
         var ranges = exact
@@ -356,6 +362,11 @@ enum Mp4Audio {
             }
         }
 
+        return try write(index, parts, fetched: fetched, ranges: ranges.count)
+    }
+
+    /// The sparse copy: the index and the fetched pieces at their places.
+    private static func write(_ index: Index, _ parts: [(Int64, [UInt8])], fetched: Int64, ranges: Int) throws -> Piece {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
         guard FileManager.default.createFile(atPath: file.path, contents: nil) else { throw Failure("не создался файл") }
         do {
@@ -374,8 +385,135 @@ enum Mp4Audio {
             try? FileManager.default.removeItem(at: file)
             throw error
         }
-        return Piece(file: file, fetched: fetched, ranges: ranges.count)
+        return Piece(file: file, fetched: fetched, ranges: ranges)
     }
+
+    /// Ranges in one request's header: the server refused one of 4.5 KB.
+    static let rangesHeader = 2_400
+    /// Bytes in one answer: past a piece, a connection is slowed down.
+    static let answerBytes = Int(KodikLines.piece) - 16_000
+
+    /// The exact ranges asked many at a time (multipart/byteranges), up to
+    /// four requests at once. Nil: the server gives them one by one only.
+    static func soundOnly(_ index: Index, _ exact: [(Int64, Int64)], headers: [String: String],
+                          turn: @escaping @Sendable () async -> Void,
+                          lines: KodikLines = .shared) async throws -> (parts: [(Int64, [UInt8])], fetched: Int64, requests: Int)? {
+        var batches: [[(Int64, Int64)]] = [[]]
+        var chars = 0, bytes = 0
+        for r in exact {
+            let text = "\(r.0)-\(r.1 - 1),"
+            if !batches[batches.count - 1].isEmpty,
+               chars + text.count > rangesHeader || bytes + Int(r.1 - r.0) > answerBytes {
+                batches.append([])
+                chars = 0
+                bytes = 0
+            }
+            batches[batches.count - 1].append(r)
+            chars += text.count
+            bytes += Int(r.1 - r.0)
+        }
+        // One request first: if the server answers it whole, the rest go the same way.
+        let url = index.url
+        let turnOf: KodikLines.Turn = onScreen ? .sound : .background
+        @Sendable func ask(_ batch: [(Int64, Int64)]) async throws -> ([(Int64, [UInt8])], Int64) {
+            await turn()
+            var req = URLRequest(url: url, timeoutInterval: 20)
+            for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+            req.setValue("bytes=" + batch.map { "\($0.0)-\($0.1 - 1)" }.joined(separator: ","), forHTTPHeaderField: "Range")
+            var tries = 0
+            while true {
+                do {
+                    let a = try await lines.get(req, turn: turnOf)
+                    guard a.http.statusCode == 206 else {
+                        throw Failure("сервер ответил \(a.http.statusCode)", retryable: [429, 502, 503].contains(a.http.statusCode))
+                    }
+                    guard let parts = Self.parts(a.data, type: a.http.value(forHTTPHeaderField: "Content-Type"),
+                                                 range: a.http.value(forHTTPHeaderField: "Content-Range")),
+                          parts.count == batch.count,
+                          zip(parts, batch).allSatisfy({ $0.0.0 == $0.1.0 && Int64($0.0.1.count) == $0.1.1 - $0.1.0 })
+                    else { throw Failure("сервер не отдаёт много частей сразу") }
+                    return (parts, Int64(a.data.count))
+                } catch {
+                    // A dropped connection or a busy server: up to two more tries.
+                    if let e = error as? Failure, !e.retryable { throw e }
+                    tries += 1
+                    if tries > 2 || Task.isCancelled { throw error }
+                    try await Task.sleep(nanoseconds: UInt64(tries) * 1_500_000_000)
+                }
+            }
+        }
+        guard let first = batches.first, !first.isEmpty else { return nil }
+        let head = try await ask(first)
+        var parts = head.0
+        var fetched = head.1
+        try await withThrowingTaskGroup(of: ([(Int64, [UInt8])], Int64).self) { group in
+            var next = 1
+            func add() {
+                let b = batches[next]
+                next += 1
+                group.addTask { try await ask(b) }
+            }
+            while next < batches.count && next < 5 { add() }
+            while let done = try await group.next() {
+                parts += done.0
+                fetched += done.1
+                if next < batches.count { add() }
+            }
+        }
+        return (parts, fetched, batches.count)
+    }
+
+    /// The pieces of a 206 answer: many (multipart/byteranges) or one.
+    static func parts(_ body: Data, type: String?, range: String?) -> [(Int64, [UInt8])]? {
+        let b = [UInt8](body)
+        guard let type, type.lowercased().hasPrefix("multipart/byteranges") else {
+            // A single range comes as it is.
+            guard let start = range.flatMap(Self.rangeStart) else { return nil }
+            return [(start, b)]
+        }
+        guard let mark = type.components(separatedBy: "boundary=").last?
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\" ")) else { return nil }
+        let dashes = [UInt8](("--" + mark).utf8)
+        let gap: [UInt8] = [13, 10, 13, 10]
+        var out: [(Int64, [UInt8])] = []
+        var at = 0
+        func find(_ what: [UInt8], from: Int) -> Int? {
+            guard what.count <= b.count else { return nil }
+            var i = from
+            while i + what.count <= b.count {
+                if b[i] == what[0], Array(b[i..<(i + what.count)]) == what { return i }
+                i += 1
+            }
+            return nil
+        }
+        while let m = find(dashes, from: at) {
+            let after = m + dashes.count
+            // "--" after the mark: the end.
+            if after + 1 < b.count, b[after] == 45, b[after + 1] == 45 { break }
+            guard let end = find(gap, from: after) else { return nil }
+            let head = String(decoding: b[after..<end], as: UTF8.self)
+            guard let line = head.components(separatedBy: "\r\n").first(where: { $0.lowercased().hasPrefix("content-range:") }),
+                  let value = line.split(separator: ":", maxSplits: 1).last.map(String.init),
+                  let (first, last) = Self.rangeBounds(value) else { return nil }
+            let from = end + gap.count
+            let to = from + Int(last - first + 1)
+            guard to <= b.count else { return nil }
+            out.append((first, Array(b[from..<to])))
+            at = to
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    /// "bytes 100-199/5000" → 100…199.
+    static func rangeBounds(_ value: String) -> (Int64, Int64)? {
+        let v = value.trimmingCharacters(in: .whitespaces)
+        guard let spec = v.split(separator: " ").last?.split(separator: "/").first else { return nil }
+        let ends = spec.split(separator: "-")
+        guard ends.count == 2, let a = Int64(ends[0]), let z = Int64(ends[1]) else { return nil }
+        return (a, z)
+    }
+
+    static func rangeStart(_ value: String) -> Int64? { rangeBounds(value)?.0 }
 
     // MARK: Boxes
 
