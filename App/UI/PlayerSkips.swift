@@ -155,9 +155,12 @@ struct SkipsList: View {
         return false
     }
 
-    /// The sheet's height: the bar, the state if it is there, a row per mark.
+    /// «Пересчитать» under the marks: the app's own player only.
+    static func recounts(_ m: PlayerModel) -> Bool { m.mode == .native && m.current?.isSupported == true }
+
+    /// The sheet's height: the bar, the state if it is there, a row per mark, the button.
     static func height(_ m: PlayerModel) -> CGFloat {
-        CGFloat(70 + (showsStatus(m) ? 110 : 0) + (m.skips.isEmpty ? 0 : 50 + 66 * m.skips.count))
+        CGFloat(70 + (showsStatus(m) ? 110 : 0) + (m.skips.isEmpty ? 0 : 50 + 66 * m.skips.count) + (recounts(m) ? 50 : 0))
     }
     @Environment(\.dismiss) private var dismiss
     /// Set when it is shown in the iPad's column instead of a sheet.
@@ -198,12 +201,27 @@ struct SkipsList: View {
                         }
                     }
                 }
+                if Self.recounts(model) {
+                    Section {
+                        Button("Пересчитать") { model.recountSkips() }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .disabled(model.skipStatus == .searching)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .accessibilityIdentifier("skips.recount")
+                    }
+                }
             }
+            // The marks right under the title, not a screen's height below.
+            .contentMargins(.top, 0, for: .scrollContent)
+            .listSectionSpacing(.compact)
             .navigationTitle("Пропуски")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Готово") { if let onClose { onClose() } else { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { if let onClose { onClose() } else { dismiss() } } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel("Закрыть")
+                        .accessibilityIdentifier("skips.close")
                 }
             }
         }

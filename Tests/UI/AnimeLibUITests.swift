@@ -893,8 +893,19 @@ final class AnimeLibUITests: XCTestCase {
             let sources = app.staticTexts.matching(identifier: "skips.source").allElementsBoundByIndex.map(\.label)
             XCTAssertEqual(sources.count, app.buttons.matching(identifier: "skips.wrong").count, "every row has its source")
             XCTAssertTrue(sources.allSatisfy { ["AnimeLib", "Kodik", "AniSkip", "Anime-Skip", "AniLibria", "Алгоритм"].contains($0) }, "\(sources)")
+            // The marks right under the title, «Пересчитать» under them.
+            let bar = app.navigationBars["Пропуски"].frame
+            XCTAssertLessThan(wrong.frame.minY - bar.maxY, 45, "no wide gap under «Пропуски»: \(wrong.frame) under \(bar)")
+            let recount = app.buttons["skips.recount"]
+            XCTAssertTrue(recount.waitForExistence(timeout: 5), "«Пересчитать» under the marks")
+            XCTAssertGreaterThan(recount.frame.minY, wrong.frame.maxY)
+            XCTAssertTrue(recount.isHittable, "the button fits in the list")
         }
         attachScreenshot("skips-list")
+        // A cross instead of «Готово».
+        XCTAssertFalse(app.buttons["Готово"].exists)
+        app.buttons["skips.close"].tap()
+        XCTAssertTrue(wait({ !self.app.navigationBars["Пропуски"].exists }, timeout: 5), "the cross closes the list")
     }
 
     /// «Неправильно» beside a mark is written down once and counted in Settings.
@@ -905,7 +916,7 @@ final class AnimeLibUITests: XCTestCase {
         let wrong = app.buttons.matching(identifier: "skips.wrong").firstMatch
         XCTAssertTrue(wait({
             if !self.app.navigationBars["Пропуски"].exists { if skips.isHittable { skips.tap() } }
-            else if !wrong.exists { self.app.navigationBars["Пропуски"].buttons["Готово"].tap() }
+            else if !wrong.exists { self.app.buttons["skips.close"].tap() }
             return wrong.exists
         }, timeout: 40), "a mark has the button")
         attachScreenshot("skips-wrong")
