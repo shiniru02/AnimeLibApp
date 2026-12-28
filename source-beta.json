@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.59.9",
-      "versionDate": "2026-12-28T10:14:17Z",
-      "versionDescription": "Тестовая версия. Что нового после 2.59:\n\n- Пропуски опенингов ищутся намного быстрее.\n- Опенинг находится целиком, даже если он не в начале серии, и заканчивается вместе с песней.\n- Пересказ после опенинга находится и пропускается.\n- Пропуски из других источников работают сразу, а «Ищу» больше не висит бесконечно.\n- Галочка автопропуска пропускает всё, что отмечено на полосе.\n- У скачанных серий старые неточные пропуски пересчитываются.\n- Kodik меньше подвисает при плохой связи и тратит меньше трафика на поиск пропусков.\n- Скачанные серии видны в «Файлах»: AnimeLib → Скачанное.\n- Скачанная серия больше не дублируется в «В кэше».\n- Кнопки плеера не меняют размер на весь экран.\n- Полоска в полноэкранном плеере плавно гаснет на месте, а не прыгает вниз.\n- Выпадающие меню стали уже, без пустого места.\n- Убрана подпись «продолжаем с…» в плеере.\n- В «О программе» нет строки «Скачать», если стоит последняя версия.\n- В логах понятнее, когда нет интернета.\n- В настройках появилась галочка «Получать бета-обновления».",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.9/AnimeLib.ipa",
-      "size": 3945363,
+      "version": "2.59.10",
+      "versionDate": "2026-12-28T14:07:30Z",
+      "versionDescription": "- В меню «Пропуски» появилась кнопка «Пересчитать»: заново ищет пропуски серии, если старые метки неверные\n- Вместо «Готово» в этом меню теперь крестик\n- Убран большой отступ между словом «Пропуски» и списком",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.10/AnimeLib.ipa",
+      "size": 3956706,
       "versions": [
+        {
+          "version": "2.59.10",
+          "date": "2026-12-28T14:07:30Z",
+          "localizedDescription": "- В меню «Пропуски» появилась кнопка «Пересчитать»: заново ищет пропуски серии, если старые метки неверные\n- Вместо «Готово» в этом меню теперь крестик\n- Убран большой отступ между словом «Пропуски» и списком",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.10/AnimeLib.ipa",
+          "size": 3956706,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.59.9",
           "date": "2026-12-28T10:14:17Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Карточка готовой загрузки остаётся на экране блокировки, пока её не смахнёте.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.32/AnimeLib.ipa",
           "size": 2774811,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.31",
-          "date": "2026-12-16T20:24:01Z",
-          "localizedDescription": "- Карточка готовой загрузки исчезает с экрана блокировки через две минуты.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.31/AnimeLib.ipa",
-          "size": 2776649,
           "minOSVersion": "18.0"
         }
       ]
