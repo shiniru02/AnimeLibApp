@@ -38,6 +38,17 @@ extension PlayerModel {
             found: foundSkips.filter { $0.kind == d.kind || min($0.to, d.to) - max($0.from, d.from) > 5 },
             log: SkipReports.skipLines(Log.shared.lines)))
         fixDraft = nil
+        guard !removed else { return }
+        // The other episodes learn the part's sound.
+        let mark = SkipSegment(kind: d.kind, from: d.from, to: d.to, source: SkipFixes.source)
+        let slug = anime.slug, list = episodes, ep = episode
+        Task {
+            guard await SkipDetector.shared.learn(fix: mark, slug: slug, episodes: list, episode: ep, translation: t) else { return }
+            for e in list where e.id != ep.id {
+                DownloadManager.shared.forgetSkips(e.id)
+                SmartCache.shared.forgetSkips(e.id)
+            }
+        }
     }
 }
 

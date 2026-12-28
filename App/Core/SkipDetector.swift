@@ -173,6 +173,34 @@ actor SkipDetector {
         Self.saveJSON(results, "skips.json")
     }
 
+    /// A part the user set by hand: its sound is remembered — an opening for
+    /// the title in any dub, any part as this dub's piece — and the title's
+    /// other episodes in this dub are looked for again with it. Where the
+    /// tune isn't heard (another arc's opening), nothing changes.
+    /// True when it was heard and kept.
+    @discardableResult
+    func learn(fix s: SkipSegment, slug: String, episodes: [Episode], episode: Episode, translation t: Translation) async -> Bool {
+        let titleKey = "\(slug)-\(Self.teamKey(t))"
+        let parts: [Part] = s.atStart ? [.head, .headLate] : [.tail]
+        for part in parts {
+            guard let target = await features(episode: episode, translation: t, part: part).features else { continue }
+            let end = target.start + Double(target.count) * Self.frameStep
+            guard s.from >= target.start - 1, s.to <= end + 1 else { continue }
+            savePatterns(titleKey, part, [s], from: target)
+            if s.kind == .opening { learnMelody(slug, s, from: target) }
+            for e in episodes where e.id != episode.id {
+                let key = Self.resultKey(e.id, t)
+                results[key] = nil
+                problems[key] = nil
+            }
+            Self.saveJSON(results, "skips.json")
+            log("Пропуски: запомнил \(s.kind.rawValue) по правке (\(Timecode.display(s.from))–\(Timecode.display(s.to))), остальные серии ищу с ним")
+            return true
+        }
+        log("Пропуски: правку \(s.kind.rawValue) не запомнил — звук этого места не прочитался")
+        return false
+    }
+
     /// Already found, without any work.
     func cached(episode: Int, translation t: Translation) -> [SkipSegment]? {
         own(Self.resultKey(episode, t))
