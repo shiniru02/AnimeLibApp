@@ -76,10 +76,20 @@ final class PlayerModel {
     @ObservationIgnored var kodikResume: Double?
     @ObservationIgnored var kodikPosition: Double = 0
     @ObservationIgnored var kodikLength: Double = 0
-    /// Kodik's files didn't open for this episode: its web player instead.
-    @ObservationIgnored var kodikWebOnly = false
+    /// Kodik's file didn't open in the player: its links are asked anew, once.
+    @ObservationIgnored var kodikReopened = false
+    /// Pauses before asking Kodik again for a video it didn't give.
+    @ObservationIgnored static var kodikRetryPauses: [Double] = [2, 5]
+    /// Kodik gave no video: «Повторить» under the message, from this spot.
+    var kodikRetrySpot: Double??
     /// Asks Kodik for the video's links (true: new ones, not the kept ones).
-    @ObservationIgnored static var kodikLinks: (URL, Bool) async -> [Int: URL]? = { await KodikStream.shared.links($0, fresh: $1) }
+    @ObservationIgnored static var kodikLinks: (URL, Bool) async -> [Int: URL]? = {
+        #if DEBUG
+        // Checks the screen for a Kodik video that never comes.
+        if UserDefaults.standard.bool(forKey: "debugKodikNoVideo") { return nil }
+        #endif
+        return await KodikStream.shared.links($0, fresh: $1)
+    }
     @ObservationIgnored var refreshingLink = false
     @ObservationIgnored var linkRenewals: [Date] = []
     /// Kodik's file wouldn't come through the cache: its stream plays the

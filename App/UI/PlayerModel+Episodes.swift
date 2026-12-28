@@ -35,7 +35,7 @@ extension PlayerModel {
         length = 0
         kodikPosition = 0
         kodikLength = 0
-        kodikWebOnly = false
+        kodikReopened = false
         cutOff = false
         openPaused = false
         held = false

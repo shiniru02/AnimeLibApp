@@ -94,11 +94,15 @@ extension PlayerModel {
                 }
                 return
             }
-            if let t = current, t.isKodik, !kodikWebOnly, SiteSync.shared.online {
-                log("Видео Kodik не открылось в плеере приложения, включаю веб-плеер Kodik")
-                kodikWebOnly = true
+            if let t = current, t.isKodik, SiteSync.shared.online {
                 let at = spotNow
-                Task { await play(t, at: at > 5 ? at : nil) }
+                if !kodikReopened {
+                    log("Видео Kodik не открылось в плеере приложения, прошу новую ссылку")
+                    kodikReopened = true
+                    Task { await play(t, at: at > 5 ? at : nil) }
+                } else {
+                    kodikFailed(at: at > 5 ? at : nil)
+                }
                 return
             }
             Task { await EpisodeThumbnails.shared.setPaused(false) }

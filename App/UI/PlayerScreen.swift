@@ -222,7 +222,11 @@ struct PlayerScreen: View {
                     Text(text)
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
-                    if !auth.isLoggedIn {
+                    if model.kodikRetrySpot != nil {
+                        Button("Повторить") { Task { await model.retryKodik() } }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("player.retry")
+                    } else if !auth.isLoggedIn {
                         Button("Войти") { showLogin = true }
                             .buttonStyle(.borderedProminent)
                     }

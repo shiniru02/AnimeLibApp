@@ -38,6 +38,7 @@ extension PlayerModel {
         statusObservation = nil
         cutOff = false
         openPaused = false
+        kodikRetrySpot = nil
 
         // On the phone already: no need to ask Kodik for links.
         // Another dub or quality picked on pause plays, as any newly opened video.
@@ -52,10 +53,18 @@ extension PlayerModel {
         var kodikStream: (quality: Int, url: URL)?
         if t.isKodik, kodikHere == nil, let src = t.src, let url = URL.lib(src) {
             let token = loadToken
-            // Kodik's video files, played here like AnimeLib's; its web
-            // player only when they can't be had.
-            if !kodikWebOnly, let links = await Self.kodikLinks(url, false), !links.isEmpty {
+            // Kodik's video files, always played here like AnimeLib's, so the
+            // skips are the app's own. None given: asked again a few times.
+            var links = await Self.kodikLinks(url, kodikReopened)
+            for pause in Self.kodikRetryPauses where (links ?? [:]).isEmpty && !Self.isAway {
                 guard token == loadToken, request == playRequest else { return }
+                log("Kodik: ссылка на видео не получена, пробую ещё раз через \(Int(pause)) с")
+                try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
+                guard token == loadToken, request == playRequest else { return }
+                links = await Self.kodikLinks(url, true)
+            }
+            guard token == loadToken, request == playRequest else { return }
+            if let links, !links.isEmpty {
                 let have = links.keys.sorted(by: >)
                 let limit = Prefs.streamQuality
                 let q = wanted.flatMap { w in have.first { $0 == w } }
@@ -65,43 +74,19 @@ extension PlayerModel {
                 log("Kodik: \(t.team) · \(t.typeLabel) · \(q)p в плеере приложения")
             }
         }
-        if t.isKodik, kodikHere == nil, kodikStream == nil, !kodikWebOnly, Self.isAway {
+        if t.isKodik, kodikHere == nil, kodikStream == nil, Self.isAway {
             // iOS cuts requests of an app in the background: not Kodik's fault.
             log("Kodik: приложение свёрнуто, ссылка не получена — открою при возврате")
             cutOff = true
             cutOffSpot = position
             return
         }
-        if t.isKodik, kodikHere == nil, kodikStream == nil, let src = t.src, let url = URL.lib(src) {
+        if t.isKodik, kodikHere == nil, kodikStream == nil {
             player.pause()
             player.replaceCurrentItem(with: nil)
             quality = nil
-            log("Kodik: \(t.team) · \(t.typeLabel) · веб-плеер Kodik")
-            let token = loadToken
-            mode = .loading
-            if !(await Self.kodikPageWorks(url)) {
-                guard token == loadToken, request == playRequest else { return }
-                log("Kodik не открыл \(t.team), беру другую озвучку")
-                // Each translation is tried once, so two broken ones never take turns forever.
-                let tried = tried.union([t])
-                if let other = translations.first(where: { !tried.contains($0) && $0.isNative })
-                    ?? translations.first(where: { !tried.contains($0) }) {
-                    notice = "Kodik не открыл «\(t.team)», включил «\(other.team)»"
-                    await play(other, at: position, tried: tried)
-                } else {
-                    mode = .message("Kodik не открыл эту серию. Попробуйте позже.")
-                }
-                return
-            }
-            guard token == loadToken, request == playRequest else { return }
-            kodikResume = position
-            kodikPosition = position ?? 0
-            mode = .kodik(url)
-            SystemNowPlaying.shared.refresh()
-            if kodikLength > 0 {
-                Store.shared.record(anime: anime, episode: episode, position: kodikPosition, duration: kodikLength,
-                                    force: true, history: !isRewatch)
-            }
+            log("Kodik: видео \(t.team) не получено")
+            kodikFailed(at: position)
             return
         }
 
@@ -162,6 +147,22 @@ extension PlayerModel {
         startCandidate()
         if !t.subtitles.isEmpty { Task { await loadSubtitles(t) } }
         findSkips(t)
+    }
+
+    /// Kodik gave no video that plays: said so, with «Повторить».
+    func kodikFailed(at spot: Double?) {
+        Task { await EpisodeThumbnails.shared.setPaused(false) }
+        kodikRetrySpot = .some(spot)
+        mode = .message("Kodik не отдал видео этой серии.")
+    }
+
+    /// «Повторить»: Kodik is asked for new links, from the same spot.
+    func retryKodik() async {
+        guard let t = current, case .some(let spot) = kodikRetrySpot else { return }
+        log("Kodik: повтор по кнопке")
+        kodikReopened = true
+        mode = .loading
+        await play(t, at: spot)
     }
 
     /// A saved Kodik episode offers the other qualities too, with internet.

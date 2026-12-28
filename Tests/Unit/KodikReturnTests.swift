@@ -63,6 +63,43 @@ final class KodikReturnTests: XCTestCase {
         m.player.replaceCurrentItem(with: nil)
     }
 
+    /// Kodik plays only in the app's player, so the skips are always its own:
+    /// a page that gives no video is asked again, never shown as Kodik's player.
+    func testNoVideoIsAskedAgainAndPlaysHere() async throws {
+        let (m, t) = try model()
+        let good = video!
+        var answers = 0
+        answer { _ in answers += 1; return answers < 3 ? nil : [720: good] }
+        await m.play(t, at: nil)
+        XCTAssertEqual(asked, [false, true, true])
+        await wait("the video plays in the app's player") { m.settledAt != nil }
+        XCTAssertEqual(m.mode, .native)
+        XCTAssertNotEqual(m.skipStatus, .none, "the app looks for the skips itself")
+        m.player.replaceCurrentItem(with: nil)
+    }
+
+    /// No video at all: said so with «Повторить», which asks Kodik anew from the same spot.
+    func testNoVideoAtAllSaysSoWithRetry() async throws {
+        let keepPauses = PlayerModel.kodikRetryPauses
+        PlayerModel.kodikRetryPauses = [0, 0]
+        defer { PlayerModel.kodikRetryPauses = keepPauses }
+        let (m, t) = try model()
+        let good = video!
+        var works = false
+        answer { _ in works ? [720: good] : nil }
+        await m.play(t, at: 15)
+        XCTAssertEqual(asked, [false, true, true])
+        XCTAssertEqual(m.mode, .message("Kodik не отдал видео этой серии."))
+        XCTAssertEqual(m.kodikRetrySpot, .some(15))
+        works = true
+        await m.retryKodik()
+        await wait("«Повторить» plays it here") { m.settledAt != nil }
+        XCTAssertEqual(m.mode, .native)
+        XCTAssertNil(m.kodikRetrySpot)
+        XCTAssertEqual(m.currentTime, 15, accuracy: 3.5)
+        m.player.replaceCurrentItem(with: nil)
+    }
+
     func testVideoLostWhileAwayGoesOnAfterReturn() async throws {
         let (m, t) = try model()
         let good = video!

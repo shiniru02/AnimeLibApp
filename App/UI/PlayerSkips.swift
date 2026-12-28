@@ -6,7 +6,6 @@ import UIKit
 enum SkipInfo {
     static func status(_ m: PlayerModel) -> String {
         if m.skipStatus == .searching { return Prefs.detectSkips ? "Ищу, по звуку тоже…" : "Ищу в базах…" }
-        if m.mode != .native { return "В плеере Kodik свои" }
         let failed: Bool = if case .failed = m.skipStatus { true } else { false }
         if m.skips.isEmpty { return failed ? "Поиск не удался" : "Не найдены" }
         if m.skipStatus == .site { return "С AnimeLib" }
@@ -150,7 +149,7 @@ struct SkipsList: View {
 
     /// Whether the state line is there: searching, nothing, or a failure.
     static func showsStatus(_ m: PlayerModel) -> Bool {
-        if m.skips.isEmpty || m.skipStatus == .searching || m.mode != .native { return true }
+        if m.skips.isEmpty || m.skipStatus == .searching { return true }
         if case .failed = m.skipStatus { return true }
         return false
     }
