@@ -210,14 +210,6 @@
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
           "size": 2795784,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.35",
-          "date": "2026-12-16T22:08:15Z",
-          "localizedDescription": "- Вернул приложение к версии 2.34: последние правки работали плохо.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
-          "size": 2789544,
-          "minOSVersion": "18.0"
         }
       ]
     }

@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.59.13",
-      "versionDate": "2026-12-28T20:23:02Z",
-      "versionDescription": "- В меню «Пропуски» можно исправить метку или добавить свою: нажмите «Сейчас» в начале и в конце опенинга или эндинга прямо во время просмотра\n- Исправленная метка сразу работает, переходит на все ваши устройства и помогает найти пропуски в других сериях тайтла\n- Настройки → «Исправленные пропуски» → «Поделиться файлом»: отправьте файл Claude, чтобы он починил поиск",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.13/AnimeLib.ipa",
-      "size": 4001929,
+      "version": "2.59.14",
+      "versionDate": "2026-12-28T22:51:48Z",
+      "versionDescription": "Тестовая сборка.\n\n- Окно «Пропуски» больше не прыгает после нажатия «Пересчитать».",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.14/AnimeLib.ipa",
+      "size": 4001510,
       "versions": [
+        {
+          "version": "2.59.14",
+          "date": "2026-12-28T22:51:48Z",
+          "localizedDescription": "Тестовая сборка.\n\n- Окно «Пропуски» больше не прыгает после нажатия «Пересчитать».",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.14/AnimeLib.ipa",
+          "size": 4001510,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.59.13",
           "date": "2026-12-28T20:23:02Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- У не начатых тайтлов в ленте видно, сколько серий вышло.\n- Если снять отметку с первой серии, тайтл снова считается не начатым.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
           "size": 2795784,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.35",
-          "date": "2026-12-16T22:08:15Z",
-          "localizedDescription": "- Вернул приложение к версии 2.34: последние правки работали плохо.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
-          "size": 2789544,
           "minOSVersion": "18.0"
         }
       ]
