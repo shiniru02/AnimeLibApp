@@ -1,6 +1,6 @@
 name: App sources
 
-# Keeps the GBox/ESign/AltStore sources current: ours (source.json) after
+# Keeps the GBox/ESign/AltStore sources current: ours (source.json, source-beta.json with the test builds) after
 # every release, mirrored ones (sources/) every few hours.
 on:
   release:
@@ -31,7 +31,7 @@ jobs:
           python3 tools/mirror-sources.py
       - name: Commit if changed
         run: |
-          git add source.json sources
+          git add source.json source-beta.json sources
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

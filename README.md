@@ -22,6 +22,12 @@
 https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/source.json
 ```
 
+Бета-версии (тестовые сборки вместе с обычными):
+
+```
+https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/source-beta.json
+```
+
 **Вручную** — скачайте `AnimeLib.ipa` из [последнего релиза](https://github.com/shiniru02/AnimeLibApp/releases/latest)
 и установите через Sideloadly, AltStore или SideStore. С бесплатным Apple ID приложение
 нужно переподписывать раз в 7 дней, и оно занимает два App ID из трёх (второй — для Dynamic Island).
