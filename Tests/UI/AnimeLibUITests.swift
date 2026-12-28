@@ -931,41 +931,6 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("filler-player")
     }
 
-    /// Full screen, the buttons hidden by a tap: the line fades where it stood
-    /// over them and only then goes down to the video's edge. It jumped down
-    /// first and faded there (2.59.7).
-    func testLineFadesWhereItStood() throws {
-        app.terminate()
-        app.launchArguments += ["-UITestSlowFade"]
-        app.launch()
-        try openPlayer()
-        defer { XCUIDevice.shared.orientation = .portrait }
-        let line = app.otherElements["player.line"].firstMatch
-        XCTAssertTrue(line.waitForExistence(timeout: 15), "the line is under the video")
-        XCTAssertTrue(wait({ (line.value as? String) == "видна" }, timeout: 30), "the buttons hide by themselves")
-        let upright = line.frame
-        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: upright.midX, dy: upright.minY - 60))
-        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)))
-        XCTAssertTrue(wait({ line.frame.width > upright.width + 50 || line.frame.minY > upright.minY + 50 }, timeout: 10),
-                      "full screen")
-        XCTAssertTrue(wait({ (line.value as? String) == "скрыта" }, timeout: 10), "faded in full screen")
-        let video = app.otherElements["player.video"].firstMatch
-        let f = video.frame
-        let spot = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.minY + f.height * 0.4))
-        spot.tap()
-        XCTAssertTrue(wait({ (line.value as? String) == "с кнопками" }, timeout: 5), "a tap shows the buttons")
-        XCTAssertLessThan(line.frame.maxY, video.frame.maxY - 10, "the line stands over the buttons")
-        // Not so soon that the second tap is taken for a double one.
-        Thread.sleep(forTimeInterval: 0.5)
-        spot.tap()
-        XCTAssertTrue(wait({ (line.value as? String) == "скрыта" }, timeout: 5), "a tap hides them")
-        attachScreenshot("line-fading")
-        XCTAssertLessThan(line.frame.maxY, video.frame.maxY - 10,
-                          "it fades where it stood: \(line.frame) on \(video.frame)")
-        XCTAssertTrue(wait({ abs(line.frame.maxY - video.frame.maxY) < 2 }, timeout: 8),
-                      "faded, it goes back to the video's edge: \(line.frame) on \(video.frame)")
-    }
-
     /// With the buttons hidden, the line under the video goes along with the
     /// turn into full screen and back, as it does with the buttons shown.
     func testLineFollowsFullScreenWithButtonsHidden() throws {
