@@ -911,6 +911,57 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ !self.app.navigationBars["Пропуски"].exists }, timeout: 5), "the cross closes the list")
     }
 
+    /// «Пересчитать» looks again where the list is: the title, the window and
+    /// the buttons stay in place while the marks are found anew.
+    func testRecountKeepsListInPlace() throws { try recountKeepsListInPlace(turned: false) }
+
+    /// The same turned on its side: the iPad's column, the iPhone's sheet.
+    func testRecountKeepsListInPlaceTurned() throws { try recountKeepsListInPlace(turned: true) }
+
+    private func recountKeepsListInPlace(turned: Bool) throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestFromStart", "-UITestSlowSkips"]
+        app.launch()
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        // The iPad turns first and lists the marks in its column; the iPhone's
+        // video fills the turned screen, so its list is opened upright.
+        if turned && pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        try openPlayer()
+        let skips = app.buttons["player.skips"]
+        XCTAssertTrue(skips.waitForExistence(timeout: 10), "the «Пропуски» card is under the video")
+        let fix = app.buttons.matching(identifier: "skips.fix").firstMatch
+        let bar = app.navigationBars["Пропуски"]
+        XCTAssertTrue(wait({
+            if !bar.exists { if skips.isHittable { skips.tap() } }
+            else if !fix.exists { self.app.buttons["skips.close"].tap() }
+            return fix.exists
+        }, timeout: 60), "the list has marks")
+        if turned && !pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(wait({ self.app.windows.firstMatch.frame.width > self.app.windows.firstMatch.frame.height }, timeout: 5))
+            sleep(1)
+        }
+        let recount = app.buttons["skips.recount"]
+        XCTAssertTrue(waitHittable(recount), "«Пересчитать» is there")
+        let title = bar.frame, button = recount.frame
+        attachScreenshot("recount-before")
+        recount.tap()
+        // Frame by frame while it looks again and when it is found.
+        var titles: [CGFloat] = [], buttons: [CGFloat] = [], looked = false
+        let end = Date().addingTimeInterval(8)
+        while Date() < end {
+            if bar.exists { titles.append(bar.frame.minY) }
+            if recount.exists { buttons.append(recount.frame.minY); if !recount.isEnabled { looked = true } }
+        }
+        XCTAssertTrue(looked, "it looked again: «Пересчитать» greyed meanwhile")
+        attachScreenshot("recount-after")
+        XCTAssertTrue(bar.exists, "the list stays open")
+        XCTAssertTrue(titles.allSatisfy { abs($0 - title.minY) < 2 }, "the title stays at \(title.minY): \(titles)")
+        XCTAssertTrue(buttons.allSatisfy { abs($0 - button.minY) < 2 }, "the buttons stay at \(button.minY): \(buttons)")
+        app.buttons["skips.close"].tap()
+    }
+
     /// «Исправить» beside a mark: the panel under the video sets the part by
     /// watching; saved, it is the user's and counted in Settings.
     func testFixIsSavedAndCounted() throws {

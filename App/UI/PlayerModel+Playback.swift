@@ -432,6 +432,8 @@ extension PlayerModel {
         Task { @MainActor in
             await SkipDetector.shared.forget(episode: id, translation: t)
             await OpenSkips.shared.forget(slug: slug, episodeId: id)
+            // UI tests: a search long enough to see the list while it looks.
+            if ProcessInfo.processInfo.arguments.contains("-UITestSlowSkips") { try? await Task.sleep(for: .seconds(4)) }
             guard current?.id == t.id, episode.id == id else { return }
             findSkips(t, fresh: true)
         }

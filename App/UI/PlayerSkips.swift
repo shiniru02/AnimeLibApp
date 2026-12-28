@@ -115,9 +115,11 @@ struct SkipsPreview: View {
 struct SkipsList: View {
     let model: PlayerModel
 
-    /// Whether the state line is there: searching, nothing, or a failure.
+    /// Whether the state line is there: nothing yet, or a failure. Looked for
+    /// again with marks on the list, it is not put above them: the window
+    /// would jump; the greyed «Пересчитать» and the card say it.
     static func showsStatus(_ m: PlayerModel) -> Bool {
-        if m.skips.isEmpty || m.skipStatus == .searching { return true }
+        if m.skips.isEmpty { return true }
         if case .failed = m.skipStatus { return true }
         return false
     }
