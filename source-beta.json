@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.59.10",
-      "versionDate": "2026-12-28T14:07:30Z",
-      "versionDescription": "- В меню «Пропуски» появилась кнопка «Пересчитать»: заново ищет пропуски серии, если старые метки неверные\n- Вместо «Готово» в этом меню теперь крестик\n- Убран большой отступ между словом «Пропуски» и списком",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.10/AnimeLib.ipa",
-      "size": 3956706,
+      "version": "2.59.11",
+      "versionDate": "2026-12-28T14:53:50Z",
+      "versionDescription": "- Kodik всегда играет в плеере приложения, поэтому пропуски, полоска и «Пересчитать» работают и у его озвучек\n- Если Kodik не отдал видео, приложение пробует ещё раз, а потом показывает кнопку «Повторить»",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.11/AnimeLib.ipa",
+      "size": 3952931,
       "versions": [
+        {
+          "version": "2.59.11",
+          "date": "2026-12-28T14:53:50Z",
+          "localizedDescription": "- Kodik всегда играет в плеере приложения, поэтому пропуски, полоска и «Пересчитать» работают и у его озвучек\n- Если Kodik не отдал видео, приложение пробует ещё раз, а потом показывает кнопку «Повторить»",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59.11/AnimeLib.ipa",
+          "size": 3952931,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.59.10",
           "date": "2026-12-28T14:07:30Z",
@@ -249,14 +257,6 @@
           "localizedDescription": "- Если снять отметку с серии, она снимется и со следующих.\n- Исправил пустую библиотеку.\n- Любимая озвучка сохраняется после переустановки.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.33/AnimeLib.ipa",
           "size": 2788650,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.32",
-          "date": "2026-12-16T20:29:05Z",
-          "localizedDescription": "- Карточка готовой загрузки остаётся на экране блокировки, пока её не смахнёте.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.32/AnimeLib.ipa",
-          "size": 2774811,
           "minOSVersion": "18.0"
         }
       ]
