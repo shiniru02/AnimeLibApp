@@ -22,8 +22,11 @@ struct PlayerScreen: View {
     /// after them. Turned into full screen without the buttons, it keeps to
     /// the video's edge, so it doesn't slide across the picture.
     @State private var lineRaised = false
-    /// Runs along with the line's fade, only to tell when it has ended.
-    @State private var lineFade: Double = 1
+    /// The line's own fade: when it ends, a line faded in full screen goes
+    /// down to the video's edge.
+    @State private var lineOpacity: Double = 1
+    /// Counts the line's fades: only the last one's end counts.
+    @State private var lineFades = 0
     @Environment(\.verticalSizeClass) private var vSize
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var width: CGFloat = 0
@@ -290,7 +293,7 @@ struct PlayerScreen: View {
                     // curve and left the video's edge (2.57.1). Never quite
                     // zero: a line not drawn at all came back where the turn
                     // ends, ahead of the video.
-                    .animation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { $0.opacity(shown ? 1 : 0.002) }
+                    .opacity(lineOpacity)
                     .allowsHitTesting(shown)
                     // Below the fade: it moves up or down at once, never
                     // sliding while it fades. Turned with the buttons on, it
@@ -298,15 +301,24 @@ struct PlayerScreen: View {
                     // them, it keeps to the video's edge and fades there.
                     .padding(.horizontal, raised ? 44 : 0)
                     .padding(.bottom, raised ? 26 : 0)
-                    .background { Color.clear.opacity(lineFade) }
-                    .onAppear { lineRaised = landscape && lineShown }
-                    .onChange(of: lineShown) { _, now in
-                        if now { lineRaised = landscape; lineFade = 1; return }
+                    .onAppear {
+                        lineRaised = landscape && lineShown
+                        lineOpacity = shown ? 1 : 0.002
+                    }
+                    .onChange(of: lineShown) { _, now in if now { lineRaised = landscape } }
+                    .onChange(of: shown) { _, now in
                         // Faded away, it goes back to the video's edge unseen:
                         // full screen left without the buttons, it came up
-                        // where it had stood over them (2.57.14).
-                        withAnimation(.easeInOut(duration: ControlsFade.seconds * 1.25)) { lineFade = 0 } completion: {
-                            if !lineShown, landscape { lineRaised = false }
+                        // where it had stood over them (2.57.14). The end of
+                        // the line's own fade tells it, and only the last one:
+                        // the end of its coming, cut short, let it drop before
+                        // it faded (2.59.7).
+                        lineFades += 1
+                        let fade = lineFades
+                        withAnimation(.easeInOut(duration: ControlsFade.seconds * 1.25)) {
+                            lineOpacity = now ? 1 : 0.002
+                        } completion: {
+                            if fade == lineFades, !lineShown, landscape { lineRaised = false }
                         }
                     }
                     .onChange(of: landscape) { _, now in lineRaised = now && lineShown }
