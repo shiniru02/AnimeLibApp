@@ -120,7 +120,12 @@ struct PlayerScreen: View {
     /// or seasons opened from under the video.
     private var rail: some View {
         ZStack {
-            if railPanel == .comments {
+            if model.fixDraft != nil {
+                ScrollView {
+                    SkipFixPanel(model: model).padding(16)
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if railPanel == .comments {
                 CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title) {
                     withAnimation(.spring(duration: 0.35, bounce: 0)) { railPanel = nil }
                 }
@@ -176,6 +181,16 @@ struct PlayerScreen: View {
                     .scrollIndicators(.hidden)
                     // As on YouTube: the comments take the place under the
                     // video, which goes on playing above them.
+                    // Setting a mark by hand: where the text is, as the
+                    // comments (on a wide iPad in the column).
+                    if !wide, model.fixDraft != nil {
+                        ScrollView {
+                            SkipFixPanel(model: model).padding(16)
+                        }
+                        .background(Color(uiColor: .systemBackground))
+                        .transition(.move(edge: .bottom))
+                        .zIndex(2)
+                    }
                     if showComments {
                         CommentsSheet(episode: model.episode, animeId: model.animeId, title: model.anime.title) {
                             withAnimation(.spring(duration: 0.35, bounce: 0)) { showComments = false }
@@ -188,6 +203,7 @@ struct PlayerScreen: View {
                     }
                 }
                 .clipped()
+                .animation(.spring(duration: 0.35, bounce: 0), value: model.fixDraft != nil)
                 // Everything under the video fades away on the way down.
                 .modifier(PlayerGeometryReader(part: .info))
             }
@@ -242,6 +258,17 @@ struct PlayerScreen: View {
                 }
             }
         }
+        // Setting a mark by hand in landscape: over the bottom of the video,
+        // which goes on playing above it.
+        .overlay(alignment: .bottomTrailing) {
+            if landscape, model.fixDraft != nil {
+                SkipFixPanel(model: model, compact: true)
+                    .frame(maxWidth: 520)
+                    .padding(16)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.35, bounce: 0), value: model.fixDraft != nil)
         // The site's subtitles, over the video.
         .overlay(alignment: .bottom) {
             if isNative, nowPlaying.expanded, let text = model.subtitleText {

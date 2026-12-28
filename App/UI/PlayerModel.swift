@@ -27,8 +27,18 @@ final class PlayerModel {
     }
     var mode: Mode = .loading
     var subtitleText: String?
-    /// Parts to skip: the site's marks, else what was found by sound.
-    var skips: [SkipSegment] = []
+    /// Parts to skip as found: the site's marks, else what was found by sound.
+    var foundSkips: [SkipSegment] = []
+    /// What is shown and skipped: the found parts, the user's own fixes over them.
+    var skips: [SkipSegment] {
+        get {
+            guard let t = current else { return foundSkips }
+            return SkipFixes.shared.applied(foundSkips, episode: episode.id, team: SkipDetector.teamKey(t))
+        }
+        set { foundSkips = newValue }
+    }
+    /// A mark being set by hand («Исправить»): its panel is open while not nil.
+    var fixDraft: SkipFixDraft?
     /// The part being played now, for the skip button.
     var activeSkip: SkipSegment?
 

@@ -114,7 +114,7 @@ struct SettingsView: View {
                     }
                     NavigationLink("Логи", value: SettingsRoute.logs)
                     NavigationLink(value: SettingsRoute.skipReports) {
-                        LabeledContent("Неверные пропуски", value: "\(SkipReports.shared.count)")
+                        LabeledContent("Исправленные пропуски", value: "\(SkipReportsView.count)")
                     }
                     .accessibilityIdentifier("settings.skipReports")
                     // Test builds too, offered and installed like the others.

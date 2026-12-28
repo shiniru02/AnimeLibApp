@@ -48,7 +48,7 @@ final class SyncItems {
             switch self {
             case .settings: ["pref:", "order:", "list:", "search", "kiku:"]
             case .dubs: ["star", "recent", "team:"]
-            case .skips: ["skip:", "mal:", "end:"]
+            case .skips: ["skip:", "mal:", "end:", "fix:"]
             }
         }
     }
@@ -201,6 +201,7 @@ final class SyncItems {
             let mal: [String: Int] = SkipDetector.loadJSON("malids.json") ?? [:]
             for (k, v) in mal { out["mal:" + k] = json(v) }
             for (k, v) in SiteSync.shared.endings { out["end:own:" + k] = json(v) }
+            out.merge(SkipFixes.shared.items()) { $1 }
         }
         return out
     }
@@ -248,13 +249,15 @@ final class SyncItems {
 
     private static func writeApp(_ items: [String: String?]) {
         var skips: [String: [SkipSegment]] = [:], mal: [String: Int] = [:], ends: [String: Double] = [:], dubs: [String: String?] = [:]
-        var lists: [String: String?] = [:]
+        var lists: [String: String?] = [:], fixes: [String: SkipFixes.Fix?] = [:]
         for (key, v) in items {
             if key.hasPrefix("pref:") {
                 let k = String(key.dropFirst(5))
                 guard BackupManager.prefKeys.contains(k) else { continue }
                 let kept: AnyCodable? = value(v)
                 if v == nil || kept != nil { setPref(k, kept?.raw) }
+            } else if key.hasPrefix("fix:") {
+                fixes[String(key.dropFirst(4))] = SkipFixes.decode(v)
             } else if key.hasPrefix("skip:") {
                 skips[String(key.dropFirst(5))] = value(v)
             } else if key.hasPrefix("mal:") {
@@ -273,6 +276,7 @@ final class SyncItems {
         if !lists.isEmpty { writeLists(lists) }
         if !dubs.isEmpty { Store.shared.takeDubs(dubs) }
         if !ends.isEmpty { SiteSync.shared.takeEndings(ends) }
+        if !fixes.isEmpty { SkipFixes.shared.take(fixes) }
         if !skips.isEmpty { let s = skips; Task { await SkipDetector.shared.take(s) } }
         if !mal.isEmpty { let m = mal; Task { await OpenSkips.shared.take(m) } }
     }

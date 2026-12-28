@@ -37,6 +37,7 @@ enum SkipInfo {
     static func shortSource(_ s: SkipSegment) -> String {
         let src = source(s)
         if src == "звук" { return "Алгоритм" }
+        if src == SkipFixes.source { return "Вы" }
         if src == "сайт" || src.hasPrefix("сайт · ") { return "AnimeLib" }
         if src.hasPrefix("Kodik") { return "Kodik" }
         return ["Anime-Skip", "AniSkip", "AniLibria"].first { src.contains($0) } ?? "База"
@@ -60,39 +61,6 @@ enum SkipInfo {
 
     static func line(_ s: SkipSegment) -> String {
         "\(name(s.kind)) \(Timecode.display(s.from))–\(Timecode.display(s.to)) · \(shortSource(s))"
-    }
-}
-
-/// «Неправильно» beside a mark: it goes to the reports in Settings, once.
-private struct WrongMarkButton: View {
-    let model: PlayerModel
-    let mark: SkipSegment
-
-    private var dub: String { model.current?.team ?? "" }
-    private var key: String {
-        SkipReports.key(slug: model.anime.slug, episodeId: model.episode.id, dub: dub, mark: mark)
-    }
-
-    var body: some View {
-        let done = SkipReports.shared.contains(key)
-        Button(done ? "Отмечено" : "Неправильно") { report() }
-            .font(.footnote.weight(.medium))
-            .buttonStyle(.borderless)
-            .disabled(done)
-            .accessibilityIdentifier("skips.wrong")
-    }
-
-    private func report() {
-        let o = SkipInfo.origin(mark, dub: model.current)
-        let info = Bundle.main.infoDictionary
-        SkipReports.shared.add(.init(
-            key: key, date: Date(),
-            build: "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))",
-            title: model.anime.title, slug: model.anime.slug,
-            episode: model.episode.number, episodeId: model.episode.id, dub: dub,
-            kind: SkipInfo.name(mark.kind), source: SkipInfo.source(mark), whose: o.whose,
-            from: mark.from, to: mark.to, watchingAt: model.currentTime,
-            log: SkipReports.skipLines(Log.shared.lines)))
     }
 }
 
@@ -165,6 +133,12 @@ struct SkipsList: View {
     /// Set when it is shown in the iPad's column instead of a sheet.
     var onClose: (() -> Void)?
 
+    /// The list goes; the panel to set the part opens under the video.
+    private func fix(_ mark: SkipSegment?) {
+        model.startFix(mark)
+        if let onClose { onClose() } else { dismiss() }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -195,19 +169,27 @@ struct SkipsList: View {
                                         .accessibilityIdentifier("skips.source")
                                 }
                                 Spacer(minLength: 8)
-                                WrongMarkButton(model: model, mark: s)
+                                Button("Исправить") { fix(s) }
+                                    .font(.footnote.weight(.semibold))
+                                    .buttonStyle(.borderless)
+                                    .accessibilityIdentifier("skips.fix")
                             }
                         }
                     }
                 }
                 if Self.recounts(model) {
                     Section {
-                        Button("Пересчитать") { model.recountSkips() }
-                            .buttonStyle(PrimaryButtonStyle())
-                            .disabled(model.skipStatus == .searching)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .accessibilityIdentifier("skips.recount")
+                        HStack(spacing: 10) {
+                            Button("Добавить метку") { fix(nil) }
+                                .buttonStyle(PrimaryButtonStyle(fill: Color(uiColor: .tertiarySystemFill), text: .primary))
+                                .accessibilityIdentifier("skips.add")
+                            Button("Пересчитать") { model.recountSkips() }
+                                .buttonStyle(PrimaryButtonStyle())
+                                .disabled(model.skipStatus == .searching)
+                                .accessibilityIdentifier("skips.recount")
+                        }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
                 }
             }
@@ -227,26 +209,46 @@ struct SkipsList: View {
     }
 }
 
-/// Settings → «Неверные пропуски»: the marks pressed as wrong, to share as a file.
+/// Settings → «Исправленные пропуски»: the marks set by hand in the player
+/// (and the ones pressed as wrong before 2.59.13), to send as one file.
 struct SkipReportsView: View {
     @State private var asking = false
     private var reports: SkipReports { .shared }
+    private var fixes: SkipFixes { .shared }
+
+    /// The settings row's count.
+    @MainActor static var count: Int { SkipFixes.shared.count + SkipReports.shared.count }
 
     var body: some View {
         List {
             Section {
-                if reports.count == 0 {
+                if Self.count == 0 {
                     Text("Пока нет")
                         .foregroundStyle(.secondary)
                 } else {
-                    ShareFileButton(title: "Поделиться файлом") { reports.exportFile() }
-                    Button("Очистить", role: .destructive) { asking = true }
+                    ShareFileButton(title: "Поделиться файлом") { fixes.exportFile(wrong: reports.reports) }
                 }
             } footer: {
-                Text("Метки, отмеченные в плеере кнопкой «Неправильно».")
+                Text("Отправьте файл Claude — он починит поиск пропусков.")
+            }
+            if fixes.count > 0 {
+                Section("\(fixes.count)") {
+                    ForEach(fixes.fixes.values.sorted { $0.date > $1.date }, id: \.date) { f in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Серия \(f.episode) · \(f.title)")
+                                .lineLimit(1)
+                            Text("\(SkipInfo.name(f.kind)) \(f.from.map { "\(Timecode.display($0))–\(Timecode.display(f.to ?? $0))" } ?? "нет") · \(f.dub)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
             if reports.count > 0 {
-                Section("\(reports.count)") {
+                Section {
+                    Button("Очистить", role: .destructive) { asking = true }
+                }
+                Section("Неправильно · \(reports.count)") {
                     ForEach(Array(reports.reports.reversed().enumerated()), id: \.offset) { _, r in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Серия \(r.episode) · \(r.title)")
@@ -259,11 +261,11 @@ struct SkipReportsView: View {
                 }
             }
         }
-        .navigationTitle("Неверные пропуски")
-        .confirmationDialog("Удалить все отметки?", isPresented: $asking, titleVisibility: .visible) {
+        .navigationTitle("Исправленные пропуски")
+        .confirmationDialog("Удалить отметки «Неправильно»?", isPresented: $asking, titleVisibility: .visible) {
             Button("Очистить", role: .destructive) { reports.clear() }
         }
-        .logsScreen("Неверные пропуски")
+        .logsScreen("Исправленные пропуски")
     }
 }
 

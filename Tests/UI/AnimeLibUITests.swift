@@ -884,15 +884,15 @@ final class AnimeLibUITests: XCTestCase {
         skips.tap()
         XCTAssertTrue(app.navigationBars["Пропуски"].waitForExistence(timeout: 5), "a tap lists the skips")
         // A row is the part, its time and in a word where it came from.
-        let wrong = app.buttons.matching(identifier: "skips.wrong").firstMatch
+        let wrong = app.buttons.matching(identifier: "skips.fix").firstMatch
         if wrong.waitForExistence(timeout: 30) {
             for gone in ["озвучка", "кнопкой", "пропускается сам", "Только метки"] {
                 XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", gone)).firstMatch.exists,
                                "no «\(gone)» in the list")
             }
             let sources = app.staticTexts.matching(identifier: "skips.source").allElementsBoundByIndex.map(\.label)
-            XCTAssertEqual(sources.count, app.buttons.matching(identifier: "skips.wrong").count, "every row has its source")
-            XCTAssertTrue(sources.allSatisfy { ["AnimeLib", "Kodik", "AniSkip", "Anime-Skip", "AniLibria", "Алгоритм"].contains($0) }, "\(sources)")
+            XCTAssertEqual(sources.count, app.buttons.matching(identifier: "skips.fix").count, "every row has its source")
+            XCTAssertTrue(sources.allSatisfy { ["AnimeLib", "Kodik", "AniSkip", "Anime-Skip", "AniLibria", "Алгоритм", "Вы"].contains($0) }, "\(sources)")
             // The marks right under the title, «Пересчитать» under them.
             let bar = app.navigationBars["Пропуски"].frame
             XCTAssertLessThan(wrong.frame.minY - bar.maxY, 45, "no wide gap under «Пропуски»: \(wrong.frame) under \(bar)")
@@ -900,6 +900,9 @@ final class AnimeLibUITests: XCTestCase {
             XCTAssertTrue(recount.waitForExistence(timeout: 5), "«Пересчитать» under the marks")
             XCTAssertGreaterThan(recount.frame.minY, wrong.frame.maxY)
             XCTAssertTrue(recount.isHittable, "the button fits in the list")
+            let add = app.buttons["skips.add"]
+            XCTAssertTrue(add.isHittable, "«Добавить метку» beside it")
+            XCTAssertEqual(add.frame.midY, recount.frame.midY, accuracy: 2, "in one row")
         }
         attachScreenshot("skips-list")
         // A cross instead of «Готово».
@@ -908,21 +911,33 @@ final class AnimeLibUITests: XCTestCase {
         XCTAssertTrue(wait({ !self.app.navigationBars["Пропуски"].exists }, timeout: 5), "the cross closes the list")
     }
 
-    /// «Неправильно» beside a mark is written down once and counted in Settings.
-    func testWrongMarkIsReported() throws {
+    /// «Исправить» beside a mark: the panel under the video sets the part by
+    /// watching; saved, it is the user's and counted in Settings.
+    func testFixIsSavedAndCounted() throws {
         try openPlayer()
         let skips = app.buttons["player.skips"]
         XCTAssertTrue(skips.waitForExistence(timeout: 10), "the «Пропуски» card is under the video")
-        let wrong = app.buttons.matching(identifier: "skips.wrong").firstMatch
+        let fix = app.buttons.matching(identifier: "skips.fix").firstMatch
         XCTAssertTrue(wait({
             if !self.app.navigationBars["Пропуски"].exists { if skips.isHittable { skips.tap() } }
-            else if !wrong.exists { self.app.buttons["skips.close"].tap() }
-            return wrong.exists
+            else if !fix.exists { self.app.buttons["skips.close"].tap() }
+            return fix.exists
         }, timeout: 40), "a mark has the button")
-        attachScreenshot("skips-wrong")
-        wrong.tap()
-        XCTAssertTrue(wait({ wrong.label == "Отмечено" }, timeout: 5), "pressed once, it says so")
-        attachScreenshot("skips-wrong-done")
+        attachScreenshot("skips-fix")
+        fix.tap()
+        let panel = app.otherElements["fix.panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "the panel opens under the video")
+        XCTAssertFalse(app.navigationBars["Пропуски"].exists, "the list is gone")
+        let video = app.otherElements["player.video"].firstMatch
+        if video.exists { XCTAssertGreaterThan(panel.frame.minY, video.frame.maxY - 1, "under the video, which goes on") }
+        let end = app.buttons["fix.to.time"]
+        let before = end.label
+        app.buttons.matching(NSPredicate(format: "label == %@", "+1 с")).element(boundBy: 1).tap()
+        XCTAssertTrue(wait({ end.label != before }, timeout: 3), "+1 с moves the end: \(before) → \(end.label)")
+        attachScreenshot("skips-fix-panel")
+        app.buttons["fix.save"].tap()
+        XCTAssertTrue(wait({ !panel.exists }, timeout: 5), "saved, the panel goes")
+        XCTAssertTrue(wait({ skips.label.contains("Вы") }, timeout: 5), "the card says it is the user's: \(skips.label)")
         // Kept after a restart, counted in Settings.
         app.terminate()
         app.launch()
@@ -930,7 +945,8 @@ final class AnimeLibUITests: XCTestCase {
         let row = app.buttons["settings.skipReports"].firstMatch
         XCTAssertTrue(wait({ if !row.isHittable { self.app.swipeUp() }; return row.isHittable }, timeout: 15),
                       "the reports are in Settings")
-        XCTAssertTrue(row.label.contains("1"), "one report: \(row.label)")
+        XCTAssertTrue(row.label.contains("Исправленные пропуски"), "counted: \(row.label)")
+        XCTAssertFalse(row.label.hasSuffix(" 0"), "counted: \(row.label)")
         row.tap()
         let share = app.buttons["Поделиться файлом"]
         XCTAssertTrue(share.waitForExistence(timeout: 5), "they can be shared")

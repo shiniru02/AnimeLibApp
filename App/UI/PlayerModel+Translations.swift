@@ -31,6 +31,7 @@ extension PlayerModel {
         kodikEnding = nil
         if t.isKodik { findKodikEnding(t) }
         skips = []
+        fixDraft = nil
         setActiveSkip(nil)
         skipStatus = .none
         cues = []

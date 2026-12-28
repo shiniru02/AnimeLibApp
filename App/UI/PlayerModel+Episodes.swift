@@ -26,6 +26,7 @@ extension PlayerModel {
         cues = []
         setSubtitle(nil)
         skips = []
+        fixDraft = nil
         setActiveSkip(nil)
         autoSkipped = []
         skipStatus = .none
