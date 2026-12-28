@@ -74,6 +74,9 @@ actor SkipDetector {
     nonisolated static let fftSize = 4096
     nonisolated static let bands = 32
     nonisolated static let dims = 64
+    /// A studio's splash is a few seconds at least: two seconds alike at the
+    /// very start are silence or a logo frame, not a splash to skip.
+    nonisolated static let shortestSplash: Double = 5
     nonisolated static var frameStep: Double { Double(hop) / sampleRate }
 
     nonisolated static let headLength: Double = 300
@@ -114,7 +117,7 @@ actor SkipDetector {
     /// for again: results, remembered pieces and tunes, the sound read.
     /// The bases' marks (site, Kodik) stay; downloaded episodes' marks are
     /// found again while there is internet (`SkipsAhead.stale`).
-    nonisolated static let algorithm = 5
+    nonisolated static let algorithm = 6
 
     /// A result's key: the version of the search that found it goes with it,
     /// here and to the user's other devices.
@@ -1215,7 +1218,7 @@ actor SkipDetector {
             // Short: the studio's splash at the very start or end of both files.
             let edge = all.filter { r in
                 let seconds = Double(r.length) * step
-                guard seconds < 20, r.score >= 0.8 else { return false }
+                guard seconds >= shortestSplash, seconds < 20, r.score >= 0.8 else { return false }
                 if part == .head {
                     return target.time(r.aFrom) <= 3.5 && ref.time(r.bFrom) <= 3.5
                 } else if part == .tail {
@@ -1394,8 +1397,8 @@ actor SkipDetector {
     nonisolated static func matchPatterns(_ patterns: [Pattern], in target: Features) -> [SkipSegment] {
         var out: [SkipSegment] = []
         for p in patterns {
-            let need = max(Int(2.5 / frameStep), Int(Double(p.features.count) * 0.8))
             let short = p.kind == .intro || p.kind == .outro
+            let need = max(Int((short ? shortestSplash : 2.5) / frameStep), Int(Double(p.features.count) * 0.8))
             let found = short
                 ? runs(target, p.features, minRows: need, threshold: 0.8)
                 : longRuns(similarity(target, p.features), na: target.count, nb: p.features.count,
