@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.apiHost) private var apiHost = Config.apiHosts[0]
     @AppStorage(Prefs.Key.startTab) private var startTab = AppTab.feed.rawValue
     @AppStorage(SmartCache.Key.enabled) private var smartPlayback = true
+    @AppStorage(Prefs.Key.betaUpdates) private var betaUpdates = false
 
     @Namespace private var ns
 
@@ -116,6 +117,10 @@ struct SettingsView: View {
                         LabeledContent("Неверные пропуски", value: "\(SkipReports.shared.count)")
                     }
                     .accessibilityIdentifier("settings.skipReports")
+                    // Test builds too, offered and installed like the others.
+                    Toggle("Получать бета-обновления", isOn: $betaUpdates)
+                        .onChange(of: betaUpdates) { _, _ in Task { await AppUpdate.shared.recheck() } }
+                        .accessibilityIdentifier("settings.betaUpdates")
                 } header: {
                     Text("О программе")
                 } footer: {

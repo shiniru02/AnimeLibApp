@@ -57,7 +57,8 @@ private struct UpdateCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("AnimeLib \(release.version)").font(.cardTitle)
                 Text(update.progress != nil ? "Скачивается…"
-                    : release.size > 0 ? "Новая версия · \(ByteText.string(Int64(release.size)))" : "Новая версия")
+                    : release.size > 0 ? "\(release.beta ? "Бета-версия" : "Новая версия") · \(ByteText.string(Int64(release.size)))"
+                    : release.beta ? "Бета-версия" : "Новая версия")
                     .font(.meta)
                     .foregroundStyle(.secondary)
             }

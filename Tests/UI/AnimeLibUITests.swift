@@ -187,6 +187,25 @@ final class AnimeLibUITests: XCTestCase {
         attachScreenshot("update-after")
     }
 
+    /// «Получать бета-обновления» is at the end of «О программе», off at first.
+    func testBetaUpdatesSwitch() throws {
+        app.terminate()
+        app.launchArguments = ["-UITestFixtures", "-UITestUpdate", "2.0"]
+        app.launch()
+        app.buttons["tab.settings"].tap()
+        let beta = app.switches["settings.betaUpdates"]
+        for _ in 0..<8 where !beta.isHittable { app.swipeUp() }
+        app.swipeUp()
+        XCTAssertTrue(waitHittable(beta), "the switch is in «О программе»")
+        XCTAssertEqual(beta.value as? String, "0", "off by default")
+        attachScreenshot("beta-off")
+        beta.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(wait({ (beta.value as? String) == "1" }, timeout: 5), "turns on")
+        attachScreenshot("beta-on")
+        beta.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(wait({ (beta.value as? String) == "0" }, timeout: 5), "and off")
+    }
+
     /// The latest version is installed: «О программе» has nothing to download.
     func testNoDownloadWhenLatestIsInstalled() throws {
         app.terminate()

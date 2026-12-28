@@ -61,6 +61,8 @@ enum Prefs {
         static let feedAdult = "feedAdult"
         /// Downloaded episodes are deleted once watched (off by default).
         static let deleteWatchedDownloads = "deleteWatchedDownloads"
+        /// Test builds (GitHub pre-releases) are offered too (off by default).
+        static let betaUpdates = "betaUpdates"
     }
 
     static var deleteWatchedDownloads: Bool { UserDefaults.standard.bool(forKey: Key.deleteWatchedDownloads) }
