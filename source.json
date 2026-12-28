@@ -250,14 +250,6 @@
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.31/AnimeLib.ipa",
           "size": 2776649,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.30",
-          "date": "2026-12-16T20:09:44Z",
-          "localizedDescription": "- Серия считается просмотренной перед самым эндингом.\n- На странице тайтла видно, сколько серий вышло.\n- Просмотренные серии больше не сбивают место в «Продолжить».\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.30/AnimeLib.ipa",
-          "size": 2777123,
-          "minOSVersion": "18.0"
         }
       ]
     }
