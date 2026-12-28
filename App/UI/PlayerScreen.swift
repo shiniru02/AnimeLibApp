@@ -213,8 +213,6 @@ struct PlayerScreen: View {
                 ProgressView().tint(.white).controlSize(.large)
             case .native:
                 EmptyView()
-            case .kodik(let url):
-                KodikView(url: url, model: model)
             case .message(let text):
                 VStack(spacing: 12) {
                     Image(systemName: "play.slash")

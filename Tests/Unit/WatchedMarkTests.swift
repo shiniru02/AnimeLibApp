@@ -8,6 +8,7 @@ import XCTest
 final class WatchedMarkTests: XCTestCase {
     private var sent: [(episode: Int, seconds: Double)] = []
     private var keep: ((SiteSync.Pending) async throws -> Void)!
+    private var keepSmart: Any?
     private var anime: Anime!
     private var episodes: [Episode] = []
     private let length = 1430.0
@@ -15,6 +16,9 @@ final class WatchedMarkTests: XCTestCase {
     private var store: Store { .shared }
 
     override func setUp() async throws {
+        keepSmart = UserDefaults.standard.object(forKey: SmartCache.Key.enabled)
+        // Nothing is cached ahead for the made-up episodes.
+        UserDefaults.standard.set(false, forKey: SmartCache.Key.enabled)
         keep = site.save
         site.enabledInTests = true
         site.save = { [weak self] p in self?.sent.append((p.episode!.id, p.seconds)) }
@@ -30,15 +34,15 @@ final class WatchedMarkTests: XCTestCase {
         await site.sent(anime.slug)
         site.save = keep
         site.enabledInTests = nil
+        UserDefaults.standard.set(keepSmart, forKey: SmartCache.Key.enabled)
         store.unmark(episodes.map(\.id))
         store.removeHistory(anime.slug)
     }
 
     private func player(_ i: Int, at: Double, ending: Double? = nil, length: Double? = nil) -> PlayerModel {
         let m = PlayerModel(anime: anime, episodes: episodes, episode: episodes[i])
-        m.mode = .kodik(URL(string: "https://kodik.invalid/")!)
-        m.kodikLength = length ?? self.length
-        m.kodikPosition = at
+        m.mode = .native
+        m.spotForTests = (at, length ?? self.length)
         m.kodikEnding = ending
         m.current = try? Translation(JSON.parse(Data(#"{"id":1,"player":"Kodik","src":"//kodik.invalid/x","team":{"id":7,"name":"T"}}"#.utf8)))
         return m
@@ -47,7 +51,7 @@ final class WatchedMarkTests: XCTestCase {
     /// As time passes while it plays.
     private func play(_ m: PlayerModel, at: Double) async {
         m.lastRecord = .distantPast
-        m.kodikTime(at)
+        m.watch(at)
         await site.sent(anime.slug)
     }
 
@@ -133,7 +137,7 @@ final class WatchedMarkTests: XCTestCase {
         XCTAssertFalse(m.isWatched)
 
         // Back to the middle: it is watched as any other from there.
-        m.kodikPosition = 300
+        m.spotForTests?.at = 300
         m.record(force: true)
         await site.sent(anime.slug)
         XCTAssertEqual(sent.last?.episode, episodes[1].id)
@@ -189,7 +193,7 @@ final class WatchedMarkTests: XCTestCase {
         }
         let m = player(1, at: 1)
         m.lastRecord = .distantPast
-        m.kodikTime(1400)
+        m.watch(1400)
         m.toggleWatched()
         await site.sent(anime.slug)
         XCTAssertEqual(sent.map(\.episode), [episodes[2].id, episodes[1].id])
@@ -330,5 +334,14 @@ final class WatchedMarkTests: XCTestCase {
         store.record(anime: anime, episode: episodes[3], position: 1291, duration: length, seen: false)
         store.learnEnding(episodes[3].id, from: 1286)
         XCTAssertFalse(isWatched(3))
+    }
+}
+
+private extension PlayerModel {
+    /// The video has played on to this second, settled at its spot.
+    func watch(_ at: Double) {
+        spotForTests?.at = at
+        settledAt = .distantPast
+        tick(at)
     }
 }

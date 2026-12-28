@@ -7,11 +7,17 @@ extension PlayerModel {
     // MARK: Playback
 
     var currentTime: Double {
+        #if DEBUG
+        if let spotForTests { return spotForTests.at }
+        #endif
         let t = player.currentTime().seconds
         return t.isFinite ? t : 0
     }
 
     var duration: Double {
+        #if DEBUG
+        if let spotForTests { return spotForTests.length }
+        #endif
         let d = player.currentItem?.duration.seconds ?? 0
         return d.isFinite ? d : 0
     }
@@ -699,9 +705,6 @@ extension PlayerModel {
         case .native:
             pos = currentTime
             dur = duration
-        case .kodik:
-            pos = kodikPosition
-            dur = kodikLength
         default:
             return
         }

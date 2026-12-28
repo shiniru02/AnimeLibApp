@@ -9,7 +9,6 @@ final class PlayerModel {
     enum Mode: Equatable {
         case loading
         case native
-        case kodik(URL)
         case message(String)
     }
 
@@ -72,10 +71,10 @@ final class PlayerModel {
 
     @ObservationIgnored private var rateObservation: NSKeyValueObservation?
     @ObservationIgnored private var externalObservation: NSKeyValueObservation?
-    /// Where Kodik should start, sent once its player reports a duration.
-    @ObservationIgnored var kodikResume: Double?
-    @ObservationIgnored var kodikPosition: Double = 0
-    @ObservationIgnored var kodikLength: Double = 0
+    #if DEBUG
+    /// Tests: where the video is and how long, without a video.
+    @ObservationIgnored var spotForTests: (at: Double, length: Double)?
+    #endif
     /// Kodik's file didn't open in the player: its links are asked anew, once.
     @ObservationIgnored var kodikReopened = false
     /// Pauses before asking Kodik again for a video it didn't give.
@@ -432,8 +431,6 @@ final class PlayerModel {
         Store.shared.persist()
         autoplay = false
         player.pause()
-        // Kodik's page is made again when shown: it starts where it stopped.
-        if case .kodik = mode { kodikResume = kodikPosition }
     }
 
     /// The player screen went away. Keep playing while the system full-screen

@@ -33,8 +33,6 @@ extension PlayerModel {
         resetSeekState()
         position = 0
         length = 0
-        kodikPosition = 0
-        kodikLength = 0
         kodikReopened = false
         cutOff = false
         openPaused = false

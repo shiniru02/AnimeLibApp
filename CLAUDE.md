@@ -9,7 +9,7 @@
 - `App/AnimeLibApp.swift`: корень. Вкладки, над ними `PlayerHost` (плеер), панель выбора серий и своя нижняя панель `AppTabBar`.
 - **Плеер** (`App/UI`):
   - `MiniPlayer.swift`: `NowPlaying` (открыть, свернуть, закрыть, мини-окно), `PlayerHost`.
-  - `PlayerScreen.swift`: экран просмотра. Его части: `PlayerPickers.swift` (озвучки, качество, загрузка), `EpisodeStrip.swift` и `EpisodePickerSheet.swift` (серии), `PlayerSeasons.swift` (сезоны), `KodikView.swift` (веб-плеер Kodik: больше не открывается, на нём держатся тесты отметок), `PlayerPieces.swift` (мелкие кнопки).
+  - `PlayerScreen.swift`: экран просмотра. Его части: `PlayerPickers.swift` (озвучки, качество, загрузка), `EpisodeStrip.swift` и `EpisodePickerSheet.swift` (серии), `PlayerSeasons.swift` (сезоны), `PlayerPieces.swift` (мелкие кнопки).
   - `PlayerModel.swift`: логика воспроизведения (состояние, запуск и закрытие). Остальное в `PlayerModel+Episodes`, `+Translations` (озвучка, качество, субтитры), `+Servers` (открытие видео, серверы, обрывы), `+Playback` (перемотка, пропуски, сохранение места), `+Watched` (отметки, Kodik).
   - `PlayerControls.swift`: кнопки поверх видео.
 - **Сеть и данные** (`App/Core`):

@@ -15,14 +15,8 @@ extension PlayerModel {
         let watched = !isWatched
         let pos: Double
         let dur: Double
-        switch mode {
-        case .kodik:
-            pos = kodikPosition
-            dur = kodikLength
-        default:
-            pos = currentTime
-            dur = duration
-        }
+        pos = currentTime
+        dur = duration
         let length = dur > 0 ? dur : (Store.shared.progress[episode.id]?.duration ?? 0)
         // The site keeps one spot per title: an episode well behind it is
         // marked in the app only. Taking the mark off the last one watched
@@ -85,52 +79,6 @@ extension PlayerModel {
 
     func setSubtitle(_ text: String?) {
         subtitleText = text
-    }
-
-    // MARK: Kodik
-
-    /// Kodik answers some links with "страницы не существует"; check before showing it.
-    nonisolated static func kodikPageWorks(_ url: URL) async -> Bool {
-        var req = URLRequest(url: url, timeoutInterval: 10)
-        req.setValue(Prefs.site + "/", forHTTPHeaderField: "Referer")
-        req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
-        guard let result = try? await URLSession.shared.data(for: req) else { return true }
-        let (data, response) = result
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-        let text = String(decoding: data.prefix(200_000), as: UTF8.self)
-        // Working pages carry the phrase too, in a script shown only outside a frame;
-        // a missing page has an error status and no player data (vInfo.hash).
-        if status >= 400 || (text.contains("страницы не существует") && !text.contains("vInfo.hash")) {
-            log("Kodik ответил: страница не найдена (HTTP \(status))")
-            return false
-        }
-        return true
-    }
-
-    func kodikTime(_ t: Double) {
-        guard case .kodik = mode, t.isFinite, t >= 0 else { return }
-        if !autoplay, NowPlaying.shared.model === self { autoplay = true }
-        kodikPosition = t
-        record(force: false)
-        if !unmarkedAtEnd, WatchRule.isFinished(position: t, duration: kodikLength, endingStart: endingStart), !markedViewed.contains(episode.id) {
-            markedViewed.insert(episode.id)
-            if Prefs.markViewed, Auth.shared.isLoggedIn, let animeId, let cur = current {
-                SiteSync.shared.markViewed(animeId: animeId, translationId: cur.id, slug: anime.slug)
-            }
-        }
-    }
-
-    func kodikDuration(_ d: Double) {
-        guard d.isFinite, d > 0 else { return }
-        kodikLength = d
-    }
-
-    func kodikEnded() {
-        guard case .kodik = mode else { return }
-        if kodikLength > 0, !unmarkedAtEnd {
-            saveSpot(kodikLength, kodikLength, force: true, save: true, ending: nil)
-        }
-        if Prefs.autoNext, let next { Task { await load(next, resume: false) } }
     }
 
     // MARK: Notices
