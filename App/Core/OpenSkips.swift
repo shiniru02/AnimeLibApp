@@ -55,14 +55,17 @@ actor OpenSkips {
         if let hit = episodeCache[cacheKey] { return hit }
         let before = unanswered
 
-        // 1. Kodik embed pages (fastest & exact for Russian dubs and fresh ongoings).
+        // 1. Kodik embed pages (fastest for Russian dubs and fresh ongoings).
         // Only this dub's own marks: another release is cut differently
-        // (One Piece 782 got the subtitles' ending a minute off).
+        // (One Piece 782 got the subtitles' ending a minute off). Even this
+        // dub's are hints until this file's sound confirms them: Kodik's
+        // borders are often rough.
         var fromKodik: [SkipSegment] = []
         if !kodikCandidates.isEmpty {
             fromKodik = await fetchKodik(episodeId: episode.id, target: target,
                                          candidates: Self.ownKodik(kodikCandidates, for: target), duration: duration, own: true)
-            if fromKodik.contains(where: { !$0.isHint }) {
+                .map(\.asHint)
+            if !fromKodik.isEmpty {
                 episodeCache[cacheKey] = fromKodik
                 return fromKodik
             }

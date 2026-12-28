@@ -298,7 +298,13 @@ extension PlayerModel {
         let known = Store.shared.progress[ep.id]?.duration ?? 0
         Task {
             let found = await OpenSkips.shared.segments(anime: anime, episode: ep, target: t, kodikCandidates: kodiks, duration: known)
-            guard let from = Self.ownMarks(found).first(where: { $0.kind == .ending })?.from, current == t, episode.id == ep.id else { return }
+            // Kodik's marks are hints for the skips; its own dub's ending
+            // still says where watching ends.
+            var from = Self.ownMarks(found).first(where: { $0.kind == .ending })?.from
+            if from == nil {
+                from = await OpenSkips.shared.kodikEnding(episodeId: ep.id, target: t, candidates: kodiks, duration: known)
+            }
+            guard let from, current == t, episode.id == ep.id else { return }
             kodikEnding = from
         }
     }
@@ -507,9 +513,9 @@ extension PlayerModel {
         func checked(_ ours: [SkipSegment]) -> [SkipSegment] {
             let found = Self.verified(bases, by: site + ours, length: length)
             if !found.isEmpty {
-                log("Метки другого релиза, сверенные по звуку: \(SkipDetector.describe(found))")
+                log("Метки баз, сверенные по звуку: \(SkipDetector.describe(found))")
             } else if bases.contains(where: \.isHint) {
-                log("Метки другого релиза не совпали со звуком этой озвучки: \(SkipDetector.describe(bases.filter(\.isHint)))")
+                log("Метки баз не совпали со звуком этой озвучки: \(SkipDetector.describe(bases.filter(\.isHint)))")
             }
             return filled(Self.withChecked(ours, found))
         }
