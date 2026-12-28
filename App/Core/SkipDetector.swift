@@ -162,6 +162,14 @@ actor SkipDetector {
         Self.saveJSON(results, "skips.json")
     }
 
+    /// «Пересчитать»: what was found for this episode and dub is looked for anew.
+    func forget(episode: Int, translation t: Translation) {
+        let key = Self.resultKey(episode, t)
+        results[key] = nil
+        problems[key] = nil
+        Self.saveJSON(results, "skips.json")
+    }
+
     /// Already found, without any work.
     func cached(episode: Int, translation t: Translation) -> [SkipSegment]? {
         own(Self.resultKey(episode, t))

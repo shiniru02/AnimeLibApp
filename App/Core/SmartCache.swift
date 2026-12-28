@@ -281,6 +281,13 @@ final class SmartCache {
         return e.skips
     }
 
+    /// «Пересчитать»: the marks kept with the file are found anew.
+    func forgetSkips(_ episode: Int) {
+        guard entries[episode]?.skips != nil else { return }
+        entries[episode]?.skipsBy = nil
+        save()
+    }
+
     /// Its kept marks are to be looked for again (see `SkipsAhead.stale`).
     func skipsStale(_ episode: Int) -> Bool {
         guard let e = entries[episode] else { return false }

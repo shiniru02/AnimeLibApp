@@ -790,6 +790,13 @@ final class DownloadManager {
         return i.skips
     }
 
+    /// «Пересчитать»: the marks kept with the file are found anew.
+    func forgetSkips(_ episodeId: Int) {
+        guard items[episodeId]?.skips != nil else { return }
+        items[episodeId]?.skipsBy = nil
+        save()
+    }
+
     /// Its kept marks are to be looked for again (see `SkipsAhead.stale`).
     func skipsStale(_ episodeId: Int) -> Bool {
         guard let i = items[episodeId], i.state == .done else { return false }

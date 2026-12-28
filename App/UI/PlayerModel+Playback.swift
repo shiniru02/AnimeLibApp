@@ -408,7 +408,24 @@ extension PlayerModel {
     /// dub's own sound. Another dub's or release's marks are only hints
     /// until that sound checks them: on One Piece they came out right for
     /// one dub and off for another.
-    func findSkips(_ t: Translation) {
+    /// «Пересчитать»: this episode's marks in this dub are forgotten, the
+    /// ones kept with its file too, and looked for anew.
+    func recountSkips() {
+        guard let t = current, skipStatus != .searching else { return }
+        log("Пропуски: пересчёт, серия \(episode.number), \(t.team)")
+        let id = episode.id, slug = anime.slug
+        DownloadManager.shared.forgetSkips(id)
+        SmartCache.shared.forgetSkips(id)
+        skipStatus = .searching
+        Task { @MainActor in
+            await SkipDetector.shared.forget(episode: id, translation: t)
+            await OpenSkips.shared.forget(slug: slug, episodeId: id)
+            guard current?.id == t.id, episode.id == id else { return }
+            findSkips(t, fresh: true)
+        }
+    }
+
+    func findSkips(_ t: Translation, fresh: Bool = false) {
         let site = Self.siteSkips(t)
         skips = site
         if !site.isEmpty { log("Метки сайта (\(t.team)): \(SkipDetector.describe(site))") }
@@ -425,7 +442,8 @@ extension PlayerModel {
         // Found ahead and kept with the file: on the line at once. Kept ones
         // found without internet, by an older search or missing a part are
         // looked for again while there is internet, the file's too.
-        let saved = SkipsAhead.saved(episode.id, t)
+        // Recounted: what was kept doesn't stand in for the search.
+        let saved = fresh ? nil : SkipsAhead.saved(episode.id, t)
         let stale = SkipsAhead.savedStale(episode.id, t)
         let ready = saved.map { (SkipsAhead.isWhole(site + $0) && !stale) || !SiteSync.shared.online } ?? false
         if stale, SiteSync.shared.online, DownloadManager.shared.local(episode.id) != nil {

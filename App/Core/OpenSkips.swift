@@ -40,6 +40,12 @@ actor OpenSkips {
         malCache = SkipDetector.loadJSON("malids.json") ?? [:]
     }
 
+    /// «Пересчитать»: the bases are asked again for this episode.
+    func forget(slug: String, episodeId: Int) {
+        episodeCache = episodeCache.filter { !$0.key.hasPrefix("\(slug)-\(episodeId)-") }
+        kodikCache = kodikCache.filter { !$0.key.hasPrefix("\(episodeId)-") }
+    }
+
     /// Returns opening/ending/recap segments immediately from Kodik players of the episode
     /// and/or open APIs (AniSkip, AniLibria, Anime-Skip).
     func segments(anime: Anime, episode: Episode, target: Translation? = nil,
