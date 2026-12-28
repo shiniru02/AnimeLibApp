@@ -28,9 +28,10 @@ struct DubList: View {
             .padding(.vertical, 6)
         }
         .scrollBounceBehavior(.basedOnSize)
+        // As wide as the longest name, no empty tail before the stars.
+        .fixedSize(horizontal: true, vertical: false)
         // Up to the rows' height, but the popover may make it shorter (a phone on
         // its side): then the list scrolls from its top instead of being cut off.
-        .frame(width: 250)
         .frame(idealHeight: height, maxHeight: height)
     }
 
@@ -57,7 +58,8 @@ struct DubList: View {
                             Text(t.team)
                                 .font(.body)
                                 .lineLimit(1)
-                            Spacer(minLength: 0)
+                                .frame(maxWidth: 190, alignment: .leading)
+                            Spacer(minLength: 8)
                         }
                         .padding(.leading, 12)
                         .frame(height: Self.rowHeight)
@@ -183,7 +185,13 @@ struct DownloadPopover: View {
             }
         }
         .padding(.vertical, 6)
-        .frame(width: 236, alignment: .leading)
+        // The qualities take only their own width; what is on the phone keeps room for its lines.
+        .frame(width: listsQualities ? nil : 236, alignment: .leading)
+        .fixedSize(horizontal: listsQualities, vertical: false)
+    }
+
+    private var listsQualities: Bool {
+        dm.item(model.episode.id) == nil && model.current != nil && !model.qualityChoices.isEmpty
     }
 
     @ViewBuilder

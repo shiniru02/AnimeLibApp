@@ -288,7 +288,9 @@ struct OrderList: View {
             }
         }
         .padding(.vertical, 6)
-        .frame(width: 250, height: Self.listHeight, alignment: .top)
+        // As wide as the longest line.
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(height: Self.listHeight, alignment: .top)
     }
 
     private func row(_ o: EpisodeOrder) -> some View {
