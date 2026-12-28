@@ -92,6 +92,8 @@ actor SkipDetector {
     // MARK: State
 
     private var running: [String: Task<Outcome?, Never>] = [:]
+    /// Fixes learnt once more this launch.
+    private var relearned: Set<String> = []
     private var problems: [String: String] = [:]
 
     struct Outcome {
@@ -178,17 +180,25 @@ actor SkipDetector {
     /// other episodes in this dub are looked for again with it. Where the
     /// tune isn't heard (another arc's opening), nothing changes.
     /// True when it was heard and kept.
+    /// `again`: the episode with the fix is played after a newer search
+    /// dropped what was learnt; learnt once more, nothing else is redone.
     @discardableResult
-    func learn(fix s: SkipSegment, slug: String, episodes: [Episode], episode: Episode, translation t: Translation) async -> Bool {
+    func learn(fix s: SkipSegment, slug: String, episodes: [Episode], episode: Episode, translation t: Translation,
+               again: Bool = false) async -> Bool {
         let titleKey = "\(slug)-\(Self.teamKey(t))"
         let parts: [Part] = s.atStart ? [.head, .headLate] : [.tail]
+        if again {
+            let key = "\(episode.id)-\(Self.teamKey(t))-\(s.kind.rawValue)"
+            guard !relearned.contains(key), parts.allSatisfy({ loadPatterns(titleKey, $0).isEmpty }) else { return false }
+            relearned.insert(key)
+        }
         for part in parts {
             guard let target = await features(episode: episode, translation: t, part: part).features else { continue }
             let end = target.start + Double(target.count) * Self.frameStep
             guard s.from >= target.start - 1, s.to <= end + 1 else { continue }
             savePatterns(titleKey, part, [s], from: target)
             if s.kind == .opening { learnMelody(slug, s, from: target) }
-            for e in episodes where e.id != episode.id {
+            for e in episodes where !again && e.id != episode.id {
                 let key = Self.resultKey(e.id, t)
                 results[key] = nil
                 problems[key] = nil

@@ -438,6 +438,7 @@ extension PlayerModel {
     }
 
     func findSkips(_ t: Translation, fresh: Bool = false) {
+        relearnFixes(t)
         let site = Self.siteSkips(t)
         skips = site
         if !site.isEmpty { log("Метки сайта (\(t.team)): \(SkipDetector.describe(site))") }
@@ -470,6 +471,21 @@ extension PlayerModel {
             if !ready { await self.searchSkips(t, site: site, saved: saved ?? [], token: token) }
             // The next episode's, while this one plays.
             await self.findNextSkips(t, token: token)
+        }
+    }
+
+    /// The user's parts of this episode: learnt again if a newer search
+    /// dropped what was learnt from them.
+    private func relearnFixes(_ t: Translation) {
+        let fixes = SkipFixes.shared.fixes(episode: episode.id, team: SkipDetector.teamKey(t))
+        guard !fixes.isEmpty else { return }
+        let slug = anime.slug, list = episodes, ep = episode
+        Task {
+            for f in fixes {
+                guard let from = f.from, let to = f.to else { continue }
+                let mark = SkipSegment(kind: f.kind, from: from, to: to, source: SkipFixes.source)
+                await SkipDetector.shared.learn(fix: mark, slug: slug, episodes: list, episode: ep, translation: t, again: true)
+            }
         }
     }
 
