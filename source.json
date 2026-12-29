@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.59",
-      "versionDate": "2026-12-25T23:59:45Z",
-      "versionDescription": "- Двойной тап по краю видео: +10, +20, +30 секунд, как в YouTube.\n- Серии из Kodik тоже сохраняются в кэш и загружаются заранее.\n- Новую версию можно скачать прямо из приложения.\n- Синхронизация через Google Drive или папку.\n- Если сайт не отвечает, показывается сохранённое, а потом экран обновится сам.\n- Исправил пустую библиотеку, остановки видео и вылеты.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly. Нужна iOS 18 или новее.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.59/AnimeLib.ipa",
-      "size": 3862034,
+      "version": "2.60",
+      "versionDate": "2026-12-29T23:50:25Z",
+      "versionDescription": "- Пропуски опенингов и эндингов находятся быстрее и точнее, в том числе у Kodik.\n- Неверную метку можно исправить или добавить свою прямо в плеере.\n- Кнопка «Пересчитать» заново ищет пропуски серии.\n- Kodik всегда играет в плеере приложения; если видео не пришло, есть кнопка «Повторить».\n- «Скачать» больше не качает заново серию, которая уже на телефоне.\n- Галочка «Получать бета-обновления» в настройках.\n- Исправил мелкие ошибки в плеере и меню.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly. Нужна iOS 18 или новее.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.60/AnimeLib.ipa",
+      "size": 4001693,
       "versions": [
+        {
+          "version": "2.60",
+          "date": "2026-12-29T23:50:25Z",
+          "localizedDescription": "- Пропуски опенингов и эндингов находятся быстрее и точнее, в том числе у Kodik.\n- Неверную метку можно исправить или добавить свою прямо в плеере.\n- Кнопка «Пересчитать» заново ищет пропуски серии.\n- Kodik всегда играет в плеере приложения; если видео не пришло, есть кнопка «Повторить».\n- «Скачать» больше не качает заново серию, которая уже на телефоне.\n- Галочка «Получать бета-обновления» в настройках.\n- Исправил мелкие ошибки в плеере и меню.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly. Нужна iOS 18 или новее.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.60/AnimeLib.ipa",
+          "size": 4001693,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.59",
           "date": "2026-12-25T23:59:45Z",
@@ -201,14 +209,6 @@
           "localizedDescription": "- В ленте виден весь список «Смотрю», в том числе завершённые сериалы.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.37/AnimeLib.ipa",
           "size": 2807918,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.36",
-          "date": "2026-12-16T22:16:48Z",
-          "localizedDescription": "- У не начатых тайтлов в ленте видно, сколько серий вышло.\n- Если снять отметку с первой серии, тайтл снова считается не начатым.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
-          "size": 2795784,
           "minOSVersion": "18.0"
         }
       ]
