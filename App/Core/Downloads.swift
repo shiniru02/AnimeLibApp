@@ -481,9 +481,10 @@ final class DownloadManager {
     // MARK: What the player has saved
 
     /// The episode was already saved by the player or is being saved right
-    /// now: true when nothing more has to be fetched.
+    /// now: true when nothing more has to be fetched. Kodik's too: it plays
+    /// in the app's player and is kept as AnimeLib's is.
     private func takeSaved(_ id: Int) -> Bool {
-        guard let i = items[id], i.translation.isNative else { return false }
+        guard let i = items[id] else { return false }
         if let s = StreamCache.saved(episode: id, translation: i.translation.id, quality: i.quality) {
             if s.total > 0, s.start >= s.total { return take(s.file, s.total, whole: true, id) }
             if s.filling, !away {
