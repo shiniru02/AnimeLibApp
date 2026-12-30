@@ -242,14 +242,6 @@
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.33/AnimeLib.ipa",
           "size": 2788650,
           "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.32",
-          "date": "2026-12-16T20:29:05Z",
-          "localizedDescription": "- Карточка готовой загрузки остаётся на экране блокировки, пока её не смахнёте.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.32/AnimeLib.ipa",
-          "size": 2774811,
-          "minOSVersion": "18.0"
         }
       ]
     }

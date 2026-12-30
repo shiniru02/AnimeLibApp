@@ -13,12 +13,20 @@
       "iconURL": "https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "8B5CF6",
       "category": "entertainment",
-      "version": "2.60.1",
-      "versionDate": "2026-12-30T09:26:13Z",
-      "versionDescription": "- «Скачать» на серии, которая сейчас играет и уже есть в кэше, не качает её заново.",
-      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.60.1/AnimeLib.ipa",
-      "size": 4002038,
+      "version": "2.60.2",
+      "versionDate": "2026-12-30T13:08:27Z",
+      "versionDescription": "- Эндинг можно пропускать до самого конца серии: переключатель в настройках пропусков.\n- После обновления приложение показывает, что нового, а в «О программе» есть ссылка на все версии.\n- «Скачать» на серии, которая сейчас играет и уже есть в кэше, не качает её заново.",
+      "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.60.2/AnimeLib.ipa",
+      "size": 4024525,
       "versions": [
+        {
+          "version": "2.60.2",
+          "date": "2026-12-30T13:08:27Z",
+          "localizedDescription": "- Эндинг можно пропускать до самого конца серии: переключатель в настройках пропусков.\n- После обновления приложение показывает, что нового, а в «О программе» есть ссылка на все версии.\n- «Скачать» на серии, которая сейчас играет и уже есть в кэше, не качает её заново.",
+          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.60.2/AnimeLib.ipa",
+          "size": 4024525,
+          "minOSVersion": "18.0"
+        },
         {
           "version": "2.60.1",
           "date": "2026-12-30T09:26:13Z",
@@ -158,7 +166,7 @@
         {
           "version": "2.44",
           "date": "2026-12-19T17:49:40Z",
-          "localizedDescription": "- Убрал полосу сверху при возврате назад.\n- Плеер и поиск реагируют быстрее.\n- Исправил зависание при открытии серии.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Убрал полосу сверху при возврате назад.\n- Плеер и поиск реагируют быстрее.\n- Исправил зависание при открытии серии.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.44/AnimeLib.ipa",
           "size": 2894537,
           "minOSVersion": "18.0"
@@ -166,7 +174,7 @@
         {
           "version": "2.43",
           "date": "2026-12-19T10:06:13Z",
-          "localizedDescription": "- Кнопки «назад» и «⋯» больше не пропадают.\n- Заголовки вкладок одинаковы на iPhone и iPad.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Кнопки «назад» и «⋯» больше не пропадают.\n- Заголовки вкладок одинаковы на iPhone и iPad.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.43/AnimeLib.ipa",
           "size": 2888905,
           "minOSVersion": "18.0"
@@ -174,7 +182,7 @@
         {
           "version": "2.42",
           "date": "2026-12-19T07:09:38Z",
-          "localizedDescription": "- Просмотренные серии могут удаляться сами, включается в настройках.\n- Поправил нижнюю панель и список скоростей.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Просмотренные серии могут удаляться сами, включается в настройках.\n- Поправил нижнюю панель и список скоростей.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.42/AnimeLib.ipa",
           "size": 2849047,
           "minOSVersion": "18.0"
@@ -182,7 +190,7 @@
         {
           "version": "2.41",
           "date": "2026-12-17T10:54:32Z",
-          "localizedDescription": "- Открытую вкладку в нижней панели лучше видно.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Открытую вкладку в нижней панели лучше видно.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.41/AnimeLib.ipa",
           "size": 2833793,
           "minOSVersion": "18.0"
@@ -190,7 +198,7 @@
         {
           "version": "2.40",
           "date": "2026-12-17T09:26:04Z",
-          "localizedDescription": "- Озвучки из Kodik играют в плеере приложения, со всеми его кнопками.\n- Кнопки не прячутся, пока открыт список скоростей.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Kodik играет в плеере приложения, со всеми его кнопками.\n- Кнопки не прячутся, пока открыт выбор скорости.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.40/AnimeLib.ipa",
           "size": 2832629,
           "minOSVersion": "18.0"
@@ -198,7 +206,7 @@
         {
           "version": "2.39",
           "date": "2026-12-16T23:22:56Z",
-          "localizedDescription": "- Исправил плеер, который иногда не появлялся после смены вкладок.\n- Отправку просмотров на сайт можно выключить.\n- «Смотрю» в ленте обновляется сразу.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Исправил плеер, который иногда не появлялся после смены вкладок.\n- Отправку просмотров на сайт можно выключить.\n- «Смотрю» в ленте обновляется сразу.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.39/AnimeLib.ipa",
           "size": 2813254,
           "minOSVersion": "18.0"
@@ -206,7 +214,7 @@
         {
           "version": "2.38",
           "date": "2026-12-16T22:24:42Z",
-          "localizedDescription": "- Снятая отметка «Просмотрено» больше не возвращается из-за открытого плеера.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Снятая отметка «Просмотрено» больше не возвращается из-за открытого плеера.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.38/AnimeLib.ipa",
           "size": 2806572,
           "minOSVersion": "18.0"
@@ -214,7 +222,7 @@
         {
           "version": "2.37",
           "date": "2026-12-16T22:21:04Z",
-          "localizedDescription": "- В ленте виден весь список «Смотрю», в том числе завершённые сериалы.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- В ленте виден весь список «Смотрю», в том числе завершённые сериалы.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.37/AnimeLib.ipa",
           "size": 2807918,
           "minOSVersion": "18.0"
@@ -222,7 +230,7 @@
         {
           "version": "2.36",
           "date": "2026-12-16T22:16:48Z",
-          "localizedDescription": "- У не начатых тайтлов в ленте видно, сколько серий вышло.\n- Если снять отметку с первой серии, тайтл снова считается не начатым.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- У не начатых тайтлов в ленте видно, сколько серий вышло.\n- Если снять отметку с первой серии, тайтл снова считается не начатым.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.36/AnimeLib.ipa",
           "size": 2795784,
           "minOSVersion": "18.0"
@@ -230,7 +238,7 @@
         {
           "version": "2.35",
           "date": "2026-12-16T22:08:15Z",
-          "localizedDescription": "- Вернул приложение к версии 2.34: последние правки работали плохо.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Вернул версию 2.34: последние правки работали плохо.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.35/AnimeLib.ipa",
           "size": 2789544,
           "minOSVersion": "18.0"
@@ -238,7 +246,7 @@
         {
           "version": "2.34",
           "date": "2026-12-16T21:03:45Z",
-          "localizedDescription": "- Библиотека больше не остаётся пустой после закрытия плеера.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Библиотека больше не остаётся пустой после закрытия плеера.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.34/AnimeLib.ipa",
           "size": 2789537,
           "minOSVersion": "18.0"
@@ -246,17 +254,9 @@
         {
           "version": "2.33",
           "date": "2026-12-16T21:01:01Z",
-          "localizedDescription": "- Если снять отметку с серии, она снимется и со следующих.\n- Исправил пустую библиотеку.\n- Любимая озвучка сохраняется после переустановки.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
+          "localizedDescription": "- Если снять отметку с серии, она снимется и со следующих.\n- Исправил пустую библиотеку.\n- Любимая озвучка сохраняется после переустановки.\n\nУстановка: AnimeLib.ipa через AltStore, SideStore или Sideloadly, iOS 18 и новее.",
           "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.33/AnimeLib.ipa",
           "size": 2788650,
-          "minOSVersion": "18.0"
-        },
-        {
-          "version": "2.32",
-          "date": "2026-12-16T20:29:05Z",
-          "localizedDescription": "- Карточка готовой загрузки остаётся на экране блокировки, пока её не смахнёте.\n\nУстановка: файл AnimeLib.ipa через AltStore, SideStore или Sideloadly.",
-          "downloadURL": "https://github.com/shiniru02/AnimeLibApp/releases/download/v2.32/AnimeLib.ipa",
-          "size": 2774811,
           "minOSVersion": "18.0"
         }
       ]
