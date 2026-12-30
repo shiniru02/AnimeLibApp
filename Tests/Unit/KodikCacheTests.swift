@@ -144,7 +144,8 @@ final class KodikCacheTests: XCTestCase {
 
 /// Kodik's server: the stream, and the whole file behind it. 1 MB/s for each connection.
 final class KodikServer: @unchecked Sendable {
-    enum Kind { case good, expires(after: Int), allows(Int), silentOnce, silentFirst, streamOnly }
+    /// `trickle`: an answer comes bit by bit at that speed, as a real server's.
+    enum Kind { case good, expires(after: Int), allows(Int), silentOnce, silentFirst, streamOnly, trickle }
     private let kind: Kind, data: Data, stream: TestStream
     private let listener: NWListener
     private let queue = DispatchQueue(label: "kodik-server")
@@ -226,11 +227,27 @@ final class KodikServer: @unchecked Sendable {
         busy += 1
         lock.withLock { peak = max(peak, busy) }
         let body = data[from...to], size = data.count
+        if case .trickle = kind {
+            let head = "HTTP/1.1 206 Partial Content\r\nContent-Type: video/mp4\r\nAccept-Ranges: bytes\r\n"
+                + "Content-Range: bytes \(from)-\(to)/\(size)\r\nContent-Length: \(body.count)\r\n\r\n"
+            conn.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
+            return trickle(conn, Data(body))
+        }
         queue.asyncAfter(deadline: .now() + Double(body.count) / 1_000_000) { [weak self] in
             guard let self else { return }
             self.busy -= 1
             self.reply(conn, "206 Partial Content", "Content-Type: video/mp4\r\nAccept-Ranges: bytes\r\n"
                        + "Content-Range: bytes \(from)-\(to)/\(size)\r\n", Data(body))
         }
+    }
+
+    /// 100 KB every 0.1 s.
+    private func trickle(_ conn: NWConnection, _ rest: Data) {
+        guard !rest.isEmpty else { busy -= 1; return }
+        let n = min(100_000, rest.count)
+        conn.send(content: rest.prefix(n), completion: .contentProcessed { [weak self] error in
+            guard let self, error == nil else { self?.busy -= 1; return }
+            self.queue.asyncAfter(deadline: .now() + 0.1) { self.trickle(conn, Data(rest.dropFirst(n))) }
+        })
     }
 }

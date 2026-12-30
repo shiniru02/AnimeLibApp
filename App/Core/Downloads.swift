@@ -485,6 +485,10 @@ final class DownloadManager {
     /// in the app's player and is kept as AnimeLib's is.
     private func takeSaved(_ id: Int) -> Bool {
         guard let i = items[id] else { return false }
+        // Whole in the cache: taken before the part the player has of it
+        // (the episode playing now may be saved by it a second time).
+        if let s = SmartCache.shared.part(episode: id, translation: i.translation.id, quality: i.quality), s.complete,
+           take(s.file, s.bytes, whole: true, id) { return true }
         if let s = StreamCache.saved(episode: id, translation: i.translation.id, quality: i.quality) {
             if s.total > 0, s.start >= s.total { return take(s.file, s.total, whole: true, id) }
             if s.filling, !away {
