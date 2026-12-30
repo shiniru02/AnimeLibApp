@@ -95,6 +95,7 @@ struct RootView: View {
             }
         }
         .modifier(NameTranslationHost())
+        .modifier(WhatsNewHost())
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 Store.shared.persist()

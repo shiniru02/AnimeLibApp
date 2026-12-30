@@ -63,7 +63,7 @@ final class AppUpdate {
     private var closed = UserDefaults.standard.string(forKey: closedKey)
     private static let closedKey = "updateClosed"
 
-    private static var current: String {
+    static var current: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
 

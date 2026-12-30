@@ -111,6 +111,12 @@ struct SettingsView: View {
                         .task { await AppUpdate.shared.check() }
                     // The latest one is here already: nothing to download.
                     if AppUpdate.shared.offersDownload { UpdateButton() }
+                    Link(destination: WhatsNew.releases) {
+                        LabeledContent("Что нового") {
+                            Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
+                        }
+                    }
+                    .foregroundStyle(.primary)
                     NavigationLink(value: SettingsRoute.network) {
                         LabeledContent("Сервер", value: URL(string: apiHost)?.host ?? apiHost)
                     }
