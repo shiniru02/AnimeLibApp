@@ -903,7 +903,7 @@ struct PlayerScrubber: View {
     private let touch: CGFloat = 26
 
     private func chapterLabel(at t: Double) -> String? {
-        guard let seg = model.skips.first(where: { t >= $0.from && t <= $0.to }) else { return nil }
+        guard let seg = model.playSkips.first(where: { t >= $0.from && t <= $0.to }) else { return nil }
         switch seg.kind {
         case .intro, .outro: return "Заставка"
         case .opening: return "Опенинг"
@@ -918,7 +918,7 @@ struct PlayerScrubber: View {
             let length = max(model.length, 1)
             let now = model.scrubbing ?? model.position
             let lineHeight: CGFloat = thick ? 7 : (landscape ? 4 : 3)
-            let skips = model.skips
+            let skips = model.playSkips
             ZStack(alignment: .bottomLeading) {
                 Group {
                     if parts {

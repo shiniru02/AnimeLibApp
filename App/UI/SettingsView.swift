@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.skipOpening) private var skipOpening = true
     @AppStorage(Prefs.Key.skipEnding) private var skipEnding = false
     @AppStorage(Prefs.Key.skipRecap) private var skipRecap = false
+    @AppStorage(Prefs.Key.endingToEnd) private var endingToEnd = false
     @AppStorage(Prefs.Key.detectSkips) private var detectSkips = true
     @AppStorage(Prefs.Key.detectSkipsCellular) private var detectSkipsCellular = false
     @AppStorage(Prefs.Key.autoNext) private var autoNext = true
@@ -57,6 +58,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Сразу пропускать опенинг", isOn: $skipOpening)
                     Toggle("Сразу пропускать эндинг", isOn: $skipEnding)
+                    Toggle("Эндинг до конца серии", isOn: $endingToEnd)
                     Toggle("Сразу пропускать пересказ", isOn: $skipRecap)
                     Toggle("Искать опенинги по звуку", isOn: $detectSkips)
                     if detectSkips {
@@ -65,7 +67,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Пропуски")
                 } footer: {
-                    Text("Метки только той озвучки, что играет. Чего нет в базах, ищется по звуку.")
+                    Text("Метки только той озвучки, что играет. Чего нет в базах, ищется по звуку. «Эндинг до конца серии»: пропуск эндинга идёт до самого конца видео.")
                 }
 
                 Section {

@@ -37,6 +37,18 @@ final class PlayerModel {
         }
         set { foundSkips = newValue }
     }
+    /// The parts as they play and are drawn on the line: with «Эндинг до
+    /// конца серии» the ending runs to the end of the video.
+    var playSkips: [SkipSegment] { Self.toTheEnd(skips, length: length, on: Prefs.endingToEnd) }
+
+    /// The last ending takes all that comes after it, to the end of the
+    /// video: what was after it (the dub's splash) goes into it.
+    nonisolated static func toTheEnd(_ list: [SkipSegment], length: Double, on: Bool) -> [SkipSegment] {
+        guard on, length > 0, let e = list.filter({ $0.kind == .ending && $0.from < length }).max(by: { $0.from < $1.from }),
+              e.to < length else { return list }
+        let whole = SkipSegment(kind: e.kind, from: e.from, to: length, hint: e.hint, source: e.source)
+        return list.filter { $0 != e && $0.from < e.from } + [whole]
+    }
     /// A mark being set by hand («Исправить»): its panel is open while not nil.
     var fixDraft: SkipFixDraft?
     /// The part being played now, for the skip button.

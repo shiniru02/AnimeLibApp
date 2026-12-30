@@ -49,6 +49,8 @@ enum Prefs {
         static let autoNext = "autoNext"
         static let pip = "pip"
         static let skipEnding = "skipEnding"
+        /// The ending is skipped to the very end of the video, with what comes after it.
+        static let endingToEnd = "endingToEnd"
         static let skipRecap = "skipRecap"
         static let detectSkips = "detectSkips"
         static let detectSkipsCellular = "detectSkipsCellular"
@@ -104,6 +106,7 @@ enum Prefs {
 
     static var skipOpening: Bool { UserDefaults.standard.object(forKey: Key.skipOpening) as? Bool ?? true }
     static var skipEnding: Bool { UserDefaults.standard.bool(forKey: Key.skipEnding) }
+    static var endingToEnd: Bool { UserDefaults.standard.bool(forKey: Key.endingToEnd) }
     static var skipRecap: Bool { UserDefaults.standard.bool(forKey: Key.skipRecap) }
     /// What the bases don't have is found by sound: on unless turned off
     /// (2.57.2). Only a switch moved by hand is kept, so an old "off" is one.

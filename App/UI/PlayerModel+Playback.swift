@@ -253,7 +253,7 @@ extension PlayerModel {
         guard !url.isFileURL, d.isFinite, d > 60 else { return }
         let now = currentTime
         let headers = VideoWarmup.headers
-        for s in skips where s.to > now + 30 && s.to < d - 5 && !warmedSpots.contains(Int(s.to)) {
+        for s in playSkips where s.to > now + 30 && s.to < d - 5 && !warmedSpots.contains(Int(s.to)) {
             warmedSpots.insert(Int(s.to))
             let fraction = s.to / d
             let label = "\(s.title.lowercased()) (\(Timecode.display(s.to)))"
@@ -689,7 +689,7 @@ extension PlayerModel {
         let text = subtitlesOn && !cues.isEmpty ? SubtitleParser.text(at: t, in: cues) : nil
         if text != subtitleText { setSubtitle(text) }
 
-        let inside = skips.first { t >= $0.from && t < $0.to - 1 }
+        let inside = playSkips.first { t >= $0.from && t < $0.to - 1 }
         setActiveSkip(inside)
         if let s = inside, skipsByItself(s), !autoSkipped.contains(s) {
             autoSkipped.insert(s)
